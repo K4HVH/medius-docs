@@ -166,7 +166,7 @@ const Requests: Component = () => {
           <A href="/library/requests#version"><code>query_version</code></A>.
         </p>
         <div class="api-response-label">EXAMPLE</div>
-        <p>Firmware <code>3.5.0</code>, protocol <code>10</code>, MAC <code>123456789abc</code>, name "Loki":</p>
+        <p>Firmware <code>3.5.1</code>, protocol <code>10</code>, MAC <code>123456789abc</code>, name "Loki":</p>
         <ByteStrip
           fields={[
             { value: 'A5', name: 'SOF' },
@@ -177,7 +177,7 @@ const Requests: Component = () => {
             { value: '0A', name: 'proto' },
             { value: '03', name: 'major' },
             { value: '05', name: 'minor' },
-            { value: '00', name: 'patch' },
+            { value: '01', name: 'patch' },
             { value: '...', name: '...' },
             { value: '...', name: '...' },
             { value: '12 34 56 78 9A BC', name: 'mac (6 bytes)' },
@@ -1189,7 +1189,7 @@ const Requests: Component = () => {
         </p>
         <div class="api-response-label">EXAMPLE</div>
         <p>
-          Both chips on <code>3.5.0</code>, device on <code>ota_1</code>, host on{' '}
+          Both chips on <code>3.5.1</code>, device on <code>ota_1</code>, host on{' '}
           <code>ota_0</code>, both images <code>valid</code>, nothing staged:
         </p>
         <ByteStrip
@@ -1201,13 +1201,13 @@ const Requests: Component = () => {
             { value: '0B', name: 'what' },
             { value: '03', name: 'devmaj' },
             { value: '05', name: 'devmin' },
-            { value: '00', name: 'devpat' },
+            { value: '01', name: 'devpat' },
             { value: '01', name: 'devslt' },
             { value: '02', name: 'devsta' },
             { value: '01', name: 'hostpr' },
             { value: '03', name: 'hstmaj' },
             { value: '05', name: 'hstmin' },
-            { value: '00', name: 'hstpat' },
+            { value: '01', name: 'hstpat' },
             { value: '00', name: 'hstslt' },
             { value: '02', name: 'hststa' },
             { value: '00 00 0F 00', name: 'slot_size' },
