@@ -108,7 +108,6 @@ const Troubleshooting: Component = () => {
         </p>
         <ul>
           <li>No control PC attached. <A href="/native/commands/admin#log"><code>LOG</code></A> is sent only while one is.</li>
-          <li>Logged before first contact. That output is dropped, not buffered.</li>
           <li>Early ROM-bootloader output, plain ASCII the frame decoder ignores.</li>
         </ul>
       </DocSection>
