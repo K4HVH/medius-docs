@@ -182,6 +182,33 @@ describe('Setup', () => {
     expect(r.getByRole('button', { name: 'Retry' })).toBeTruthy();
   });
 
+  it('an Install after a failed Connect shows only why the Install failed', async () => {
+    mock.added = found('disconnected', { kind: 'silent' });
+    mock.chooserEmpty = true;
+    const r = mount();
+    fireEvent.click(r.getByRole('button', { name: 'Connect' }));
+    await waitFor(() => r.getByRole('button', { name: 'Retry' }));
+    install(r);
+    await waitFor(() => expect(mock.romCalls).toBe(1));
+    await waitFor(() => expect(r.getAllByRole('alert').map((a) => a.textContent)).toEqual(['Nothing to install to.']));
+  });
+
+  it('a Connect after a failed Install shows only why the Connect failed', async () => {
+    mock.added = found('disconnected', { kind: 'silent' });
+    mock.chooserEmpty = true;
+    const r = mount();
+    await waitFor(() => r.getByRole('button', { name: /^install$/i }));
+    install(r);
+    await r.findByRole('alert');
+    fireEvent.click(r.getByRole('button', { name: 'Connect' }));
+    await waitFor(() => expect(mock.adds).toBe(1));
+    await waitFor(() =>
+      expect(r.getAllByRole('alert').map((a) => a.textContent)).toEqual([
+        "That port isn't a Medius box. Pick another, or install Medius.",
+      ]),
+    );
+  });
+
   it('a port another program holds, or no port, says why', async () => {
     mock.added = { ok: false, verdict: { kind: 'busy' } };
     const r = mount();
