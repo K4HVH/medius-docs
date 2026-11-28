@@ -15,10 +15,8 @@ const Enums: Component = () => {
         <pre class="api-signature">enum DeviceKind {'{'} Unknown, Keyboard, Mouse {'}'}</pre>
         <p>
           The <code>kind</code> field of a{' '}
-          <A href="/library/types/structs#device-info"><code>DeviceInfo</code></A>, read from the
-          native HID report descriptors and Boot declarations. A device with both kinds reads keyboard
-          if it has a full key bitmap (unless it declares Boot for both) or declares Boot for its
-          keyboard only. Otherwise it reads mouse. It also drives{' '}
+          <A href="/library/types/structs#device-info"><code>DeviceInfo</code></A>, by the box's{' '}
+          <A href="/native/commands/requests#device-info">kind rules</A>. It also drives{' '}
           <A href="/library/discovery#find-mouse-box"><code>find_mouse_box</code></A> and{' '}
           <A href="/library/discovery#find-keyboard-box"><code>find_keyboard_box</code></A>.{' '}
           <code>Display</code> prints the lowercase name.
