@@ -184,8 +184,8 @@ const Admin: Component = () => {
         </div>
         <div class="api-response-label">EFFECT</div>
         <p>
-          Sent only while a control PC is attached. Logging before first contact is dropped. The
-          box's other outbound frames are{' '}
+          Sent once a control PC has sent a frame since boot, and a connecting host gets the kept lines
+          below first, oldest first. The box's other outbound frames are{' '}
           <A href="/native/commands/requests#resp"><code>RESP</code></A>,{' '}
           <A href="/native/commands/transfer#transfer-resp"><code>TRANSFER_RESP</code></A>,{' '}
           <A href="/native/commands/update#resp"><code>UPDATE_RESP</code></A>, and the catch events{' '}
@@ -193,6 +193,23 @@ const Admin: Component = () => {
           <A href="/native/commands/catch#usage-event"><code>USAGE_EVENT</code></A> and{' '}
           <A href="/native/commands/catch#traffic-event"><code>TRAFFIC_EVENT</code></A>. Library
           binding: <A href="/library/diagnostics#logs"><code>logs</code></A>.
+        </p>
+        <div class="api-response-label">KEPT LINES</div>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead>
+              <tr><th>Frame received</th><th>Lines sent again</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>The first since boot</td><td>Every line kept since boot</td></tr>
+              <tr><td><code>QUERY(VERSION)</code> after ≥10 s with no frame</td><td>The lines logged since the last frame before that silence</td></tr>
+              <tr><td><code>QUERY(VERSION)</code> within 10 s of either</td><td>The same lines again</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          The box keeps its newest 16 KB of lines (3.75 KB without PSRAM). If older lines made room, a
+          warn line <code>log: N older lines not kept</code> comes first.
         </p>
         <div class="api-response-label">EXAMPLE</div>
         <p><code>level = 2</code> (info), text <code>hi</code> (<code>68 69</code>):</p>
