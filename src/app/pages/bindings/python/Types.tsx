@@ -916,7 +916,7 @@ LockTarget.media(media)   -> LockTarget`}</pre>
                 <tr><td><code>bcd_usb</code></td><td><code>int</code></td><td>USB spec (BCD)</td></tr>
                 <tr><td><code>has_serial</code></td><td><code>bool</code></td><td>exposes a serial string</td></tr>
                 <tr><td><code>has_bos</code></td><td><code>bool</code></td><td>exposes a BOS descriptor</td></tr>
-                <tr><td><code>kind</code></td><td><A href="/bindings/python/types#devicekind"><code>DeviceKind</code></A></td><td>the real device's primary kind, from its HID report descriptors</td></tr>
+                <tr><td><code>kind</code></td><td><A href="/bindings/python/types#devicekind"><code>DeviceKind</code></A></td><td>the real device's primary kind</td></tr>
                 <tr><td><code>product</code></td><td><code>str</code></td><td>the product string (empty when none)</td></tr>
                 <tr><td><code>is_cloned()</code></td><td><code>bool</code></td><td>a device is cloned, including one with no HID interface (<code>n_hid</code> 0). With nothing cloned every field is zero</td></tr>
               </tbody>

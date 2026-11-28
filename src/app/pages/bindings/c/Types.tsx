@@ -102,10 +102,8 @@ const Types: Component = () => {
         <pre class="api-signature">{`enum MediusDeviceKind : uint8_t`}</pre>
         <p>
           The <code>kind</code> field of a{' '}
-          <A href="/bindings/c/types#device-info"><code>MediusDeviceInfo</code></A>, from the cloned
-          device's HID report descriptors and Boot declarations. A device carrying both kinds reads
-          keyboard if it has a full key bitmap (unless it declares Boot for both), or if it declares
-          a Boot keyboard and no Boot mouse. Otherwise it reads mouse.{' '}
+          <A href="/bindings/c/types#device-info"><code>MediusDeviceInfo</code></A>, by the box's{' '}
+          <A href="/native/commands/requests#device-info">kind rules</A>.{' '}
           <A href="/bindings/c/api#discovery"><code>medius_device_find_mouse_box</code></A> /{' '}
           <code>_find_keyboard_box</code> select on this field. See <A href="/library/types/enums#device-kind">DeviceKind</A>.
         </p>
