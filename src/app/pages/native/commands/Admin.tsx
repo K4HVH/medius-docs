@@ -198,18 +198,18 @@ const Admin: Component = () => {
         <div class="table-scroll">
           <table class="api-params">
             <thead>
-              <tr><th>Frame received</th><th>Lines sent again</th></tr>
+              <tr><th>Frame received</th><th>What the box does</th></tr>
             </thead>
             <tbody>
-              <tr><td>The first since boot</td><td>Every line kept since boot</td></tr>
-              <tr><td><code>QUERY(VERSION)</code> after ≥10 s with no frame</td><td>The lines logged since the last frame before that silence</td></tr>
-              <tr><td><code>QUERY(VERSION)</code> within 10 s of either</td><td>The same lines again</td></tr>
+              <tr><td>The first since boot, or <code>QUERY(VERSION)</code> after ≥10 s with no frame</td><td>Marks the lines logged since the frame before it, every line since boot for the first</td></tr>
+              <tr><td>The first ≥300 ms after that</td><td>Sends the marked lines, oldest first, ahead of newer ones</td></tr>
             </tbody>
           </table>
         </div>
         <p>
-          The box keeps its newest 16 KB of lines (3.75 KB without PSRAM). If older lines made room, a
-          warn line <code>log: N older lines not kept</code> comes first.
+          The box keeps its newest 16 KB of lines (3.75 KB without PSRAM), and a host that closes the port
+          within 300 ms of its handshake gets none of them. Where lines made room for newer ones, a warn line{' '}
+          <code>log: N lines not kept</code> comes first.
         </p>
         <div class="api-response-label">EXAMPLE</div>
         <p><code>level = 2</code> (info), text <code>hi</code> (<code>68 69</code>):</p>
