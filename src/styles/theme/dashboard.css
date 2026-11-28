@@ -525,18 +525,18 @@
 }
 
 /* Injection: a drag pad on a 20 px grid, and a d-pad of four steps. */
-.pad {
+.drag-pad {
   height: 180px; display: grid; place-items: center; text-align: center; border: 1px solid var(--line-2);
   background:
     repeating-linear-gradient(0deg, transparent 0 19px, color-mix(in srgb, var(--text) 3%, transparent) 19px 20px),
     repeating-linear-gradient(90deg, transparent 0 19px, color-mix(in srgb, var(--text) 3%, transparent) 19px 20px);
   touch-action: none; cursor: crosshair; user-select: none; transition: border-color 0.25s;
 }
-.pad .caps { color: var(--dim); transition: color 0.25s; }
+.drag-pad .caps { color: var(--dim); transition: color 0.25s; }
 @media (hover: hover) {
-  .pad:hover { border-color: var(--primary); }
+  .drag-pad:hover { border-color: var(--primary); }
 }
-.pad.on .caps { color: var(--text); }
+.drag-pad.on .caps { color: var(--text); }
 .nudge { display: flex; flex-wrap: wrap; gap: 20px 28px; align-items: flex-start; }
 .nudge-c { display: grid; gap: 14px; justify-items: start; }
 .dpad { display: grid; grid-template-areas: ". u ." "l c r" ". d ."; grid-template-columns: 36px 72px 36px; grid-template-rows: repeat(3, 36px); gap: 4px; }
