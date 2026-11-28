@@ -316,8 +316,8 @@ const Requests: Component = () => {
           </table>
         </div>
         <p>
-          The box reads both kinds from the HID report descriptors and Boot declarations, and keeps a kind
-          settled by use for that VID:PID.
+          The box reads both kinds from the HID report descriptors and Boot declarations. Use decides only
+          where the keyboard's report descriptor parsed, and the box keeps what it settles for that VID:PID.
         </p>
         <div class="api-response-label">EFFECT</div>
         <p>

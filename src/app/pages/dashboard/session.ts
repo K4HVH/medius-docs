@@ -744,8 +744,9 @@ export function createBoxSession(
         let last = '';
         createEffect(() => {
           const d = device();
-          if (!d || !isCloned(d) || `${d.vid}:${d.pid}` === last) return;
-          last = `${d.vid}:${d.pid}`;
+          // The kind too: the box can settle it from use after the clone is up.
+          if (!d || !isCloned(d) || `${d.vid}:${d.pid}:${d.kind}` === last) return;
+          last = `${d.vid}:${d.pid}:${d.kind}`;
           report({ type: 'device', mac: id, vid: d.vid, pid: d.pid, kind: d.kind, product: d.product || null });
         });
       });

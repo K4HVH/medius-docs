@@ -152,6 +152,18 @@ describe('device reports', () => {
     expect(of('device')).toHaveLength(3);
   });
 
+  it('a kind the box settles from use after connect goes too', async () => {
+    const b = new FakeBox({ mac: MAC });
+    b.device = { ...b.device!, kind: DeviceKind.Keyboard };
+    await connected(b);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(of('device')).toHaveLength(1);
+    b.device = { ...b.device!, kind: DeviceKind.Mouse };
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(of('device')).toHaveLength(2);
+    expect(of('device').at(-1)).toMatchObject({ vid: 0x046d, pid: 0xc08b, kind: DeviceKind.Mouse });
+  });
+
   it('a ROM download starting and ending elsewhere sends the device no second time', async () => {
     const b = new FakeBox({ mac: MAC });
     await connected(b);
