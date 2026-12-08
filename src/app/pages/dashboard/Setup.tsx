@@ -7,7 +7,7 @@ import type { FlashChip } from '../../../dashboard/flash';
 import { type ConnectVerdict, requestRomPort } from '../../../dashboard/serial';
 import { type BoxEntry, type Snapshot, useBoxes, useNativeFlash } from './context';
 import { BAD_BROWSER, BAD_CONTEXT, ConnectView, notConnected } from './ConnectPanel';
-import { ClearPort, InstallPorts, type PortId } from './PortDiagram';
+import { ClearPort, InstallPorts } from './PortDiagram';
 import { flashPercent, flashWait } from './flashText';
 import { PageHeader } from '../../shell/PageHeader';
 
@@ -33,6 +33,7 @@ const Setup = () => {
   const [linking, setLinking] = createSignal(false);
   const [linked, setLinked] = createSignal<ConnectVerdict | null>(null);
   const link = async () => {
+    setErr(null);
     setLinked(null);
     setLinking(true);
     try {
@@ -62,6 +63,7 @@ const Setup = () => {
   const install = async (chip: FlashChip, next: Step) => {
     const assetName = `medius_${chip}-factory.bin`;
     setErr(null);
+    setLinked(null);
     native.clear();
     before ??= boxes.snapshot();
     setBusy(true);

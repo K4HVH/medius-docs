@@ -166,7 +166,7 @@ const Requests: Component = () => {
           <A href="/library/requests#version"><code>query_version</code></A>.
         </p>
         <div class="api-response-label">EXAMPLE</div>
-        <p>Firmware <code>3.5.0</code>, protocol <code>10</code>, MAC <code>123456789abc</code>, name "Loki":</p>
+        <p>Firmware <code>3.5.1</code>, protocol <code>10</code>, MAC <code>123456789abc</code>, name "Loki":</p>
         <ByteStrip
           fields={[
             { value: 'A5', name: 'SOF' },
@@ -177,7 +177,7 @@ const Requests: Component = () => {
             { value: '0A', name: 'proto' },
             { value: '03', name: 'major' },
             { value: '05', name: 'minor' },
-            { value: '00', name: 'patch' },
+            { value: '01', name: 'patch' },
             { value: '...', name: '...' },
             { value: '...', name: '...' },
             { value: '12 34 56 78 9A BC', name: 'mac (6 bytes)' },
@@ -269,7 +269,7 @@ const Requests: Component = () => {
               <tr><td>5</td><td><code>bcd_device</code></td><td><code>u16</code></td><td>bcdDevice, the device release</td></tr>
               <tr><td>7</td><td><code>bcd_usb</code></td><td><code>u16</code></td><td>bcdUSB, e.g. 0x0200 or 0x0201</td></tr>
               <tr><td>9</td><td><code>flags</code></td><td><code>u8</code></td><td>the bits below</td></tr>
-              <tr><td>10</td><td><code>primary_kind</code></td><td><code>u8</code></td><td>cloned device kind (below), from its HID report descriptors and Boot declarations. A device carrying both kinds reads keyboard if it has a full key bitmap (unless it declares Boot for both) or declares Boot for the keyboard alone. Otherwise it reads mouse</td></tr>
+              <tr><td>10</td><td><code>primary_kind</code></td><td><code>u8</code></td><td>cloned device kind (below), by the kind rules below</td></tr>
               <tr><td>11..</td><td><code>product</code></td><td><code>ASCII</code></td><td>product string, filling the rest of the payload, with <code>?</code> for each character outside ASCII. In English if the real device lists English, else in its first language. May be empty</td></tr>
             </tbody>
           </table>
@@ -299,6 +299,26 @@ const Requests: Component = () => {
             </tbody>
           </table>
         </div>
+        <div class="api-response-label">KIND RULES</div>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead>
+              <tr><th>Device</th><th>Kind</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Only a mouse, or only a keyboard</td><td>That kind</td></tr>
+              <tr><td>Both, with a key bitmap of ≥32 keys and not Boot for both</td><td>Keyboard</td></tr>
+              <tr><td>Both, with a Boot mouse</td><td>Mouse</td></tr>
+              <tr><td>Both otherwise, after 32 reports moving X or Y</td><td>Mouse</td></tr>
+              <tr><td>Both otherwise, after 3 key presses</td><td>Keyboard</td></tr>
+              <tr><td>Both otherwise, before either</td><td>Keyboard with a Boot keyboard, mouse without</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          The box reads both kinds from the HID report descriptors and Boot declarations. Use decides only
+          where the keyboard's report descriptor parsed, and the box keeps what it settles for that VID:PID.
+        </p>
         <div class="api-response-label">EFFECT</div>
         <p>
           Library binding:{' '}
@@ -1169,7 +1189,7 @@ const Requests: Component = () => {
         </p>
         <div class="api-response-label">EXAMPLE</div>
         <p>
-          Both chips on <code>3.5.0</code>, device on <code>ota_1</code>, host on{' '}
+          Both chips on <code>3.5.1</code>, device on <code>ota_1</code>, host on{' '}
           <code>ota_0</code>, both images <code>valid</code>, nothing staged:
         </p>
         <ByteStrip
@@ -1181,13 +1201,13 @@ const Requests: Component = () => {
             { value: '0B', name: 'what' },
             { value: '03', name: 'devmaj' },
             { value: '05', name: 'devmin' },
-            { value: '00', name: 'devpat' },
+            { value: '01', name: 'devpat' },
             { value: '01', name: 'devslt' },
             { value: '02', name: 'devsta' },
             { value: '01', name: 'hostpr' },
             { value: '03', name: 'hstmaj' },
             { value: '05', name: 'hstmin' },
-            { value: '00', name: 'hstpat' },
+            { value: '01', name: 'hstpat' },
             { value: '00', name: 'hstslt' },
             { value: '02', name: 'hststa' },
             { value: '00 00 0F 00', name: 'slot_size' },
