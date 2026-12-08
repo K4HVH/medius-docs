@@ -1,5 +1,3 @@
-import { LINKS } from '../site';
-
 export interface HelpLink {
   label: string;
   href: string;
@@ -21,7 +19,6 @@ export interface HelpGroup {
 const SET_UP = { label: 'Set up', href: '/dashboard/setup' };
 const OPTIONS = { label: 'Options', href: '/dashboard#imperfect-clone' };
 const FLASH = { label: 'Flash', href: '/dashboard/flash' };
-const DISCORD = { label: 'Discord', href: LINKS.discord };
 
 // The Help page: the dashboard's messages, the Discord server's FAQ and the device fixes, by topic. The
 // answers stay plain text: the page's structured data carries them as written. The old FAQ page's ids
@@ -97,7 +94,7 @@ export const HELP: readonly HelpGroup[] = [
       {
         id: 'logitech',
         q: 'My Logitech mouse feels delayed, or runs at 125 Hz',
-        a: 'Connect the box on the dashboard: Overview offers the Logitech fix. Press Force 1000 Hz and give the box up to a minute to restart.',
+        a: 'Connect the box on the dashboard. At 125 Hz, Overview offers the Logitech fix: press Force 1000 Hz and give the box up to a minute to restart. At any other rate, open Options, press Allow imperfect, then set Emit rate to Fixed and Wire rate to Forced, both at 1000 Hz, and press Apply.',
         links: [{ label: 'Options', href: '/dashboard#wire-rate' }],
       },
       {
