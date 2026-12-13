@@ -93,6 +93,9 @@ class HubPort:
         import ctypes
         import fcntl
         hub, _, port = usb.rpartition(".")
+        if not hub:
+            bus_no, _, port = usb.partition("-")
+            hub = f"usb{bus_no}"
         d = f"/sys/bus/usb/devices/{hub}"
         bus, dev = (int(open(f"{d}/{k}").read()) for k in ("busnum", "devnum"))
 
