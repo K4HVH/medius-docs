@@ -107,10 +107,10 @@ export const DashboardProvider: ParentComponent = (props) => {
       return b.scope();
     },
     select: (key) => real()?.select(key),
-    add: () => ready().then((b) => b.add()),
+    add: (all) => ready().then((b) => b.add(all)),
     rescan: () => ready().then((b) => b.rescan()),
     snapshot: () => real()?.snapshot() ?? { answering: new Set(), all: new Set() },
-    connectNew: (before) => ready().then((b) => b.connectNew(before)),
+    connectNew: (before, all) => ready().then((b) => b.connectNew(before, all)),
     anyUpdating: () => real()?.anyUpdating() ?? false,
     icon: (key) => real()?.icon(key) ?? 'box',
     setIcon: (key, icon) => real()?.setIcon(key, icon),

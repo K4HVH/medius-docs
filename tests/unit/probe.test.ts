@@ -63,8 +63,8 @@ class FakeLink {
   }
 }
 
-const probe = (box: Box): Promise<Probe> =>
-  probePort(box as unknown as SerialPort, (p) => new FakeLink(p as unknown as Box) as unknown as SerialLink);
+const probe = (box: Box, ids: { usbVendorId?: number; usbProductId?: number } = { usbVendorId: 0x1a86, usbProductId: 0x55d3 }): Promise<Probe> =>
+  probePort(Object.assign(box, { getInfo: () => ids }) as unknown as SerialPort, (p) => new FakeLink(p as unknown as Box) as unknown as SerialLink);
 
 describe('probePort', () => {
   it('a box on the current wire carries its version, cloned device and rate, and is closed', async () => {
@@ -100,18 +100,20 @@ describe('probePort', () => {
 
   it('a port that will not open is busy', async () => {
     const box: Box = { openError: new DOMException('The port is already open.', 'InvalidStateError'), log: [] };
-    expect(await probe(box)).toEqual({ kind: 'busy' });
+    expect(await probe(box)).toEqual({ kind: 'busy', ids: '1a86:55d3' });
   });
 
   it('no reply at either rate is silent', async () => {
     const box: Box = { log: [] };
-    expect(await probe(box)).toEqual({ kind: 'silent' });
+    expect(await probe(box)).toEqual({ kind: 'silent', ids: '1a86:55d3' });
+    expect(await probe({ log: [] }, {})).toEqual({ kind: 'silent', ids: null });
+    expect(await probe({ log: [] }, { usbVendorId: 0x303a, usbProductId: 0x1 })).toEqual({ kind: 'silent', ids: '303a:0001' });
     expect(box.log.filter((l) => l.startsWith('open'))).toEqual(['open 6000000', 'open 4000000']);
   });
 
   it('anything else is other, with its message', async () => {
     const box: Box = { openError: new Error('the adapter caught fire'), log: [] };
-    expect(await probe(box)).toEqual({ kind: 'other', message: 'the adapter caught fire' });
+    expect(await probe(box)).toEqual({ kind: 'other', message: 'the adapter caught fire', ids: '1a86:55d3' });
   });
 });
 

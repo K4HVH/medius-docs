@@ -72,7 +72,7 @@ export interface BoxSession {
   // Connected and not disconnected since; a held box reconnects whenever it is found.
   held: Accessor<boolean>;
   probe: Accessor<Probe | null>;
-  connect: () => Promise<void>;
+  connect: (all?: boolean) => Promise<void>;
   disconnect: () => Promise<void>;
   // Disconnect, and drop what this browser keeps about the box.
   forget: () => Promise<void>;
@@ -112,8 +112,8 @@ export interface SessionHooks {
   secure: boolean;
   nativeFlashing: Accessor<boolean>;
   makeLink?: (port: SerialPort, events: SerialLinkEvents) => SerialLink;
-  // The chooser, for a session with no port.
-  acquire?: () => Promise<ConnectVerdict | null>;
+  // The chooser, for a session with no port; `all` lists every port, with no USB ID filter.
+  acquire?: (all: boolean) => Promise<ConnectVerdict | null>;
   exclusive?: <T>(port: SerialPort, fn: () => Promise<T>) => Promise<T>;
   // Null while another tab holds the box; call the result to release it.
   claim?: (mac: string) => Promise<(() => void) | null>;
@@ -384,8 +384,8 @@ export function createBoxSession(
         } catch (e) {
           // A box back on firmware too old to update won't answer differently next time.
           if (e instanceof BadProtoVerError) {
-            setProbe(probeFromError(e));
-            setVerdict(classifyConnectError(e));
+            setProbe(probeFromError(e, p));
+            setVerdict(classifyConnectError(e, p));
             setStatus('disconnected');
             return;
           }
@@ -447,7 +447,7 @@ export function createBoxSession(
           return v;
         } catch (e) {
           if (!(e instanceof AttachCancelled) && !(e instanceof ForeignBoxError)) {
-            const found = probeFromError(e);
+            const found = probeFromError(e, p);
             setProbe(found);
             if ('version' in found) hooks.seen?.(p, found);
           }
@@ -463,18 +463,19 @@ export function createBoxSession(
       }
     };
 
-    const connect = async () => {
+    const connect = async (all = false) => {
       const s = status();
       if (s === 'connecting' || s === 'connected' || s === 'flashing' || s === 'lost') return;
       if (hooks.nativeFlashing()) return;
-      if (!port()) {
+      // `all` opens the chooser even for a session that has a port, to pick another.
+      if (!port() || all) {
         if (!hooks.acquire) return;
         setError(null);
         setVerdict(null);
         setStatus('connecting');
         let v: ConnectVerdict | null;
         try {
-          v = await hooks.acquire();
+          v = await hooks.acquire(all);
         } catch (e) {
           // Nothing may escape, or the page sticks on "Connecting..." until a reload.
           v = classifyConnectError(e);
@@ -487,7 +488,7 @@ export function createBoxSession(
         await attach();
       } catch (e) {
         // A port handed to another box's entry says nothing about this box.
-        if (!(e instanceof AttachCancelled) && !(e instanceof ForeignBoxError)) setVerdict(classifyConnectError(e));
+        if (!(e instanceof AttachCancelled) && !(e instanceof ForeignBoxError)) setVerdict(classifyConnectError(e, port() ?? undefined));
       }
     };
 

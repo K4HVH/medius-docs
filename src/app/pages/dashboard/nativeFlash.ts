@@ -2,7 +2,7 @@
 import { type Accessor, createSignal } from 'solid-js';
 import { CHIP_NAME, type FlashChip, type FlashKind, type FlashProgress, NotTheBox, WrongChipError, imageVersion } from '../../../dashboard/flash';
 import type { FlashPage, FlashSource, StatsSink } from '../../../dashboard/stats';
-import { flashErrorText } from './flashText';
+import { flashErrorText, portNote } from './flashText';
 
 export interface RomFlashMeta {
   page: Exclude<FlashPage, 'update'>;
@@ -50,6 +50,7 @@ export function createNativeFlash(report?: StatsSink): NativeFlash {
   // One write over ROM download, counted, with its progress and error kept here. A failure after the erase or
   // the write began leaves the chip with no firmware that starts, until either firmware is flashed.
   const run = async (
+    port: SerialPort,
     chip: FlashChip | null,
     write: (hooks: { onProgress: (p: FlashProgress) => void; onMac: (m: string | null) => void }) => Promise<void>,
     count: ((mac: string | null, ok: boolean, ms: number) => void) | null,
@@ -70,13 +71,16 @@ export function createNativeFlash(report?: StatsSink): NativeFlash {
       ok = true;
     } catch (e) {
       const touched = ['erasing', 'writing'].includes(progress()?.phase ?? '');
+      // A failure before the chip answered: say which port was picked.
+      const note = progress()?.phase === 'connecting' && !(e instanceof WrongChipError || e instanceof FlasherNotLoaded) ? portNote(port) : '';
       setError(
         e instanceof WrongChipError || e instanceof NotTheBox || e instanceof FlasherNotLoaded
-          ? e.message
+          ? [e.message, note].filter(Boolean).join(' ')
           : [
               flashErrorText(e),
               touched ? `The ${chip ? CHIP_NAME[chip] : 'chip'} may not start until it's flashed again.` : '',
               'Replug it with the button held, then try again.',
+              note,
             ]
               .filter(Boolean)
               .join(' '),
@@ -106,6 +110,7 @@ export function createNativeFlash(report?: StatsSink): NativeFlash {
     opts: { anyway?: boolean; knownMain?: (mac: string) => boolean } = {},
   ) =>
     run(
+      port,
       chip,
       async (hooks) => {
         const { flashStock: write } = await flasher();
@@ -131,6 +136,7 @@ export function createNativeFlash(report?: StatsSink): NativeFlash {
 
   const flash = (port: SerialPort, image: Uint8Array, kind: FlashKind, meta?: RomFlashMeta) =>
     run(
+      port,
       meta?.chip ?? null,
       async (hooks) => {
         const { flashNativePort } = await flasher();

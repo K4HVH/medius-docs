@@ -71,8 +71,8 @@ describe('box session', () => {
     const { api } = open(box, { probe: probed(box) });
     await api.connect();
     expect(api.status()).toBe('disconnected');
-    expect(api.verdict()).toEqual({ kind: 'busy' });
-    expect(api.probe()).toEqual({ kind: 'busy' });
+    expect(api.verdict()).toEqual({ kind: 'busy', ids: '1a86:55d3' });
+    expect(api.probe()).toEqual({ kind: 'busy', ids: '1a86:55d3' });
     expect(api.held()).toBe(false);
   });
 
@@ -329,6 +329,7 @@ describe('box session', () => {
     sessions.push(blank.ctl);
     await blank.api.connect();
     expect(acquire).toHaveBeenCalledTimes(1);
+    expect(acquire).toHaveBeenLastCalledWith(false);
     expect(blank.api.verdict()).toEqual({ kind: 'no-port' });
     expect(blank.api.status()).toBe('disconnected');
   });
@@ -340,6 +341,16 @@ describe('box session', () => {
     await api.connect();
     expect(acquire).not.toHaveBeenCalled();
     expect(api.status()).toBe('connected');
+  });
+
+  it('Show all ports on a box that has a port opens the unfiltered chooser instead of retrying it', async () => {
+    const acquire = vi.fn(async () => null);
+    const box = new FakeBox();
+    const { api } = open(box, { hooks: { acquire } });
+    await api.connect(true);
+    expect(acquire).toHaveBeenCalledTimes(1);
+    expect(acquire).toHaveBeenLastCalledWith(true);
+    expect(api.status()).toBe('disconnected');
   });
 
   it('Disconnect during a reattach handshake stays disconnected, and closes what that handshake opened', async () => {

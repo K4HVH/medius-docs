@@ -4,23 +4,44 @@
 import type { Version } from '../protocol';
 import { BadProtoVerError, NoReplyError, UnreadablePortError } from './link';
 
+// The USB IDs of the port that failed, as `vvvv:pppp`; null when the port reports none. Absent when no port was picked.
+export interface PortIds {
+  ids?: string | null;
+}
+
 export type ConnectVerdict =
   | { kind: 'unsupported' }
   | { kind: 'insecure' }
   | { kind: 'no-port' }
-  | { kind: 'busy' }
-  | { kind: 'silent' }
-  | { kind: 'unreadable' }
+  | ({ kind: 'busy' } & PortIds)
+  | ({ kind: 'silent' } & PortIds)
+  | ({ kind: 'unreadable' } & PortIds)
   | { kind: 'needs-click' }
   | { kind: 'old-firmware'; version: Version }
-  | { kind: 'other'; message: string };
+  | ({ kind: 'other'; message: string } & PortIds);
 
 const nameOf = (e: unknown): string =>
   typeof e === 'object' && e !== null && 'name' in e ? String((e as { name: unknown }).name) : '';
 
-export function classifyConnectError(e: unknown): ConnectVerdict {
+const hex4 = (n: number) => n.toString(16).padStart(4, '0');
+
+// A port's USB IDs, or null when it has none (a serial port that isn't USB) or can't say.
+export function usbIds(port: SerialPort): string | null {
   try {
-    return classify(e);
+    const { usbVendorId: v, usbProductId: p } = port.getInfo();
+    return v === undefined || p === undefined ? null : `${hex4(v)}:${hex4(p)}`;
+  } catch {
+    return null;
+  }
+}
+
+// `port` is the one the failed connect used; the verdicts that name a port then carry its IDs.
+export function classifyConnectError(e: unknown, port?: SerialPort): ConnectVerdict {
+  try {
+    const v = classify(e);
+    return port && (v.kind === 'busy' || v.kind === 'silent' || v.kind === 'unreadable' || v.kind === 'other')
+      ? { ...v, ids: usbIds(port) }
+      : v;
   } catch {
     // A thrown value can be hostile: a null prototype, a throwing getter, a Proxy refusing instanceof.
     return { kind: 'other', message: 'The browser gave no reason' };

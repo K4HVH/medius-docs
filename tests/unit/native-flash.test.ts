@@ -18,7 +18,8 @@ vi.mock('../../src/dashboard/flash/flasher', async () => {
 import { createNativeFlash } from '../../src/app/pages/dashboard/nativeFlash';
 import { NotTheBox, WrongChipError } from '../../src/dashboard/flash';
 
-const port = {} as SerialPort;
+const port = { getInfo: () => ({ usbVendorId: 0x303a, usbProductId: 0x1001 }) } as unknown as SerialPort;
+const noIds = { getInfo: () => ({}) } as unknown as SerialPort;
 const image = new Uint8Array(4096);
 image[0] = 0xe9;
 const stock = async () => {
@@ -46,7 +47,10 @@ describe('a ROM flash that fails', () => {
   it('before anything was written, says only what to do', async () => {
     fail.phase = 'connecting';
     fail.error = new Error("The chip didn't answer.");
-    expect(await stock()).toBe("The chip didn't answer. Replug it with the button held, then try again.");
+    expect(await stock()).toBe("The chip didn't answer. Replug it with the button held, then try again. The port is 303a:1001.");
+    const f = createRoot(() => createNativeFlash());
+    await f.flashStock(noIds, 'device', new Uint8Array(10), new Uint8Array(10), 'advanced');
+    expect(f.error()).toBe("The chip didn't answer. Replug it with the button held, then try again. The port has no USB IDs.");
   });
 
   it('says the box went away when the device is lost', async () => {
@@ -59,6 +63,6 @@ describe('a ROM flash that fails', () => {
     fail.error = new WrongChipError('host', true);
     expect(await stock()).toBe(new WrongChipError('host', true).message);
     fail.error = new NotTheBox();
-    expect(await stock()).toBe(new NotTheBox().message);
+    expect(await stock()).toBe(`${new NotTheBox().message} The port is 303a:1001.`);
   });
 });

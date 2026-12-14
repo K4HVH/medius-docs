@@ -1,4 +1,6 @@
+/// <reference types="w3c-web-serial" />
 import type { FlashPhase, FlashProgress } from '../../../dashboard/flash';
+import { usbIds } from '../../../dashboard/serial';
 
 const WAIT: Partial<Record<FlashPhase, string>> = {
   rebooting: 'Rebooting',
@@ -36,4 +38,10 @@ export function flashErrorText(e: unknown): string {
     return e.message;
   }
   return String(e);
+}
+
+// Added to a failure to reach a chip, so an owner can tell which port was picked.
+export function portNote(port: SerialPort): string {
+  const ids = usbIds(port);
+  return ids ? `The port is ${ids}.` : 'The port has no USB IDs.';
 }
