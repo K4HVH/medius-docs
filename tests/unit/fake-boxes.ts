@@ -300,14 +300,17 @@ export class FakeSerial implements SerialLike {
   private listeners = new Map<string, Set<Listener>>();
   chosen: FakePort | null = null;
   chooserCalls = 0;
+  // The `all` of each chooser call: true when it was opened with no USB ID filter.
+  chooserAll: boolean[] = [];
   getPortsFails = false;
   constructor(public ports: FakePort[]) {}
   async getPorts() {
     if (this.getPortsFails) throw new DOMException('parked', 'InvalidStateError');
     return this.ports.map(asPort);
   }
-  async choose() {
+  async choose(all = false) {
     this.chooserCalls++;
+    this.chooserAll.push(all);
     if (!this.chosen) throw new DOMException('No port selected.', 'NotFoundError');
     if (!this.ports.includes(this.chosen)) this.ports.push(this.chosen);
     return asPort(this.chosen);

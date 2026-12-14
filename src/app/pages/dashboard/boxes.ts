@@ -48,10 +48,11 @@ export interface Boxes {
   // The selected session, else a blank one whose Connect opens the chooser.
   scope: Accessor<BoxSession>;
   select: (key: string) => void;
-  add: () => Promise<AddResult>;
+  // `all` opens the chooser with no USB ID filter.
+  add: (all?: boolean) => Promise<AddResult>;
   rescan: () => Promise<void>;
   snapshot: () => Snapshot;
-  connectNew: (before: Snapshot) => Promise<ConnectVerdict | null>;
+  connectNew: (before: Snapshot, all?: boolean) => Promise<ConnectVerdict | null>;
   anyUpdating: Accessor<boolean>;
   icon: (key: string) => BoxIcon;
   setIcon: (key: string, icon: BoxIcon) => void;
@@ -76,7 +77,7 @@ export interface BoxesDeps {
   locks?: LocksLike;
   probe?: (port: SerialPort) => Promise<Probe>;
   makeLink?: (port: SerialPort, events: SerialLinkEvents) => SerialLink;
-  choose?: () => Promise<SerialPort>;
+  choose?: (all: boolean) => Promise<SerialPort>;
   stats?: StatsSink;
 }
 
@@ -102,7 +103,7 @@ const REPLUG_FIRST_MS = 1000;
 // Call inside a reactive owner; its cleanup releases every port.
 export function createBoxes(deps: BoxesDeps): Boxes {
   const probeFn = deps.probe ?? ((p: SerialPort) => probePort(p));
-  const choose = deps.choose ?? requestMediusPort;
+  const choose = deps.choose ?? ((all: boolean) => requestMediusPort(all));
   const [entries, setEntries] = createSignal<Entry[]>([]);
   const [selKey, setSelKey] = createSignal<string | null>(deps.store.selected());
   const [icons, setIcons] = createSignal(deps.store.icons());
@@ -214,8 +215,8 @@ export function createBoxes(deps: BoxesDeps): Boxes {
         makeLink: deps.makeLink,
         exclusive,
         claim,
-        acquire: async () => {
-          const r = await add();
+        acquire: async (all) => {
+          const r = await add(all);
           return r.ok ? null : r.verdict;
         },
         seen: (p, pr) => seen(api, p, pr),
@@ -334,12 +335,12 @@ export function createBoxes(deps: BoxesDeps): Boxes {
 
   const select = (key: string) => choosing(key);
 
-  const add = async (): Promise<AddResult> => {
+  const add = async (all = false): Promise<AddResult> => {
     if (!deps.serial) return { ok: false, verdict: { kind: 'unsupported' } };
     if (deps.nativeFlashing()) return { ok: false, verdict: { kind: 'busy' } };
     let port: SerialPort;
     try {
-      port = await choose();
+      port = await choose(all);
     } catch (err) {
       return { ok: false, verdict: classifyConnectError(err) };
     }
@@ -364,7 +365,7 @@ export function createBoxes(deps: BoxesDeps): Boxes {
     all: new Set(entries().map((e) => e.key)),
   });
 
-  const connectNew = async (before: Snapshot): Promise<ConnectVerdict | null> => {
+  const connectNew = async (before: Snapshot, all = false): Promise<ConnectVerdict | null> => {
     await rescan();
     const now = (e: Entry) => answers(e.session) || e.session.status() === 'connecting';
     const fresh = entries().find((e) => !before.answering.has(e.key) && now(e));
@@ -383,7 +384,7 @@ export function createBoxes(deps: BoxesDeps): Boxes {
         return v;
       }
     }
-    const r = await add();
+    const r = await add(all);
     if (!r.ok) return r.verdict;
     const s = r.entry.session;
     return s.status() === 'connected' ? null : (s.verdict() ?? { kind: 'silent' });
@@ -422,8 +423,8 @@ export function createBoxes(deps: BoxesDeps): Boxes {
       supported: deps.supported,
       secure: deps.secure,
       nativeFlashing: deps.nativeFlashing,
-      acquire: async () => {
-        const r = await add();
+      acquire: async (all) => {
+        const r = await add(all);
         return r.ok ? null : r.verdict;
       },
     },

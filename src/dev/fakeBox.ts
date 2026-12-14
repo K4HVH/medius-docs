@@ -5,6 +5,7 @@
 // `?fakebox=a,b` adds scenarios, so each rare state can be brought up and looked at:
 //   no-port, needs-click, denied   Connect fails before a port is picked
 //   busy, silent, unreadable, old  the port answers that way
+//   noids                          the port reports no USB IDs
 //   unsupported, insecure          the page can't reach a port at all
 //   granted                        the port was picked on an earlier visit: a box remembered from it connects
 //                                  when the dashboard opens, without Connect
@@ -25,7 +26,7 @@
 //   full                           every table holding entries and every option away from its default
 
 import type { BoxesDeps, SerialLike } from '../app/pages/dashboard/boxes';
-import { CTRL_BAUD, CH343_PID, WCH_VID, type SerialLink, type SerialLinkEvents } from '../dashboard/serial';
+import { CTRL_BAUD, CH343_PID, WCH_VID, usbIds, type SerialLink, type SerialLinkEvents } from '../dashboard/serial';
 import {
   BearingMode,
   CatchClass,
@@ -333,7 +334,7 @@ function devLink(port: SerialPort, events: SerialLinkEvents): SerialLink {
 
 class DevPort {
   getInfo() {
-    return { usbVendorId: WCH_VID, usbProductId: CH343_PID };
+    return on.has('noids') ? {} : { usbVendorId: WCH_VID, usbProductId: CH343_PID };
   }
   async open() {}
   async close() {}
@@ -371,9 +372,10 @@ export function fakeBoxDeps(): Partial<BoxesDeps> {
     // A real port takes about this long to open and answer the probe's queries.
     probe: async () => {
       await sleep(250);
-      if (on.has('busy')) return { kind: 'busy' };
-      if (on.has('silent') || (on.has('lost') && connectedAt > 0)) return { kind: 'silent' };
-      if (on.has('unreadable')) return { kind: 'unreadable' };
+      const ids = usbIds(port);
+      if (on.has('busy')) return { kind: 'busy', ids };
+      if (on.has('silent') || (on.has('lost') && connectedAt > 0)) return { kind: 'silent', ids };
+      if (on.has('unreadable')) return { kind: 'unreadable', ids };
       if (on.has('old')) return { kind: 'old-firmware', version: { ...VERSION, protoVer: 3, fwMajor: 3, fwMinor: 1, fwPatch: 0 } };
       return { kind: 'box', version: VERSION, device: on.has('nomouse') ? null : DEVICE, baud: CTRL_BAUD };
     },

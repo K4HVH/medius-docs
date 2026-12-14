@@ -6,7 +6,7 @@ import { type FirmwareAsset, downloadAsset, fetchReleases } from '../../../dashb
 import type { FlashChip } from '../../../dashboard/flash';
 import { type ConnectVerdict, requestRomPort } from '../../../dashboard/serial';
 import { type BoxEntry, type Snapshot, useBoxes, useNativeFlash } from './context';
-import { BAD_BROWSER, BAD_CONTEXT, ConnectView, notConnected } from './ConnectPanel';
+import { BAD_BROWSER, BAD_CONTEXT, ConnectView, ShowAllPorts, notConnected } from './ConnectPanel';
 import { ClearPort, InstallPorts, type PortId } from './PortDiagram';
 import { flashPercent, flashWait } from './flashText';
 import { PageHeader } from '../../shell/PageHeader';
@@ -59,7 +59,7 @@ const Setup = () => {
   const wait = () => flashWait(native.progress());
 
   // Only one chip's USB is plugged in with its button held, so only that chip answers.
-  const install = async (chip: FlashChip, next: Step) => {
+  const install = async (chip: FlashChip, next: Step, all = false) => {
     const assetName = `medius_${chip}-factory.bin`;
     setErr(null);
     native.clear();
@@ -76,7 +76,7 @@ const Setup = () => {
         setErr("The download isn't ready. Reload and try again in a few minutes.");
         return;
       }
-      const port = await requestRomPort();
+      const port = await requestRomPort(all);
       const image = await downloadAsset(asset);
       if (await native.flash(port, image, 'factory', { page: 'setup', chip, source: 'release' })) setStep(next);
       else setErr(native.error() ?? 'That did not finish.');
@@ -88,10 +88,10 @@ const Setup = () => {
     }
   };
 
-  const find = async () => {
+  const find = async (all = false) => {
     setFinding(true);
     setFound(null);
-    const v = await boxes.connectNew(before ?? boxes.snapshot());
+    const v = await boxes.connectNew(before ?? boxes.snapshot(), all);
     setFound(v);
     setInstalled(v ? null : boxes.selected());
     setFinding(false);
@@ -133,6 +133,9 @@ const Setup = () => {
           {busy() ? 'Installing...' : 'Install'}
         </Button>
         {back}
+      </div>
+      <div class="acts">
+        <ShowAllPorts disabled={busy() || linking() || releases.loading} onClick={() => void install(chip, next, true)} />
       </div>
     </Show>
   );
@@ -272,7 +275,7 @@ const Setup = () => {
                       error={null}
                       verdict={found()}
                       busy={finding()}
-                      connect={() => void find()}
+                      connect={(all) => void find(all)}
                       onSetup={go('main')}
                     />
                   }

@@ -12,16 +12,28 @@ export const BAD_BROWSER = "This browser can't talk to your box. Open this page 
 export const BAD_CONTEXT = "This page isn't secure. Open it again from the link you were given.";
 
 // Why a port a page tried didn't connect as a box, in the connect card's words where the card has them.
-const NOT_CONNECTED: Partial<Record<ConnectVerdict['kind'], string>> = {
-  silent: "That port isn't a Medius box. Pick another, or install Medius.",
-  'old-firmware': "That box's firmware is too old to connect. Install Medius.",
-  'no-port': "This computer can't see your box. Plug USB2 into it.",
-  busy: 'Another tab or program has this box open. Close it.',
-  unreadable: "This computer can't read from the box. Unplug USB2 and plug it back in.",
-  'needs-click': 'The browser needs one more click before it asks.',
-  other: "That didn't work. Unplug everything and plug it back in.",
+const NOT_CONNECTED: Partial<Record<ConnectVerdict['kind'], (at: string) => string>> = {
+  silent: (at) => `That port${at} isn't a Medius box. Pick another, or install Medius.`,
+  'old-firmware': () => "That box's firmware is too old to connect. Install Medius.",
+  'no-port': () => "This computer can't see your box. Plug USB2 into it.",
+  busy: (at) => `Another tab or program has this box${at} open. Close it.`,
+  unreadable: (at) => `This computer can't read from the box${at}. Unplug USB2 and plug it back in.`,
+  'needs-click': () => 'The browser needs one more click before it asks.',
+  other: (at) => `That didn't work${at && ` on the port${at}`}. Unplug everything and plug it back in.`,
 };
-export const notConnected = (v: ConnectVerdict) => NOT_CONNECTED[v.kind] ?? NOT_CONNECTED.silent;
+
+// The failed port's USB IDs in brackets, for a verdict from a port the user picked: ` (1a86:55d3)` or ` (no USB IDs)`.
+export const portAt = (v: ConnectVerdict | null): string =>
+  v && 'ids' in v && v.ids !== undefined ? ` (${v.ids ?? 'no USB IDs'})` : '';
+
+export const notConnected = (v: ConnectVerdict) => (NOT_CONNECTED[v.kind] ?? NOT_CONNECTED.silent!)(portAt(v));
+
+// The link under Connect: the same chooser with no USB ID filter, for a port the filtered list leaves out.
+export const ShowAllPorts = (props: { disabled?: boolean; onClick: () => void }) => (
+  <Button variant="subtle" size="compact" disabled={props.disabled} onClick={props.onClick}>
+    Show all ports
+  </Button>
+);
 
 export interface ConnectViewProps {
   supported: boolean;
@@ -29,7 +41,7 @@ export interface ConnectViewProps {
   error: string | null;
   verdict: ConnectVerdict | null;
   busy: boolean;
-  connect: () => void;
+  connect: (all?: boolean) => void;
   onSetup?: () => void;
 }
 
@@ -50,11 +62,12 @@ export const ConnectView = (props: ConnectViewProps) => {
       variant="primary"
       loading={busy()}
       disabled={!props.supported || busy()}
-      onClick={() => props.connect()}
+      onClick={() => props.connect(false)}
     >
       {busy() ? 'Connecting...' : (p.label ?? 'Connect')}
     </Button>
   );
+  const AllPorts = () => <ShowAllPorts disabled={!props.supported || busy()} onClick={() => props.connect(true)} />;
 
   const NeverInstalled = () => (
     <Button variant="subtle" size="compact" onClick={newBox}>
@@ -127,7 +140,7 @@ export const ConnectView = (props: ConnectViewProps) => {
 
         <Match when={verdict()?.kind === 'busy'}>
           <div class="callout callout--danger" role="alert">
-            Another tab or program has this box open. Close it.
+            Another tab or program has this box{portAt(verdict())} open. Close it.
           </div>
           <div class="acts">
             <Connect label="Retry" />
@@ -136,7 +149,7 @@ export const ConnectView = (props: ConnectViewProps) => {
 
         <Match when={verdict()?.kind === 'unreadable'}>
           <div class="callout callout--danger" role="alert">
-            This computer can't read from the box. Unplug USB2 and plug it back in.
+            This computer can't read from the box{portAt(verdict())}. Unplug USB2 and plug it back in.
           </div>
           <div class="acts">
             <Connect label="Retry" />
@@ -145,7 +158,7 @@ export const ConnectView = (props: ConnectViewProps) => {
 
         <Match when={verdict()?.kind === 'silent'}>
           <div class="callout callout--danger" role="alert">
-            The box isn't answering. Check USB1 is plugged in too.
+            The box{portAt(verdict())} isn't answering. Check USB1 is plugged in too.
           </div>
           <WiringPorts />
           <div class="acts">
@@ -181,7 +194,7 @@ export const ConnectView = (props: ConnectViewProps) => {
             const v = verdict();
             return (
               <div class="callout callout--danger" role="alert">
-                That didn't work. Unplug everything and plug it back in.
+                {notConnected(v ?? { kind: 'other', message: '' })}
                 <div class="callout-detail">
                   {v?.kind === 'other' ? v.message : ''}
                 </div>
@@ -193,6 +206,11 @@ export const ConnectView = (props: ConnectViewProps) => {
           </div>
         </Match>
       </Switch>
+      <Show when={!['unsupported', 'insecure', 'old-firmware'].includes(verdict()?.kind ?? '')}>
+        <div class="acts">
+          <AllPorts />
+        </div>
+      </Show>
     </div>
   );
 };
@@ -208,7 +226,7 @@ export const ConnectPanel = (props: { onSetup?: () => void }) => {
           error={dash.error()}
           verdict={dash.verdict()}
           busy={dash.status() === 'connecting'}
-          connect={() => void dash.connect()}
+          connect={(all) => void dash.connect(all)}
           onSetup={props.onSetup}
         />
       }

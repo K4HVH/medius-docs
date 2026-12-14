@@ -296,23 +296,19 @@ interface TransferWaiter {
 /** Added to the box's wait on the real device: the last chunk still crosses the inter-chip link and the control port. */
 const TRANSFER_REPLY_MARGIN_MS = 2000;
 
-// Open a Web Serial port chooser filtered to the CH343 control link.
-export async function requestMediusPort(): Promise<SerialPort> {
+// The browser's port chooser. `all` drops the USB ID filter: a call with no options lists every port.
+async function requestPort(filters: SerialPortFilter[], all: boolean): Promise<SerialPort> {
   if (!isWebSerialSupported()) {
     throw new Error('Web Serial is not supported in this browser');
   }
-  return navigator.serial.requestPort({
-    filters: [{ usbVendorId: WCH_VID, usbProductId: CH343_PID }],
-  });
+  return all ? navigator.serial.requestPort() : navigator.serial.requestPort({ filters });
 }
 
-// Open a chooser filtered to an ESP32-S3 in ROM download mode, over the chip's USB port.
-export async function requestRomPort(): Promise<SerialPort> {
-  if (!isWebSerialSupported()) {
-    throw new Error('Web Serial is not supported in this browser');
-  }
-  return navigator.serial.requestPort({ filters: [{ usbVendorId: ESP_ROM_VID }] });
-}
+// The chooser filtered to the CH343 control link.
+export const requestMediusPort = (all = false) => requestPort([{ usbVendorId: WCH_VID, usbProductId: CH343_PID }], all);
+
+// The chooser filtered to an ESP32-S3 in ROM download mode, over the chip's USB port.
+export const requestRomPort = (all = false) => requestPort([{ usbVendorId: ESP_ROM_VID }], all);
 
 export class SerialLink {
   private writer: WritableStreamDefaultWriter<Uint8Array> | null = null;

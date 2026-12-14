@@ -27,6 +27,7 @@ const mock = vi.hoisted(() => ({
   flashed: [] as string[],
   metas: [] as unknown[],
   romCalls: 0,
+  romAll: [] as boolean[],
   answering: ['aaaaaaaaaaaa'] as string[],
   befores: [] as string[][],
   disconnects: 0,
@@ -93,8 +94,9 @@ vi.mock('../../src/dashboard/firmware', () => ({
 }));
 
 vi.mock('../../src/dashboard/serial', () => ({
-  requestRomPort: async () => {
+  requestRomPort: async (all = false) => {
     mock.romCalls += 1;
+    mock.romAll.push(all);
     if (mock.chooserEmpty) throw new DOMException('No port selected', 'NotFoundError');
     return {} as SerialPort;
   },
@@ -133,6 +135,7 @@ afterEach(() => {
   mock.flashed = [];
   mock.metas = [];
   mock.romCalls = 0;
+  mock.romAll = [];
   mock.assets = [
     { name: 'medius_device-factory.bin', size: 1, url: 'd' },
     { name: 'medius_host-factory.bin', size: 1, url: 'h' },
@@ -180,6 +183,21 @@ describe('Setup', () => {
     fireEvent.click(r.getByRole('button', { name: 'Connect' }));
     await waitFor(() => expect(r.getByRole('alert').textContent).toBe("That port isn't a Medius box. Pick another, or install Medius."));
     expect(r.getByRole('button', { name: 'Retry' })).toBeTruthy();
+  });
+
+  it('Install opens the filtered chooser', async () => {
+    const r = mount();
+    await waitFor(() => r.getByRole('button', { name: /^install$/i }));
+    install(r);
+    await waitFor(() => expect(mock.romAll).toEqual([false]));
+  });
+
+  it('Show all ports opens the unfiltered chooser, and installs from the port picked', async () => {
+    const r = mount();
+    await waitFor(() => expect((r.getByRole('button', { name: 'Show all ports' }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(r.getByRole('button', { name: 'Show all ports' }));
+    await waitFor(() => expect(mock.romAll).toEqual([true]));
+    await waitFor(() => expect(mock.flashed).toHaveLength(1));
   });
 
   it('a port another program holds, or no port, says why', async () => {

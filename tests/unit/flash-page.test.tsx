@@ -42,6 +42,7 @@ const mock = vi.hoisted(() => ({
   snaps: 0,
   befores: [] as number[],
   downloaded: [] as string[],
+  romAll: [] as boolean[],
 }));
 
 vi.mock('../../src/app/pages/dashboard/context', () => ({
@@ -115,7 +116,10 @@ vi.mock('../../src/dashboard/firmware', async () => ({
 }));
 
 vi.mock('../../src/dashboard/serial', () => ({
-  requestRomPort: async () => ({}) as SerialPort,
+  requestRomPort: async (all = false) => {
+    mock.romAll.push(all);
+    return {} as SerialPort;
+  },
 }));
 
 // The USB2 form is tested in advanced-usb2.test.tsx; here it only has to be the one shown, and say when
@@ -160,6 +164,7 @@ afterEach(() => {
   mock.snaps = 0;
   mock.befores = [];
   mock.downloaded = [];
+  mock.romAll = [];
   navigate.mockClear();
   vi.unstubAllGlobals();
 });
@@ -348,6 +353,18 @@ describe('Advanced', () => {
     r.getByRole('button', { name: /^flash$/i }).click();
     await waitFor(() => r.getByRole('button', { name: /go to my box/i }));
   };
+
+  it('Flash opens the filtered chooser and Show all ports the unfiltered one', async () => {
+    const r = render(() => <Advanced />);
+    await openGate(r);
+    r.getByRole('button', { name: /^flash$/i }).click();
+    await waitFor(() => expect(mock.romAll).toEqual([false]));
+    await waitFor(() => expect(r.container.querySelector('.state')?.textContent).toBe('Main chip flashed and verified.'));
+    fireEvent.click(r.getByRole('button', { name: /^flash the mouse-side chip$/i }));
+    await waitFor(() => expect(r.getByRole('button', { name: 'Show all ports' })).not.toBeDisabled());
+    fireEvent.click(r.getByRole('button', { name: 'Show all ports' }));
+    await waitFor(() => expect(mock.romAll).toEqual([false, true]));
+  });
 
   it('after one chip offers the other, and with both on one release a way onward', async () => {
     const r = render(() => <Advanced />);
@@ -560,7 +577,8 @@ describe('Advanced', () => {
     await openGate(r);
     r.getByRole('button', { name: /^flash$/i }).click();
     const alert = await r.findByRole('alert');
-    expect(alert.previousElementSibling?.querySelector('button')?.textContent).toBe('Flash');
+    expect(alert.previousElementSibling?.previousElementSibling?.querySelector('button')?.textContent).toBe('Flash');
+    expect(alert.previousElementSibling?.querySelector('button')?.textContent).toBe('Show all ports');
   });
 
   it('a failed flash says the reason, and leaves the instruction to the badge', async () => {

@@ -30,7 +30,7 @@ const mount = (
       nativeFlashing: flashing,
       probe: fakeProbe,
       makeLink: makeFakeLink,
-      choose: () => serial.choose(),
+      choose: (all) => serial.choose(all),
       locks: opts.locks,
     });
     if (opts.start !== false) b.start();
@@ -80,7 +80,7 @@ describe('box registry', () => {
     await ready();
     expect(keys(boxes)).toEqual([a.mac, expect.stringMatching(/^port:\d+$/), c.mac]);
     expect(names(boxes)).toEqual(['Desk', null, 'Spare']);
-    expect(boxes.entries()[1].session.probe()).toEqual({ kind: 'busy' });
+    expect(boxes.entries()[1].session.probe()).toEqual({ kind: 'busy', ids: '1a86:55d3' });
   });
 
   it('a port that never answered is listed by number until it does, then by its MAC', async () => {
@@ -271,7 +271,7 @@ describe('box registry', () => {
     const boxes = mount(new FakeSerial(portsOf(b)));
     await ready();
     expect(keys(boxes).filter((k) => !k.startsWith('port:'))).toEqual([]);
-    expect(boxes.scope().verdict()).toEqual({ kind: 'unreadable' });
+    expect(boxes.scope().verdict()).toEqual({ kind: 'unreadable', ids: '1a86:55d3' });
   });
 
   it('a box listed beside an unreadable port leaves the blank card alone', async () => {
@@ -322,7 +322,7 @@ describe('box registry', () => {
     await ready();
     window.dispatchEvent(new Event('focus'));
     await ready();
-    expect(second.entries().map((e) => e.session.probe())).toEqual([{ kind: 'busy' }, { kind: 'busy' }]);
+    expect(second.entries().map((e) => e.session.probe())).toEqual([{ kind: 'busy', ids: '1a86:55d3' }, { kind: 'busy', ids: '1a86:55d3' }]);
     expect(entry(first, a.mac).session.status()).toBe('connected');
     expect(entry(first, b.mac).session.status()).toBe('connected');
   });
@@ -357,6 +357,17 @@ describe('box registry', () => {
     await ready();
     expect(boxes.selected()?.key).toBe(a.mac);
     expect(boxes.scope().status()).toBe('connected');
+  });
+
+  it('Show all ports opens the chooser unfiltered, and Connect keeps the filter', async () => {
+    const serial = new FakeSerial([]);
+    const boxes = mount(serial);
+    await ready();
+    const blank = boxes.scope();
+    await blank.connect();
+    serial.chosen = new FakePort(box(1));
+    await blank.connect(true);
+    expect(serial.chooserAll).toEqual([false, true]);
   });
 
   it('add selects the port picked, connecting it when it answers', async () => {
@@ -566,9 +577,9 @@ describe('box registry', () => {
     const boxes = mount(new FakeSerial(portsOf(a)));
     await ready();
     const s = boxes.entries()[0].session;
-    expect(s.verdict()).toEqual({ kind: 'busy' });
+    expect(s.verdict()).toEqual({ kind: 'busy', ids: '1a86:55d3' });
     await s.connect();
-    expect(s.verdict()).toEqual({ kind: 'busy' });
+    expect(s.verdict()).toEqual({ kind: 'busy', ids: '1a86:55d3' });
     a.busy = false;
     window.dispatchEvent(new Event('focus'));
     await ready();
@@ -583,7 +594,7 @@ describe('box registry', () => {
     const boxes = mount(serial);
     await ready();
     const s = boxes.entries()[0].session;
-    expect(s.verdict()).toEqual({ kind: 'silent' });
+    expect(s.verdict()).toEqual({ kind: 'silent', ids: '1a86:55d3' });
     a.alive = true;
     await s.connect();
     await ready();
@@ -749,7 +760,7 @@ describe('box registry', () => {
     a.alive = false;
     serial.plug(new FakePort(a));
     await ready();
-    expect(await boxes.connectNew(before)).toEqual({ kind: 'silent' });
+    expect(await boxes.connectNew(before)).toEqual({ kind: 'silent', ids: '1a86:55d3' });
     expect(serial.chooserCalls).toBe(0);
   });
 
@@ -801,13 +812,13 @@ describe('box registry', () => {
     const theirs = otherTab(ports);
     const second = mount(new FakeSerial(theirs), createBoxStore(storage), { locks });
     await ready();
-    expect(second.entries()[0].session.verdict()).toEqual({ kind: 'busy' });
+    expect(second.entries()[0].session.verdict()).toEqual({ kind: 'busy', ids: '1a86:55d3' });
     // As an update does between activate and reconnect.
     await entry(first, a.mac).session.link()!.close();
     window.dispatchEvent(new Event('focus'));
     await ready();
     expect(second.entries()[0].session.status()).not.toBe('connected');
-    expect(second.entries()[0].session.verdict()).toEqual({ kind: 'busy' });
+    expect(second.entries()[0].session.verdict()).toEqual({ kind: 'busy', ids: '1a86:55d3' });
   });
 
   it('a held box replugged while it still boots is found when it starts answering', async () => {

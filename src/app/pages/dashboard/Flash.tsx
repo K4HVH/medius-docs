@@ -17,7 +17,7 @@ import { type ConnectVerdict, requestRomPort } from '../../../dashboard/serial';
 import { useNavigate } from '@solidjs/router';
 import { BoxScope, type Snapshot, useBoxes, useNativeFlash } from './context';
 import { Usb2Flash } from './FlashUsb2';
-import { BAD_BROWSER, BAD_CONTEXT, notConnected } from './ConnectPanel';
+import { BAD_BROWSER, BAD_CONTEXT, ShowAllPorts, notConnected } from './ConnectPanel';
 import { flashPercent, flashWait } from './flashText';
 import { InstallPorts, WiringPorts } from './PortDiagram';
 import { createReleaseChoice } from './releaseChoice';
@@ -185,7 +185,7 @@ const ManualFlash = () => {
   // Taken at the first flash. The flashed box is one that starts answering after it, unless it is the box
   // selected at the time.
   let at: { before: Snapshot; key: string | null } | null = null;
-  const flash = async () => {
+  const flash = async (all = false) => {
     setErr(null);
     setFileErr(null);
     native.clear();
@@ -200,7 +200,7 @@ const ManualFlash = () => {
     try {
       // ROM download over each chip's USB port: device chip on USB1, host chip on USB3, entered by
       // holding the button beside that socket while plugging in.
-      const port = await requestRomPort();
+      const port = await requestRomPort(all);
       const cat = target.source === 'stock' ? stockBuild() : null;
       if (cat) {
         let files: [Uint8Array, Uint8Array];
@@ -502,6 +502,9 @@ const ManualFlash = () => {
                         <Button variant="primary" disabled={busy() || !canFlash()} onClick={() => void flash()}>
                           Flash
                         </Button>
+                      </div>
+                      <div class="acts">
+                        <ShowAllPorts disabled={busy() || !canFlash()} onClick={() => void flash(true)} />
                       </div>
                       <Show when={err()}>
                         {(msg) => (

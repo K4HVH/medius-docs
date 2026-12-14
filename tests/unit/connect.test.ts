@@ -22,6 +22,30 @@ const version = (protoVer: number): Version => ({
 });
 const cancel = () => new DOMException('No port selected', 'NotFoundError');
 
+const portWith = (info: { usbVendorId?: number; usbProductId?: number }) => ({ getInfo: () => info }) as unknown as SerialPort;
+
+describe('the port a failed connect names', () => {
+  it('a verdict from a port carries its USB IDs as lowercase hex', () => {
+    const port = portWith({ usbVendorId: 0x1a86, usbProductId: 0x55d3 });
+    expect(classifyConnectError(new NoReplyError(), port)).toEqual({ kind: 'silent', ids: '1a86:55d3' });
+    expect(classifyConnectError(new UnreadablePortError(), port)).toEqual({ kind: 'unreadable', ids: '1a86:55d3' });
+    expect(classifyConnectError(new Error('boom'), port)).toEqual({ kind: 'other', message: 'boom', ids: '1a86:55d3' });
+    expect(classifyConnectError(new NoReplyError(), portWith({ usbVendorId: 0x303a, usbProductId: 0x1 }))).toEqual({ kind: 'silent', ids: '303a:0001' });
+  });
+
+  it('a port with no USB IDs, or one that cannot say, is null', () => {
+    expect(classifyConnectError(new NoReplyError(), portWith({}))).toEqual({ kind: 'silent', ids: null });
+    expect(classifyConnectError(new NoReplyError(), portWith({ usbVendorId: 0x1a86 }))).toEqual({ kind: 'silent', ids: null });
+    const throwing = { getInfo: () => { throw new Error('gone'); } } as unknown as SerialPort;
+    expect(classifyConnectError(new NoReplyError(), throwing)).toEqual({ kind: 'silent', ids: null });
+  });
+
+  it('a verdict with no port names none', () => {
+    expect(classifyConnectError(new NoReplyError())).toEqual({ kind: 'silent' });
+    expect(classifyConnectError(cancel(), portWith({ usbVendorId: 0x1a86, usbProductId: 0x55d3 }))).toEqual({ kind: 'no-port' });
+  });
+});
+
 describe('classifyConnectError', () => {
   it('a refused protocol version is old firmware, and carries the version', () => {
     expect(classifyConnectError(new BadProtoVerError(version(4)))).toEqual({
