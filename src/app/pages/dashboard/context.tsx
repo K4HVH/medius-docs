@@ -108,6 +108,7 @@ export const DashboardProvider: ParentComponent = (props) => {
     },
     select: (key) => real()?.select(key),
     add: (all) => ready().then((b) => b.add(all)),
+    addPort: (port) => ready().then((b) => b.addPort(port)),
     rescan: () => ready().then((b) => b.rescan()),
     snapshot: () => real()?.snapshot() ?? { answering: new Set(), all: new Set() },
     connectNew: (before, all) => ready().then((b) => b.connectNew(before, all)),

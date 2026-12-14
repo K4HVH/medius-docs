@@ -31,7 +31,7 @@ export const HELP: readonly HelpGroup[] = [
       {
         id: 'nothing-to-install',
         q: 'Nothing to install to',
-        a: 'Unplug every cable. Hold the button next to USB1 (USB3 for the mouse-side chip) while you plug that port into this computer, then press Install.',
+        a: "Unplug every cable. Hold the button next to USB1 (USB3 for the mouse-side chip) while you plug that port into this computer, then press Install. If the box still isn't listed, press Show all ports.",
         links: [SET_UP],
       },
       {
@@ -63,7 +63,7 @@ export const HELP: readonly HelpGroup[] = [
       {
         id: 'not-found',
         q: "This computer can't see your box",
-        a: 'Plug USB2 into this computer. A box never set up needs the installer first.',
+        a: 'Plug USB2 into this computer. If USB2 is plugged in, press Show all ports. A box never set up needs the installer first.',
         links: [SET_UP],
       },
       { id: 'not-answering', q: "The box isn't answering", a: 'Check USB1 is plugged in too.' },

@@ -102,12 +102,13 @@ describe('ConnectPanel', () => {
     expect(getByRole('button', { name: 'Retry' })).toBeTruthy();
   });
 
-  it('no port names the cable and the computer', () => {
+  it('no port names the cable, and Show all ports under it', () => {
     mock.s!.setVerdict({ kind: 'no-port' });
-    const { getByRole } = render(() => <ConnectPanel />);
-    const alert = getByRole('alert');
-    expect(alert.textContent).toContain('USB2');
-    expect(alert.textContent).toMatch(/this computer/i);
+    const { getByRole, getAllByRole } = render(() => <ConnectPanel />);
+    expect(getByRole('alert').textContent?.trim()).toBe(
+      "This computer can't see your box. Plug USB2 into it. If USB2 is plugged in, press Show all ports.",
+    );
+    expect(getAllByRole('button').map((b) => b.textContent?.trim())).toEqual(['Retry', 'Add box', 'Show all ports']);
     getByRole('button', { name: 'Retry' }).click();
     expect(mock.connect).toHaveBeenCalled();
   });

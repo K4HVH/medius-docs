@@ -39,6 +39,8 @@ const mock = vi.hoisted(() => ({
   // What connecting the box just flashed comes to: null when it connected; the snapshot each connect was from.
   verdict: null as null | { kind: string },
   connects: 0,
+  // Whether each connect opened the chooser with no USB ID filter.
+  connectAll: [] as boolean[],
   snaps: 0,
   befores: [] as number[],
   downloaded: [] as string[],
@@ -54,8 +56,9 @@ vi.mock('../../src/app/pages/dashboard/context', () => ({
     selectedKind: () => mock.s!.kind(),
     selected: () => ({ key: mock.s!.selKey() }),
     snapshot: () => ({ n: ++mock.snaps }),
-    connectNew: async (before: { n: number }) => {
+    connectNew: async (before: { n: number }, all = false) => {
       mock.connects += 1;
+      mock.connectAll.push(all);
       mock.befores.push(before.n);
       return mock.verdict;
     },
@@ -161,6 +164,7 @@ afterEach(() => {
   mock.error = null;
   mock.verdict = null;
   mock.connects = 0;
+  mock.connectAll = [];
   mock.snaps = 0;
   mock.befores = [];
   mock.downloaded = [];
@@ -390,12 +394,26 @@ describe('Advanced', () => {
     await flashBoth(r);
     mock.verdict = { kind: 'no-port' };
     r.getByRole('button', { name: /go to my box/i }).click();
-    await waitFor(() => expect(r.getByRole('alert').textContent).toBe("This computer can't see your box. Plug USB2 into it."));
+    await waitFor(() =>
+      expect(r.getByRole('alert').textContent).toBe(
+        "This computer can't see your box. Plug USB2 into it. If USB2 is plugged in, press Show all ports.",
+      ),
+    );
     expect(navigate).not.toHaveBeenCalled();
     mock.verdict = null;
     r.getByRole('button', { name: /go to my box/i }).click();
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'));
     expect(mock.connects).toBe(2);
+  });
+
+  it('Show all ports under Go to my box connects from the unfiltered chooser', async () => {
+    mock.s!.setKind('other');
+    const r = render(() => <Advanced />);
+    await flashBoth(r);
+    expect(r.getAllByRole('button', { name: 'Show all ports' })).toHaveLength(1);
+    r.getByRole('button', { name: 'Show all ports' }).click();
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'));
+    expect(mock.connectAll).toEqual([true]);
   });
 
   it('goes to the box just flashed when the selection moved to another box during the flash', async () => {

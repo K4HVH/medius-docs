@@ -310,6 +310,9 @@ export const requestMediusPort = (all = false) => requestPort([{ usbVendorId: WC
 // The chooser filtered to an ESP32-S3 in ROM download mode, over the chip's USB port.
 export const requestRomPort = (all = false) => requestPort([{ usbVendorId: ESP_ROM_VID }], all);
 
+// The chooser with no USB ID filter, for a page that acts on whichever port is picked.
+export const requestAnyPort = () => requestPort([], true);
+
 export class SerialLink {
   private writer: WritableStreamDefaultWriter<Uint8Array> | null = null;
   private reader: ReadableStreamDefaultReader<Uint8Array> | null = null;

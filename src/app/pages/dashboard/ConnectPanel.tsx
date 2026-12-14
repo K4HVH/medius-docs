@@ -15,7 +15,7 @@ export const BAD_CONTEXT = "This page isn't secure. Open it again from the link 
 const NOT_CONNECTED: Partial<Record<ConnectVerdict['kind'], (at: string) => string>> = {
   silent: (at) => `That port${at} isn't a Medius box. Pick another, or install Medius.`,
   'old-firmware': () => "That box's firmware is too old to connect. Install Medius.",
-  'no-port': () => "This computer can't see your box. Plug USB2 into it.",
+  'no-port': () => "This computer can't see your box. Plug USB2 into it. If USB2 is plugged in, press Show all ports.",
   busy: (at) => `Another tab or program has this box${at} open. Close it.`,
   unreadable: (at) => `This computer can't read from the box${at}. Unplug USB2 and plug it back in.`,
   'needs-click': () => 'The browser needs one more click before it asks.',
@@ -120,7 +120,7 @@ export const ConnectView = (props: ConnectViewProps) => {
 
         <Match when={verdict()?.kind === 'no-port'}>
           <div class="callout callout--danger" role="alert">
-            This computer can't see your box. Plug USB2 into it.
+            {notConnected({ kind: 'no-port' })}
           </div>
           <WiringPorts />
           <div class="acts">
