@@ -63,7 +63,7 @@ export const COMPAT: readonly CompatEntry[] = [
   { name: 'Logitech G PRO X SUPERLIGHT', kind: 'mouse', verdict: 'works', reported: 'v3.4.5' },
   { name: 'Logitech G PRO X SUPERLIGHT 2', kind: 'mouse', verdict: 'works', note: 'Needs Imperfect clone and the Wire rate forced to 1000 Hz, or it runs at 125 Hz', reported: 'v3.4.5' },
   { name: 'Logitech G PRO X TKL', kind: 'keyboard', verdict: 'works', note: 'Shares one receiver with a G PRO X SUPERLIGHT; both work with the default options', reported: 'v3.4.5' },
-  { name: 'Logitech G PRO X2 SUPERSTRIKE', kind: 'mouse', verdict: 'works', note: 'Wireless needs Imperfect clone and the Wire rate forced to 1000 Hz', reported: 'v3.4.5' },
+  { name: 'Logitech G PRO X2 SUPERSTRIKE', kind: 'mouse', verdict: 'works', note: 'Wireless needs Imperfect clone and the Wire rate forced to 1000 Hz', reported: 'v3.5.0' },
   { name: 'Logitech G402', kind: 'mouse', verdict: 'works', reported: 'v2.2.0' },
   { name: 'Logitech G502 HERO', kind: 'mouse', verdict: 'works', vidpid: '046d:c08b', reported: 'v2.2.0' },
   { name: 'Logitech G502 LIGHTSPEED', kind: 'mouse', verdict: 'works', reported: 'v3.4.5' },
