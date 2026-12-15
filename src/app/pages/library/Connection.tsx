@@ -90,7 +90,7 @@ let dev = Device::open("/dev/ttyACM0")?;`}</code></pre>
               </tr>
               <tr>
                 <td><code>PROTO_VER</code></td>
-                <td><code>10</code></td>
+                <td><code>11</code></td>
               </tr>
               <tr>
                 <td><code>MIN_PROTO_VER</code></td>

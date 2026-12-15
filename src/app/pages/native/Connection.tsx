@@ -55,7 +55,7 @@ const Connection: Component = () => {
             (<code>1</code> = lock, <code>0</code> = unlock), not a{' '}
             <A href="/native/commands/lock#scale">scale</A>.
           </p>
-          <pre class="diagram">{`a proto-10 host talking to a proto-4 box
+          <pre class="diagram">{`a proto-11 host talking to a proto-4 box
 
   scale = 100  (unlock)  ->  state = 100, non-zero  ->  LOCKS it
   scale =   0  (block)   ->  state = 0              ->  UNLOCKS it`}</pre>

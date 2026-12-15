@@ -35,7 +35,7 @@ const NativeIntroduction: Component = () => {
               </tr>
               <tr>
                 <td>Protocol version</td>
-                <td><code>10</code></td>
+                <td><code>11</code></td>
               </tr>
               <tr>
                 <td>Transport</td>
