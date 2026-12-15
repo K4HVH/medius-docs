@@ -7,10 +7,13 @@ export interface CompatRow extends CompatEntry {
 
 const KIND: Record<number, CompatEntry['kind']> = { 1: 'keyboard', 2: 'mouse' };
 
-const SETTING = /imperfect clone|forced to 1000 Hz/i;
-// Where a note naming a setting links: the Wire rate row, else Imperfect clone.
-export const fixHref = (note?: string): string | null =>
-  note && SETTING.test(note) ? (/wire rate/i.test(note) ? '/dashboard#wire-rate' : '/dashboard#imperfect-clone') : null;
+const SETTING = /imperfect clone|forced to 1000 Hz|exact polling/i;
+// Where a note naming a setting links: the Wire rate row, else Imperfect clone, else Exact polling.
+export const fixHref = (note?: string): string | null => {
+  if (!note || !SETTING.test(note)) return null;
+  if (/wire rate/i.test(note)) return '/dashboard#wire-rate';
+  return /imperfect clone/i.test(note) ? '/dashboard#imperfect-clone' : '/dashboard#exact-polling';
+};
 const hex = (n: number) => n.toString(16).padStart(4, '0');
 
 // The reports, plus every mouse and keyboard the stats record as cloned on at least minBoxes boxes. The stats
