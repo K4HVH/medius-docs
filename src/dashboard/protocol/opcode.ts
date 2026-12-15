@@ -2,8 +2,8 @@
 
 export const SOF = 0xa5;
 export const MAX_PAYLOAD = 512;
-// Protocol 10 is firmware 3.5.0: TRANSFER carries a timeout and replies in chunks; RESP(STATS) is 33 bytes.
-export const PROTO_VER = 10;
+// Protocol 11 adds OPTION(EXACT_POLL). Protocol 10 is firmware 3.5.0: TRANSFER carries a timeout and replies in chunks; RESP(STATS) is 33 bytes.
+export const PROTO_VER = 11;
 
 // The oldest wire this page will still open.
 export const MIN_PROTO_VER = 5;
@@ -144,6 +144,9 @@ export const OPT_NAME = 3; // value [name ascii 1..32]; 0 value bytes clears it 
 export const OPT_BEARING = 4; // value [window u16 LE ms][mode u8]; what the With/Against lock directions are measured against (§3.12)
 export const OPT_RENDER = 5; // value [mode u8][full u8]; the texture motion is rendered with (§3.10)
 export const OPT_SPREAD = 6; // value [percent u16 LE]; share of the command interval an injected delta is released across (§3.10)
+export const OPT_EXACT_POLL = 7; // value [on u8]; 1 polls the real device in step with the PC's reads (default), 0 polls it every frame without waiting for the PC (§3.10)
+// The protocol that added OPTION(EXACT_POLL): a box on an older one never answers its query.
+export const EXACT_POLL_PROTO = 11;
 
 // The box name's length bounds (§3.10): 1..32 printable ASCII bytes.
 export const NAME_MAX = 32;

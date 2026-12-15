@@ -9,11 +9,12 @@
 //   unsupported, insecure          the page can't reach a port at all
 //   granted                        the port was picked on an earlier visit: a box remembered from it connects
 //                                  when the dashboard opens, without Connect
-//   newer, older                   the box speaks a newer or an older protocol (v3.4.1, protocol 8)
+//   newer, older                   the box speaks a newer or an older protocol (older: v3.4.1, one below the dashboard's)
 //   oldest                         v3.2.0 on protocol 5, with no Render or Spread to answer
-//   refused, logitech125, razer125 a device the box refused, a Logitech mouse declaring 125 Hz, a Razer mouse
-//                                  measured at 125 Hz: each draws its offer on Overview, and the first two
-//                                  take the fix
+//   refused, logitech125, razer125, lateclicks
+//                                  a device the box refused, a Logitech mouse declaring 125 Hz, a Razer mouse
+//                                  measured at 125 Hz, a mouse that sends clicks late: each draws its offer on
+//                                  Overview, and all but razer125 take the fix
 //   nomouse, keyboard              nothing cloned, or a keyboard
 //   imperfect                      imperfect clones allowed (the Advanced tab's controls)
 //   fail                           every command the box is sent is refused
@@ -35,6 +36,7 @@ import {
   DeviceKind,
   Direction,
   EmitMode,
+  EXACT_POLL_PROTO,
   ImageState,
   LockClass,
   LogLevel,
@@ -67,6 +69,8 @@ const VERSION: Version = {
 
 const DEVICE: DeviceInfo = on.has('refused')
   ? { vid: 0, pid: 0, bcdDevice: 0, bcdUsb: 0, hasSerial: false, hasBos: false, kind: DeviceKind.Unknown, product: '' }
+  : on.has('lateclicks')
+  ? { vid: 0x1532, pid: 0x00e6, bcdDevice: 0x0100, bcdUsb: 0x0200, hasSerial: true, hasBos: false, kind: DeviceKind.Mouse, product: 'Razer mouse' }
   : on.has('razer125')
   ? { vid: 0x1532, pid: 0x00c1, bcdDevice: 0x0100, bcdUsb: 0x0200, hasSerial: true, hasBos: false, kind: DeviceKind.Mouse, product: 'Razer Viper V3 Pro' }
   : on.has('keyboard')
@@ -129,6 +133,7 @@ const ANSWERS: Record<string, unknown> = {
   queryEmitPace: { mode: EmitMode.Learned, fixedHz: 1000, resolvedHz: 1000, forceHz: 0, advertisedHz: on.has('logitech125') ? 125 : 1000, forceActive: false },
   queryRender: { mode: RenderMode.Despiked, full: false, ready: true },
   querySpread: { percent: 100, spanUs: 1000 },
+  queryExactPolling: true,
   queryClip: on.has('clip')
     ? {
         state: ClipState.Playing, freeBytes: 40000, totalBytes: 25536, played: 812, ticks: 2400, underruns: 0, overruns: 0,
@@ -194,6 +199,7 @@ if (on.has('full')) {
     queryEmitPace: { mode: EmitMode.Fixed, fixedHz: 500, resolvedHz: 500, forceHz: 1000, advertisedHz: 1000, forceActive: true },
     queryRender: { mode: RenderMode.Off, full: true, ready: false },
     querySpread: { percent: 50, spanUs: 0 },
+    queryExactPolling: false,
   });
 }
 
@@ -311,8 +317,9 @@ function devLink(port: SerialPort, events: SerialLinkEvents): SerialLink {
       if (key === 'then') return undefined;
       if (typeof key !== 'string') return undefined;
       if (!silent()) target.lastRxAt = Date.now();
-      // Protocol 5 has no Render or Spread: such a query goes unanswered.
+      // Protocol 5 has no Render or Spread, and nothing before protocol 11 has Exact polling: such a query goes unanswered.
       if (on.has('oldest') && (key === 'queryRender' || key === 'querySpread')) return () => new Promise(() => {});
+      if (VERSION.protoVer < EXACT_POLL_PROTO && key === 'queryExactPolling') return () => new Promise(() => {});
       if (key in ANSWERS) return async () => (silent() ? Promise.reject(new Error('No reply')) : structuredClone(ANSWERS[key]));
       if (key.startsWith('query')) return async () => (silent() ? Promise.reject(new Error('No reply')) : undefined);
       // Imperfect clone and the emit option take, as a box's do, so a fix offered on Overview can finish.
@@ -325,6 +332,12 @@ function devLink(port: SerialPort, events: SerialLinkEvents): SerialLink {
           else [e.mode, e.fixedHz, e.forceHz] = [args[0], args[1] ?? 0, args[2] ?? 0];
           e.forceActive = e.forceHz > 0 && imp.allowed;
           if (e.forceActive) e.advertisedHz = e.forceHz;
+        };
+      }
+      if (key === 'setExactPolling') {
+        return async (value: boolean) => {
+          if (on.has('fail')) return refused();
+          ANSWERS.queryExactPolling = value;
         };
       }
       return async () => (on.has('fail') ? refused() : undefined);

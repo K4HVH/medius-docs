@@ -62,6 +62,12 @@ const Option: Component = () => {
                 <td>Injected delta spread over time</td>
                 <td>one command interval</td>
               </tr>
+              <tr>
+                <td><A href="/native/commands/option#exact-poll"><code>EXACT_POLL</code></A></td>
+                <td><code>7</code></td>
+                <td>How the box polls the real device</td>
+                <td>on</td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -567,6 +573,41 @@ const Option: Component = () => {
             { value: '03 00', name: 'LEN' },
             { value: '06', name: 'id' },
             { value: '64 00', name: 'percent' },
+            { value: 'lo hi', name: 'CRC16' },
+          ]}
+        />
+      </DocSection>
+
+      <DocSection id="exact-poll" title="EXACT_POLL" caption="How the box polls the real device">
+        <pre class="api-signature">id 7  ·  [on u8]</pre>
+        <div class="api-response-label">ON</div>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Value</th><th>Effect</th></tr></thead>
+            <tbody>
+              <tr><td><code>0</code></td><td>The box polls the real device every frame without waiting for the PC, on fixed 1 ms frames.</td></tr>
+              <tr><td><code>1</code> <em>(default)</em></td><td>The box polls the real device in step with the PC's reads.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          The change applies at once, with no reboot. Turn it off if clicks arrive late.
+        </p>
+        <p>
+          Read{' '}
+          <A href="/native/commands/requests#options"><code>QUERY(OPTIONS, 7)</code></A> · Library{' '}
+          <A href="/library/options#set-exact-polling"><code>set_exact_polling</code></A>.
+        </p>
+        <div class="api-response-label">EXAMPLE</div>
+        <p>Off (<code>on = 0</code>):</p>
+        <ByteStrip
+          fields={[
+            { value: 'A5', name: 'SOF' },
+            { value: '11', name: 'TYPE' },
+            { value: '00', name: 'SEQ' },
+            { value: '02 00', name: 'LEN' },
+            { value: '07', name: 'id' },
+            { value: '00', name: 'on' },
             { value: 'lo hi', name: 'CRC16' },
           ]}
         />

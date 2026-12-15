@@ -65,7 +65,7 @@ const Errors: Component = () => {
                 <td><code>BadProtoVer {'{'} got {'}'}</code></td>
                 <td>
                   The box replied to the <A href="/library/connection">handshake</A> with a{' '}
-                  <code>proto_ver</code> other than <code>10</code>, carried in <code>got</code>. The{' '}
+                  <code>proto_ver</code> other than <code>11</code>, carried in <code>got</code>. The{' '}
                   <A href="/library/discovery">discovery</A> openers return it for a matched box on
                   another protocol. On an update-only device from{' '}
                   <A href="/library/update#open-for-update"><code>open_for_update</code></A>, every

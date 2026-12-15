@@ -1,11 +1,11 @@
 import { type Accessor, Match, type Setter, Show, Switch, createMemo, createSignal } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { Button } from '../../../components/inputs/Button';
-import { anyPending } from '../../../dashboard/protocol';
+import { EXACT_POLL_PROTO, anyPending } from '../../../dashboard/protocol';
 import { useDashboard } from './context';
 import { boxId } from './session';
 import { Panel } from '../../shell/Panel';
-import { type FixIO, type Offer, type Outcome, type Signals, allowImperfect, logitechFix, offerFor, offerKey } from './fixes';
+import { type FixIO, type Offer, type Outcome, type Signals, allowImperfect, exactPollingOff, logitechFix, offerFor, offerKey } from './fixes';
 
 const KEPT = 'medius.fixes.kept';
 
@@ -57,7 +57,12 @@ const runFor = (box: string): Run => {
 };
 
 const title = (o: Offer): string =>
-  o.kind === 'imperfect' ? 'Device not cloned' : o.kind === 'logitech' ? `Logitech mouse at ${o.hz} Hz` : 'Razer mouse at 125 Hz';
+  ({
+    imperfect: 'Device not cloned',
+    logitech: `Logitech mouse at ${'hz' in o ? o.hz : 0} Hz`,
+    exactPolling: 'Mouse that clicks late',
+    razer: 'Razer mouse at 125 Hz',
+  })[o.kind];
 
 const said = (o: Outcome): string =>
   ({
@@ -67,13 +72,14 @@ const said = (o: Outcome): string =>
     replug: `Saved, but the box reports ${'hz' in o ? o.hz : 0} Hz. Unplug the mouse from the box and plug it back in.`,
     gone: "Saved, but the mouse hasn't come back. Unplug it from the box and plug it back in.",
     allowed: 'Done. The device is cloned.',
+    exactOff: 'Done. Exact polling is off.',
     checking: 'The box is still checking its new firmware. Try again in a minute.',
     refused: "The box didn't take the setting. Try again.",
     silent: "The box isn't answering.",
     changed: 'A different device is plugged in now, so nothing was changed.',
   })[o.kind];
 
-const GOOD: ReadonlySet<Outcome['kind']> = new Set(['fast', 'capped', 'native', 'allowed']);
+const GOOD: ReadonlySet<Outcome['kind']> = new Set(['fast', 'capped', 'native', 'allowed', 'exactOff']);
 
 // The Overview's offer of a setting the connected device needs, made from what the box reports.
 export default function DeviceFixes() {
@@ -83,7 +89,17 @@ export default function DeviceFixes() {
   const emit = dash.poll('emit');
   const device = dash.poll('deviceInfo');
   const rate = dash.poll('rate');
-  const signals = (): Signals => ({ version: dash.version(), device: device(), imperfect: imperfect(), emit: emit(), rate: rate() });
+  // A box on older firmware has no such option to ask for.
+  const hasExact = (dash.version()?.protoVer ?? 0) >= EXACT_POLL_PROTO;
+  const exactPolling = hasExact ? dash.poll('exactPolling') : () => null;
+  const signals = (): Signals => ({
+    version: dash.version(),
+    device: device(),
+    imperfect: imperfect(),
+    emit: emit(),
+    rate: rate(),
+    exactPolling: exactPolling(),
+  });
   const run = () => runFor(boxId(dash.version()) ?? 'none');
   const [put, setPut] = createSignal(0);
   const offer = createMemo(() => {
@@ -105,11 +121,15 @@ export default function DeviceFixes() {
     },
     emit: async () => (await dash.link()?.queryEmitPace(1000)) ?? null,
     imperfect: async () => (await dash.link()?.queryImperfect(1000)) ?? null,
+    exactPolling: async () => (await dash.link()?.queryExactPolling(1000)) ?? null,
     setEmit: async (mode, rateHz, forceHz) => {
       await dash.link()?.setEmitPace(mode, rateHz, forceHz);
     },
     allowImperfect: async () => {
       await dash.link()?.allowImperfectClones(true);
+    },
+    setExactPolling: async (on) => {
+      await dash.link()?.setExactPolling(on);
     },
   };
 
@@ -117,8 +137,13 @@ export default function DeviceFixes() {
   const fresh = async (): Promise<Signals> => {
     const l = dash.link();
     const read = <T,>(p: Promise<T> | undefined) => (p ?? Promise.resolve(null)).catch(() => null);
-    const [d, i, e] = await Promise.all([read(l?.queryDeviceInfo(1000)), read(l?.queryImperfect(1000)), read(l?.queryEmitPace(1000))]);
-    return { ...signals(), device: d, imperfect: i, emit: e };
+    const [d, i, e, x] = await Promise.all([
+      read(l?.queryDeviceInfo(1000)),
+      read(l?.queryImperfect(1000)),
+      read(l?.queryEmitPace(1000)),
+      read(hasExact ? l?.queryExactPolling(1000) : undefined),
+    ]);
+    return { ...signals(), device: d, imperfect: i, emit: e, exactPolling: x };
   };
 
   const apply = (o: Offer) => {
@@ -134,7 +159,7 @@ export default function DeviceFixes() {
       if (!now.imperfect && !now.emit) return { kind: 'silent' };
       const still = offerFor(now);
       if (!still || still.kind !== o.kind || offerKey(now) !== offerKey(at)) return { kind: 'changed' };
-      return o.kind === 'logitech' ? logitechFix(io) : allowImperfect(io);
+      return o.kind === 'logitech' ? logitechFix(io) : o.kind === 'exactPolling' ? exactPollingOff(io) : allowImperfect(io);
     })()
       .catch((): Outcome => ({ kind: 'silent' }))
       .then((out) => {
@@ -146,6 +171,7 @@ export default function DeviceFixes() {
         r.setRunning(false);
         dash.refreshPoll('imperfect');
         dash.refreshPoll('emit');
+        if (hasExact) dash.refreshPoll('exactPolling');
       });
   };
   // The panel goes with the offer: focus moves to the Overview tab, which stays.
@@ -203,6 +229,12 @@ export default function DeviceFixes() {
               </p>
               <Actions label="Force 1000 Hz" running={run().running()} onApply={() => apply(o())} onDismiss={() => dismiss(o())} />
             </Match>
+            <Match when={o().kind === 'exactPolling'}>
+              <p>
+                It sends clicks late while Exact polling is on.
+              </p>
+              <Actions label="Turn off Exact polling" running={run().running()} onApply={() => apply(o())} onDismiss={() => dismiss(o())} />
+            </Match>
             <Match when={o().kind === 'razer'}>
               <p>
                 Plug it into the PC, set its highest polling rate in Razer Synapse, then plug it back into the box.
@@ -216,7 +248,13 @@ export default function DeviceFixes() {
           </Switch>
           {/* Rendered before it has text, so a screen reader announces the text. */}
           <p role="status" tabindex="-1" ref={status} classList={{ mut: run().running() }}>
-            {run().result() ? said(run().result()!) : run().running() ? 'Restarting the box. This takes up to a minute.' : ''}
+            {run().result()
+              ? said(run().result()!)
+              : run().running()
+                ? o().kind === 'exactPolling'
+                  ? 'Turning Exact polling off.'
+                  : 'Restarting the box. This takes up to a minute.'
+                : ''}
           </p>
         </Panel>
       )}

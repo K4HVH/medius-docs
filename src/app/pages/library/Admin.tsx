@@ -88,7 +88,7 @@ device.reset()?;                // drop all of the above, back to passthrough`}<
               </tr>
               <tr>
                 <td><A href="/library/options">Options</A></td>
-                <td>All seven at their defaults, imperfect-clone opt-in included.</td>
+                <td>All eight at their defaults, imperfect-clone opt-in included.</td>
               </tr>
               <tr>
                 <td>Learned per-device data</td>

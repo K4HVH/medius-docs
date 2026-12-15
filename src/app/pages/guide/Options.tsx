@@ -221,6 +221,23 @@ const Options: Component = () => (
         ]}
       />
     </DocSection>
+
+    <DocSection id="exact-polling" title="Exact polling" aside={<Dashboard id="exact-polling" />}>
+      <p>How the box polls the real device (asks it for its next report).</p>
+      <Values
+        rows={[
+          [<Default>On</Default>, "The box polls the real device in step with the PC's reads."],
+          ['Off', 'The box polls the real device every frame without waiting for the PC, on fixed 1 ms frames.'],
+        ]}
+      />
+      <Details
+        rows={[
+          ['Use', <>A mouse whose clicks arrive late. The dashboard offers to turn it off for some mice. <Fixes /> lists them.</>],
+          ['Change', 'Takes effect at once, with no restart.'],
+          ['Firmware', 'v3.5.1 or later.'],
+        ]}
+      />
+    </DocSection>
   </>
 );
 

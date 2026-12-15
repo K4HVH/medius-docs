@@ -54,6 +54,7 @@ import {
   OPT_MOVE_RIDE,
   OPT_RENDER,
   OPT_SPREAD,
+  OPT_EXACT_POLL,
   OTA_CHUNK,
   OTA_CREDIT,
   OTA_OP_ABORT,
@@ -99,6 +100,7 @@ import {
   rewritePayload,
   RST_F_NVS,
   spreadPayload,
+  exactPollingPayload,
   TRANSFER_OUT_MAX,
   TRANSFER_TIMEOUT_DEFAULT_MS,
   TRANSFER_TIMEOUT_MAX_MS,
@@ -641,6 +643,18 @@ export class SerialLink {
     const resp = parseResp(await this.queryOption(OPT_SPREAD, timeoutMs));
     if (resp?.kind !== 'spread') throw new Error('unexpected reply to OPTIONS(SPREAD) query');
     return resp.spread;
+  }
+
+  // Exact polling (§3.10): on polls the real device in step with the PC's reads, off polls every IN
+  // endpoint every frame. Applies at once; persisted.
+  setExactPolling(on: boolean): Promise<void> {
+    return this.send(encode(FrameType.Option, this.nextSeq(), exactPollingPayload(on)));
+  }
+
+  async queryExactPolling(timeoutMs?: number): Promise<boolean> {
+    const resp = parseResp(await this.queryOption(OPT_EXACT_POLL, timeoutMs));
+    if (resp?.kind !== 'exactPolling') throw new Error('unexpected reply to OPTIONS(EXACT_POLL) query');
+    return resp.on;
   }
 
   // The clip engine's state, ring accounting, held usages, and stored configuration (§4.15).

@@ -17,23 +17,27 @@ export interface Signals {
   imperfect: ImperfectStatus | null;
   emit: EmitPace | null;
   rate: Rate | null;
+  // Null on a box that predates the option.
+  exactPolling: boolean | null;
 }
 
 export type Offer =
   // `update`: firmware before v3.4.4 leaves a fifth IN endpoint unanswered, so Windows resets such a clone.
   | { kind: 'imperfect'; update: boolean }
   | { kind: 'logitech'; hz: number }
+  | { kind: 'exactPolling' }
   | { kind: 'razer' };
 
 const LOGITECH = 0x046d;
 const RAZER = 0x1532;
+const RAZER_LATE_CLICKS = 0x00e6;
 const RATE_HZ = 1000;
 
 const before = (v: Version, major: number, minor: number, patch: number) =>
   v.fwMajor !== major ? v.fwMajor < major : v.fwMinor !== minor ? v.fwMinor < minor : v.fwPatch < patch;
 
 export function offerFor(s: Signals): Offer | null {
-  const { version, device, imperfect, emit, rate } = s;
+  const { version, device, imperfect, emit, rate, exactPolling } = s;
   if (!version || !imperfect) return null;
   // The box reads no ids for a device it refused, so this offer rests on the box's flags.
   if (!imperfect.allowed && (imperfect.overCapacity || imperfect.cloneImperfect))
@@ -41,6 +45,8 @@ export function offerFor(s: Signals): Offer | null {
   if (!device || device.kind !== DEVICE_KIND_MOUSE) return null;
   if (device.vid === LOGITECH && emit && emit.advertisedHz > 0 && emit.advertisedHz <= 125 && !emit.forceActive)
     return { kind: 'logitech', hz: emit.advertisedHz };
+  // This mouse sends its clicks late while the box polls in step with the PC's reads.
+  if (device.vid === RAZER && device.pid === RAZER_LATE_CLICKS && exactPolling === true) return { kind: 'exactPolling' };
   // Razer's 8K mice store their rate as a divider of 8000 Hz. Set to 1000 Hz on a PC, they run at 125 Hz
   // through the box (the box polls at most once a millisecond).
   if (device.vid === RAZER && rate?.confident && rate.nativePeriodUs >= 7000 && rate.nativePeriodUs <= 9000) return { kind: 'razer' };
@@ -64,8 +70,10 @@ export interface FixIO {
   confirmed(): Promise<boolean | null>;
   emit(): Promise<EmitPace | null>;
   imperfect(): Promise<ImperfectStatus | null>;
+  exactPolling(): Promise<boolean | null>;
   setEmit(mode: EmitMode, rateHz: number, forceHz: number): Promise<void>;
   allowImperfect(): Promise<void>;
+  setExactPolling(on: boolean): Promise<void>;
 }
 
 export type Outcome =
@@ -75,6 +83,7 @@ export type Outcome =
   | { kind: 'replug'; hz: number }
   | { kind: 'gone' }
   | { kind: 'allowed' }
+  | { kind: 'exactOff' }
   | { kind: 'checking' }
   | { kind: 'refused' }
   | { kind: 'silent' }
@@ -102,7 +111,7 @@ async function setUntil<T>(io: FixIO, write: () => Promise<void>, read: () => Pr
   for (let i = 0; i < 4; i++) {
     await write().catch(() => undefined);
     await io.sleep(300);
-    if ((await waitFor(io, read, ok, 4_000)).hit) return true;
+    if ((await waitFor(io, read, ok, 4_000)).hit !== null) return true;
   }
   return false;
 }
@@ -151,4 +160,12 @@ export async function allowImperfect(io: FixIO): Promise<Outcome> {
   const ready = await confirmed(io);
   if (ready !== 'ok') return { kind: ready };
   return (await setUntil(io, io.allowImperfect, io.imperfect, (s) => s.allowed)) ? { kind: 'allowed' } : { kind: 'refused' };
+}
+
+// Restarts nothing, so it needs no firmware check first.
+export async function exactPollingOff(io: FixIO): Promise<Outcome> {
+  const now = await io.exactPolling().catch(() => null);
+  if (now === null) return { kind: 'silent' };
+  if (!now) return { kind: 'exactOff' };
+  return (await setUntil(io, () => io.setExactPolling(false), io.exactPolling, (on) => !on)) ? { kind: 'exactOff' } : { kind: 'refused' };
 }

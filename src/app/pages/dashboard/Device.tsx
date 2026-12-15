@@ -220,7 +220,7 @@ const Device = () => {
                 <Panel id="older-firmware" title="Older firmware" wide transient>
                   <p>
                     This box runs v{versionString(dash.version()!)}. Update it for{' '}
-                    {proto() < 6 ? 'Render, Spread, factory reset' : 'factory reset'} and the Control page.
+                    {proto() < 6 ? 'Render, Spread, Exact polling, factory reset' : 'Exact polling, factory reset'} and the Control page.
                   </p>
                   <div class="acts">
                     <Button variant="primary" onClick={() => navigate('/dashboard/update')}>

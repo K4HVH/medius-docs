@@ -149,7 +149,7 @@ const Requests: Component = () => {
             </thead>
             <tbody>
               <tr><td>0</td><td><code>what</code></td><td><code>u8</code></td><td>0x00</td></tr>
-              <tr><td>1</td><td><code>proto_ver</code></td><td><code>u8</code></td><td>protocol version, expected 10</td></tr>
+              <tr><td>1</td><td><code>proto_ver</code></td><td><code>u8</code></td><td>protocol version, expected 11</td></tr>
               <tr><td>2</td><td><code>fw_major</code></td><td><code>u8</code></td><td>firmware major</td></tr>
               <tr><td>3</td><td><code>fw_minor</code></td><td><code>u8</code></td><td>firmware minor</td></tr>
               <tr><td>4</td><td><code>fw_patch</code></td><td><code>u8</code></td><td>firmware patch</td></tr>
@@ -166,7 +166,7 @@ const Requests: Component = () => {
           <A href="/library/requests#version"><code>query_version</code></A>.
         </p>
         <div class="api-response-label">EXAMPLE</div>
-        <p>Firmware <code>3.5.1</code>, protocol <code>10</code>, MAC <code>123456789abc</code>, name "Loki":</p>
+        <p>Firmware <code>3.5.1</code>, protocol <code>11</code>, MAC <code>123456789abc</code>, name "Loki":</p>
         <ByteStrip
           fields={[
             { value: 'A5', name: 'SOF' },
@@ -174,7 +174,7 @@ const Requests: Component = () => {
             { value: '00', name: 'SEQ' },
             { value: '0F 00', name: 'LEN' },
             { value: '00', name: 'what' },
-            { value: '0A', name: 'proto' },
+            { value: '0B', name: 'proto' },
             { value: '03', name: 'major' },
             { value: '05', name: 'minor' },
             { value: '01', name: 'patch' },
@@ -983,6 +983,25 @@ const Requests: Component = () => {
         <p>
           Library binding:{' '}
           <A href="/library/options#query-spread"><code>query_spread</code></A>.
+        </p>
+        <div class="api-response-label">EXACT_POLL VALUE</div>
+        <p>
+          The current <A href="/native/commands/option#exact-poll"><code>EXACT_POLL</code></A> setting
+          (id 7).
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead>
+              <tr><th>Offset</th><th>Field</th><th>Notes</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>2</td><td><code>on</code></td><td><code>1</code> polls the real device in step with the PC's reads <em>(default)</em>, <code>0</code> polls every frame without waiting for the PC</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Library binding:{' '}
+          <A href="/library/options#query-exact-polling"><code>query_exact_polling</code></A>.
         </p>
         <div class="api-response-label">EXAMPLE</div>
         <p>Reading <code>id = 0</code>: opted in, an over-capacity device attached and cloned imperfectly:</p>

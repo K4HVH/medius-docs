@@ -8,10 +8,10 @@ const Options: Component = () => {
     <>
       <PageHeader>
         <p>
-          Seven box settings, each set and read separately, all persisted in NVS across a reboot. The
+          Eight box settings, each set and read separately, all persisted in NVS across a reboot. The
           wire contract is on the native <A href="/native/commands/option"><code>OPTION</code></A>{' '}
           command. <A href="/library/admin#factory-reset"><code>factory_reset</code></A> returns all
-          seven to their defaults.
+          eight to their defaults.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -24,6 +24,7 @@ const Options: Component = () => {
               <tr><td>bearing</td><td><A href="/library/options#set-bearing"><code>set_bearing</code></A></td><td><A href="/library/options#query-bearing"><code>query_bearing</code></A></td></tr>
               <tr><td>motion texture</td><td><A href="/library/options#set-render"><code>set_render</code></A></td><td><A href="/library/options#query-render"><code>query_render</code></A></td></tr>
               <tr><td>injection spreading</td><td><A href="/library/options#set-spread"><code>set_spread</code></A></td><td><A href="/library/options#query-spread"><code>query_spread</code></A></td></tr>
+              <tr><td>exact polling</td><td><A href="/library/options#set-exact-polling"><code>set_exact_polling</code></A></td><td><A href="/library/options#query-exact-polling"><code>query_exact_polling</code></A></td></tr>
             </tbody>
           </table>
         </div>
@@ -353,6 +354,30 @@ device.set_spread(50)?;    // half the interval, for half the added latency
 device.set_spread(0)?;     // off: the whole delta on the next report`}</code></pre>
       </DocSection>
 
+      <DocSection id="set-exact-polling" title="set_exact_polling" caption="How the box polls the real device">
+        <pre class="api-signature">fn set_exact_polling(&self, on: bool) -&gt; Result&lt;()&gt;</pre>
+        <p><span class="api-badge api-badge--executed">Fire-and-forget</span></p>
+        <p>
+          Applies at once, with no reboot. Turn it off if clicks arrive late.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead>
+              <tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>on</code></td><td><code>bool</code></td><td><code>true</code> polls the real device in step with the PC's reads. <code>false</code> polls it every frame without waiting for the PC, on fixed 1 ms frames. On by default.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="api-response-label">EXAMPLE</div>
+        <pre><code class="language-rust">{`use medius::Device;
+
+let device = Device::find()?;
+device.set_exact_polling(false)?;   // poll every frame without waiting for the PC
+device.set_exact_polling(true)?;    // the default: in step with the PC's reads`}</code></pre>
+      </DocSection>
+
       <DocSection id="query-imperfect" title="query_imperfect" caption="Imperfect-clone state">
         <pre class="api-signature">fn query_imperfect(&self) -&gt; Result&lt;ImperfectStatus&gt;</pre>
         <p><span class="api-badge api-badge--responded">Blocks</span></p>
@@ -470,12 +495,29 @@ if status.span_us == 0 {
 }`}</code></pre>
       </DocSection>
 
+      <DocSection id="query-exact-polling" title="query_exact_polling" caption="Whether the box polls in step with the PC's reads">
+        <pre class="api-signature">fn query_exact_polling(&self) -&gt; Result&lt;bool&gt;</pre>
+        <p><span class="api-badge api-badge--responded">Blocks</span></p>
+        <p>
+          Returns <code>true</code> while the box polls the real device in step with the PC's
+          reads, <code>false</code> while it polls every frame without waiting for the PC.
+        </p>
+        <div class="api-response-label">EXAMPLE</div>
+        <pre><code class="language-rust">{`use medius::Device;
+
+let device = Device::find()?;
+if device.query_exact_polling()? {
+    device.set_exact_polling(false)?;
+}`}</code></pre>
+      </DocSection>
+
       <DocSection id="async" title="On AsyncDevice" caption="setters fire, queries await">
         <p>
           <A href="/library/features/async"><code>AsyncDevice</code></A> keeps the setters
           fire-and-forget (no await) and makes <code>query_imperfect</code>,{' '}
           <code>query_movement_riding</code>, <code>query_bearing</code>,{' '}
-          <code>query_emit_pace</code>, <code>query_render</code>, and <code>query_spread</code> futures.
+          <code>query_emit_pace</code>, <code>query_render</code>, <code>query_spread</code> and{' '}
+          <code>query_exact_polling</code> futures.
         </p>
         <div class="api-response-label">EXAMPLE</div>
         <pre><code class="language-rust">{`use std::time::Duration;

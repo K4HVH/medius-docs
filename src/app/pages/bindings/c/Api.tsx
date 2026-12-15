@@ -166,6 +166,7 @@ medius_device_free(dev);`}</code></pre>
               <tr><td><code>medius_device_set_bearing(MediusDevice *dev, uint16_t window_ms, uint8_t mode)</code></td><td>Set what <code>MEDIUS_DIRECTION_WITH</code> / <code>_AGAINST</code> are measured against; <code>window_ms == 0</code> turns the bearing off.</td></tr>
               <tr><td><code>medius_device_set_spread(MediusDevice *dev, uint16_t percent)</code></td><td>Spread each injected delta over <code>percent</code> of the command interval: 0 puts the whole delta on the next report, 100 spreads it over one interval, &gt;100 overlaps. See <A href="/library/options">Options</A>.</td></tr>
               <tr><td><code>medius_device_set_render(MediusDevice *dev, uint8_t mode, bool full)</code></td><td>Pick the texture (<A href="/bindings/c/types#render-mode"><code>MediusRenderMode</code></A>) and whether native motion is rendered by the model rather than relayed. Both share one frame. <code>full</code> is off on a box that has not been set. See <A href="/library/options">Options</A>.</td></tr>
+              <tr><td><code>medius_device_set_exact_polling(MediusDevice *dev, bool on)</code></td><td>Poll the real device in step with the PC's reads (<code>true</code>, the box's default), or poll it every frame without waiting for the PC (<code>false</code>). Applies at once. See <A href="/library/options#set-exact-polling">Options</A>.</td></tr>
             </tbody>
           </table>
         </div>
@@ -195,6 +196,7 @@ medius_device_free(dev);`}</code></pre>
               <tr><td><code>medius_device_query_bearing(dev, MediusBearing *out)</code></td><td><A href="/bindings/c/types#bearing"><code>MediusBearing</code></A>: the bearing window and geometry.</td></tr>
               <tr><td><code>medius_device_query_render(dev, MediusRenderStatus *out)</code></td><td><A href="/bindings/c/types#render-status"><code>MediusRenderStatus</code></A>: the texture, whether native motion goes through it, and whether a profile has armed.</td></tr>
               <tr><td><code>medius_device_query_spread(dev, MediusSpreadStatus *out)</code></td><td><A href="/bindings/c/types#spread-status"><code>MediusSpreadStatus</code></A>: how far an injected delta is spread, and the interval in effect.</td></tr>
+              <tr><td><code>medius_device_query_exact_polling(dev, bool *out)</code></td><td>Whether the box polls the real device in step with the PC's reads (<code>true</code>) or polls it every frame without waiting for the PC (<code>false</code>).</td></tr>
               <tr><td><code>medius_device_counters(dev, MediusCountersSnapshot *out)</code></td><td><A href="/bindings/c/types#counters"><code>MediusCountersSnapshot</code></A>: host-side wire counters.</td></tr>
             </tbody>
           </table>
@@ -528,7 +530,7 @@ if (medius_device_transfer(dev, 0, get_config, NULL, 0, reply, sizeof reply, &ou
               <tr><td><code>medius_default_query_timeout_ms()</code></td><td>The default query reply wait, in ms.</td></tr>
               <tr><td><code>medius_default_transfer_timeout_ms()</code></td><td>How long the box waits on the real device for <code>medius_device_transfer</code>, in ms.</td></tr>
               <tr><td><code>medius_default_keepalive_cadence_ms()</code></td><td>The default <A href="/library/guides/connection#keepalive">keepalive</A> interval, in ms.</td></tr>
-              <tr><td><code>medius_abi_version()</code></td><td>The C ABI version of the loaded library (currently <code>11</code>), bumped on any breaking header change. Compare it with the header's <code>MEDIUS_ABI_VERSION</code> once at <A href="/bindings/c#verify">start-up</A>. On a mismatch the struct layouts differ: call nothing else, and rebuild against the header shipped with that library.</td></tr>
+              <tr><td><code>medius_abi_version()</code></td><td>The C ABI version of the loaded library (currently <code>12</code>), bumped on any breaking header change. Compare it with the header's <code>MEDIUS_ABI_VERSION</code> once at <A href="/bindings/c#verify">start-up</A>. On a mismatch the struct layouts differ: call nothing else, and rebuild against the header shipped with that library.</td></tr>
               <tr><td><code>medius_version_string()</code></td><td>The crate version as a static NUL-terminated string.</td></tr>
             </tbody>
           </table>

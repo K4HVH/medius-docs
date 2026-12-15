@@ -78,8 +78,8 @@ int main(void) {
     return 0;
 }`}</code></pre>
         <div class="api-response-label">EXAMPLE OUTPUT</div>
-        <pre><code class="language-c">{`medius-capi 3.5.0 (abi 11)
-firmware 3.5.1 (proto 10)
+        <pre><code class="language-c">{`medius-capi 3.5.1 (abi 12)
+firmware 3.5.1 (proto 11)
 motion: dx=12 dy=-4 dz=0`}</code></pre>
         <p>
           The subscription is an array of{' '}

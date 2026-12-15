@@ -141,6 +141,11 @@ const Devices: Component = () => {
                 </td>
               </tr>
               <tr>
+                <td>Mice whose clicks arrive late</td>
+                <td>Exact polling off</td>
+                <td><FixLink href="/dashboard#exact-polling">Exact polling</FixLink></td>
+              </tr>
+              <tr>
                 <td>Wooting keyboards</td>
                 <td>Imperfect clone on (v3.4.4 or later)</td>
                 <td><FixLink href="/dashboard#imperfect-clone">Imperfect clone</FixLink></td>

@@ -42,7 +42,7 @@ const Requests: Component = () => {
 let device = Device::find()?;          // or Device::open("/dev/ttyACM0")?
 let v = device.query_version()?;
 println!("{v}");                       // fw 3.5.1
-println!("proto {}", v.proto_ver);     // proto 10
+println!("proto {}", v.proto_ver);     // proto 11
 println!("name {}", v.name);           // Loki`}</code></pre>
 
         <div class="callout callout--info">

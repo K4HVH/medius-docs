@@ -10,4 +10,5 @@ export const OPTION_PLACES: Readonly<Record<string, string>> = {
   spread: 'Spread',
   'emit-rate': 'Emit rate',
   'wire-rate': 'Wire rate',
+  'exact-polling': 'Exact polling',
 };

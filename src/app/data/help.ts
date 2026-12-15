@@ -98,6 +98,12 @@ export const HELP: readonly HelpGroup[] = [
         links: [{ label: 'Options', href: '/dashboard#wire-rate' }],
       },
       {
+        id: 'late-clicks',
+        q: 'My mouse clicks arrive late',
+        a: 'Turn Exact polling off: open Options, set Exact polling to Off and press Apply. For some mice, Overview offers it with one button.',
+        links: [{ label: 'Options', href: '/dashboard#exact-polling' }],
+      },
+      {
         id: 'no-options',
         q: 'My box has no Options',
         a: 'Options shows on v3.2.0 and later, with the options your firmware has. Update to get the rest. A box older than v3.2.0 needs setting up once with the installer.',

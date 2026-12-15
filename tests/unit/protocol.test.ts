@@ -5,6 +5,7 @@ import {
   UPD_NAMES,
   OTA_CHUNK,
   MAX_PAYLOAD,
+  EXACT_POLL_PROTO,
   MIN_PROTO_VER,
   PROTO_VER,
   BearingMode,
@@ -66,6 +67,7 @@ import {
   emitPayload,
   renderPayload,
   spreadPayload,
+  exactPollingPayload,
   imperfectPayload,
   ledPayload,
   lockAxis,
@@ -600,8 +602,9 @@ describe('LOCK command (§3.8)', () => {
     expect(MIN_PROTO_VER).toBeLessThanOrEqual(PROTO_VER);
   });
 
-  it('PROTO_VER matches the firmware that speaks this TRANSFER and this STATS', () => {
-    expect(PROTO_VER).toBe(10);
+  it('PROTO_VER matches the firmware that speaks this TRANSFER, this STATS and EXACT_POLL', () => {
+    expect(PROTO_VER).toBe(11);
+    expect(EXACT_POLL_PROTO).toBe(11);
   });
 
   it('parses the readback shapes a blanket and a media lock produce', () => {
@@ -1353,6 +1356,11 @@ describe('OPTION command (§3.10)', () => {
     expect(Array.from(spreadPayload(1000))).toEqual([6, 0xe8, 0x03]);
   });
 
+  it('exactPollingPayload packs [id=7][on u8]', () => {
+    expect(Array.from(exactPollingPayload(true))).toEqual([7, 1]);
+    expect(Array.from(exactPollingPayload(false))).toEqual([7, 0]);
+  });
+
   it('namePayload packs [id=3][name ascii], filters non-printable, caps at 32; clear is the id alone', () => {
     expect(Array.from(namePayload('AB'))).toEqual([3, 0x41, 0x42]);
     expect(Array.from(clearNamePayload())).toEqual([3]); // clear = OPTION(NAME) with no value
@@ -1455,6 +1463,15 @@ describe('OPTION command (§3.10)', () => {
     });
     // A short value is not padded out to a reading.
     expect(parseResp(new Uint8Array([9, 6, 100, 0, 0, 0, 0]))).toBeNull();
+  });
+
+  it('RESP(OPTIONS, EXACT_POLL) decodes the toggle', () => {
+    expect(parseResp(new Uint8Array([9, 7, 1]))).toEqual({ kind: 'exactPolling', on: true });
+    expect(parseResp(new Uint8Array([9, 7, 0]))).toEqual({ kind: 'exactPolling', on: false });
+    // Any nonzero byte reads as on.
+    expect(parseResp(new Uint8Array([9, 7, 2]))).toEqual({ kind: 'exactPolling', on: true });
+    // A reply with no value is not read as off.
+    expect(parseResp(new Uint8Array([9, 7]))).toBeNull();
   });
 
   it('RESP(OPTIONS, RENDER) decodes the texture, the full flag and whether a profile has armed', () => {

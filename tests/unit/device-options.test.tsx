@@ -11,6 +11,7 @@ const mock = vi.hoisted(() => ({
   emit: { mode: 0, fixedHz: 0, resolvedHz: 0 } as { mode: number; fixedHz: number; resolvedHz: number },
   render: { mode: 2, full: false, ready: false } as { mode: number; full: boolean; ready: boolean },
   spread: { percent: 100, spanUs: 8000 } as { percent: number; spanUs: number },
+  exact: true as boolean | null,
   // Every option write the card made, as [call, args].
   sent: [] as [string, unknown[]][],
   // Every value the card asked the box for.
@@ -39,6 +40,9 @@ vi.mock('../../src/app/pages/dashboard/context', () => {
         },
         setRender: async () => {},
         setSpread: async () => {},
+        setExactPolling: async (...args: unknown[]) => {
+          mock.sent.push(['exact', args]);
+        },
         setName: async () => {
           throw new Error('The box refused that.');
         },
@@ -48,6 +52,7 @@ vi.mock('../../src/app/pages/dashboard/context', () => {
           : key === 'emit' ? mock.emit
           : key === 'render' ? mock.render
           : key === 'spread' ? mock.spread
+          : key === 'exactPolling' ? mock.exact
           : (values[key] ?? null)),
       refreshPoll: () => {},
     }),
@@ -77,6 +82,7 @@ afterEach(() => {
   mock.emit = { mode: 0, fixedHz: 0, resolvedHz: 0 };
   mock.render = { mode: 2, full: false, ready: false };
   mock.spread = { percent: 100, spanUs: 8000 };
+  mock.exact = true;
   mock.sent = [];
 });
 
@@ -89,18 +95,24 @@ describe('DeviceOptions', () => {
     expect(panels(five.container)).toEqual(['box-name', 'imperfect-clone', 'movement-riding', 'bearing', 'emit-rate']);
     expect([...mock.asked]).not.toContain('render');
     expect([...mock.asked]).not.toContain('spread');
+    expect([...mock.asked]).not.toContain('exactPolling');
     expect(five.container.querySelector('#imperfect-clone')!.textContent).not.toContain('Advanced tab');
     cleanup();
-    for (const proto of [6, 7, 8, 9]) {
+    for (const proto of [6, 7, 8, 9, 10]) {
+      mock.asked.clear();
       const r = render(() => <DeviceOptions proto={proto} />);
       await settle();
       expect(panels(r.container), String(proto)).toEqual(['box-name', 'imperfect-clone', 'movement-riding', 'bearing', 'render', 'spread', 'emit-rate']);
       expect(r.container.querySelector('#imperfect-clone')!.textContent, String(proto)).not.toContain('Advanced tab');
+      expect([...mock.asked], String(proto)).not.toContain('exactPolling');
       cleanup();
     }
-    const now = render(() => <DeviceOptions proto={10} />);
+    mock.asked.clear();
+    const now = render(() => <DeviceOptions proto={11} />);
     await settle();
+    expect(panels(now.container)).toEqual(['box-name', 'imperfect-clone', 'movement-riding', 'bearing', 'render', 'spread', 'emit-rate', 'exact-polling']);
     expect(now.container.querySelector('#imperfect-clone')!.textContent).toContain('Advanced tab');
+    expect([...mock.asked]).toContain('exactPolling');
   });
 
   it("keeps v3.3.0's rendered emit mode unless another is picked", async () => {
@@ -119,7 +131,7 @@ describe('DeviceOptions', () => {
   it('links each option to its section of the Guide', async () => {
     const { container, findByText } = render(() => <DeviceOptions />);
     await findByText('X and Y are compared with the injected direction separately.');
-    for (const id of ['box-name', 'imperfect-clone', 'movement-riding', 'bearing', 'render', 'spread', 'emit-rate']) {
+    for (const id of ['box-name', 'imperfect-clone', 'movement-riding', 'bearing', 'render', 'spread', 'emit-rate', 'exact-polling']) {
       const link = container.querySelector(`[id="${id}"] > .ph a.fix`);
       expect(link?.getAttribute('href'), id).toBe(`/guide/options#${id}`);
       expect(link?.textContent, id).toBe('Guide');
@@ -277,6 +289,45 @@ describe('DeviceOptions', () => {
     const { queryByText, findByText } = render(() => <DeviceOptions />);
     await findByText('An even stream at the Emit rate.');
     expect(queryByText('Move the mouse to start')).toBeNull();
+  });
+
+  it('shows Exact polling as the box holds it, and sends nothing until Apply', async () => {
+    mock.exact = false;
+    const { container, findByText } = render(() => <DeviceOptions />);
+    await findByText('Polls the real device every frame without waiting for the PC, on fixed 1 ms frames.');
+    const panel = container.querySelector('#exact-polling')!;
+    expect(panel.querySelector('[role="radio"][aria-checked="true"]')!.textContent).toBe('Off');
+    expect(panel.querySelector('.chip')!.textContent).toBe('Off');
+
+    fireEvent.click(panel.querySelector('[role="radio"][data-v="on"]')!);
+    await findByText("Polls the real device in step with the PC's reads.");
+    expect(panel.textContent).toContain('Not applied');
+    expect(mock.sent).toEqual([]);
+
+    fireEvent.click(button(panel as HTMLElement, 'Apply')!);
+    await settle();
+    expect(mock.sent).toEqual([['exact', [true]]]);
+  });
+
+  it('puts Exact polling back to what the box holds on Revert', async () => {
+    const { container, findByText } = render(() => <DeviceOptions />);
+    await findByText("Polls the real device in step with the PC's reads.");
+    const panel = container.querySelector('#exact-polling') as HTMLElement;
+    fireEvent.click(panel.querySelector('[role="radio"][data-v="off"]')!);
+    await findByText('Polls the real device every frame without waiting for the PC, on fixed 1 ms frames.');
+    fireEvent.click(button(panel, 'Revert')!);
+    await findByText("Polls the real device in step with the PC's reads.");
+    expect(panel.querySelector('[role="radio"][aria-checked="true"]')!.textContent).toBe('On');
+    expect(button(panel, 'Revert')).toBeUndefined();
+  });
+
+  it('holds Apply for Exact polling until the box has been read', async () => {
+    mock.exact = null;
+    const { container } = render(() => <DeviceOptions />);
+    await settle();
+    const panel = container.querySelector('#exact-polling') as HTMLElement;
+    expect(panel.textContent).toContain('Reading...');
+    expect((button(panel, 'Apply') as HTMLButtonElement).disabled).toBe(true);
   });
 
   // window = 0 makes with/against inert without clearing them, so the readback still reports scales

@@ -36,7 +36,7 @@ const Types: Component = () => {
           </p>
           <p>
             Variable-length wire data is an inline fixed-size array with a count, never a pointer
-            you own. These layouts are ABI version <code>11</code> (<code>MEDIUS_ABI_VERSION</code> in
+            you must free. These layouts are ABI version <code>12</code> (<code>MEDIUS_ABI_VERSION</code> in
             the header). Compare it with{' '}
             <A href="/bindings/c/api#module"><code>medius_abi_version()</code></A> once at{' '}
             <A href="/bindings/c#verify">start-up</A>.

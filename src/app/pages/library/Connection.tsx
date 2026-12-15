@@ -113,7 +113,7 @@ let dev = Device::open("/dev/ttyACM0")?;`}</code></pre>
 
 println!("query timeout:     {:?}", DEFAULT_QUERY_TIMEOUT);   // 1s
 println!("keepalive cadence: {:?}", DEFAULT_KEEPALIVE_CADENCE); // 500ms
-println!("speaks protocol:   {}", PROTO_VER);                   // 10`}</code></pre>
+println!("speaks protocol:   {}", PROTO_VER);                   // 11`}</code></pre>
       </DocSection>
 
       <DocSection id="async" title="Async device" caption="Same link, awaitable queries">
