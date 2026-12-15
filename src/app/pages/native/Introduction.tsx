@@ -76,7 +76,7 @@ const NativeIntroduction: Component = () => {
                   Check <code>proto_ver</code> in the{' '}
                   <A href="/native/commands/requests#version"><code>VERSION</code></A> reply during
                   the <A href="/native/connection#handshake">handshake</A>. A value other than{' '}
-                  <code>9</code> means firmware these pages don't cover.
+                  <code>11</code> means firmware these pages don't cover.
                 </td>
               </tr>
               <tr>

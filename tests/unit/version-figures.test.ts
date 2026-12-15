@@ -18,6 +18,7 @@ const SOURCES = pages('src/app/pages').map((file) => {
 // Phrases that state the protocol a current box speaks.
 const PROTO_NOW = [
   /\bproto_ver (?:==|!=|is|other than) (\d+)/g,
+  /\bA value other than (\d+) means/g,
   /\bproto_ver: (\d+)/g,
   /\bProtocol version (\d+)/g,
   /(?<![A-Z_])PROTO_VER (\d+)/g,
@@ -41,6 +42,8 @@ describe('version figures on the pages', () => {
       expect(found.some((h) => h.file.endsWith(f)), f).toBe(true);
     expect(bytes.length).toBeGreaterThan(0);
     for (const h of [...found, ...bytes]) expect(`${h.file}: ${h.n}`).toBe(`${h.file}: ${PROTO_VER}`);
+    // An example of a box on another protocol names one relative to the current, so a bump can't make it current.
+    for (const s of SOURCES) expect(`${s.file}: ${/unknown protocol version[^`]*proto_ver: \d/.test(s.raw)}`).toBe(`${s.file}: false`);
   });
 
   it('give one C ABI version', () => {

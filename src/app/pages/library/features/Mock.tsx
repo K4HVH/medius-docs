@@ -423,7 +423,7 @@ assert_eq!(reply.data, [0x09, 0x02, 0x22, 0x00]);   // the bytes before the STAL
         </p>
 
         <div class="api-response-label">EXAMPLE</div>
-        <pre><code class="language-rust">{`use medius::{Device, Error, MockBox, Version};
+        <pre><code class="language-rust">{`use medius::{Device, Error, MockBox, Version, PROTO_VER};
 
 // A silent box sends no reply.
 let err = Device::open_mock(MockBox::new().silent()).unwrap_err();
@@ -431,7 +431,7 @@ assert!(matches!(err, Error::NoReply));
 
 // A box on an unknown protocol version fails the handshake.
 let mock = MockBox::new().with_version(Version {
-    proto_ver: 11,
+    proto_ver: PROTO_VER + 1,
     fw_major: 0,
     fw_minor: 0,
     fw_patch: 0,
@@ -439,7 +439,7 @@ let mock = MockBox::new().with_version(Version {
     name: String::new(),
 });
 let err = Device::open_mock(mock).unwrap_err();
-assert!(matches!(err, Error::BadProtoVer { got: 11 }));`}</code></pre>
+assert!(matches!(err, Error::BadProtoVer { got } if got == PROTO_VER + 1));`}</code></pre>
       </DocSection>
 
       <DocSection id="restart" title="Restart and release" caption="restart, link_lost, detach, attach">
