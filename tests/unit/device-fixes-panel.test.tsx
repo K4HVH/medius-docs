@@ -14,15 +14,19 @@ const box = vi.hoisted(() => ({
     setVersion: (v: unknown) => void;
     link: () => unknown;
     setLink: (v: unknown) => void;
+    exact: () => unknown;
   },
   writes: [] as string[],
+  rate: { nativePeriodUs: 8000, pollPeriodUs: 1000, confident: true, changeDriven: false },
+  // Every value the panel subscribed to.
+  asked: new Set<string>(),
 }));
 
 const navigate = vi.hoisted(() => vi.fn());
 vi.mock('@solidjs/router', () => ({ useNavigate: () => navigate }));
 vi.mock('../../src/app/pages/dashboard/context', () => ({
   useDashboard: () => ({
-    poll: (key: string) => () =>
+    poll: (key: string) => (box.asked.add(key), () =>
       key === 'imperfect'
         ? box.state!.imperfect()
         : key === 'emit'
@@ -30,8 +34,10 @@ vi.mock('../../src/app/pages/dashboard/context', () => ({
           : key === 'deviceInfo'
             ? box.state!.device()
             : key === 'rate'
-              ? { nativePeriodUs: 8000, pollPeriodUs: 1000, confident: true, changeDriven: false }
-              : null,
+              ? box.rate
+              : key === 'exactPolling'
+                ? box.state!.exact()
+                : null),
     version: () => box.state!.version(),
     link: () => box.state!.link(),
     refreshPoll: () => {},
@@ -43,17 +49,18 @@ import DeviceFixes from '../../src/app/pages/dashboard/DeviceFixes';
 const confirmedFirmware = { device: { state: ImageState.Valid }, host: { state: ImageState.Valid } };
 // Each test a fresh box: a fix's state is kept per box.
 let boxes = 0;
-const v = (fw: string, mac = [1, 2, 3, 4, 5, ++boxes]) => {
+const v = (fw: string, mac = [1, 2, 3, 4, 5, ++boxes], protoVer = 9) => {
   const [fwMajor, fwMinor, fwPatch] = fw.split('.').map(Number);
-  return { protoVer: 9, fwMajor, fwMinor, fwPatch, mac, name: 'Desk' };
+  return { protoVer, fwMajor, fwMinor, fwPatch, mac, name: 'Desk' };
 };
 const mouse = (vid: number, pid: number) => ({ vid, pid, bcdDevice: 0, bcdUsb: 0x200, hasSerial: false, hasBos: false, kind: DEVICE_KIND_MOUSE, product: 'Mouse' });
 
-const setup = (over: { fw?: string; device?: unknown; imperfect?: unknown; emit?: unknown } = {}) => {
+const setup = (over: { fw?: string; proto?: number; device?: unknown; imperfect?: unknown; emit?: unknown; exact?: boolean | null } = {}) => {
   const [imperfect, setImperfect] = createSignal<unknown>(over.imperfect ?? { allowed: false, overCapacity: true, cloneImperfect: true });
   const [emit] = createSignal<unknown>(over.emit ?? { mode: EmitMode.Learned, fixedHz: 0, resolvedHz: 1000, forceHz: 0, advertisedHz: 0, forceActive: false });
   const [device, setDevice] = createSignal<unknown>(over.device ?? mouse(0, 0));
-  const [version, setVersion] = createSignal<unknown>(v(over.fw ?? '3.4.5'));
+  const [version, setVersion] = createSignal<unknown>(v(over.fw ?? '3.4.5', undefined, over.proto));
+  const [exact, setExact] = createSignal<boolean | null>(over.exact ?? null);
   const link = {
     queryFirmware: async () => confirmedFirmware,
     queryImperfect: async () => imperfect(),
@@ -64,13 +71,20 @@ const setup = (over: { fw?: string; device?: unknown; imperfect?: unknown; emit?
       setImperfect({ allowed: true, overCapacity: true, cloneImperfect: true });
     },
     setEmitPace: async () => {},
+    queryExactPolling: async () => exact(),
+    setExactPolling: async (on: boolean) => {
+      box.writes.push(`exact ${on}`);
+      setExact(on);
+    },
   };
   const [current, setLink] = createSignal<unknown>(link);
-  box.state = { imperfect, setImperfect, emit, device, setDevice, version, setVersion, link: current, setLink };
+  box.state = { imperfect, setImperfect, emit, device, setDevice, version, setVersion, link: current, setLink, exact };
 };
 
 beforeEach(() => {
   box.writes = [];
+  box.rate = { nativePeriodUs: 8000, pollPeriodUs: 1000, confident: true, changeDriven: false };
+  box.asked.clear();
   localStorage.clear();
 });
 afterEach(() => {
@@ -268,5 +282,62 @@ describe('DeviceFixes', () => {
     box.state!.setDevice(mouse(0x1532, 0x00c1));
     const { container } = render(() => <DeviceFixes />);
     expect(container.textContent ?? '').toContain('set its highest polling rate in Razer Synapse');
+  });
+
+  // The mouse with the late clicks: the Razer ids, and the product id the fix names.
+  const late = () => mouse(0x1532, 0x00e6);
+  const noFlags = { allowed: false, overCapacity: false, cloneImperfect: false };
+  // A mouse that reports every millisecond, so the 125 Hz note has nothing to say.
+  const fast = () => {
+    box.rate = { ...box.rate, nativePeriodUs: 1000 };
+  };
+
+  it('offers to turn Exact polling off for the mouse that sends clicks late, and turns it off', async () => {
+    fast();
+    setup({ device: late(), imperfect: noFlags, proto: 11, exact: true });
+    const { container, getByRole } = render(() => <DeviceFixes />);
+    expect(container.querySelector('#device-fix h2')!.textContent).toBe('Mouse that clicks late');
+    expect(container.querySelector('#device-fix p')!.textContent?.trim()).toBe('It sends clicks late while Exact polling is on.');
+    fireEvent.click(getByRole('button', { name: 'Turn off Exact polling' }));
+    expect(container.querySelector('#device-fix [role="status"]')!.textContent).toBe('Turning Exact polling off.');
+    await waitFor(() => expect(container.textContent).toContain('Done. Exact polling is off.'), { timeout: 3000 });
+    expect(box.writes).toEqual(['exact false']);
+    fireEvent.click(getByRole('button', { name: 'Close' }));
+    expect(container.querySelector('#device-fix')).toBeNull();
+  });
+
+  it('puts the Exact polling offer away for that mouse', async () => {
+    const DeviceFixes = await freshPage();
+    fast();
+    setup({ device: late(), imperfect: noFlags, proto: 11, exact: true });
+    const first = render(() => <DeviceFixes />);
+    fireEvent.click(first.getByRole('button', { name: 'Dismiss' }));
+    expect(first.container.querySelector('#device-fix')).toBeNull();
+    expect(localStorage.getItem('medius.fixes.kept')).toContain('1532:00e6/exactPolling');
+  });
+
+  it('does not offer it with Exact polling already off, and asks a box on older firmware nothing', () => {
+    fast();
+    setup({ device: late(), imperfect: noFlags, proto: 11, exact: false });
+    expect(render(() => <DeviceFixes />).container.querySelector('#device-fix')).toBeNull();
+    cleanup();
+    box.asked.clear();
+    setup({ device: late(), imperfect: noFlags, proto: 10, exact: true });
+    expect(render(() => <DeviceFixes />).container.querySelector('#device-fix')).toBeNull();
+    expect([...box.asked]).not.toContain('exactPolling');
+    cleanup();
+    setup({ device: late(), imperfect: noFlags, proto: 11, exact: true });
+    render(() => <DeviceFixes />);
+    expect([...box.asked]).toContain('exactPolling');
+  });
+
+  it('reads Exact polling again before it writes, and writes nothing if another client turned it off', async () => {
+    fast();
+    setup({ device: late(), imperfect: noFlags, proto: 11, exact: true });
+    (box.state!.link() as { queryExactPolling: () => Promise<boolean> }).queryExactPolling = async () => false;
+    const { container, getByRole } = render(() => <DeviceFixes />);
+    fireEvent.click(getByRole('button', { name: 'Turn off Exact polling' }));
+    await waitFor(() => expect(container.textContent).toContain('nothing was changed'), { timeout: 3000 });
+    expect(box.writes).toEqual([]);
   });
 });

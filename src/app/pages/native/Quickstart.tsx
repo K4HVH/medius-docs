@@ -60,7 +60,7 @@ const Quickstart: Component = () => {
             <code>VERSION</code> payload.
           </li>
           <li>
-            Check <code>proto_ver == 10</code> before trusting the commands here.
+            Check <code>proto_ver == 11</code> before trusting the commands here.
           </li>
         </ol>
       </DocSection>

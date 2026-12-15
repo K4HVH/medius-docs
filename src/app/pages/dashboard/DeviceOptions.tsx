@@ -11,6 +11,7 @@ import {
   BEARING_WINDOW_DEFAULT_MS,
   BearingMode,
   EmitMode,
+  EXACT_POLL_PROTO,
   RenderMode,
   NAME_MAX,
   PROTO_VER,
@@ -78,6 +79,11 @@ const RENDER_LABEL: Record<number, string> = {
   [RenderMode.Unsmoothed]: 'Unsmoothed',
 };
 
+const EXACT_BLURB = {
+  on: "Polls the real device in step with the PC's reads.",
+  off: 'Polls the real device every frame without waiting for the PC, on fixed 1 ms frames.',
+};
+
 const SPREAD_PERCENTS: Record<string, number> = { off: 0, half: 50, full: 100 };
 
 const SPREAD_BLURB: Record<string, string> = {
@@ -118,7 +124,7 @@ const emitLabel = (e: EmitPace): string => {
 };
 
 // `proto`: the box's protocol. A box on older firmware gets the options it has. Render and Spread came with
-// protocol 6; Control's Advanced tab needs the current one.
+// protocol 6, Exact polling with 11; Control's Advanced tab needs the current one.
 const DeviceOptions = (props: { proto?: number }) => {
   const dash = useDashboard();
   const has = (proto: number) => (props.proto ?? PROTO_VER) >= proto;
@@ -128,6 +134,7 @@ const DeviceOptions = (props: { proto?: number }) => {
   const emit = dash.poll('emit');
   const render = has(6) ? dash.poll('render') : () => null;
   const spread = has(6) ? dash.poll('spread') : () => null;
+  const exact = has(EXACT_POLL_PROTO) ? dash.poll('exactPolling') : () => null;
   const version = dash.poll('version');
   const cmd = createCommand();
   // A refused write shows in the panel whose button sent it.
@@ -156,6 +163,7 @@ const DeviceOptions = (props: { proto?: number }) => {
   const [renderEdit, setRenderEdit] = createSignal<string | null>(null);
   const [fullEdit, setFullEdit] = createSignal<boolean | null>(null);
   const [spreadEdit, setSpreadEdit] = createSignal<string | null>(null);
+  const [exactEdit, setExactEdit] = createSignal<boolean | null>(null);
   const [hzEdit, setHzEdit] = createSignal<number | null>(null);
   const [forceEdit, setForceEdit] = createSignal<number | null>(null);
   const [forceOnEdit, setForceOnEdit] = createSignal<boolean | null>(null);
@@ -174,6 +182,8 @@ const DeviceOptions = (props: { proto?: number }) => {
   const revertRender = () => { setRenderEdit(null); setFullEdit(null); };
   const spreadDirty = () => spreadEdit() !== null;
   const revertSpread = () => setSpreadEdit(null);
+  const exactDirty = () => exactEdit() !== null;
+  const revertExact = () => setExactEdit(null);
 
   const name = () => nameEdit() ?? version()?.name ?? '';
   const rideWindow = () => rideEdit() ?? (ride() && ride()! > 0 ? ride()! : 20);
@@ -250,6 +260,15 @@ const DeviceOptions = (props: { proto?: number }) => {
       await dash.link()!.setSpread(SPREAD_PERCENTS[spreadKey()] ?? spread()?.percent ?? 100);
       setSpreadEdit(null);
       dash.refreshPoll('spread');
+    });
+
+  const exactOn = () => exactEdit() ?? exact() ?? true;
+
+  const applyExact = () =>
+    act('exact-polling', async () => {
+      await dash.link()!.setExactPolling(exactOn());
+      setExactEdit(null);
+      dash.refreshPoll('exactPolling');
     });
 
   const applyRender = () =>
@@ -657,6 +676,41 @@ const DeviceOptions = (props: { proto?: number }) => {
         <Refused panel="emit-rate" />
       </Panel>
 
+      <Show when={has(EXACT_POLL_PROTO)}>
+        <Panel id="exact-polling" title="Exact polling" aside={<GuideLink id="exact-polling" />}>
+          <p>How the box polls the real device. Turn Exact polling off if clicks arrive late.</p>
+          <Segmented
+            name="exact-polling"
+            label="Exact polling"
+            value={exactOn() ? 'on' : 'off'}
+            onChange={(v) => setExactEdit(v === 'on')}
+            options={[
+              { value: 'on', label: 'On' },
+              { value: 'off', label: 'Off' },
+            ]}
+          />
+          <p class="mut">{exactOn() ? EXACT_BLURB.on : EXACT_BLURB.off}</p>
+          <div class="acts">
+            <Button variant="primary" disabled={cmd.busy() || exact() === null} onClick={applyExact}>
+              Apply
+            </Button>
+            <Show when={exactDirty()}>
+              <Button variant="subtle" onClick={revertExact}>
+                Revert
+              </Button>
+            </Show>
+          </div>
+          <Show when={exact() !== null} fallback={<p class="mut" data-search-skip>Reading...</p>}>
+            <div class="chips">
+              <Chip variant={exact() ? 'success' : 'neutral'}>{exact() ? 'On' : 'Off'}</Chip>
+              <Show when={exactDirty()}>
+                <span class="mut">Not applied</span>
+              </Show>
+            </div>
+          </Show>
+          <Refused panel="exact-polling" />
+        </Panel>
+      </Show>
     </Show>
   );
 };

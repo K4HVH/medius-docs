@@ -50,6 +50,8 @@ export interface Boxes {
   select: (key: string) => void;
   // `all` opens the chooser with no USB ID filter.
   add: (all?: boolean) => Promise<AddResult>;
+  // A port the page already took from the chooser, added as `add` adds the one it picks.
+  addPort: (port: SerialPort) => Promise<AddResult>;
   rescan: () => Promise<void>;
   snapshot: () => Snapshot;
   connectNew: (before: Snapshot, all?: boolean) => Promise<ConnectVerdict | null>;
@@ -344,6 +346,11 @@ export function createBoxes(deps: BoxesDeps): Boxes {
     } catch (err) {
       return { ok: false, verdict: classifyConnectError(err) };
     }
+    return addPort(port);
+  };
+
+  const addPort = async (port: SerialPort): Promise<AddResult> => {
+    if (deps.nativeFlashing()) return { ok: false, verdict: { kind: 'busy' } };
     present.add(port);
     listPort(port);
     await probe(port);
@@ -528,6 +535,7 @@ export function createBoxes(deps: BoxesDeps): Boxes {
     scope: () => selected()?.session ?? blank.api,
     select,
     add,
+    addPort,
     rescan,
     snapshot,
     connectNew,

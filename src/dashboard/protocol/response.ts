@@ -18,6 +18,7 @@ import {
   OPT_EMIT,
   OPT_RENDER,
   OPT_SPREAD,
+  OPT_EXACT_POLL,
   OPT_IMPERFECT,
   OPT_MOVE_RIDE,
   Q_CAPS,
@@ -169,6 +170,7 @@ export type Resp =
   | { kind: 'catch'; catch: CatchState }
   | { kind: 'imperfect'; imperfect: ImperfectStatus }
   | { kind: 'movementRiding'; windowMs: number } // 0 = off
+  | { kind: 'exactPolling'; on: boolean }
   | { kind: 'emitPace'; emit: EmitPace }
   | { kind: 'clip'; clip: ClipStatus }
   | { kind: 'firmware'; firmware: FirmwareInfo }
@@ -513,6 +515,10 @@ export function parseResp(payload: Uint8Array): Resp | null {
             kind: 'spread',
             spread: { percent: u16le(payload, 2), spanUs: u32le(payload, 4) },
           };
+        case OPT_EXACT_POLL:
+          // [what=9][id=7][on u8]
+          if (payload.length < 3) return null;
+          return { kind: 'exactPolling', on: payload[2] !== 0 };
         default:
           return null;
       }

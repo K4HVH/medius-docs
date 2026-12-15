@@ -145,6 +145,7 @@ const Api: Component = () => {
               <tr><td><code>dev.set_bearing(window_ms, mode)</code></td><td>Set what <code>Direction.WITH</code> / <code>AGAINST</code> are measured against; <code>None</code> turns the bearing off. <code>mode</code> is a <A href="/bindings/python/types#bearing-mode"><code>BearingMode</code></A>.</td></tr>
               <tr><td><code>dev.set_spread(percent)</code></td><td>Spread each injected delta over <code>percent</code> of the command interval: 0 puts the whole delta on the next report, 100 spreads it over one interval, &gt;100 overlaps. The box boots at 100. See <A href="/library/options">Options</A>.</td></tr>
               <tr><td><code>dev.set_render(mode, full)</code></td><td>Pick the texture (<A href="/bindings/python/types#rendermode"><code>RenderMode</code></A>) and whether native motion is rendered by the model rather than relayed. Both go in one frame, so <code>full</code> is required, not defaulted. A <code>mode</code> outside <code>RenderMode</code> raises <code>ValueError</code> and sends nothing. <code>full</code> is off on a box that has not been set. See <A href="/library/options">Options</A>.</td></tr>
+              <tr><td><code>dev.set_exact_polling(on)</code></td><td>Poll the real device in step with the PC's reads (<code>True</code>, the box's default), or poll it every frame without waiting for the PC (<code>False</code>). Applies at once. See <A href="/library/options#set-exact-polling">Options</A>.</td></tr>
             </tbody>
           </table>
         </div>
@@ -174,6 +175,7 @@ const Api: Component = () => {
               <tr><td><code>dev.query_bearing()</code></td><td><A href="/bindings/python/types#bearing"><code>Bearing</code></A>: the bearing window and geometry.</td></tr>
               <tr><td><code>dev.query_render()</code></td><td><A href="/bindings/python/types#renderstatus"><code>RenderStatus</code></A>: the texture, whether native motion goes through it, and whether a profile has armed.</td></tr>
               <tr><td><code>dev.query_spread()</code></td><td><A href="/bindings/python/types#spreadstatus"><code>SpreadStatus</code></A>: how far an injected delta is spread, and the interval in effect.</td></tr>
+              <tr><td><code>dev.query_exact_polling()</code></td><td><code>bool</code>: whether the box polls the real device in step with the PC's reads.</td></tr>
               <tr><td><code>dev.firmware_info()</code></td><td><A href="/bindings/python/types#firmwareinfo"><code>FirmwareInfo</code></A>: both chips' versions, slots, and what is staged.</td></tr>
               <tr><td><code>dev.counters()</code></td><td><A href="/bindings/python/types#counters"><code>Counters</code></A>: <A href="/library/diagnostics">host-side wire counters</A>.</td></tr>
             </tbody>

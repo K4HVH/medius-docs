@@ -1,5 +1,3 @@
-import { LINKS } from '../site';
-
 export interface HelpLink {
   label: string;
   href: string;
@@ -21,7 +19,6 @@ export interface HelpGroup {
 const SET_UP = { label: 'Set up', href: '/dashboard/setup' };
 const OPTIONS = { label: 'Options', href: '/dashboard#imperfect-clone' };
 const FLASH = { label: 'Flash', href: '/dashboard/flash' };
-const DISCORD = { label: 'Discord', href: LINKS.discord };
 
 // The Help page: the dashboard's messages, the Discord server's FAQ and the device fixes, by topic. The
 // answers stay plain text: the page's structured data carries them as written. The old FAQ page's ids
@@ -34,7 +31,7 @@ export const HELP: readonly HelpGroup[] = [
       {
         id: 'nothing-to-install',
         q: 'Nothing to install to',
-        a: 'Unplug every cable. Hold the button next to USB1 (USB3 for the mouse-side chip) while you plug that port into this computer, then press Install.',
+        a: "Unplug every cable. Hold the button next to USB1 (USB3 for the mouse-side chip) while you plug that port into this computer, then press Install. If the box still isn't listed, press Show all ports.",
         links: [SET_UP],
       },
       {
@@ -66,7 +63,7 @@ export const HELP: readonly HelpGroup[] = [
       {
         id: 'not-found',
         q: "This computer can't see your box",
-        a: 'Plug USB2 into this computer. A box never set up needs the installer first.',
+        a: 'Plug USB2 into this computer. If USB2 is plugged in, press Show all ports. A box never set up needs the installer first.',
         links: [SET_UP],
       },
       { id: 'not-answering', q: "The box isn't answering", a: 'Check USB1 is plugged in too.' },
@@ -97,8 +94,14 @@ export const HELP: readonly HelpGroup[] = [
       {
         id: 'logitech',
         q: 'My Logitech mouse feels delayed, or runs at 125 Hz',
-        a: 'Connect the box on the dashboard: Overview offers the Logitech fix. Press Force 1000 Hz and give the box up to a minute to restart.',
+        a: 'Connect the box on the dashboard. At 125 Hz, Overview offers the Logitech fix: press Force 1000 Hz and give the box up to a minute to restart. At any other rate, open Options, press Allow imperfect, then set Emit rate to Fixed and Wire rate to Forced, both at 1000 Hz, and press Apply.',
         links: [{ label: 'Options', href: '/dashboard#wire-rate' }],
+      },
+      {
+        id: 'late-clicks',
+        q: 'My mouse clicks arrive late',
+        a: 'Turn Exact polling off: open Options, set Exact polling to Off and press Apply. For some mice, Overview offers it with one button.',
+        links: [{ label: 'Options', href: '/dashboard#exact-polling' }],
       },
       {
         id: 'no-options',

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { COMPAT, type CompatEntry } from '../../src/app/data/compatibility';
-import { mergeCompat } from '../../src/app/data/compatMerge';
+import { fixHref, mergeCompat } from '../../src/app/data/compatMerge';
 import type { TopDevice } from '../../src/dashboard/stats';
 
 const entries: CompatEntry[] = [
@@ -73,5 +73,15 @@ describe('COMPAT seed', () => {
 
   it('says what a partial device lacks', () => {
     for (const e of COMPAT.filter((x) => x.verdict === 'partial')) expect(e.note, e.name).toBeTruthy();
+  });
+});
+
+describe('fixHref', () => {
+  it('links a note to the setting it names', () => {
+    expect(fixHref('Needs Imperfect clone and the Wire rate forced to 1000 Hz')).toBe('/dashboard#wire-rate');
+    expect(fixHref('Needs Imperfect clone')).toBe('/dashboard#imperfect-clone');
+    expect(fixHref('Turn Exact polling off if clicks arrive late')).toBe('/dashboard#exact-polling');
+    expect(fixHref('Reconnects every ~5 s')).toBeNull();
+    expect(fixHref(undefined)).toBeNull();
   });
 });

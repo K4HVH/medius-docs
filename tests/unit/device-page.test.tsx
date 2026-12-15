@@ -167,7 +167,7 @@ describe('Device', () => {
     mock.status = 'connected';
     mock.updateOnly = true;
     mock.hash = '#options';
-    for (const [proto, missing] of [[5, 'Render, Spread, factory reset and the Control page'], [6, 'factory reset and the Control page'], [8, 'factory reset and the Control page']] as const) {
+    for (const [proto, missing] of [[5, 'Render, Spread, Exact polling, factory reset and the Control page'], [6, 'Exact polling, factory reset and the Control page'], [10, 'Exact polling, factory reset and the Control page']] as const) {
       mock.protoVer = proto;
       const { container } = render(() => <Device />);
       const tab = container.querySelector<HTMLButtonElement>('[data-tab="options"]')!;
@@ -176,6 +176,7 @@ describe('Device', () => {
       expect(container.querySelector('#older-firmware')!.textContent).toContain(`Update it for ${missing}.`);
       expect(container.querySelector('#imperfect-clone'), String(proto)).not.toBeNull();
       expect(!!container.querySelector('#render'), String(proto)).toBe(proto >= 6);
+      expect(container.querySelector('#exact-polling'), String(proto)).toBeNull();
       expect(container.querySelector('#factory-reset'), String(proto)).toBeNull();
       cleanup();
     }

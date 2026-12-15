@@ -38,6 +38,7 @@ export interface PollValues {
   emit: EmitPace;
   render: Render;
   spread: Spread;
+  exactPolling: boolean;
   clip: ClipStatus;
   rewrite: RewriteTable;
   patches: PatchSet;
@@ -61,6 +62,7 @@ const RUN: { [K in PollKey]: (l: SerialLink) => Promise<PollValues[K]> } = {
   emit: (l) => l.queryEmitPace(),
   render: (l) => l.queryRender(),
   spread: (l) => l.querySpread(),
+  exactPolling: (l) => l.queryExactPolling(),
   clip: (l) => l.queryClip(),
   rewrite: (l) => l.queryRewrite(),
   patches: (l) => l.queryPatches(),
@@ -90,6 +92,7 @@ const DEFAULT_MS: Record<PollKey, number> = {
   emit: 4000,
   render: 4000,
   spread: 4000,
+  exactPolling: 4000,
   clip: 1000,
   // Session state a safety clear releases, so the editors poll fast.
   rewrite: 1000,

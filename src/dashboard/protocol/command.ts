@@ -18,6 +18,7 @@ import {
   OPT_EMIT,
   OPT_RENDER,
   OPT_SPREAD,
+  OPT_EXACT_POLL,
   OPT_IMPERFECT,
   OPT_MOVE_RIDE,
   OPT_NAME,
@@ -162,6 +163,12 @@ export function renderPayload(mode: RenderMode, full: boolean): Uint8Array {
 export function spreadPayload(percent: number): Uint8Array {
   const p = percent & 0xffff;
   return new Uint8Array([OPT_SPREAD, p & 0xff, p >> 8]);
+}
+
+// OPTION(EXACT_POLL) (§3.10): [id=7][on u8]. 1 polls the real device in step with the PC's reads (default),
+// 0 polls it every frame without waiting for the PC. Applies at once and persists.
+export function exactPollingPayload(on: boolean): Uint8Array {
+  return new Uint8Array([OPT_EXACT_POLL, on ? 1 : 0]);
 }
 
 // OPTION(NAME) (§3.10): [id=3][name ascii 1..32].

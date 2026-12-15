@@ -34,8 +34,8 @@ const Diagnostics: Component = () => {
 
         <div class="callout callout--info">
           <p>
-            The box sends <A href="/native/commands/admin#log"><code>LOG</code></A> frames only
-            while the control link is up. With no control PC, they are dropped, not buffered.
+            The <A href="/native/commands/admin#log">kept lines</A> the box sends a connecting host
+            arrive during the connect, and wait in the stream until read.
           </p>
         </div>
       </DocSection>

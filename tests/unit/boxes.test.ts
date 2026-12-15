@@ -384,6 +384,31 @@ describe('box registry', () => {
     expect(entry(boxes, b.mac).session.status()).toBe('connected');
   });
 
+  it('addPort selects a port the page picked and connects it, without opening the chooser', async () => {
+    const [a, b] = [box(1), box(2)];
+    const serial = new FakeSerial(portsOf(a));
+    const boxes = mount(serial);
+    await ready();
+    const r = await boxes.addPort(asPort(new FakePort(b)));
+    await ready();
+    expect(r.ok).toBe(true);
+    expect(serial.chooserCalls).toBe(0);
+    expect(keys(boxes)).toEqual([a.mac, b.mac]);
+    expect(boxes.selected()?.key).toBe(b.mac);
+    expect(entry(boxes, b.mac).session.status()).toBe('connected');
+  });
+
+  it('addPort during a ROM flash leaves the port alone and says busy', async () => {
+    const serial = new FakeSerial([]);
+    const boxes = mount(serial);
+    await ready();
+    setFlashing(true);
+    const r = await boxes.addPort(asPort(new FakePort(box(1))));
+    await ready();
+    expect(r).toEqual({ ok: false, verdict: { kind: 'busy' } });
+    expect(keys(boxes)).toEqual([]);
+  });
+
   it('connectNew connects the box that answers now and did not before', async () => {
     const [a, b] = [box(1), box(2)];
     b.alive = false;

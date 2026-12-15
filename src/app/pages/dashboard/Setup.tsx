@@ -4,10 +4,10 @@ import { useNavigate } from '@solidjs/router';
 import { Button } from '../../../components/inputs/Button';
 import { type FirmwareAsset, downloadAsset, fetchReleases } from '../../../dashboard/firmware';
 import type { FlashChip } from '../../../dashboard/flash';
-import { type ConnectVerdict, requestRomPort } from '../../../dashboard/serial';
+import { type ConnectVerdict, ESP_ROM_VID, requestAnyPort, requestRomPort } from '../../../dashboard/serial';
 import { type BoxEntry, type Snapshot, useBoxes, useNativeFlash } from './context';
 import { BAD_BROWSER, BAD_CONTEXT, ConnectView, ShowAllPorts, notConnected } from './ConnectPanel';
-import { ClearPort, InstallPorts, type PortId } from './PortDiagram';
+import { ClearPort, InstallPorts } from './PortDiagram';
 import { flashPercent, flashWait } from './flashText';
 import { PageHeader } from '../../shell/PageHeader';
 
@@ -16,6 +16,7 @@ type Step = 'main' | 'unplug' | 'mouse' | 'unplug3' | 'cables';
 const STEPS: Step[] = ['main', 'unplug', 'mouse', 'unplug3', 'cables'];
 
 const isUserCancel = (e: unknown) => e instanceof DOMException && e.name === 'NotFoundError';
+const NO_PICK = 'No port was picked. Press Show all ports, then pick the box in the list.';
 
 const Setup = () => {
   const native = useNativeFlash();
@@ -32,11 +33,12 @@ const Setup = () => {
   // box connects and takes its pages (DocsLayout); any other result is shown here.
   const [linking, setLinking] = createSignal(false);
   const [linked, setLinked] = createSignal<ConnectVerdict | null>(null);
-  const link = async () => {
+  const link = async (port?: SerialPort) => {
+    setErr(null);
     setLinked(null);
     setLinking(true);
     try {
-      const r = await boxes.add();
+      const r = await (port ? boxes.addPort(port) : boxes.add());
       if (!r.ok) setLinked(r.verdict);
       else if (r.entry.session.status() !== 'connected') setLinked(r.entry.session.verdict() ?? { kind: 'silent' });
     } finally {
@@ -58,10 +60,12 @@ const Setup = () => {
   const pct = () => flashPercent(native.progress());
   const wait = () => flashWait(native.progress());
 
-  // Only one chip's USB is plugged in with its button held, so only that chip answers.
-  const install = async (chip: FlashChip, next: Step, all = false) => {
+  // Only one chip's USB is plugged in with its button held, so only that chip answers. `pick` is a port
+  // already picked, or whether the chooser drops its USB ID filter.
+  const install = async (chip: FlashChip, next: Step, pick: SerialPort | boolean = false) => {
     const assetName = `medius_${chip}-factory.bin`;
     setErr(null);
+    setLinked(null);
     native.clear();
     before ??= boxes.snapshot();
     setBusy(true);
@@ -76,16 +80,32 @@ const Setup = () => {
         setErr("The download isn't ready. Reload and try again in a few minutes.");
         return;
       }
-      const port = await requestRomPort(all);
+      const port = typeof pick === 'boolean' ? await requestRomPort(pick) : pick;
       const image = await downloadAsset(asset);
       if (await native.flash(port, image, 'factory', { page: 'setup', chip, source: 'release' })) setStep(next);
       else setErr(native.error() ?? 'That did not finish.');
     } catch (e) {
-      // A cancel and an empty chooser throw the same DOMException; the second is likelier.
-      setErr(isUserCancel(e) ? 'Nothing to install to.' : (e as Error).message);
+      // A cancel and an empty chooser throw the same DOMException; the second is likelier when it was filtered.
+      const none = pick === false ? 'Nothing to install to. If the box is plugged in as shown, press Show all ports.' : NO_PICK;
+      setErr(isUserCancel(e) ? none : (e as Error).message);
     } finally {
       setBusy(false);
     }
+  };
+
+  // Show all ports on the first step: the main chip in download mode installs, any other port connects as a box.
+  const anyPort = async () => {
+    setErr(null);
+    setLinked(null);
+    let port: SerialPort;
+    try {
+      port = await requestAnyPort();
+    } catch (e) {
+      setErr(isUserCancel(e) ? NO_PICK : (e as Error).message);
+      return;
+    }
+    if (port.getInfo().usbVendorId === ESP_ROM_VID) await install('device', 'unplug', port);
+    else await link(port);
   };
 
   const find = async (all = false) => {
@@ -107,7 +127,7 @@ const Setup = () => {
   const unlisted = () => !latest() && !releases.loading;
 
   // Install, or why there is nothing to install yet.
-  const installOr = (chip: FlashChip, next: Step, back?: JSX.Element) => (
+  const installOr = (chip: FlashChip, next: Step, back?: JSX.Element, allPorts = () => void install(chip, next, true)) => (
     <Show
       when={!unlisted()}
       fallback={
@@ -135,7 +155,7 @@ const Setup = () => {
         {back}
       </div>
       <div class="acts">
-        <ShowAllPorts disabled={busy() || linking() || releases.loading} onClick={() => void install(chip, next, true)} />
+        <ShowAllPorts disabled={busy() || linking() || releases.loading} onClick={allPorts} />
       </div>
     </Show>
   );
@@ -206,6 +226,7 @@ const Setup = () => {
                         <Button variant="secondary" disabled={busy() || linking()} loading={linking()} onClick={() => void link()}>
                           {linking() ? 'Connecting...' : linked() ? 'Retry' : 'Connect'}
                         </Button>,
+                        () => void anyPort(),
                       )}
                       <Show when={linked()}>
                         {(v) => (

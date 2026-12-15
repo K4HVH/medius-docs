@@ -28,6 +28,10 @@ const mock = vi.hoisted(() => ({
   metas: [] as unknown[],
   romCalls: 0,
   romAll: [] as boolean[],
+  // The port Show all ports on the first step hands back, and the ports Connect's registry was given.
+  anyPort: null as SerialPort | null,
+  anyCalls: 0,
+  addedPorts: [] as unknown[],
   answering: ['aaaaaaaaaaaa'] as string[],
   befores: [] as string[][],
   disconnects: 0,
@@ -56,6 +60,10 @@ vi.mock('../../src/app/pages/dashboard/context', () => ({
     add: async () => {
       mock.adds += 1;
       if (mock.holdAdd) await mock.holdAdd;
+      return mock.added;
+    },
+    addPort: async (port: SerialPort) => {
+      mock.addedPorts.push(port);
       return mock.added;
     },
     selected: () => ({
@@ -94,6 +102,12 @@ vi.mock('../../src/dashboard/firmware', () => ({
 }));
 
 vi.mock('../../src/dashboard/serial', () => ({
+  ESP_ROM_VID: 0x303a,
+  requestAnyPort: async () => {
+    mock.anyCalls += 1;
+    if (!mock.anyPort) throw new DOMException('No port selected', 'NotFoundError');
+    return mock.anyPort;
+  },
   requestRomPort: async (all = false) => {
     mock.romCalls += 1;
     mock.romAll.push(all);
@@ -136,6 +150,9 @@ afterEach(() => {
   mock.metas = [];
   mock.romCalls = 0;
   mock.romAll = [];
+  mock.anyPort = null;
+  mock.anyCalls = 0;
+  mock.addedPorts = [];
   mock.assets = [
     { name: 'medius_device-factory.bin', size: 1, url: 'd' },
     { name: 'medius_host-factory.bin', size: 1, url: 'h' },
@@ -192,12 +209,87 @@ describe('Setup', () => {
     await waitFor(() => expect(mock.romAll).toEqual([false]));
   });
 
-  it('Show all ports opens the unfiltered chooser, and installs from the port picked', async () => {
-    const r = mount();
+  // A port the unfiltered chooser hands back, with the USB IDs Web Serial reports for it.
+  const port = (usbVendorId: number, usbProductId: number) => ({ getInfo: () => ({ usbVendorId, usbProductId }) }) as SerialPort;
+  const allPorts = async (r: ReturnType<typeof render>) => {
     await waitFor(() => expect((r.getByRole('button', { name: 'Show all ports' }) as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(r.getByRole('button', { name: 'Show all ports' }));
-    await waitFor(() => expect(mock.romAll).toEqual([true]));
-    await waitFor(() => expect(mock.flashed).toHaveLength(1));
+  };
+
+  it('Show all ports on the first step installs the main chip from a port in download mode', async () => {
+    const rom = port(0x303a, 0x0009);
+    mock.anyPort = rom;
+    const r = mount();
+    await allPorts(r);
+    await waitFor(() => expect(mock.flashed).toEqual(['medius_device-factory.bin']));
+    expect(mock.anyCalls).toBe(1);
+    expect(mock.romCalls).toBe(0);
+    expect(mock.addedPorts).toEqual([]);
+  });
+
+  it('Show all ports on the first step connects any other port picked as a box, and names its IDs if it is not one', async () => {
+    const ch343 = port(0x1a86, 0x55d3);
+    mock.anyPort = ch343;
+    mock.added = found('disconnected', { kind: 'silent', ids: '1a86:55d3' });
+    const r = mount();
+    await allPorts(r);
+    await waitFor(() =>
+      expect(r.getByRole('alert').textContent).toBe("That port (1a86:55d3) isn't a Medius box. Pick another, or install Medius."),
+    );
+    expect(mock.addedPorts).toEqual([ch343]);
+    expect(mock.adds).toBe(0);
+    expect(mock.flashed).toEqual([]);
+  });
+
+  it('a Show all ports closed without a pick says so and what to press', async () => {
+    const r = mount();
+    await allPorts(r);
+    await waitFor(() =>
+      expect(r.getAllByRole('alert').map((a) => a.textContent)).toEqual([
+        'No port was picked. Press Show all ports, then pick the box in the list.',
+      ]),
+    );
+    expect(mock.addedPorts).toEqual([]);
+    expect(mock.flashed).toEqual([]);
+  });
+
+  it('Show all ports on the mouse-side step opens the unfiltered chooser for the installer alone', async () => {
+    const r = mount();
+    await waitFor(() => r.getByRole('button', { name: /^install$/i }));
+    install(r);
+    await waitFor(() => r.getByRole('button', { name: /^done$/i }));
+    r.getByRole('button', { name: /^done$/i }).click();
+    await allPorts(r);
+    await waitFor(() => expect(mock.flashed).toEqual(['medius_device-factory.bin', 'medius_host-factory.bin']));
+    expect(mock.romAll).toEqual([false, true]);
+    expect(mock.anyCalls).toBe(0);
+  });
+
+  it('an Install after a failed Connect shows only why the Install failed', async () => {
+    mock.added = found('disconnected', { kind: 'silent' });
+    mock.chooserEmpty = true;
+    const r = mount();
+    fireEvent.click(r.getByRole('button', { name: 'Connect' }));
+    await waitFor(() => r.getByRole('button', { name: 'Retry' }));
+    install(r);
+    await waitFor(() => expect(mock.romCalls).toBe(1));
+    await waitFor(() => expect(r.getAllByRole('alert').map((a) => a.textContent)).toEqual(['Nothing to install to. If the box is plugged in as shown, press Show all ports.']));
+  });
+
+  it('a Connect after a failed Install shows only why the Connect failed', async () => {
+    mock.added = found('disconnected', { kind: 'silent' });
+    mock.chooserEmpty = true;
+    const r = mount();
+    await waitFor(() => r.getByRole('button', { name: /^install$/i }));
+    install(r);
+    await r.findByRole('alert');
+    fireEvent.click(r.getByRole('button', { name: 'Connect' }));
+    await waitFor(() => expect(mock.adds).toBe(1));
+    await waitFor(() =>
+      expect(r.getAllByRole('alert').map((a) => a.textContent)).toEqual([
+        "That port isn't a Medius box. Pick another, or install Medius.",
+      ]),
+    );
   });
 
   it('a port another program holds, or no port, says why', async () => {
@@ -207,7 +299,11 @@ describe('Setup', () => {
     await waitFor(() => expect(r.getByRole('alert').textContent).toBe('Another tab or program has this box open. Close it.'));
     mock.added = { ok: false, verdict: { kind: 'no-port' } };
     fireEvent.click(r.getByRole('button', { name: 'Retry' }));
-    await waitFor(() => expect(r.getByRole('alert').textContent).toBe("This computer can't see your box. Plug USB2 into it."));
+    await waitFor(() =>
+      expect(r.getByRole('alert').textContent).toBe(
+        "This computer can't see your box. Plug USB2 into it. If USB2 is plugged in, press Show all ports.",
+      ),
+    );
   });
 
   it('reads Connecting... from the click until the port is checked, with Install locked', async () => {

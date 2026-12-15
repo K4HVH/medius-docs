@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { DEVICE_KIND_KEYBOARD, DEVICE_KIND_MOUSE, EmitMode, type DeviceInfo, type EmitPace, type ImperfectStatus, type Version } from '../../src/dashboard/protocol';
-import { type FixIO, type Signals, allowImperfect, logitechFix, offerFor, offerKey } from '../../src/app/pages/dashboard/fixes';
+import { type FixIO, type Signals, allowImperfect, exactPollingOff, logitechFix, offerFor, offerKey } from '../../src/app/pages/dashboard/fixes';
 
 const version = (fw: string, protoVer = 9): Version => {
   const [fwMajor, fwMinor, fwPatch] = fw.split('.').map(Number);
@@ -15,7 +15,7 @@ const emit = (over: Partial<EmitPace> = {}): EmitPace => ({
   mode: EmitMode.Learned, fixedHz: 0, resolvedHz: 1000, forceHz: 0, advertisedHz: 1000, forceActive: false, ...over,
 });
 const signals = (over: Partial<Signals> = {}): Signals => ({
-  version: version('3.4.5'), device: device(0x046d, 0xc547), imperfect: imp(), emit: emit(), rate: null, ...over,
+  version: version('3.4.5'), device: device(0x046d, 0xc547), imperfect: imp(), emit: emit(), rate: null, exactPolling: null, ...over,
 });
 
 describe('offerFor', () => {
@@ -57,6 +57,28 @@ describe('offerFor', () => {
     expect(offerFor(signals({ device: device(0x1532, 0x0266, DEVICE_KIND_KEYBOARD), rate: { nativePeriodUs: 8000, pollPeriodUs: 1000, confident: true, changeDriven: false } }))).toBeNull();
   });
 
+  it('offers to turn Exact polling off for the mouse that sends clicks late, while it is on', () => {
+    const late = device(0x1532, 0x00e6);
+    expect(offerFor(signals({ device: late, exactPolling: true }))).toEqual({ kind: 'exactPolling' });
+    expect(offerKey(signals({ device: late, exactPolling: true }))).toBe('1532:00e6');
+    expect(offerFor(signals({ device: late, exactPolling: false }))).toBeNull();
+    // A box that predates the option reads nothing.
+    expect(offerFor(signals({ device: late, exactPolling: null }))).toBeNull();
+  });
+
+  it('offers it by the vendor and product ids together, and only for a mouse', () => {
+    expect(offerFor(signals({ device: device(0x1532, 0x00c1), exactPolling: true }))).toBeNull();
+    expect(offerFor(signals({ device: device(0x046d, 0x00e6), exactPolling: true }))).toBeNull();
+    expect(offerFor(signals({ device: device(0x1532, 0x00e6, DEVICE_KIND_KEYBOARD), exactPolling: true }))).toBeNull();
+  });
+
+  it('puts the Exact polling offer ahead of the 125 Hz note for the same mouse, and the note after it is off', () => {
+    const late = device(0x1532, 0x00e6);
+    const rate = { nativePeriodUs: 8000, pollPeriodUs: 1000, confident: true, changeDriven: false };
+    expect(offerFor(signals({ device: late, rate, exactPolling: true }))).toEqual({ kind: 'exactPolling' });
+    expect(offerFor(signals({ device: late, rate, exactPolling: false }))).toEqual({ kind: 'razer' });
+  });
+
   it('offers nothing it cannot read yet, and nothing for a box with no device', () => {
     expect(offerFor(signals({ imperfect: null, emit: null }))).toBeNull();
     expect(offerFor(signals({ device: NOTHING, emit: emit({ advertisedHz: 0 }) }))).toBeNull();
@@ -70,12 +92,12 @@ describe('offerFor', () => {
 });
 
 // A box that answers as the flow's reads and writes go: a script of what each read returns, in turn.
-function box(script: { emit: (EmitPace | null)[]; imperfect: (ImperfectStatus | null)[]; pending?: number }) {
+function box(script: { emit: (EmitPace | null)[]; imperfect: (ImperfectStatus | null)[]; exact?: (boolean | null)[]; pending?: number }) {
   let t = 0;
   let pending = script.pending ?? 0;
-  const at = { emit: 0, imperfect: 0 };
-  const next = <K extends 'emit' | 'imperfect'>(k: K) => {
-    const list = script[k] as unknown[];
+  const at = { emit: 0, imperfect: 0, exact: 0 };
+  const next = <K extends 'emit' | 'imperfect' | 'exact'>(k: K) => {
+    const list = (script[k] ?? [null]) as unknown[];
     const v = list[Math.min(at[k], list.length - 1)];
     at[k]++;
     return v;
@@ -89,11 +111,15 @@ function box(script: { emit: (EmitPace | null)[]; imperfect: (ImperfectStatus | 
     confirmed: async () => (pending-- > 0 ? false : true),
     emit: async () => next('emit') as EmitPace | null,
     imperfect: async () => next('imperfect') as ImperfectStatus | null,
+    exactPolling: async () => next('exact') as boolean | null,
     setEmit: async (mode, rate, force) => {
       writes.push(`emit ${mode} ${rate} ${force}`);
     },
     allowImperfect: async () => {
       writes.push('allow');
+    },
+    setExactPolling: async (on) => {
+      writes.push(`exact ${on}`);
     },
   };
   return { io, writes, elapsed: () => t };
@@ -188,5 +214,37 @@ describe('allowImperfect', () => {
   it('reports a box that never takes it', async () => {
     const b = box({ emit: [emit()], imperfect: [imp({ overCapacity: true })] });
     expect(await allowImperfect(b.io)).toEqual({ kind: 'refused' });
+  });
+});
+
+describe('exactPollingOff', () => {
+  it('turns it off and waits until the box reads off', async () => {
+    const b = box({ emit: [emit()], imperfect: [imp()], exact: [true, true, false] });
+    expect(await exactPollingOff(b.io)).toEqual({ kind: 'exactOff' });
+    expect(b.writes).toEqual(['exact false']);
+  });
+
+  it('writes nothing when the box already has it off', async () => {
+    const b = box({ emit: [emit()], imperfect: [imp()], exact: [false] });
+    expect(await exactPollingOff(b.io)).toEqual({ kind: 'exactOff' });
+    expect(b.writes).toEqual([]);
+  });
+
+  it('applies while the box is still checking a new firmware, since it restarts nothing', async () => {
+    const b = box({ emit: [emit()], imperfect: [imp()], exact: [true, false], pending: 1000 });
+    expect(await exactPollingOff(b.io)).toEqual({ kind: 'exactOff' });
+    expect(b.writes).toEqual(['exact false']);
+  });
+
+  it('gives up with the box refusing after four tries', async () => {
+    const b = box({ emit: [emit()], imperfect: [imp()], exact: [true] });
+    expect(await exactPollingOff(b.io)).toEqual({ kind: 'refused' });
+    expect(b.writes).toEqual(['exact false', 'exact false', 'exact false', 'exact false']);
+  });
+
+  it('says the box is not answering when it gives no reading, and writes nothing', async () => {
+    const b = box({ emit: [emit()], imperfect: [imp()], exact: [null] });
+    expect(await exactPollingOff(b.io)).toEqual({ kind: 'silent' });
+    expect(b.writes).toEqual([]);
   });
 });

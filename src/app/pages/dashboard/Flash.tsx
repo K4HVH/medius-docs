@@ -260,12 +260,12 @@ const ManualFlash = () => {
   // connected first, as the one that answers now.
   const [finding, setFinding] = createSignal(false);
   const [found, setFound] = createSignal<ConnectVerdict | null>(null);
-  const toBox = async () => {
-    if (boxes.selectedKind() === 'medius' && boxes.selected()?.key === at?.key) return navigate('/dashboard');
+  const toBox = async (all = false) => {
+    if (!all && boxes.selectedKind() === 'medius' && boxes.selected()?.key === at?.key) return navigate('/dashboard');
     setFound(null);
     setFinding(true);
     try {
-      const v = await boxes.connectNew(at?.before ?? boxes.snapshot());
+      const v = await boxes.connectNew(at?.before ?? boxes.snapshot(), all);
       if (v) setFound(v);
       else navigate('/dashboard');
     } finally {
@@ -357,6 +357,9 @@ const ManualFlash = () => {
                   <Button variant="secondary" disabled={finding()} onClick={flashAnother}>
                     Flash another
                   </Button>
+                </div>
+                <div class="acts">
+                  <ShowAllPorts disabled={finding()} onClick={() => void toBox(true)} />
                 </div>
                 <Show when={found()}>
                   {(v) => (

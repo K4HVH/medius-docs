@@ -229,7 +229,7 @@ const DeviceInject = () => {
             <Panel id="cursor" title="Cursor">
               <Show when={mouseReady()} fallback={<p class="mut">No mouse cloned.</p>}>
                 <div
-                  class="pad"
+                  class="drag-pad"
                   classList={{ on: dragging() }}
                   onPointerDown={onPadDown}
                   onPointerMove={onPadMove}

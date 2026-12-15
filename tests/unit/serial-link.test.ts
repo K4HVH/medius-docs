@@ -402,6 +402,9 @@ describe('SerialLink', () => {
         } else if (f.payload[1] === 6) {
           // RESP(OPTIONS, SPREAD): [9][6][percent=100 u16 LE][span=8002 us u32 LE]
           mock.push(encode(FrameType.Resp, f.seq, new Uint8Array([9, 6, 100, 0, 0x42, 0x1f, 0, 0])));
+        } else if (f.payload[1] === 7) {
+          // RESP(OPTIONS, EXACT_POLL): [9][7][on] = off
+          mock.push(encode(FrameType.Resp, f.seq, new Uint8Array([9, 7, 0])));
         }
       }
     };
@@ -427,13 +430,28 @@ describe('SerialLink', () => {
       ready: true,
     });
     expect(await link.querySpread()).toEqual({ percent: 100, spanUs: 8002 });
+    expect(await link.queryExactPolling()).toBe(false);
     expect(reqs).toEqual([
       [9, 0],
       [9, 1],
       [9, 2],
       [9, 5],
       [9, 6],
+      [9, 7],
     ]); // each option query carries its id byte, correlated on the Q_OPTIONS selector
+    await link.close();
+  });
+
+  it('setExactPolling sends OPTION [7, on] and waits for no reply', async () => {
+    const mock = new MockSerialPort();
+    const link = new SerialLink(asPort(mock));
+    await link.open();
+    await link.setExactPolling(false);
+    await link.setExactPolling(true);
+    expect(mock.written.map((f) => [f[1], f[5], f[6]])).toEqual([
+      [FrameType.Option, 7, 0],
+      [FrameType.Option, 7, 1],
+    ]);
     await link.close();
   });
 
