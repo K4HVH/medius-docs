@@ -29,6 +29,12 @@ export const HELP: readonly HelpGroup[] = [
     title: 'Install',
     items: [
       {
+        id: 'how-install',
+        q: 'How do I install or flash Medius?',
+        a: 'Unplug every cable. Open Set up in Chrome or Edge on a computer, hold the button next to USB1 while you plug USB1 into it, press Install, then unplug USB1. Hold the button next to USB3 while you plug USB3 into the computer, press Install, then unplug USB3.',
+        links: [SET_UP],
+      },
+      {
         id: 'nothing-to-install',
         q: 'Nothing to install to',
         a: "Unplug every cable. Hold the button next to USB1 (USB3 for the mouse-side chip) while you plug that port into this computer, then press Install. If the box still isn't listed, press Show all ports.",
@@ -117,7 +123,7 @@ export const HELP: readonly HelpGroup[] = [
       {
         id: 'mouse-and-keyboard',
         q: 'Can one box take a mouse and a keyboard?',
-        a: 'Only through one receiver that carries both.',
+        a: "Only through one receiver that carries both. A USB hub doesn't let one box take two separate devices.",
       },
     ],
   },
@@ -131,6 +137,15 @@ export const HELP: readonly HelpGroup[] = [
         a: "Medius uses a different control protocol (the commands software sends the box) from the stock MAKCU firmware. Software written for the stock firmware needs its developer to add Medius support. Libraries for Rust, Python, C and C++ are in the docs. The AI access page serves the docs to coding agents.",
         links: [
           { label: 'Rust library', href: '/library' },
+          { label: 'Bindings', href: '/bindings' },
+          { label: 'AI access', href: '/ai' },
+        ],
+      },
+      {
+        id: 'software-support',
+        q: 'Does a cheat or other software support Medius?',
+        a: "Medius doesn't keep a list of supported software. Software written for the stock MAKCU firmware needs its developer to add Medius support; send them the libraries and the AI access page.",
+        links: [
           { label: 'Bindings', href: '/bindings' },
           { label: 'AI access', href: '/ai' },
         ],
@@ -207,6 +222,21 @@ export const HELP: readonly HelpGroup[] = [
         links: [{ label: 'Native API', href: '/native' }],
       },
       { id: 'free', q: 'Is Medius free?', a: 'Yes, and it stays free, updates included.' },
+      {
+        id: 'ban-risk',
+        q: 'Will I get banned for using Medius?',
+        a: "No firmware can promise that an account won't be actioned. Medius speaks a different control protocol from the stock firmware and changes how the box clones devices; the Comparison page lists the measured differences.",
+        links: [{ label: 'Comparison', href: '/comparison' }],
+      },
+      {
+        id: 'serial-number',
+        q: 'Can I change the serial number or USB descriptors?',
+        a: "Not through REWRITE: the clone serves standard descriptor requests itself, so no rule sees them. Use PATCH to change the device, configuration, report, string or BOS descriptors, and turn on Allow imperfect so the patched set reaches the PC.",
+        links: [
+          { label: 'PATCH', href: '/native/commands/patch' },
+          { label: 'Allow imperfect', href: '/native/commands/option#imperfect' },
+        ],
+      },
       { id: 'drivers', q: 'Do I need to install drivers?', a: 'No. Windows, macOS and Linux already have the serial driver the box uses.' },
       {
         id: 'systems',

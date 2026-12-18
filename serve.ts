@@ -7,6 +7,7 @@ import { handleStatsApi } from "./server/stats";
 import { acceptsMarkdown, handleAgentDocs, livePage, DOC_CACHE, LIVE_CACHE, LLMS_LINK, NOINDEX_ARTIFACTS } from "./server/agent";
 import { handleHomeApi } from "./server/home";
 import { handleMcp } from "./server/mcp";
+import { handleSupportSearch } from "./server/support";
 import { handleSearchIndex } from "./server/searchIndex";
 import { planRedirect } from "./server/routing";
 import { handleOg } from "./server/og";
@@ -69,6 +70,9 @@ Bun.serve({
 
     const home = await handleHomeApi(req);
     if (home) return home;
+
+    const support = await handleSupportSearch(req, PUBLIC_DIR);
+    if (support) return support;
 
     const mcp = await handleMcp(req);
     if (mcp) return mcp;

@@ -36,7 +36,9 @@ const Privacy: Component = () => (
     <DocSection id="discord-bot" title="Discord bot">
       <p>
         The bot reads the server's messages to moderate the server. Staff read device reports through the bot for the
-        Devices list, and keep nothing about who posted them.
+        Devices list, and keep nothing about who posted them. When a member uses the <code>/ask</code> command or the ticket docs screen, the
+        bot sends their description to this site to search the docs and to K4TECH's decision server to classify it;
+        neither stores the request. Ticket check totals are stored per question type without a member ID.
       </p>
       <div class="table-scroll">
         <table class="api-params names">
@@ -65,7 +67,7 @@ const Privacy: Component = () => (
       </p>
     </DocSection>
 
-    <p class="src">Last changed 13 October 2026.</p>
+    <p class="src">Last changed 19 December 2026.</p>
   </>
 );
 
