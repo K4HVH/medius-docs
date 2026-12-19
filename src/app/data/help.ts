@@ -31,19 +31,19 @@ export const HELP: readonly HelpGroup[] = [
       {
         id: 'how-install',
         q: 'How do I flash or install Medius?',
-        a: 'Unplug every cable. Open Set up in Chrome or Edge on a computer, hold the button next to USB1 while you plug USB1 into it, press Install, then unplug USB1. Hold the button next to USB3 while you plug USB3 into the computer, press Install, then unplug USB3.',
+        a: 'Unplug every cable. In Set up (Chrome or Edge), hold the button next to USB1 while plugging USB1 into the computer, press Install, then unplug USB1. Then do the same with USB3.',
         links: [SET_UP],
       },
       {
         id: 'nothing-to-install',
         q: 'Nothing to install to',
-        a: "Unplug every cable. Hold the button next to USB1 (USB3 for the mouse-side chip) while you plug that port into this computer, then press Install. If the box still isn't listed, press Show all ports.",
+        a: "Unplug every cable. Hold the button next to USB1 (USB3 for the mouse-side chip) while plugging that port into this computer, then press Install. Still not listed? Press Show all ports.",
         links: [SET_UP],
       },
       {
         id: 'flash-stopped',
         q: 'A flash stopped partway',
-        a: "Each chip's download mode is in ROM (memory no flash can overwrite), so a flash that stops partway never locks the chip out. Hold the button again, plug the port back in and press Install.",
+        a: "A stopped flash can't lock out a chip: download mode lives in ROM. Hold the button again, plug the port back in and press Install.",
       },
       {
         id: 'which-computer',
@@ -100,7 +100,7 @@ export const HELP: readonly HelpGroup[] = [
       {
         id: 'logitech',
         q: 'My Logitech mouse feels delayed, or runs at 125 Hz',
-        a: 'Connect the box on the dashboard. At 125 Hz, Overview offers the Logitech fix: press Force 1000 Hz and give the box up to a minute to restart. At any other rate, open Options, press Allow imperfect, then set Emit rate to Fixed and Wire rate to Forced, both at 1000 Hz, and press Apply.',
+        a: 'Connect the box on the dashboard. At 125 Hz, press Force 1000 Hz on Overview and wait up to a minute for a restart. At other rates, open Options, press Allow imperfect, set Emit rate to Fixed and Wire rate to Forced at 1000 Hz, then press Apply.',
         links: [{ label: 'Options', href: '/dashboard#wire-rate' }],
       },
       {
@@ -139,7 +139,7 @@ export const HELP: readonly HelpGroup[] = [
       {
         id: 'software',
         q: "Why doesn't my software work with Medius?",
-        a: "Medius uses a different control protocol (the commands software sends the box) from the stock MAKCU firmware. Software written for the stock firmware needs its developer to add Medius support. Libraries for Rust, Python, C and C++ are in the docs. The AI access page serves the docs to coding agents.",
+        a: "Medius uses a different control protocol from stock MAKCU firmware, so stock-software developers need to add Medius support. Libraries for Rust, Python, C and C++ are in the docs, and the AI access page serves the docs to coding agents.",
         links: [
           { label: 'Rust library', href: '/library' },
           { label: 'Bindings', href: '/bindings' },
@@ -149,7 +149,7 @@ export const HELP: readonly HelpGroup[] = [
       {
         id: 'software-support',
         q: 'Does a cheat or other software support Medius?',
-        a: "Medius doesn't keep a list of supported software. Software written for the stock MAKCU firmware needs its developer to add Medius support; send them the libraries and the AI access page.",
+        a: "Medius doesn't keep a supported-software list. Software written for stock MAKCU firmware needs its developer to add Medius support; send them the libraries and the AI access page.",
         links: [
           { label: 'Bindings', href: '/bindings' },
           { label: 'AI access', href: '/ai' },
@@ -177,7 +177,7 @@ export const HELP: readonly HelpGroup[] = [
       {
         id: 'how-update',
         q: 'How does an update work?',
-        a: "With USB2 in this computer and USB1 and USB3 as they are, the Update page updates both chips, or either alone. Each chip writes the new firmware beside its current one, then boots the new one. The mouse-side chip's copy goes through the main chip. If a chip's new firmware won't run, the chip boots its old firmware.",
+        a: "With all cables connected and USB2 in this computer, Update flashes both chips or either one. Each chip writes the new firmware beside the old one and boots it, falling back to the old one if it won't run. The mouse-side chip copies through the main chip.",
       },
       {
         id: 'not-on-version',
@@ -194,7 +194,7 @@ export const HELP: readonly HelpGroup[] = [
       {
         id: 'older-version',
         q: 'How do I go back to an older version?',
-        a: "On the Flash page, choose Older release and pick the version. Over USB2 both chips take it at once. With a chip's button held, flash the main chip, then the mouse-side chip. Versions before v3.2.0 aren't listed: this page can't connect to a box running one. With Image set to Factory, the flash also clears your settings.",
+        a: "On Flash, pick Older release and the version. USB2 flashes both chips; with a chip's button held, flash the main chip, then the mouse-side chip. Versions before v3.2.0 aren't listed since this page can't connect to them. Image set to Factory also clears settings.",
         links: [FLASH],
       },
       {
@@ -212,7 +212,7 @@ export const HELP: readonly HelpGroup[] = [
       {
         id: 'bsod',
         q: 'My PC blue-screens',
-        a: "The Medius library fixed this in v3.4.2. Update the software you use with the box. For software on an older library, uninstall the WCH CH343 driver that Windows Update installs and use Windows' built-in usbser.sys driver.",
+        a: "Fixed in library v3.4.2: update the software you use with the box. On an older library, uninstall the WCH CH343 driver Windows Update installs and use Windows' usbser.sys driver.",
       },
     ],
   },
@@ -223,20 +223,20 @@ export const HELP: readonly HelpGroup[] = [
       {
         id: 'why',
         q: 'Why use Medius?',
-        a: 'It clones your mouse or keyboard to the PC byte for byte, media keys included. It gives developers an open protocol with tools the stock firmware lacks, such as motion mirroring.',
+        a: 'It clones your mouse or keyboard byte for byte, media keys included. Developers get an open protocol with tools stock firmware lacks, such as motion mirroring.',
         links: [{ label: 'Native API', href: '/native' }],
       },
       { id: 'free', q: 'Is Medius free?', a: 'Yes, and it stays free, updates included.' },
       {
         id: 'ban-risk',
         q: 'Will I get banned for using Medius?',
-        a: "No firmware can promise that an account won't be actioned. Medius uses a different control protocol from the stock firmware and changes how the box clones devices; the Comparison page lists the measured differences.",
+        a: "No firmware can promise your account won't be actioned. Medius uses a different protocol from stock firmware and clones devices differently; Comparison lists the measured differences.",
         links: [{ label: 'Comparison', href: '/comparison' }],
       },
       {
         id: 'serial-number',
         q: 'Can I change the serial number or USB descriptors?',
-        a: "Not through REWRITE: the clone serves standard descriptor requests itself, so no rule sees them. Use PATCH to change the device, configuration, report, string or BOS descriptors, and turn on Allow imperfect so the patched set reaches the PC.",
+        a: "Not through REWRITE: the clone answers standard descriptor requests itself. Use PATCH for device, configuration, report, string or BOS descriptors, and allow imperfect so the patched set reaches the PC.",
         links: [
           { label: 'PATCH', href: '/native/commands/patch' },
           { label: 'Allow imperfect', href: '/native/commands/option#imperfect' },
