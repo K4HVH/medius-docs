@@ -79,6 +79,13 @@ const QUERIES: [string, string][] = [
   ['installer shows nothing', '/guide/help#nothing-to-install'],
   ['flash stopped halfway', '/guide/help#flash-stopped'],
   ['what is medius', '/guide/help#why'],
+  ['vgk detect?', '/guide/help#ban-risk'],
+  ['easy anti cheat detect?', '/guide/help#ban-risk'],
+  ['valve anti cheat?', '/guide/help#ban-risk'],
+  ['faceit ac?', '/guide/help#ban-risk'],
+  ['mhyprot detect?', '/guide/help#ban-risk'],
+  ['cs2 vac?', '/guide/help#ban-risk'],
+  ['hwid ban?', '/guide/help#ban-risk'],
 ];
 
 describe('ticket-style query checks', () => {

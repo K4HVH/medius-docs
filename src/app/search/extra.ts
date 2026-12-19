@@ -18,6 +18,30 @@ export const SYNONYMS: string[][] = [
   ['mouse', 'mice'],
 ];
 
+const ANTI_CHEATS = [
+  'eac', 'easy anti cheat', 'easyanticheat', 'easy anti-cheat', 'epic anti cheat',
+  'vgk', 'vanguard', 'riot vanguard', 'riot anti cheat',
+  'faceit', 'faceit ac', 'faceit anti cheat',
+  'vac', 'valve anti cheat', 'steam vac', 'vac live',
+  'battleye', 'battleye anti cheat', 'pubg battleye',
+  'esea', 'ricochet', 'activision ricochet', 'call of duty anti cheat',
+  'mhyprot', 'mhyprot2', 'mhyprot3', 'genshin anti cheat', 'hoyoverse anti cheat',
+  'nprotect', 'gameguard', 'nprotect gameguard', 'xigncode', 'xigncode3',
+  'punkbuster', 'fairfight', 'equ8', 'ace anti cheat', 'tencent ace',
+];
+const BAN_GAMES = [
+  'valorant', 'fortnite', 'apex', 'apex legends', 'rust', 'pubg', 'cs2', 'csgo',
+  'counter strike', 'overwatch', 'warzone', 'call of duty', 'cod', 'genshin',
+  'rainbow six', 'r6', 'destiny', 'halo', 'the finals', 'marvel rivals',
+];
+const BAN_PHRASES = ['hwid ban', 'hardware ban', 'shadow ban', 'account ban', 'ban wave', 'banwave', 'ban risk', 'ban chance', 'get detected', 'get banned', 'undetected', 'anticheat', 'anti cheat', 'anti-cheat'];
+const BAN_KEYWORDS = [
+  ...ANTI_CHEATS,
+  ...BAN_PHRASES,
+  ...ANTI_CHEATS.flatMap((name) => ['detect', 'detected', 'detection', 'ban', 'banned', 'undetected', 'safe'].map((v) => `${name} ${v}`)),
+  ...BAN_GAMES.flatMap((game) => ['detect', 'detected', 'ban', 'banned', 'vac', 'eac', 'vgk', 'vanguard', 'battleye', 'faceit', 'ricochet', 'anti cheat'].map((v) => `${game} ${v}`)),
+];
+
 // Extra words for an address, where readers ask with a word its page never uses.
 export const KEYWORDS: Record<string, string[]> = {
   '/native': ['what is medius', 'about'],
@@ -58,7 +82,7 @@ export const KEYWORDS: Record<string, string[]> = {
   '/guide/help#bsod': ['blue screen', 'blue screen crash', 'pc blue screens', 'windows blue screen', 'bsod', 'crashes on connect', 'crash on connect', 'windows crash', 'pc crash', 'crashes pc'],
   '/guide/help#stock-firmware': ['stock firmware', 'original firmware', 'go back to stock', 'back to stock', 'restore stock', 'revert to stock', 'stock makcu', 'uninstall medius', 'remove medius', 'restore makcu', 'makcu stock', 'back to makcu', 'uninstall medius firmware'],
   '/guide/help#why': ['why medius', 'what is medius', 'why use medius', 'benefits', 'open protocol', 'what does medius do', 'about medius'],
-  '/guide/help#ban-risk': ['undetected', 'detected', 'detect', 'detects', 'detection', 'safe', 'banned', 'ban', 'banwave', 'ban wave', 'vanguard', 'vgk', 'eac', 'easy anti cheat', 'easyanticheat', 'faceit', 'vac', 'valve anti cheat', 'battleye', 'risky', 'is it safe', 'safe to use', 'is medius safe', 'will i get banned', 'get banned', 'bannable', 'ban risk', 'anti cheat', 'anticheat', 'eac detect', 'will eac detect', 'does eac detect', 'valorant', 'fortnite', 'apex', 'rust eac', 'valorant vac', 'eac ban', 'faceit ban', 'vac ban'],
+  '/guide/help#ban-risk': ['undetected', 'detected', 'detect', 'detects', 'detection', 'safe', 'banned', 'ban', 'risky', 'is it safe', 'safe to use', 'is medius safe', 'will i get banned', 'bannable', ...BAN_KEYWORDS],
   '/guide/help#serial-number': ['serial number', 'serial', 'spoof', 'descriptors', 'usb descriptors', 'change serial', 'rewrite descriptors', 'patch descriptors', 'descriptor', 'change serial number'],
   '/guide/help#systems': ['mac', 'macos', 'linux', 'windows', 'os', 'operating system', 'platform', 'supported systems', 'supported os', 'operating systems', 'compatible systems', 'which systems'],
   '/guide/help#controller': ['controller', 'controllers', 'gamepad', 'joystick', 'does medius support controllers', 'controller support'],
