@@ -3,7 +3,7 @@
 import { openDb } from './db';
 import { type Store, createStore } from './store';
 import { parseEvent } from './validate';
-import { clientOf } from '../client';
+import { clientOf, sameSite } from '../client';
 import type { StatsSummary } from './types';
 
 export const MAX_BODY = 2048;
@@ -80,30 +80,6 @@ const allowed = (ip: string): boolean => {
     setTimeout(() => seen.get(key) === entry && seen.delete(key), RATE_WINDOW_MS).unref();
   }
   return true;
-};
-
-const hostname = (h: string | null | undefined): string | undefined => {
-  if (!h) return undefined;
-  try {
-    return new URL(`http://${h.split(',')[0].trim()}`).hostname;
-  } catch {
-    return undefined;
-  }
-};
-
-// A browser on another site could post here too. A proxy in front may rewrite Host, so the forwarded host
-// counts as well, and so does Sec-Fetch-Site: same-origin.
-const sameSite = (req: Request): boolean => {
-  const origin = req.headers.get('origin');
-  if (!origin) return true;
-  if (req.headers.get('sec-fetch-site') === 'same-origin') return true;
-  let host: string;
-  try {
-    host = new URL(origin).hostname;
-  } catch {
-    return false;
-  }
-  return [req.headers.get('x-forwarded-host'), req.headers.get('host'), new URL(req.url).host].some((h) => hostname(h) === host);
 };
 
 // The body, or null past the cap: read only that far, whatever the length header says.

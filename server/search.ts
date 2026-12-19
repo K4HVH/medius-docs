@@ -1,6 +1,7 @@
 // General search endpoint for the bot and other JSON consumers: POST /api/search over the
 // site's live index, with the same ranker and filters as the site palette and MCP.
 import type { Searcher } from '../src/app/search/rank';
+import type { IndexEntry } from '../src/app/search/types';
 import { groupOf, SEARCH_GROUPS, type SearchFilter, type SearchGroup } from '../src/app/search/groups';
 import { snippet } from '../src/app/search/text';
 import { SITE } from '../src/app/site';
@@ -31,7 +32,8 @@ export interface SearchResponse {
   helpUrl: string;
 }
 
-const normalizeQuery = (query: string) => query.trim().replace(/\s+/g, ' ').slice(0, MAX_QUERY);
+export const normalizeQuery = (query: string) => query.trim().replace(/\s+/g, ' ').slice(0, MAX_QUERY);
+export { MAX_QUERY };
 
 export function searchApi(
   searcher: Searcher,
@@ -43,7 +45,11 @@ export function searchApi(
   const limit = opts.limit ?? DEFAULT_LIMIT;
   const filter: SearchFilter = { groups: opts.kinds, sections: opts.sections };
   const hits = searcher.search(`${q} `, limit, { spread: false, filter });
-  return hits.map(({ entry, terms }) => ({
+  return hits.map(({ entry, terms }) => resultFor(entry, terms));
+}
+
+export function resultFor(entry: IndexEntry, terms: string[]): SearchResult {
+  return {
     path: entry.path,
     title: entry.title,
     kind: groupOf(entry),
@@ -53,10 +59,10 @@ export function searchApi(
     text: entry.text.slice(0, TEXT_MAX),
     snippet: snippet(entry, terms),
     url: /^https?:\/\//.test(entry.path) ? entry.path : SITE + entry.path,
-  }));
+  };
 }
 
-function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
+export function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers },
@@ -64,7 +70,7 @@ function json(body: unknown, status = 200, headers: Record<string, string> = {})
 }
 
 // Read only up to the cap, whatever the length header says.
-async function readCapped(req: Request): Promise<Uint8Array | null> {
+export async function readCapped(req: Request): Promise<Uint8Array | null> {
   if (!req.body) return new Uint8Array();
   const reader = req.body.getReader();
   const parts: Uint8Array[] = [];
@@ -88,7 +94,7 @@ async function readCapped(req: Request): Promise<Uint8Array | null> {
   return out;
 }
 
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+export const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 function parseList<T extends string>(raw: unknown, allowed: readonly string[], name: string): T[] | string {
   if (raw === undefined) return [];

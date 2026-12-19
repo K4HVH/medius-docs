@@ -238,6 +238,8 @@ The top bar (`SiteNav`) and the grid are drawn once, in `App.tsx`'s root, never 
 
 Ctrl+K search reads an index the build makes from the rendered site (`scripts/searchindex.ts`), so a new page, section or panel is found without a list to keep. Mark a place with `data-search-target` (DocSection, Panel and PageHeader do it). Keep live values out with `data-search-skip`. Give a panel shown in only one box state the `transient` prop. `src/app/search/extra.ts` holds the few synonyms and keywords that no page uses. The build fails if a page marks a place search can't reach, or a known query stops finding its answer.
 
+`POST /api/search` (`server/search.ts`) serves the same index with the palette's ranker and filters to JSON consumers. `POST /api/answer` (`server/answer.ts`) reranks only Help entries with the `Xenova/ms-marco-MiniLM-L-6-v2` cross-encoder through `@huggingface/transformers` and returns `{query, confident, results, helpUrl}`; `ANSWER_THRESHOLD` gates `confident` at 4.8, each result carries its `score`, 2 queries run at once, and clients are limited to 60 queries a minute (600 in all). Model files live in `ANSWER_MODEL_DIR` (default `models/`), which the Docker build fills with `scripts/fetch-answer-model.ts`. The runtime stage uses Debian because `onnxruntime-node` needs glibc.
+
 ### Scroll targets
 
 Every section is a `DocSection` with an id. It renders `section.doc-section` with `data-search-target`, so search and deep links scroll to it and highlight it (`scroll-padding-top` on `html` clears the fixed nav).
@@ -412,7 +414,7 @@ A change to how a card is drawn (`layout.ts`, `svg.ts`, the fonts) fails `tests/
 
 ## Deployment
 
-CI (`.github/workflows/ci.yml`) builds the app and a multi-arch Docker image on every push to `main`, pushes it to `ghcr.io/<repo>` (lowercased: `ghcr.io/k4hvh/medius-docs`) and tags it `latest` on `main`. `docker-compose.yml` runs that image. The Dockerfile builds with Bun and serves `dist/` via `serve.ts`. Before the image build, CI runs `scripts/lastmod.mjs` over the full git history. It writes each page's last commit date to `src/generated/lastmod.json`, for the sitemap and `dateModified`. A local build has no dates.
+CI (`.github/workflows/ci.yml`) builds the app and a multi-arch Docker image on every push to `main`, pushes it to `ghcr.io/<repo>` (lowercased: `ghcr.io/k4hvh/medius-docs`) and tags it `latest` on `main`. `docker-compose.yml` runs that image. The Dockerfile builds with Bun, downloads the answer model, prerenders the pages and serves `dist/` via `serve.ts` from production `node_modules` on `oven/bun:1-debian`. Before the image build, CI runs `scripts/lastmod.mjs` over the full git history. It writes each page's last commit date to `src/generated/lastmod.json`, for the sitemap and `dateModified`. A local build has no dates.
 
 ## Usage stats
 

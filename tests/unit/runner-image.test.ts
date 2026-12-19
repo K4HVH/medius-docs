@@ -5,11 +5,11 @@ import { describe, it, expect } from 'vitest';
 
 const ROOT = resolve(__dirname, '../..');
 
-// What the Dockerfile's runtime stage copies from the build stage, as repo-relative paths.
+// What the Dockerfile's runtime stage copies from earlier stages, as repo-relative paths.
 function runnerCopies(): string[] {
   const docker = readFileSync(join(ROOT, 'Dockerfile'), 'utf8');
   const runner = docker.slice(docker.lastIndexOf('\nFROM '));
-  return [...runner.matchAll(/^COPY --from=builder\S*(?:\s+--\S+)*\s+\/app\/(\S+)\s+\S+$/gm)].map((m) => m[1]);
+  return [...runner.matchAll(/^COPY --from=\S+(?:\s+--\S+)*\s+\/app\/(\S+)\s+\S+$/gm)].map((m) => m[1]);
 }
 
 // Every file and package serve.ts loads at run time: imports, and a file loaded by its address
@@ -57,5 +57,14 @@ describe('the production image', () => {
     const builtin = (p: string) => p.startsWith('node:') || p.startsWith('bun:') || p === 'bun' || builtinModules.includes(p);
     const missing = graph.packages.filter((p) => !builtin(p) && !covered(`node_modules/${p.split('/')[0]}`));
     expect(missing).toEqual([]);
+  });
+
+  it('copies the answer model and production node_modules', () => {
+    const docker = readFileSync(join(ROOT, 'Dockerfile'), 'utf8');
+    const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as { dependencies?: Record<string, string> };
+    expect(copies).toContain('models');
+    expect(copies).toContain('node_modules');
+    expect(docker).toContain('ENV ANSWER_MODEL_DIR=/app/models');
+    expect(pkg.dependencies?.['@huggingface/transformers']).toBe('3.8.1');
   });
 });

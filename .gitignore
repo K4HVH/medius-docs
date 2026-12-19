@@ -42,6 +42,9 @@ Thumbs.db
 mcp-registry-key.pem
 key.pem
 
+# Answer model downloaded by scripts/fetch-answer-model.ts
+/models
+
 # Build-time data written by scripts/lastmod.mjs
 src/generated/
 

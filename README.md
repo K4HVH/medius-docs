@@ -68,3 +68,10 @@ docker run --rm -p 3000:3000 ghcr.io/k4hvh/medius-docs:latest
 
 `docker-compose.yml` runs the same image. The container builds with Bun and serves `dist/`
 on port 3000.
+
+## JSON APIs
+
+- `POST /api/search` searches every index entry (pages, Help, API, functions, releases, devices). Body: `{query, limit?, kinds?, sections?}`.
+- `POST /api/answer` answers from Help entries only, reranked with the `ms-marco-MiniLM-L-6-v2` cross-encoder. Body: `{query, limit?}`; the response adds `confident` and a per-result `score`.
+
+`bun scripts/fetch-answer-model.ts` downloads the model to `models/` (or `ANSWER_MODEL_DIR`). For local answer mode, run `bun run build:full` and then `bun serve.ts`. The Docker image downloads the model at build time, so the container runs offline.

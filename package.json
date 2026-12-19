@@ -41,6 +41,7 @@
     "vitest": "^4.0.18"
   },
   "dependencies": {
+    "@huggingface/transformers": "3.8.1",
     "@resvg/resvg-wasm": "2.6.2",
     "@solidjs/router": "^0.15.4",
     "fflate": "^0.8.3",
