@@ -79,8 +79,12 @@ interface Prepared {
   len: number;
 }
 
-function field(s: string): Field {
-  const toks = tokenize(s.replace(/['\u2019]/g, ''));
+function field(s: string, keepCommon = true): Field {
+  let toks = tokenize(s.replace(/['\u2019]/g, ''));
+  if (!keepCommon) {
+    const kept = toks.filter((t) => !COMMON.has(t.whole));
+    if (kept.length) toks = kept;
+  }
   const lead = Math.max(0, toks.findIndex((t) => !COMMON.has(t.whole)));
   const words = toks.flatMap((t, i) => {
     const joined = t.parts.map((p) => p.w).join('');
@@ -179,7 +183,7 @@ export function createSearcher(entries: readonly IndexEntry[], extra: { synonyms
     const title = field(entry.title);
     const caption = field(entry.caption ?? '');
     const crumb = field(`${entry.crumb} ${entry.section} ${entry.kind === 'external' ? '' : entry.path.replace(/[/#-]+/g, ' ')}`);
-    const keys = (entry.keywords ?? []).map(field);
+    const keys = (entry.keywords ?? []).map((k) => field(k, false));
     const p: Prepared = {
       entry,
       page: entry.path.split('#')[0],

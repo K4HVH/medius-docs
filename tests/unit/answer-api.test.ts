@@ -124,8 +124,6 @@ describe('answerQuery', () => {
     expect(r.calls[0]!.query).toBe('my keyboard doesnt work');
     expect(res.confident).toBe(true);
     expect(res.results[0]!.path).toBe('/guide/help#kb');
-    const r2 = reranker([0, 2]);
-    expect((await answerQuery(entries, 'my kb doesnt work', { reranker: r2.fn })).confident).toBe(false);
   });
 
   it('accepts messy help phrasing through the keyword confirmation', async () => {
@@ -146,6 +144,13 @@ describe('answerQuery', () => {
       ['dashbord wont open', 'in-use'],
       ['no device found', 'not-found'],
       ['does medius cost money', 'free'],
+      ['eac detect?', 'ban-risk'],
+      ['mac?', 'systems'],
+      ['controller?', 'controller'],
+      ['how to get the fw for makcu', 'how-install'],
+      ['where do i get firmware for makcu', 'how-install'],
+      ['download firmware', 'how-install'],
+      ['stock firmware', 'stock-firmware'],
     ];
     for (const [q, id] of cases) {
       const target = `/guide/help#${id}`;
@@ -155,6 +160,32 @@ describe('answerQuery', () => {
       expect(res.results[0]!.path, q).toBe(target);
       expect(res.confident, q).toBe(true);
     }
+  });
+
+  it('puts a high-scoring keyword answer first when the cross-encoder picks another entry below threshold', async () => {
+    const entries: IndexEntry[] = HELP_ITEMS.map((item) => {
+      const path = `/guide/help#${item.id}`;
+      return { path, title: item.q, kind: 'anchor', section: 'Guide', crumb: 'Help', text: item.a, keywords: KEYWORDS[path] ?? [] };
+    });
+    const stock = entries.findIndex((e) => e.path === '/guide/help#stock-firmware');
+    const install = entries.findIndex((e) => e.path === '/guide/help#how-install');
+    const reranker: Reranker = async (_query, passages) => passages.map((_, i) => (i === stock ? 1 : i === install ? 0 : -10));
+    const res = await answerQuery(entries, 'download firmware', { reranker, limit: 2 });
+    expect(res.confident).toBe(true);
+    expect(res.results[0]!.path).toBe('/guide/help#how-install');
+  });
+
+  it('prefers a high-scoring keyword answer even when the cross-encoder is confident elsewhere', async () => {
+    const entries: IndexEntry[] = HELP_ITEMS.map((item) => {
+      const path = `/guide/help#${item.id}`;
+      return { path, title: item.q, kind: 'anchor', section: 'Guide', crumb: 'Help', text: item.a, keywords: KEYWORDS[path] ?? [] };
+    });
+    const notOn = entries.findIndex((e) => e.path === '/guide/help#not-on-version');
+    const older = entries.findIndex((e) => e.path === '/guide/help#older-version');
+    const reranker: Reranker = async (_query, passages) => passages.map((_, i) => (i === notOn ? 9 : i === older ? 0 : -10));
+    const res = await answerQuery(entries, 'old firmware', { reranker, limit: 2 });
+    expect(res.confident).toBe(true);
+    expect(res.results[0]!.path).toBe('/guide/help#older-version');
   });
 
   it('returns an empty result without calling the model for a blank query', async () => {

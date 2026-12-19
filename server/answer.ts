@@ -25,6 +25,7 @@ const RATE_WINDOW_MS = 60_000;
 const LIMITS = { perAddress: 60, total: 600, addresses: 10_000 };
 const MAX_IN_FLIGHT = 2;
 const KEYWORD_CONFIRM_SCORE = 300;
+const KEYWORD_OVERRIDE_SCORE = 450;
 
 export const ANSWER_THRESHOLD = 4.8;
 
@@ -189,15 +190,24 @@ export async function answerQuery(
   const threshold = opts.threshold ?? ANSWER_THRESHOLD;
   const limit = opts.limit ?? DEFAULT_LIMIT;
   let confident = ranked[0]!.score >= threshold;
-  if (!confident) {
-    const hit = ctx.searcher.search(`${rankQuery} `, 5, { spread: false })[0];
-    if (hit && hit.entry.path === ranked[0]!.entry.path && hit.score >= KEYWORD_CONFIRM_SCORE) confident = true;
+  let results = ranked;
+  const hit = ctx.searcher.search(`${rankQuery} `, 5, { spread: false })[0];
+  if (hit) {
+    if (hit.score >= KEYWORD_OVERRIDE_SCORE) {
+      const chosen = ranked.find((r) => r.entry.path === hit.entry.path);
+      if (chosen) {
+        confident = true;
+        results = [chosen, ...ranked.filter((r) => r !== chosen)];
+      }
+    } else if (!confident && hit.entry.path === ranked[0]!.entry.path && hit.score >= KEYWORD_CONFIRM_SCORE) {
+      confident = true;
+    }
   }
   const terms = parseQuery(rankQuery).words;
   return {
     query: q,
     confident,
-    results: ranked.slice(0, limit).map(({ entry, score }) => ({ ...resultFor(entry, terms), score })),
+    results: results.slice(0, limit).map(({ entry, score }) => ({ ...resultFor(entry, terms), score })),
     helpUrl: HELP_URL,
   };
 }
