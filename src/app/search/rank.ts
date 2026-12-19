@@ -96,7 +96,7 @@ function field(s: string): Field {
 // the share typed, never below a quarter. Every match contains the word's stem, so a field without the stem
 // is skipped at once.
 const NONE: [number, number] = [0, 0];
-function level(f: Field, t: string, st = stem(t)): [number, number] {
+function level(f: Field, t: string, st = stem(t), prefix = false): [number, number] {
   if (!f.flat) return NONE;
   if (f.flat === t) return [6, 1];
   if (t.includes(' ')) {
@@ -105,7 +105,7 @@ function level(f: Field, t: string, st = stem(t)): [number, number] {
     const i = ` ${f.flat} `.indexOf(` ${t} `);
     if (i === 0) return [4, 1];
     if (i > 0) return [2, 1];
-    return f.flat.includes(t) ? [1, 1] : NONE;
+    return prefix && f.flat.includes(t) ? [1, 1] : NONE;
   }
   if (!f.blob.includes(st)) return NONE;
   let best = NONE;
@@ -113,8 +113,8 @@ function level(f: Field, t: string, st = stem(t)): [number, number] {
     let l = NONE;
     if (w === t) l = [first ? 5 : 3, 1];
     else if (s === st && !COMMON.has(w)) l = [first ? 4 : 2, 1];
-    else if (w.startsWith(t)) l = [first ? 4 : 2, Math.max(0.25, t.length / w.length)];
-    else if (w.includes(t)) l = [1, 1];
+    else if (prefix && w.startsWith(t)) l = [first ? 4 : 2, Math.max(0.25, t.length / w.length)];
+    else if (prefix && w.includes(t)) l = [1, 1];
     if (l[0] * l[1] > best[0] * best[1] || (l[0] === best[0] && l[1] > best[1])) best = l;
   }
   return best;
@@ -268,10 +268,10 @@ export function createSearcher(entries: readonly IndexEntry[], extra: { synonyms
       let placed = 0;
       ts.forEach((t, k) => {
         const prefix = q.typing && k === ts.length - 1;
-        const lt = names.map((f) => level(f, t, st[k])).reduce((a, b) => (b[0] * b[1] > a[0] * a[1] ? b : a));
-        const lr = level(p.crumb, t, st[k]);
+        const lt = names.map((f) => level(f, t, st[k], prefix)).reduce((a, b) => (b[0] * b[1] > a[0] * a[1] ? b : a));
+        const lr = level(p.crumb, t, st[k], prefix);
         const l = lt[0];
-        const c = level(p.caption, t, st[k])[0];
+        const c = level(p.caption, t, st[k], prefix)[0];
         const r = lr[0];
         if (l >= 2) titled++;
         if (l >= 2 || r >= 2) placed++;

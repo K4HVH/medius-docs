@@ -70,6 +70,15 @@ describe('createSearcher', () => {
     expect(top('superstr', 1)).toEqual(['/guide/compatibility#fixes']);
   });
 
+  it('stops prefix matching a title once the word is finished', () => {
+    const s = createSearcher([
+      e('/native/commands/usage#keycodes', 'HID keyboard usages', { kind: 'section', text: 'Keyboard usage ids.' }),
+      e('/native/connection#hello', 'Handshake and boot version hello', { text: 'The box says hello.' }),
+    ]);
+    expect(s.search('hi').map((h) => h.entry.path)).toContain('/native/commands/usage#keycodes');
+    expect(s.search('hi ')).toEqual([]);
+  });
+
   it('takes words that run together into a code name as all of it', () => {
     const m = createSearcher([
       e('/library/move#move-rel-now', 'move_rel_now', { kind: 'section', text: 'Moves now.' }),
