@@ -1,6 +1,7 @@
 import type { IndexEntry } from '../src/app/search/types';
 import { SYNONYMS } from '../src/app/search/extra';
 import { groupOf } from '../src/app/search/groups';
+import { createSearcher, type Searcher } from '../src/app/search/rank';
 import { COMMON, parseQuery, slips, stem, tokenize } from '../src/app/search/text';
 import { clientOf, sameSite } from './client';
 import { loadReranker, type Reranker } from './crossEncoder';
@@ -23,6 +24,7 @@ const TEXT_LIMIT = 500;
 const RATE_WINDOW_MS = 60_000;
 const LIMITS = { perAddress: 60, total: 600, addresses: 10_000 };
 const MAX_IN_FLIGHT = 2;
+const KEYWORD_CONFIRM_SCORE = 300;
 
 export const ANSWER_THRESHOLD = 4.8;
 
@@ -83,11 +85,18 @@ interface Dictionary {
   words: string[];
 }
 
-const dictionaries = new WeakMap<readonly IndexEntry[], Dictionary>();
+interface Context {
+  dict: Dictionary;
+  help: IndexEntry[];
+  passages: string[];
+  searcher: Searcher;
+}
 
-function dictionary(entries: readonly IndexEntry[]): Dictionary {
-  let d = dictionaries.get(entries);
-  if (!d) {
+const contexts = new WeakMap<readonly IndexEntry[], Context>();
+
+function context(entries: readonly IndexEntry[]): Context {
+  let c = contexts.get(entries);
+  if (!c) {
     const freq = new Map<string, number>();
     for (const e of entries) {
       const source = [e.title, e.caption ?? '', e.crumb, e.section, e.text, ...(e.keywords ?? [])].join(' ');
@@ -96,10 +105,17 @@ function dictionary(entries: readonly IndexEntry[]): Dictionary {
       }
     }
     const stems = new Set([...freq.keys()].map(stem));
-    d = { freq, stems, words: [...freq.keys()].filter(slips) };
-    dictionaries.set(entries, d);
+    const dict = { freq, stems, words: [...freq.keys()].filter(slips) };
+    const help = entries.filter((e) => groupOf(e) === 'help');
+    c = {
+      dict,
+      help,
+      passages: help.map(answerPassage),
+      searcher: createSearcher(help, { synonyms: SYNONYMS }),
+    };
+    contexts.set(entries, c);
   }
-  return d;
+  return c;
 }
 
 function isAdjacentSwap(a: string, b: string): boolean {
@@ -142,8 +158,7 @@ const SYNONYM_RULES = SYNONYMS.flatMap(([canonical, ...others]) =>
     .sort((a, b) => b.re.source.length - a.re.source.length),
 );
 
-function correctQuery(query: string, entries: readonly IndexEntry[]): string {
-  const dict = dictionary(entries);
+function correctQuery(query: string, dict: Dictionary): string {
   let out = query;
   for (const t of [...tokenize(query)].reverse()) {
     if (t.parts.length || !/^[a-z]+$/i.test(t.whole)) continue;
@@ -161,22 +176,27 @@ export async function answerQuery(
 ): Promise<AnswerResponse> {
   const q = normalizeQuery(query);
   if (!q) return { query: '', confident: false, results: [], helpUrl: HELP_URL };
-  const help = entries.filter((e) => groupOf(e) === 'help');
-  if (help.length === 0) return { query: q, confident: false, results: [], helpUrl: HELP_URL };
-  const rankQuery = correctQuery(q, entries);
-  const scores = await opts.reranker(rankQuery, help.map(answerPassage));
-  if (scores.length !== help.length || scores.some((s) => !Number.isFinite(s))) {
+  const ctx = context(entries);
+  if (ctx.help.length === 0) return { query: q, confident: false, results: [], helpUrl: HELP_URL };
+  const rankQuery = correctQuery(q, ctx.dict);
+  const scores = await opts.reranker(rankQuery, ctx.passages);
+  if (scores.length !== ctx.help.length || scores.some((s) => !Number.isFinite(s))) {
     throw new Error('The answer model returned an invalid score list.');
   }
-  const ranked = help
+  const ranked = ctx.help
     .map((entry, i) => ({ entry, score: scores[i]! }))
     .sort((a, b) => b.score - a.score || a.entry.path.localeCompare(b.entry.path));
   const threshold = opts.threshold ?? ANSWER_THRESHOLD;
   const limit = opts.limit ?? DEFAULT_LIMIT;
+  let confident = ranked[0]!.score >= threshold;
+  if (!confident) {
+    const hit = ctx.searcher.search(`${rankQuery} `, 5, { spread: false })[0];
+    if (hit && hit.entry.path === ranked[0]!.entry.path && hit.score >= KEYWORD_CONFIRM_SCORE) confident = true;
+  }
   const terms = parseQuery(rankQuery).words;
   return {
     query: q,
-    confident: ranked[0]!.score >= threshold,
+    confident,
     results: ranked.slice(0, limit).map(({ entry, score }) => ({ ...resultFor(entry, terms), score })),
     helpUrl: HELP_URL,
   };

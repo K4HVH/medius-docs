@@ -4,6 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ANSWER_THRESHOLD, answerPassage, answerQuery, handleAnswerApi, resetAnswerRateForTests } from '../../server/answer';
 import { HELP_URL } from '../../server/search';
+import { HELP_ITEMS } from '../../src/app/data/help';
+import { KEYWORDS } from '../../src/app/search/extra';
 import type { IndexEntry, SearchIndex } from '../../src/app/search/types';
 import type { Reranker } from '../../server/crossEncoder';
 
@@ -83,12 +85,12 @@ describe('answerQuery', () => {
 
   it('reports not confident when the top score is below the threshold, and uses the default threshold', async () => {
     const r = reranker([ANSWER_THRESHOLD - 0.01, 1]);
-    const res = await answerQuery(ENTRIES, 'logitech', { reranker: r.fn });
+    const res = await answerQuery(ENTRIES, 'qwertyuiop', { reranker: r.fn });
     expect(res.confident).toBe(false);
     expect(res.results).toHaveLength(2);
     expect(res.results[0]!.path).toBe('/guide/help#logitech');
     const r2 = reranker([ANSWER_THRESHOLD, 1]);
-    expect((await answerQuery(ENTRIES, 'logitech', { reranker: r2.fn })).confident).toBe(true);
+    expect((await answerQuery(ENTRIES, 'qwertyuiop', { reranker: r2.fn })).confident).toBe(true);
   });
 
   it('fixes adjacent-swap and doubled-letter typos from the index vocabulary before reranking', async () => {
@@ -109,6 +111,49 @@ describe('answerQuery', () => {
       const entries = [e('/guide/help#x', 'Help', { kind: 'anchor', crumb: 'Help', text: 'Firmware.' })];
       await answerQuery(entries, input, { reranker: r.fn });
       expect(r.calls[0]!.query).toBe(expected);
+    }
+  });
+
+  it('accepts a strong matching keyword hit when the cross-encoder agrees below threshold', async () => {
+    const entries = [
+      e('/guide/help#kb', 'Why is keyboard not attached?', { kind: 'anchor', crumb: 'Help', text: 'Plug the keyboard into USB3.', keywords: ['keyboard not working', 'keyboard doesnt work'] }),
+      e('/guide/help#other', 'Other', { kind: 'anchor', crumb: 'Help', text: 'Other answer.' }),
+    ];
+    const r = reranker([2, 0]);
+    const res = await answerQuery(entries, 'my kb doesnt work', { reranker: r.fn });
+    expect(r.calls[0]!.query).toBe('my keyboard doesnt work');
+    expect(res.confident).toBe(true);
+    expect(res.results[0]!.path).toBe('/guide/help#kb');
+    const r2 = reranker([0, 2]);
+    expect((await answerQuery(entries, 'my kb doesnt work', { reranker: r2.fn })).confident).toBe(false);
+  });
+
+  it('accepts messy help phrasing through the keyword confirmation', async () => {
+    const entries: IndexEntry[] = HELP_ITEMS.map((item) => {
+      const path = `/guide/help#${item.id}`;
+      return { path, title: item.q, kind: 'anchor', section: 'Guide', crumb: 'Help', text: item.a, keywords: KEYWORDS[path] ?? [] };
+    });
+    const cases: [string, string][] = [
+      ['my kb doesnt work', 'keyboard-attached'],
+      ['cant flash', 'how-install'],
+      ['cant update', 'how-update'],
+      ['is it safe', 'ban-risk'],
+      ['is it free', 'free'],
+      ['does it work with cheese', 'software-support'],
+      ['two mice', 'mouse-and-keyboard'],
+      ['hub support', 'mouse-and-keyboard'],
+      ['driver', 'drivers'],
+      ['dashbord wont open', 'in-use'],
+      ['no device found', 'not-found'],
+      ['does medius cost money', 'free'],
+    ];
+    for (const [q, id] of cases) {
+      const target = `/guide/help#${id}`;
+      const at = entries.findIndex((e) => e.path === target);
+      const reranker: Reranker = async (_query, passages) => passages.map((_, i) => (i === at ? 0 : -10));
+      const res = await answerQuery(entries, q, { reranker, limit: 1 });
+      expect(res.results[0]!.path, q).toBe(target);
+      expect(res.confident, q).toBe(true);
     }
   });
 
