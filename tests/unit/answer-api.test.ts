@@ -99,6 +99,19 @@ describe('answerQuery', () => {
     expect(res.query).toBe('my logitech mosue doesnt workk');
   });
 
+  it('expands docs synonyms before reranking', async () => {
+    for (const [input, expected] of [
+      ['how to get the fw', 'how to get the firmware'],
+      ['logitech polling rate', 'logitech report rate'],
+      ['crc check', 'checksum check'],
+    ] as const) {
+      const r = reranker([10]);
+      const entries = [e('/guide/help#x', 'Help', { kind: 'anchor', crumb: 'Help', text: 'Firmware.' })];
+      await answerQuery(entries, input, { reranker: r.fn });
+      expect(r.calls[0]!.query).toBe(expected);
+    }
+  });
+
   it('returns an empty result without calling the model for a blank query', async () => {
     const r = reranker([]);
     expect(await answerQuery(ENTRIES, '   ', { reranker: r.fn })).toEqual({ query: '', confident: false, results: [], helpUrl: HELP_URL });

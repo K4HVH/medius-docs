@@ -1,4 +1,5 @@
 import type { IndexEntry } from '../src/app/search/types';
+import { SYNONYMS } from '../src/app/search/extra';
 import { groupOf } from '../src/app/search/groups';
 import { COMMON, parseQuery, slips, stem, tokenize } from '../src/app/search/text';
 import { clientOf, sameSite } from './client';
@@ -131,6 +132,16 @@ function fixWord(word: string, dict: Dictionary): string | null {
   return best;
 }
 
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const SYNONYM_RULES = SYNONYMS.flatMap(([canonical, ...others]) =>
+  others
+    .map((other) => ({
+      re: new RegExp(`\\b${escapeRe(other).replace(/\s+/g, '\\s+')}\\b`, 'gi'),
+      to: canonical,
+    }))
+    .sort((a, b) => b.re.source.length - a.re.source.length),
+);
+
 function correctQuery(query: string, entries: readonly IndexEntry[]): string {
   const dict = dictionary(entries);
   let out = query;
@@ -139,6 +150,7 @@ function correctQuery(query: string, entries: readonly IndexEntry[]): string {
     const fixed = fixWord(t.whole, dict);
     if (fixed) out = out.slice(0, t.start) + fixed + out.slice(t.end);
   }
+  for (const rule of SYNONYM_RULES) out = out.replace(rule.re, rule.to);
   return out;
 }
 
