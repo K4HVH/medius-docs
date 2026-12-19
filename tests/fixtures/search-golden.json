@@ -158,7 +158,8 @@
  },
  {
   "q": "keyboard",
-  "first": "/library/discovery#find-keyboard-box"
+  "first": "/library/discovery#find-keyboard-box",
+  "why": "Help answers for keyboard setup come first; the library search still finds find_keyboard_box."
  },
  {
   "q": "report rate",

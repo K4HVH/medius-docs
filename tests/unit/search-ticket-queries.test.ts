@@ -40,6 +40,10 @@ const QUERIES: [string, string][] = [
   ['do i need drivers', '/guide/help#drivers'],
   ['does medius support controllers', '/guide/help#controller'],
   ['my keyboard shows as a mouse', '/guide/help#report'],
+  ['only one device per box', '/guide/help#mouse-and-keyboard'],
+  ['dashboard open cheat wont connect', '/guide/help#in-use'],
+  ['keyboard attached green', '/guide/help#keyboard-attached'],
+  ['keyboard not showing as attached', '/guide/help#keyboard-attached'],
 ];
 
 describe('ticket-style query checks', () => {

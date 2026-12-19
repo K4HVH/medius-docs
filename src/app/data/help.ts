@@ -74,7 +74,7 @@ export const HELP: readonly HelpGroup[] = [
       },
       { id: 'not-answering', q: "The box isn't answering", a: 'Check USB1 is plugged in too.' },
       { id: 'one-more-click', q: 'The browser needs one more click before it asks', a: 'Press Retry.' },
-      { id: 'in-use', q: 'Another tab or program has this box open', a: 'Close it. Only one program at a time can have the box open.' },
+      { id: 'in-use', q: 'Another tab, the dashboard or a program has this box open', a: "Close it or press Disconnect. Only one program at a time can have the box open, so a cheat loader can't connect while the dashboard does." },
       { id: 'unreadable', q: "This computer can't read from the box", a: 'Unplug USB2 and plug it back in.' },
     ],
   },
@@ -123,7 +123,12 @@ export const HELP: readonly HelpGroup[] = [
       {
         id: 'mouse-and-keyboard',
         q: 'Can one box take a mouse and a keyboard?',
-        a: "Only through one receiver that carries both. A USB hub doesn't let one box take two separate devices.",
+        a: "One device per box. A mouse and keyboard need two boxes unless one receiver carries both; a USB hub doesn't let one box take two separate devices.",
+      },
+      {
+        id: 'keyboard-attached',
+        q: "Why isn't Keyboard attached green?",
+        a: "Only a keyboard, or a mouse with keyboard keys, plugged into USB3 lights it. A keyboard plugged into the PC isn't seen by the box.",
       },
     ],
   },

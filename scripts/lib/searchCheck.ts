@@ -42,6 +42,7 @@ export interface CheckContext {
 export const EXPECT: CheckContext['expect'] = [
   { q: '"every-id sentinel"', path: '/library/types/errors', within: 1 },
   { q: 'query_patch_entry', path: '/library/advanced/patch#query-patch-entry', within: 1 },
+  { q: 'find_keyboard_box', path: '/library/discovery#find-keyboard-box', within: 1 },
   { q: 'lcok', path: '/native/commands/lock', within: 3 },
   // The Guide's Wire rate section: what the poll rate is and where to set it, linked to the dashboard row.
   { q: 'polling rate', path: '/guide/options#wire-rate', within: 8 },
