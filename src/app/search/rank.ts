@@ -1,4 +1,5 @@
 import type { IndexEntry } from './types';
+import { matchesFilter, type SearchFilter } from './groups';
 import { COMMON, forms, oneOff, parseQuery, sameStem, slips, stem, tokenize, type Query } from './text';
 
 // The site search's order. First come the entries holding every word of the query, in any field. Then, for a
@@ -26,7 +27,7 @@ export interface Hit {
 
 export interface Searcher {
   // `spread: false` lifts the caps per section and page, for a reader who wants every match.
-  search(query: string, limit?: number, opts?: { spread?: boolean }): Hit[];
+  search(query: string, limit?: number, opts?: { spread?: boolean; filter?: SearchFilter }): Hit[];
 }
 
 const LIMIT = 40;
@@ -243,7 +244,7 @@ export function createSearcher(entries: readonly IndexEntry[], extra: { synonyms
     return out;
   };
 
-  const run = (q: Query): Map<number, { s: number; missed: number }> => {
+  const run = (q: Query, filter: SearchFilter | undefined): Map<number, { s: number; missed: number }> => {
     const ts = [...q.words];
     const whole = ts.join(' ');
     const miss = ts.length >= 2 ? Math.floor(ts.length / 2) : 0;
@@ -252,6 +253,7 @@ export function createSearcher(entries: readonly IndexEntry[], extra: { synonyms
     const st = ts.map(stem);
     const out = new Map<number, { s: number; missed: number }>();
     prepared.forEach((p, i) => {
+      if (!matchesFilter(p.entry, filter)) return;
       // An entry that can't hold enough of the words is skipped before it is read.
       let can = 0;
       for (let k = 0; k < ts.length; k++) if (where[k].has(i) || p.blob.includes(st[k])) can++;
@@ -324,7 +326,7 @@ export function createSearcher(entries: readonly IndexEntry[], extra: { synonyms
   };
 
   return {
-    search(query, limit = LIMIT, { spread = true } = {}) {
+    search(query, limit = LIMIT, { spread = true, filter }: { spread?: boolean; filter?: SearchFilter } = {}) {
       const q = parseQuery(query);
       const most = Math.floor(limit);
       if (!q.words.length || !(most >= 1)) return [];
@@ -336,8 +338,8 @@ export function createSearcher(entries: readonly IndexEntry[], extra: { synonyms
           if (!was || tier < was.tier || (tier === was.tier && s * factor > was.s)) best.set(i, { tier, s: s * factor, terms });
         }
       };
-      take(run(q), 1, q.words);
-      for (const alt of readings(q)) take(run(alt.q), alt.worth, alt.q.words);
+      take(run(q, filter), 1, q.words);
+      for (const alt of readings(q)) take(run(alt.q, filter), alt.worth, alt.q.words);
       const order = [...best].sort((a, b) => a[1].tier - b[1].tier || b[1].s - a[1].s);
       const sections = new Map<string, number>();
       const pages = new Map<string, number>();

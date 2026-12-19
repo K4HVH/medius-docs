@@ -22,6 +22,7 @@ const INDEX: SearchIndex = {
     e('/native/commands/lock', 'LOCK', { crumb: 'Commands', text: 'LOCK weighs physical input before it reaches the PC.' }),
     e('/native/commands/lock#blanket', 'BLANKET', { crumb: 'Commands / Lock', text: 'An id of 0xFFFF addresses the whole class in one command.' }),
     e('/library/lock', 'Lock', { section: 'Rust Library', crumb: 'API', text: 'Set a lock from Rust.' }),
+    e('/guide/help#delay', 'Logitech delay', { kind: 'anchor', section: 'Guide', crumb: 'Help', text: 'Press Force 1000 Hz for the Logitech delay.' }),
     // The main pages, as the built index holds every page.
     ...['/guide', '/guide/compatibility', '/guide/help', '/dashboard', '/native'].map((p) => {
       const r = routeFor(p)!;
@@ -280,5 +281,33 @@ describe('Search kept open and shut', () => {
     await Promise.resolve();
     expect(document.activeElement).toBe(document.querySelector('.srch input'));
     outside.remove();
+  });
+});
+
+describe('Search filters', () => {
+  it('filters results to Help answers, Docs, Releases or Devices, and back to all', async () => {
+    const s = mount();
+    await s.found('delay');
+    expect(s.titles()).toContain('Logitech delay');
+    expect(s.titles()).toContain('v3.4.4');
+    const filter = (label: string) => [...document.querySelectorAll<HTMLButtonElement>('.srch-kinds button')].find((b) => b.textContent === label)!;
+    fireEvent.click(filter('Help answers'));
+    await waitFor(() => expect(s.titles()).toEqual(['Logitech delay']));
+    expect(filter('Help answers').getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(filter('Releases'));
+    await waitFor(() => expect(s.titles()).toEqual(['v3.4.4']));
+    fireEvent.click(filter('Devices'));
+    await waitFor(() => expect(s.options()).toEqual([]));
+    fireEvent.click(filter('All'));
+    await waitFor(() => expect(s.titles()).toEqual(expect.arrayContaining(['Logitech delay', 'v3.4.4'])));
+  });
+
+  it('keeps the caret in the box when a filter chip is clicked', async () => {
+    const s = mount();
+    await s.found('delay');
+    s.input().focus();
+    const chip = [...document.querySelectorAll<HTMLButtonElement>('.srch-kinds button')].find((b) => b.textContent === 'Help answers')!;
+    fireEvent.pointerDown(chip);
+    expect(document.activeElement).toBe(s.input());
   });
 });

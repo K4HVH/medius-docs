@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest';
+import { HELP_ITEMS } from '../../src/app/data/help';
+import { KEYWORDS, SYNONYMS } from '../../src/app/search/extra';
+import { createSearcher } from '../../src/app/search/rank';
+import { searchApi } from '../../server/search';
+import type { IndexEntry } from '../../src/app/search/types';
+
+const help = (): IndexEntry[] =>
+  HELP_ITEMS.map((item) => {
+    const path = `/guide/help#${item.id}`;
+    return {
+      path,
+      title: item.q,
+      kind: 'anchor',
+      section: 'Guide',
+      crumb: 'Help',
+      text: item.a,
+      keywords: KEYWORDS[path] ?? [],
+    };
+  });
+
+const PAGES: IndexEntry[] = [
+  { path: '/dashboard/flash', title: 'Flash', kind: 'page', section: 'Dashboard', crumb: 'Flash', text: 'Flash a MAKCU box by hand from Chrome or Edge: any Medius release from v3.2.0 on, a .bin file from the Flashing page, or MAKCU stock.', keywords: KEYWORDS['/dashboard/flash'] ?? [] },
+  { path: '/dashboard/setup', title: 'Setup', kind: 'page', section: 'Dashboard', crumb: 'Setup', text: 'Install Medius on a MAKCU box over USB1 and USB3 in Chrome or Edge.', keywords: KEYWORDS['/dashboard/setup'] ?? [] },
+  { path: '/guide/help', title: 'Help', kind: 'page', section: 'Guide', crumb: '', text: 'Troubleshooting and FAQ for MAKCU owners on Medius.', keywords: KEYWORDS['/guide/help'] ?? [] },
+  { path: '/native/commands/rewrite', title: 'REWRITE', kind: 'page', section: 'Native API', crumb: 'Commands', text: 'REWRITE rules patch, replace or answer packets at a surface.', keywords: KEYWORDS['/native/commands/rewrite'] ?? [] },
+];
+const searcher = createSearcher([...help(), ...PAGES], { synonyms: SYNONYMS });
+
+const QUERIES: [string, string][] = [
+  ['how do i flash medius', '/guide/help#how-install'],
+  ['does blurred support medius', '/guide/help#software-support'],
+  ['cheese not detect makcu with ur fw', '/guide/help#software-support'],
+  ['will i get banned using medius on eac', '/guide/help#ban-risk'],
+  ['can i connect mouse and keyboard with usb hub', '/guide/help#mouse-and-keyboard'],
+  ['how to change the serial number', '/guide/help#serial-number'],
+  ['my logitech mouse runs at 125hz', '/guide/help#logitech'],
+  ['how to downgrade older firmware', '/guide/help#older-version'],
+  ['my mouse is not detected', '/guide/help#report'],
+  ['do i need drivers', '/guide/help#drivers'],
+  ['does medius support controllers', '/guide/help#controller'],
+  ['my keyboard shows as a mouse', '/guide/help#report'],
+];
+
+describe('ticket-style query checks', () => {
+  it.each(QUERIES)('%s finds %s in the top 3, and first when filtering to Help answers', (query, expected) => {
+    expect(searchApi(searcher, query, { limit: 3 }).map((r) => r.path)).toContain(expected);
+    expect(searchApi(searcher, query, { limit: 3, kinds: ['help'] })[0]?.path).toBe(expected);
+  });
+});

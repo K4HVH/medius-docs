@@ -30,7 +30,7 @@ export const HELP: readonly HelpGroup[] = [
     items: [
       {
         id: 'how-install',
-        q: 'How do I install or flash Medius?',
+        q: 'How do I flash or install Medius?',
         a: 'Unplug every cable. Open Set up in Chrome or Edge on a computer, hold the button next to USB1 while you plug USB1 into it, press Install, then unplug USB1. Hold the button next to USB3 while you plug USB3 into the computer, press Install, then unplug USB3.',
         links: [SET_UP],
       },
@@ -225,7 +225,7 @@ export const HELP: readonly HelpGroup[] = [
       {
         id: 'ban-risk',
         q: 'Will I get banned for using Medius?',
-        a: "No firmware can promise that an account won't be actioned. Medius speaks a different control protocol from the stock firmware and changes how the box clones devices; the Comparison page lists the measured differences.",
+        a: "No firmware can promise that an account won't be actioned. Medius uses a different control protocol from the stock firmware and changes how the box clones devices; the Comparison page lists the measured differences.",
         links: [{ label: 'Comparison', href: '/comparison' }],
       },
       {

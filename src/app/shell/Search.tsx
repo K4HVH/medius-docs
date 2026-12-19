@@ -4,6 +4,7 @@ import { Button } from '../../components/inputs/Button';
 import { indexLoaded as index, loadIndex, type Loaded } from '../search/load';
 import { marks, snippet } from '../search/text';
 import type { IndexEntry } from '../search/types';
+import type { SearchGroup } from '../search/groups';
 import { routeFor, sectionLabel, type RouteInfo } from '../routes';
 import { lockPage, modKey } from './panel';
 import { prefersReducedMotion } from './motion';
@@ -14,6 +15,13 @@ import { prefersReducedMotion } from './motion';
 // edge moves through the pages. Enter opens the result; Ctrl+Enter or Cmd+Enter opens it in a new tab.
 
 const RECENT = 'medius.search.recent';
+const FILTERS: { value: 'all' | SearchGroup; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'help', label: 'Help answers' },
+  { value: 'docs', label: 'Docs' },
+  { value: 'releases', label: 'Releases' },
+  { value: 'devices', label: 'Devices' },
+];
 const PAGES = ['/guide', '/guide/compatibility', '/guide/help', '/dashboard', '/dashboard/control', '/dashboard/update', '/dashboard/flash', '/native', '/library', '/bindings', '/dashboard/changelog'];
 const CLOSE_MS = 150;
 // Results the list shows: more than a screen, and few enough to redraw on every keystroke.
@@ -88,6 +96,7 @@ const Marked = (p: { text: string; terms: string[] }) => (
 
 export function Search(props: { open: boolean; onClose: () => void; onPick: (path: string) => void }) {
   const [query, setQuery] = createSignal('');
+  const [kind, setKind] = createSignal<'all' | SearchGroup>('all');
   const [at, setAt] = createSignal(0);
   // Closed until the open effect runs and notes where focus returns to (the panel may mount already open).
   const [shown, setShown] = createSignal(false);
@@ -126,7 +135,8 @@ export function Search(props: { open: boolean; onClose: () => void; onPick: (pat
     if (q) {
       if (!ix) return out;
       // The query as typed: a space after the last word says the word is finished.
-      for (const h of ix.searcher.search(query(), SHOWN)) {
+      const filter = kind() === 'all' ? undefined : { groups: [kind() as SearchGroup] };
+      for (const h of ix.searcher.search(query(), SHOWN, filter ? { filter } : {})) {
         add(h.entry.section, h.entry);
         out.terms.set(h.entry, h.terms);
       }
@@ -202,6 +212,7 @@ export function Search(props: { open: boolean; onClose: () => void; onPick: (pat
           setShown(true);
           listed = null;
           setQuery('');
+          setKind('all');
           setRound((r) => r + 1);
           lockPage('search', true);
           if (!index()) load();
@@ -319,6 +330,23 @@ export function Search(props: { open: boolean; onClose: () => void; onPick: (pat
                 Close
               </button>
             </div>
+            <Show when={query().trim() && index()}>
+              <div class="srch-kinds" role="group" aria-label="Filter results">
+                <For each={FILTERS}>
+                  {(f) => (
+                    <button
+                      type="button"
+                      class="caps"
+                      aria-pressed={kind() === f.value ? 'true' : 'false'}
+                      onPointerDown={(e) => e.preventDefault()}
+                      onClick={() => setKind(f.value)}
+                    >
+                      {f.label}
+                    </button>
+                  )}
+                </For>
+              </div>
+            </Show>
             <div class="srch-l" id="srch-list" role="listbox" aria-label="Results" ref={list}>
               <span class="mark" ref={mark} aria-hidden="true" />
               <Show

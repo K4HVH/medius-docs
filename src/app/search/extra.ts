@@ -24,7 +24,7 @@ export const KEYWORDS: Record<string, string[]> = {
   '/guide/compatibility#reporting': ['broken', 'not working'],
   '/guide/compatibility#limits': ['1000hz'],
   '/guide/help': ['faq', 'questions', 'troubleshooting', 'support'],
-  '/guide/help#how-install': ['how to flash', 'flash firmware', 'install medius', 'flash medius', 'how do i flash', 'setup guide'],
+  '/guide/help#how-install': ['flash', 'how to flash', 'flash firmware', 'install medius', 'flash medius', 'how do i flash', 'setup guide'],
   '/guide/help#mouse-and-keyboard': ['usb hub', 'hub', 'mouse and keyboard', 'keyboard and mouse', 'two devices', 'combo receiver'],
   '/guide/help#report': ['detected as keyboard', 'shows as keyboard', 'shows as a mouse', 'detected as mouse', 'mouse as keyboard', 'keyboard as mouse', 'classified as keyboard', 'wrong device', 'not detected'],
   '/guide/help#software-support': ['blurred', 'cheat', 'software support', 'supported software', 'cheese', 'does it support', 'my software'],
