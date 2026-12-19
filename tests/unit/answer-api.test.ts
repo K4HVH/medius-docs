@@ -91,6 +91,14 @@ describe('answerQuery', () => {
     expect((await answerQuery(ENTRIES, 'logitech', { reranker: r2.fn })).confident).toBe(true);
   });
 
+  it('fixes adjacent-swap and doubled-letter typos from the index vocabulary before reranking', async () => {
+    const entries = [e('/guide/help#work', 'My Logitech mouse does not work', { kind: 'anchor', crumb: 'Help', text: 'Mouse work work.' })];
+    const r = reranker([10]);
+    const res = await answerQuery(entries, 'my logitech mosue doesnt workk', { reranker: r.fn });
+    expect(r.calls[0]!.query).toBe('my logitech mouse doesnt work');
+    expect(res.query).toBe('my logitech mosue doesnt workk');
+  });
+
   it('returns an empty result without calling the model for a blank query', async () => {
     const r = reranker([]);
     expect(await answerQuery(ENTRIES, '   ', { reranker: r.fn })).toEqual({ query: '', confident: false, results: [], helpUrl: HELP_URL });

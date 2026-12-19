@@ -1,6 +1,6 @@
 import type { IndexEntry } from '../src/app/search/types';
 import { groupOf } from '../src/app/search/groups';
-import { parseQuery } from '../src/app/search/text';
+import { COMMON, parseQuery, slips, stem, tokenize } from '../src/app/search/text';
 import { clientOf, sameSite } from './client';
 import { loadReranker, type Reranker } from './crossEncoder';
 import { builtIndex } from './searchIndex';
@@ -76,6 +76,72 @@ export function answerPassage(entry: IndexEntry): string {
   return [entry.title, entry.crumb, entry.section, text, (entry.keywords ?? []).join(' ')].filter(Boolean).join('\n');
 }
 
+interface Dictionary {
+  freq: Map<string, number>;
+  stems: Set<string>;
+  words: string[];
+}
+
+const dictionaries = new WeakMap<readonly IndexEntry[], Dictionary>();
+
+function dictionary(entries: readonly IndexEntry[]): Dictionary {
+  let d = dictionaries.get(entries);
+  if (!d) {
+    const freq = new Map<string, number>();
+    for (const e of entries) {
+      const source = [e.title, e.caption ?? '', e.crumb, e.section, e.text, ...(e.keywords ?? [])].join(' ');
+      for (const t of tokenize(source)) {
+        for (const w of [t.whole, ...t.parts.map((p) => p.w)]) freq.set(w, (freq.get(w) ?? 0) + 1);
+      }
+    }
+    const stems = new Set([...freq.keys()].map(stem));
+    d = { freq, stems, words: [...freq.keys()].filter(slips) };
+    dictionaries.set(entries, d);
+  }
+  return d;
+}
+
+function isAdjacentSwap(a: string, b: string): boolean {
+  if (a.length !== b.length || a === b) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  return i + 1 < a.length && a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2);
+}
+
+function isDuplicateDelete(short: string, long: string): boolean {
+  if (long.length !== short.length + 1) return false;
+  let i = 0;
+  while (i < short.length && short[i] === long[i]) i++;
+  if (long.slice(i + 1) !== short.slice(i)) return false;
+  return (i > 0 && long[i] === long[i - 1]) || (i + 1 < long.length && long[i] === long[i + 1]);
+}
+
+function fixWord(word: string, dict: Dictionary): string | null {
+  if (dict.freq.has(word) || COMMON.has(word) || dict.stems.has(stem(word)) || !slips(word)) return null;
+  let best: string | null = null;
+  let bestCount = 1;
+  for (const candidate of dict.words) {
+    if (!isAdjacentSwap(candidate, word) && !isDuplicateDelete(candidate, word) && !isDuplicateDelete(word, candidate)) continue;
+    const count = dict.freq.get(candidate)!;
+    if (count > bestCount || (count === bestCount && best !== null && candidate < best)) {
+      best = candidate;
+      bestCount = count;
+    }
+  }
+  return best;
+}
+
+function correctQuery(query: string, entries: readonly IndexEntry[]): string {
+  const dict = dictionary(entries);
+  let out = query;
+  for (const t of [...tokenize(query)].reverse()) {
+    if (t.parts.length || !/^[a-z]+$/i.test(t.whole)) continue;
+    const fixed = fixWord(t.whole, dict);
+    if (fixed) out = out.slice(0, t.start) + fixed + out.slice(t.end);
+  }
+  return out;
+}
+
 export async function answerQuery(
   entries: readonly IndexEntry[],
   query: string,
@@ -85,7 +151,8 @@ export async function answerQuery(
   if (!q) return { query: '', confident: false, results: [], helpUrl: HELP_URL };
   const help = entries.filter((e) => groupOf(e) === 'help');
   if (help.length === 0) return { query: q, confident: false, results: [], helpUrl: HELP_URL };
-  const scores = await opts.reranker(q, help.map(answerPassage));
+  const rankQuery = correctQuery(q, entries);
+  const scores = await opts.reranker(rankQuery, help.map(answerPassage));
   if (scores.length !== help.length || scores.some((s) => !Number.isFinite(s))) {
     throw new Error('The answer model returned an invalid score list.');
   }
@@ -94,7 +161,7 @@ export async function answerQuery(
     .sort((a, b) => b.score - a.score || a.entry.path.localeCompare(b.entry.path));
   const threshold = opts.threshold ?? ANSWER_THRESHOLD;
   const limit = opts.limit ?? DEFAULT_LIMIT;
-  const terms = parseQuery(q).words;
+  const terms = parseQuery(rankQuery).words;
   return {
     query: q,
     confident: ranked[0]!.score >= threshold,
