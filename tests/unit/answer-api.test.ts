@@ -56,6 +56,11 @@ describe('answerPassage', () => {
     const p = answerPassage(e('/guide/help#x', 'Title', { crumb: 'Help', text: 'long text', keywords: ['alias', 'alt'] }));
     expect(p).toBe('Title\nHelp\nGuide\nlong text\nalias alt');
   });
+
+  it('clips keywords in the passage so the batch padding stays short', () => {
+    const p = answerPassage(e('/guide/help#x', 'Title', { crumb: 'Help', text: '', keywords: ['a'.repeat(600)] }));
+    expect(p).toBe(`Title\nHelp\nGuide\n${'a'.repeat(500)}`);
+  });
 });
 
 describe('answerQuery', () => {
