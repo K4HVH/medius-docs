@@ -133,6 +133,12 @@ describe('answerQuery', () => {
     });
     const cases: [string, string][] = [
       ['my kb doesnt work', 'keyboard-attached'],
+      ['logitech doesnt work', 'logitech'],
+      ['logitech poll rate', 'logitech'],
+      ['logitech g pro superlight runs at 125hz', 'logitech'],
+      ['options not showing', 'no-options'],
+      ['logitech mouse is not working', 'logitech'],
+      ['logitech stopped working', 'logitech'],
       ['cant flash', 'how-install'],
       ['cant update', 'how-update'],
       ['is it safe', 'ban-risk'],

@@ -9,9 +9,10 @@ import { COMMON, forms, oneOff, parseQuery, sameStem, slips, stem, tokenize, typ
 // its text. In the title the old order holds: the whole title, then its first word, the start of the first
 // word, a later word, the start of a later word, part of a word. A start counts by the share of the word
 // typed. A longer query found whole in the title, or in the title and where the entry lives, scores higher
-// still. A text word counts more the rarer it is across the site (BM25), and more when next to the query's
-// next word. On equal scores a page comes before a part of a page, and the Guide and the dashboard before
-// the rest.
+// still. A word that only says something is wrong or asks for a fix (work, broken, stopped, fix, help) counts
+// when an entry holds it, but not as a missed word or against the all-words bonus. A text word counts more
+// the rarer it is across the site (BM25), and more when next to the query's next word. On equal scores a page
+// comes before a part of a page, and the Guide and the dashboard before the rest.
 //
 // A word the site never uses is tried as each site word one slip (one typo) away, and a synonym group stands
 // for any of its members; an entry found only that way scores less. The last word, while being typed, may be
@@ -51,6 +52,9 @@ const MAX_READINGS = 6;
 const SYNONYM = 0.8;
 const SLIP = 0.5;
 const KIND: Partial<Record<IndexEntry['kind'], number>> = { page: 15, section: 5, panel: 5 };
+const PROBLEM_WORDS = new Set(['work', 'works', 'working', 'worked', 'broke', 'broken', 'break', 'brake', 'stop', 'stops', 'stopped', 'stopping', 'fail', 'fails', 'failed', 'failing', 'fix', 'fixes', 'fixed', 'fixing', 'issue', 'issues', 'problem', 'problems', 'help', 'helps', 'helping', 'helped', 'dead', 'stuck', 'thing', 'things', 'please', 'still', 'isnt', 'arent', 'wasnt', 'werent']);
+const PROBLEM_STEMS = new Set([...PROBLEM_WORDS].map(stem));
+const isProblemWord = (w: string) => PROBLEM_WORDS.has(w) || PROBLEM_STEMS.has(stem(w));
 // The pages written for box owners, who are most of the readers, come first between equal matches.
 const OWNERS: Record<string, number> = { Guide: 20, Dashboard: 20 };
 
@@ -252,6 +256,9 @@ export function createSearcher(entries: readonly IndexEntry[], extra: { synonyms
     const ts = [...q.words];
     const whole = ts.join(' ');
     const miss = ts.length >= 2 ? Math.floor(ts.length / 2) : 0;
+    const problem = ts.map(isProblemWord);
+    if (!problem.some((flag) => !flag)) problem.fill(false);
+    const topicCount = problem.filter((flag) => !flag).length;
     const where = ts.map((t, k) => inText(t, q.typing && k === ts.length - 1));
     const idf = where.map((m) => Math.log(1 + (n - m.size + 0.5) / (m.size + 0.5)));
     const st = ts.map(stem);
@@ -260,7 +267,7 @@ export function createSearcher(entries: readonly IndexEntry[], extra: { synonyms
       if (!matchesFilter(p.entry, filter)) return;
       // An entry that can't hold enough of the words is skipped before it is read.
       let can = 0;
-      for (let k = 0; k < ts.length; k++) if (where[k].has(i) || p.blob.includes(st[k])) can++;
+      for (let k = 0; k < ts.length; k++) if (problem[k] || where[k].has(i) || p.blob.includes(st[k])) can++;
       if (!can || can < ts.length - miss) return;
       if (q.phrases.length && !q.phrases.every((ph) => [p.title, p.caption, ...p.keys].some((f) => holds(f, ph)) || ` ${texts[i]} `.includes(` ${ph.words.join(' ')}${ph.closed ? ' ' : ''}`)))
         return;
@@ -277,22 +284,23 @@ export function createSearcher(entries: readonly IndexEntry[], extra: { synonyms
         const l = lt[0];
         const c = level(p.caption, t, st[k], prefix)[0];
         const r = lr[0];
-        if (l >= 2) titled++;
-        if (l >= 2 || r >= 2) placed++;
-        const code = p.code.has(t) ? CODE * rarity(t) : prefix && p.codeList.some((w) => w.startsWith(t)) ? CODE / 4 : 0;
+        const soft = problem[k];
+        if (!soft && l >= 2) titled++;
+        if (!soft && (l >= 2 || r >= 2)) placed++;
+        const code = p.code.has(t) ? CODE * rarity(t) : prefix && p.codeList.some((x) => x.startsWith(t)) ? CODE / 4 : 0;
         const at = where[k].get(i);
         const tf = at?.length ?? 0;
         // A word found only inside another word (port in Supported) doesn't count as held.
         if (l < 2 && c < 2 && r < 2 && !code && !tf) {
-          missed++;
+          if (!soft) missed++;
           return;
         }
         if (l >= 2 || c >= 2) named = true;
         const bm25 = tf ? (idf[k] * tf * (K1 + 1)) / (tf + K1 * (1 - B + (B * p.len) / avg)) : 0;
         s += weigh(T_LABEL, lt) + T_CAP[c] + weigh(T_CRUMB, lr) + code + TEXT * bm25;
       });
-      // Bonus when every word of a longer query is in the title, or in the title and where the entry lives.
-      if (ts.length >= 2 && titled && placed === ts.length) s += ALL;
+      // Bonus when every topic word of a longer query is in the title, or in the title and where the entry lives.
+      if (ts.length >= 2 && titled && placed === topicCount) s += ALL;
       if (missed > miss || (missed && !named) || (missed === ts.length)) return;
       for (let k = 1; k < ts.length; k++) {
         const a = where[k - 1].get(i);
