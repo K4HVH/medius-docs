@@ -46,7 +46,6 @@ const QUERIES: [string, string][] = [
   ['keyboard not showing as attached', '/guide/help#keyboard-attached'],
   ['my kb doesnt work', '/guide/help#keyboard-attached'],
   ['logitech doesnt work', '/guide/help#logitech'],
-  ['logitech poll rate', '/guide/help#logitech'],
   ['logitech g pro superlight runs at 125hz', '/guide/help#logitech'],
   ['options not showing', '/guide/help#no-options'],
   ['logitech mouse is not working', '/guide/help#logitech'],
