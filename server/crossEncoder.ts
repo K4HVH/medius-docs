@@ -11,7 +11,7 @@ async function load(): Promise<Reranker> {
   env.cacheDir = process.env.ANSWER_MODEL_DIR || join(process.cwd(), 'models');
   env.allowRemoteModels = false;
   const tokenizer = await AutoTokenizer.from_pretrained(ANSWER_MODEL, { local_files_only: true });
-  const model = await AutoModelForSequenceClassification.from_pretrained(ANSWER_MODEL, { local_files_only: true });
+  const model = await AutoModelForSequenceClassification.from_pretrained(ANSWER_MODEL, { dtype: 'q8', local_files_only: true });
   return async (query: string, passages: string[]) => {
     if (passages.length === 0) return [];
     const inputs = await tokenizer(Array(passages.length).fill(query), {

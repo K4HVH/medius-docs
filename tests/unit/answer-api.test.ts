@@ -52,14 +52,9 @@ const reranker = (scores: number[]): { fn: Reranker; calls: { query: string; pas
 };
 
 describe('answerPassage', () => {
-  it('joins the title, crumb, section, clipped text and keywords', () => {
-    const p = answerPassage(e('/guide/help#x', 'Title', { crumb: 'Help', text: 'long text', keywords: ['alias', 'alt'] }));
-    expect(p).toBe('Title\nHelp\nGuide\nlong text\nalias alt');
-  });
-
-  it('clips keywords in the passage so the batch padding stays short', () => {
-    const p = answerPassage(e('/guide/help#x', 'Title', { crumb: 'Help', text: '', keywords: ['a'.repeat(600)] }));
-    expect(p).toBe(`Title\nHelp\nGuide\n${'a'.repeat(500)}`);
+  it('joins the title, crumb, section and clipped text, and keeps search keywords out', () => {
+    const p = answerPassage(e('/guide/help#x', 'Title', { crumb: 'Help', text: 'long text', keywords: ['alias', 'a'.repeat(600)] }));
+    expect(p).toBe('Title\nHelp\nGuide\nlong text');
   });
 });
 

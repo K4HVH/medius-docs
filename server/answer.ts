@@ -21,7 +21,6 @@ const MAX_BODY = 2048;
 const DEFAULT_LIMIT = 3;
 const MAX_LIMIT = 10;
 const TEXT_LIMIT = 500;
-const KEYWORD_TEXT_LIMIT = 500;
 const RATE_WINDOW_MS = 60_000;
 const LIMITS = { perAddress: 60, total: 600, addresses: 10_000 };
 const MAX_IN_FLIGHT = 2;
@@ -78,8 +77,7 @@ export interface AnswerResponse {
 
 export function answerPassage(entry: IndexEntry): string {
   const text = entry.text.replace(/\n/g, ' ').slice(0, TEXT_LIMIT);
-  const keywords = (entry.keywords ?? []).join(' ').slice(0, KEYWORD_TEXT_LIMIT);
-  return [entry.title, entry.crumb, entry.section, text, keywords].filter(Boolean).join('\n');
+  return [entry.title, entry.crumb, entry.section, text].filter(Boolean).join('\n');
 }
 
 interface Dictionary {
