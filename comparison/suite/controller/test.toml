@@ -1,5 +1,5 @@
 id = "controller"
-version = 1
+version = 2
 category = "passthrough"
 layout = "main"
 boxes = ["stock", "medius"]
@@ -16,6 +16,18 @@ device = "sim:hid-pad"
 [[legs]]
 id = "gip"
 device = "sim:gip-pad"
+
+[[legs]]
+id = "xinput-rest"
+device = "sim:xinput-pad-rest"
+
+[[legs]]
+id = "hidpad-rest"
+device = "sim:hid-pad-rest"
+
+[[legs]]
+id = "gip-rest"
+device = "sim:gip-pad-rest"
 
 [[tables]]
 section = "pass-pads"
@@ -62,3 +74,126 @@ ptr = "/outcomes/pass-pad-out-xinput"
 id = "pass-pad-out-gip"
 label = "GIP pad, start-up packets"
 ptr = "/outcomes/pass-pad-out-gip"
+
+[[tables]]
+section = "pass-pads"
+order = 3
+kind = "measure"
+label = "Stick's first change after a command, p50"
+key = "Pad"
+unit = "ms"
+better = "lower"
+stat = "p50"
+layer = "evdev"
+n = "50 a run, 3 runs"
+commands = { stock = "km.controller_state", medius = "MOVE(NOW)" }
+resolution = 0.01
+
+[[tables.rows]]
+id = "pass-pad-moves-xinput"
+label = "XInput pad"
+ptr = "/driven/0/stick_moves/p50"
+unit = "us"
+
+[[tables.rows]]
+id = "pass-pad-moves-gip"
+label = "GIP pad"
+ptr = "/driven/2/stick_moves/p50"
+unit = "us"
+
+[[tables.rows]]
+id = "pass-pad-moves-hid"
+label = "HID pad"
+ptr = "/driven/1/stick_moves/p50"
+unit = "us"
+
+[[tables]]
+section = "pass-pads"
+order = 4
+kind = "measure"
+label = "Stick at the value set, p50"
+key = "Pad"
+unit = "ms"
+better = "lower"
+stat = "p50"
+layer = "evdev"
+n = "50 a run, 3 runs"
+commands = { stock = "km.controller_state", medius = "MOVE(NOW)" }
+resolution = 0.01
+
+[[tables.rows]]
+id = "pass-pad-set-xinput"
+label = "XInput pad"
+ptr = "/driven/0/stick_set/p50"
+unit = "us"
+
+[[tables.rows]]
+id = "pass-pad-set-gip"
+label = "GIP pad"
+ptr = "/driven/2/stick_set/p50"
+unit = "us"
+
+[[tables.rows]]
+id = "pass-pad-set-hid"
+label = "HID pad"
+ptr = "/driven/1/stick_set/p50"
+unit = "us"
+
+[[tables]]
+section = "pass-pads"
+order = 5
+kind = "measure"
+label = "Button press reaching the PC, p50"
+key = "Pad"
+unit = "ms"
+better = "lower"
+stat = "p50"
+layer = "evdev"
+n = "50 a run, 3 runs"
+commands = { stock = "km.controller_state", medius = "INJECT" }
+resolution = 0.01
+
+[[tables.rows]]
+id = "pass-pad-press-xinput"
+label = "XInput pad"
+ptr = "/driven/0/press/p50"
+unit = "us"
+
+[[tables.rows]]
+id = "pass-pad-press-gip"
+label = "GIP pad"
+ptr = "/driven/2/press/p50"
+unit = "us"
+
+[[tables.rows]]
+id = "pass-pad-press-hid"
+label = "HID pad"
+ptr = "/driven/1/press/p50"
+unit = "us"
+
+[[tables]]
+section = "pass-pads"
+order = 6
+kind = "outcome"
+label = "Stick and button commands reaching the PC, 200 a run"
+key = "Pad"
+commands = { stock = "km.controller_state", medius = "MOVE(NOW), INJECT" }
+outcomes = ["All arrive", "Some lost"]
+
+[[tables.rows]]
+# outcome from both: /driven/0/*/missed
+id = "pass-pad-drive-xinput"
+label = "XInput pad"
+ptr = "/outcomes/pass-pad-drive-xinput"
+
+[[tables.rows]]
+# outcome from both: /driven/2/*/missed
+id = "pass-pad-drive-gip"
+label = "GIP pad"
+ptr = "/outcomes/pass-pad-drive-gip"
+
+[[tables.rows]]
+# outcome from both: /driven/1/*/missed
+id = "pass-pad-drive-hidpad"
+label = "HID pad"
+ptr = "/outcomes/pass-pad-drive-hidpad"

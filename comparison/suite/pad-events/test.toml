@@ -1,0 +1,103 @@
+id = "pad-events"
+version = 1
+category = "passthrough"
+layout = "main"
+boxes = ["stock", "medius"]
+jams_stock = false
+
+[[legs]]
+id = "pad"
+device = "sim:pad-hid-changing"
+
+[[tables]]
+section = "pass-pad-native"
+order = 5
+kind = "measure"
+label = "Report latency while events stream, p50"
+key = "Pad"
+unit = "ms"
+better = "lower"
+stat = "p50"
+layer = "emulator"
+n = "3 runs of 24 s"
+resolution = 0.01
+
+[[tables.rows]]
+id = "pass-pad-latency-hid"
+label = "HID pad"
+note = "Stock km.controller_buttons and km.controller_axes, Medius CATCH"
+ptr = "/reports/p50"
+unit = "us"
+
+[[tables]]
+section = "pass-pad-events"
+order = 1
+kind = "measure"
+label = "Native change to its event, p50"
+key = "Change"
+unit = "ms"
+better = "lower"
+stat = "p50"
+layer = "emulator"
+n = "3 runs of 24 s"
+resolution = 0.01
+
+[[tables.rows]]
+id = "pass-pad-event-p50-button"
+label = "Button"
+ptr = "/button/p50"
+unit = "us"
+
+[[tables.rows]]
+id = "pass-pad-event-p50-stick"
+label = "Stick"
+ptr = "/axis/p50"
+unit = "us"
+
+[[tables]]
+section = "pass-pad-events"
+order = 2
+kind = "measure"
+label = "Native change to its event, p95"
+key = "Change"
+unit = "ms"
+better = "lower"
+stat = "p95"
+layer = "emulator"
+n = "3 runs of 24 s"
+resolution = 0.01
+
+[[tables.rows]]
+id = "pass-pad-event-p95-button"
+label = "Button"
+ptr = "/button/p95"
+unit = "us"
+
+[[tables.rows]]
+id = "pass-pad-event-p95-stick"
+label = "Stick"
+ptr = "/axis/p95"
+unit = "us"
+
+[[tables]]
+section = "pass-pad-events"
+order = 3
+kind = "measure"
+label = "Native changes with an event"
+key = "Change"
+unit = "changes"
+better = "higher"
+layer = "emulator"
+n = "3 runs of 24 s"
+
+[[tables.rows]]
+id = "pass-pad-event-seen-button"
+label = "Button"
+ptr = "/button/reported"
+of_ptr = "/button/made"
+
+[[tables.rows]]
+id = "pass-pad-event-seen-stick"
+label = "Stick"
+ptr = "/axis/reported"
+of_ptr = "/axis/made"

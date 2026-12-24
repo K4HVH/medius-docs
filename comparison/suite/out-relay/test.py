@@ -11,14 +11,16 @@ import os
 import struct
 import time
 
+from medius_compare import sim_log
 from medius_compare.devices import usb_nodes
+from medius_compare.frames import crc16
 from medius_shapes import core, scripted
 from medius_shapes.personalities import sim_module
 
 KBD_PID, HID_OUT_PID = 0x7100, 0x7101
 SETTLE_S = 2.0
 HID_OUT_DESC = bytes.fromhex("0600ff0901a1010902150026ff00750895088102" "0903750895089102" "c0")
-OUTLOG, EP0LOG = 0x5A, 0x5D
+EP0LOG = 0x5D
 
 
 def led_keyboard():
@@ -40,43 +42,8 @@ def hid_out_device():
 SHAPES = {"led-keyboard": led_keyboard, "hid-out": hid_out_device}
 
 
-def crc16(data, crc=0xFFFF):
-    for b in data:
-        crc ^= b << 8
-        for _ in range(8):
-            crc = ((crc << 1) ^ 0x1021) & 0xFFFF if crc & 0x8000 else (crc << 1) & 0xFFFF
-    return crc
-
-
-def _ask(ctx, ty, secs=0.6):
-    lk = sim_module("link")
-    link = ctx.sim()
-    try:
-        link.s.reset_input_buffer()
-        link.s.write(lk.frame(ty, 0))
-        link.s.flush()
-        buf, end = b"", time.monotonic() + secs
-        while time.monotonic() < end:
-            buf += link.s.read(256)
-            got, buf = lk.decode_stream(buf)
-            for t, _, p in got:
-                if t == lk.RESP:
-                    return p
-    finally:
-        link.close()
-    return None
-
-
-def _out_log(ctx):
-    p = _ask(ctx, OUTLOG)
-    if p is None or len(p) < 11:
-        return None
-    packets, nbytes, crc, n = struct.unpack("<IIHB", p[:11])
-    return {"packets": packets, "bytes": nbytes, "crc": crc, "lens": list(struct.unpack(f"<{n}H", p[11:11 + 2 * n]))}
-
-
 def _ep0_log(ctx):
-    p = _ask(ctx, EP0LOG)
+    p = sim_log.ask(ctx, EP0LOG)
     if p is None or len(p) < 14:
         return None
     count, setup, n = struct.unpack("<I8sH", p[:14])
@@ -121,7 +88,7 @@ def _hid_out(ctx):
     r = {"leg": "hid_out"}
     p = ctx.device("hid_out")
     time.sleep(SETTLE_S)
-    _out_log(ctx)
+    sim_log.out_log(ctx)
     node = _hidraw(usb_nodes(p.usb))
     sent = b""
     if node:
@@ -135,7 +102,7 @@ def _hid_out(ctx):
         finally:
             os.close(fd)
     time.sleep(0.5)
-    log = _out_log(ctx)
+    log = sim_log.out_log(ctx)
     r.update(sent_packets=20 if node else 0, sent_crc=crc16(sent), out_log=log,
              all_reached=bool(log and log["packets"] == 20 and log["crc"] == crc16(sent)))
     return r

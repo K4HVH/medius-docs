@@ -66,6 +66,13 @@ def test_the_seeded_suite_loads():
     assert len(load_suite(root)) + len(unported(root)) == len(list(root.glob("*/test.toml")))
 
 
+def test_every_tables_commands_fit_their_column_heading():
+    root = Path(__file__).parent.parent / "suite"
+    long = [(t.id, c) for t in load_suite(root).values() for table in t.tables for c in (table.commands or {}).values()
+            if len(c) > 26]
+    assert long == []
+
+
 def test_an_outcome_table_takes_a_label_for_runs_that_disagree(tmp_path):
     d = tmp_path / "out"
     d.mkdir()

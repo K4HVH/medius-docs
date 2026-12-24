@@ -59,7 +59,7 @@ def test_records_what_it_ran_on(tmp_path):
     paths = engine(tmp_path).run(Selection(tests=["fake-test"], boxes=["medius"]), runs=1)
     f = load(paths, "medius")
     assert f["host"]["kernel"] and f["tool"]["version"] and f["tool"]["entry"] == "sim"
-    assert f["firmware"] == {"device": "3.5.0+fake", "proto": 10}
+    assert f["firmware"] == {"device": "3.6.0+fake", "proto": 12}
     entry = f["tests"]["fake-test"]
     assert entry["layout"] == "main" and entry["version"] == 2
     assert entry["devices"][0]["descriptor_sha256"] == "ab" * 32

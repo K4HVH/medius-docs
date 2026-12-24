@@ -74,7 +74,7 @@ class StockBox:
     BAUD = 4_000_000
     PROMPT = b">>> "
     GAP_S = 0.02
-    DEFAULTS = {"interp": 255}
+    DEFAULTS = {"interp": 0}
     LOCKS = {"x": "mx", "y": "my", "wheel": "mw", "left": "ml", "right": "mr", "middle": "mm",
              "side1": "ms1", "side2": "ms2"}
 
@@ -297,7 +297,7 @@ class MediusBox:
 
     kind = "medius"
     DEFAULTS = {"optin": False, "riding": 0, "emit": "learned", "force_hz": 0, "bearing": 20,
-                "bearing_mode": "per_axis", "render": "despiked", "full": False, "spread": 100}
+                "bearing_mode": "per_axis", "render": "despiked", "full": False, "spread": 100, "exact_poll": True}
 
     def __init__(self, port):
         import medius
@@ -396,7 +396,8 @@ class MediusBox:
         return {"optin": optin, "riding": riding or 0, "emit": emit,
                 "force_hz": pace.force_hz or 0, "bearing": bearing.window_ms or 0,
                 "bearing_mode": bearing.mode.name.lower(), "render": render.mode.name.lower(),
-                "full": render.full, "spread": self._answered(d.query_spread).percent}
+                "full": render.full, "spread": self._answered(d.query_spread).percent,
+                "exact_poll": self._answered(d.query_exact_polling)}
 
     def _pace(self, emit):
         if emit.startswith("fixed:"):
@@ -421,6 +422,8 @@ class MediusBox:
             d.set_render(m.RenderMode[want["render"].upper()], want["full"])
         if "spread" in changed:
             d.set_spread(want["spread"])
+        if "exact_poll" in changed:
+            d.set_exact_polling(want["exact_poll"])
 
     def leave(self):
         """Back to passthrough: every injected press, lock and pending move cleared."""

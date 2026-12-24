@@ -1,0 +1,28 @@
+id = "pad-audio"
+version = 1
+category = "passthrough"
+layout = "main"
+boxes = ["stock", "medius"]
+jams_stock = false
+
+[[legs]]
+id = "pad"
+device = "sim:pad-dualsense"
+
+[[tables]]
+section = "pass-pad-output"
+order = 2
+kind = "outcome"
+label = "DualSense audio over USB"
+key = "Stream"
+outcomes = ["Every packet arrives", "Some packets lost", "Audio interfaces left out"]
+
+[[tables.rows]]
+id = "pass-pad-audio-speaker"
+label = "Speaker and haptics"
+ptr = "/speaker"
+
+[[tables.rows]]
+id = "pass-pad-audio-microphone"
+label = "Microphone"
+ptr = "/microphone"

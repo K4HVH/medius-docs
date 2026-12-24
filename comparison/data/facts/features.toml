@@ -214,6 +214,12 @@ id = "feat-key-media"
 label = "Media key down and up"
 medius = "INJECT"
 
+[[tables.rows]]
+id = "feat-key-lights"
+label = "Set the keyboard's lights"
+medius = "OUTPUT"
+note = "Stays over what the PC sets until released"
+
 [[tables]]
 section = "feat-locks"
 order = 1
@@ -290,6 +296,13 @@ label = "Block a media key"
 medius = "LOCK"
 
 [[tables.rows]]
+id = "feat-block-silence"
+label = "Clear every lock once the program goes silent"
+stock = "km.autorelease"
+medius = "LOCK"
+note = "Stock's is off after every power-up and takes 1-60,000 ms. Medius's is always on, at 1 s"
+
+[[tables.rows]]
 id = "feat-block-all-keys"
 label = "Block every key in one command"
 medius = "LOCK"
@@ -341,6 +354,7 @@ key = "Capability"
 id = "feat-remap-key-key"
 label = "Key to key"
 stock = "km.remap"
+medius = "TRANSFORM"
 
 [[tables.rows]]
 id = "feat-remap-button-button"
@@ -368,6 +382,31 @@ label = "Swap two axes"
 medius = "TRANSFORM"
 
 [[tables.rows]]
+id = "feat-remap-copy"
+label = "Copy an input and keep the original"
+medius = "TRANSFORM"
+
+[[tables.rows]]
+id = "feat-remap-key-other"
+label = "Key to a button or media key"
+medius = "TRANSFORM"
+
+[[tables.rows]]
+id = "feat-remap-switch-motion"
+label = "Button or key to steady cursor motion or scrolling"
+medius = "TRANSFORM"
+
+[[tables.rows]]
+id = "feat-remap-motion-switch"
+label = "Motion or scrolling to button or key presses"
+medius = "TRANSFORM"
+
+[[tables.rows]]
+id = "feat-remap-light"
+label = "Keyboard light to or from a button or key"
+medius = "TRANSFORM"
+
+[[tables.rows]]
 id = "feat-remap-query"
 label = "Query active remaps"
 medius = "QUERY(TRANSFORMS)"
@@ -375,37 +414,290 @@ medius = "QUERY(TRANSFORMS)"
 [[tables]]
 section = "feat-pads"
 order = 1
-label = "Pad commands"
+label = "Pad reads"
 key = "Capability"
 
 [[tables.rows]]
 id = "feat-pad-read"
-label = "Read native pad state"
+label = "Query native pad state"
 stock = "km.controller_physical"
 
 [[tables.rows]]
-id = "feat-pad-stream"
-label = "Stream native pad changes"
-stock = "km.controller"
-
-[[tables.rows]]
-id = "feat-pad-drive"
-label = "Drive the pad state the PC gets"
+id = "feat-pad-query-injected"
+label = "Query injected pad state"
 stock = "km.controller_state"
 
 [[tables.rows]]
-id = "feat-pad-mask"
-label = "Block a pad control"
-stock = "km.controller_mask"
+id = "feat-pad-stream"
+label = "Stream native pad button changes"
+stock = "km.controller_buttons"
+medius = "CATCH(PAD_BTN)"
+
+[[tables.rows]]
+id = "feat-pad-stream-axes"
+label = "Stream native stick and trigger values"
+stock = "km.controller_axes"
+medius = "CATCH(PAD_AXIS)"
+
+[[tables.rows]]
+id = "feat-pad-stream-time"
+label = "Timestamp on each pad event"
+medius = "CATCH"
+
+[[tables.rows]]
+id = "feat-pad-stream-motion"
+label = "Stream native gyro and accelerometer values"
+medius = "CATCH(PAD_MOTION)"
+
+[[tables.rows]]
+id = "feat-pad-stream-touch"
+label = "Stream native touchpad fingers"
+medius = "CATCH(PAD_TOUCH)"
+
+[[tables.rows]]
+id = "feat-pad-stream-motors"
+label = "Stream the game's rumble levels"
+medius = "CATCH(PAD_OUT)"
+
+[[tables.rows]]
+id = "feat-pad-stream-haptics"
+label = "Stream the game's haptic levels"
+medius = "CATCH(PAD_OUT)"
+
+[[tables.rows]]
+id = "feat-pad-stream-effects"
+label = "Stream the game's trigger effects and lights"
+medius = "CATCH(PAD_OUT)"
 
 [[tables.rows]]
 id = "feat-pad-kind"
 label = "Recognise the pad's kind"
 stock = "DEVICE"
+medius = "QUERY(CAPS)"
+
+[[tables]]
+section = "feat-pads"
+order = 2
+label = "Pad injection"
+key = "Capability"
+
+[[tables.rows]]
+id = "feat-pad-press"
+label = "Press a pad button"
+stock = "km.controller"
+medius = "INJECT"
+
+[[tables.rows]]
+id = "feat-pad-press-timed"
+label = "Button press or stick hold timed by the box"
+stock = "km.controller"
+medius = "CLIP_APPEND"
+
+[[tables.rows]]
+id = "feat-pad-drive"
+label = "Drive a pad's sticks and triggers"
+stock = "km.controller_state"
+medius = "MOVE"
+
+[[tables.rows]]
+id = "feat-pad-drive-all"
+label = "Buttons, sticks and triggers set in one command"
+stock = "km.controller_state"
+
+[[tables.rows]]
+id = "feat-pad-one-report"
+label = "Several controls changed in one report"
+stock = "km.controller_state"
+medius = "CLIP_APPEND"
+
+[[tables.rows]]
+id = "feat-pad-drive-one"
+label = "One stick axis or trigger set, the rest left native"
+stock = "km.controller"
+medius = "MOVE"
+
+[[tables.rows]]
+id = "feat-pad-blend"
+label = "Add to the native stick"
+stock = "CONNECTION"
+medius = "MOVE"
+note = "Stock's additive mode is off by default and set in the MAKCU Toolkit"
+
+[[tables.rows]]
+id = "feat-pad-blend-trigger"
+label = "Add to the native trigger"
+medius = "MOVE"
+
+[[tables.rows]]
+id = "feat-pad-drive-motion"
+label = "Drive the gyro and accelerometer"
+medius = "MOVE"
+
+[[tables.rows]]
+id = "feat-pad-touch"
+label = "Put a finger on the touchpad"
+medius = "INJECT"
+
+[[tables.rows]]
+id = "feat-pad-touch-move"
+label = "Move the injected finger"
+medius = "MOVE"
+
+[[tables.rows]]
+id = "feat-pad-drive-motors"
+label = "Set the rumble motors"
+medius = "OUTPUT"
+note = "An output set on Medius stays over what the game sends until released"
+
+[[tables.rows]]
+id = "feat-pad-drive-effects"
+label = "Set the trigger effects"
+medius = "OUTPUT"
+
+[[tables.rows]]
+id = "feat-pad-drive-lights"
+label = "Set the pad's lights"
+medius = "OUTPUT"
+
+[[tables.rows]]
+id = "feat-pad-release-all"
+label = "Release every injected pad control"
+stock = "km.controller_clear"
+medius = "RESET"
+
+[[tables.rows]]
+id = "feat-pad-clip"
+label = "Play pad input from a clip"
+medius = "CLIP_APPEND"
+
+[[tables.rows]]
+id = "feat-pad-clip-outputs"
+label = "Play motors, trigger effects and lights from a clip"
+medius = "CLIP_APPEND"
+
+[[tables.rows]]
+id = "feat-pad-clip-trigger"
+label = "Start a clip on a pad button"
+medius = "CLIP_TRIGGER"
+
+[[tables.rows]]
+id = "feat-pad-clip-trigger-value"
+label = "Start a clip on a stick, trigger, gyro or finger past a level"
+medius = "CLIP_TRIGGER"
+
+[[tables.rows]]
+id = "feat-pad-clip-trigger-output"
+label = "Start a clip on what the game sends the pad"
+medius = "CLIP_TRIGGER"
+
+[[tables]]
+section = "feat-pads"
+order = 3
+label = "Pad locks, scaling and remaps"
+key = "Capability"
+
+[[tables.rows]]
+id = "feat-pad-mask"
+label = "Block a pad button, stick or trigger"
+stock = "km.controller_mask"
+medius = "LOCK"
+
+[[tables.rows]]
+id = "feat-pad-mask-direction"
+label = "Block a stick in one direction"
+stock = "km.controller_mask"
+medius = "LOCK"
+
+[[tables.rows]]
+id = "feat-pad-mask-edge"
+label = "Block only a pad button's press or release"
+medius = "LOCK"
+
+[[tables.rows]]
+id = "feat-pad-mask-sensors"
+label = "Block the gyro, accelerometer or a touchpad finger"
+medius = "LOCK"
+
+[[tables.rows]]
+id = "feat-pad-scale"
+label = "Scale a stick, trigger, gyro or accelerometer, 0-255%"
+medius = "LOCK"
+
+[[tables.rows]]
+id = "feat-pad-scale-reverse"
+label = "Reverse a stick, gyro or accelerometer axis"
+medius = "LOCK"
+
+[[tables.rows]]
+id = "feat-pad-scale-bearing"
+label = "Scale a stick with or against the injected direction"
+medius = "LOCK"
+
+[[tables.rows]]
+id = "feat-pad-scale-motors"
+label = "Scale the game's rumble, 0-255%"
+medius = "LOCK"
+
+[[tables.rows]]
+id = "feat-pad-scale-haptics"
+label = "Scale the haptic actuators, 0-255%"
+medius = "LOCK"
+
+[[tables.rows]]
+id = "feat-pad-remap-button"
+label = "Pad button to pad button"
+medius = "TRANSFORM"
+
+[[tables.rows]]
+id = "feat-pad-remap-axis"
+label = "Stick axis to stick axis, or trigger to trigger"
+medius = "TRANSFORM"
+
+[[tables.rows]]
+id = "feat-pad-remap-swap"
+label = "Swap two stick axes or the two triggers"
+medius = "TRANSFORM"
+
+[[tables.rows]]
+id = "feat-pad-remap-value-button"
+label = "Stick, trigger or gyro past a level to a pad button"
+medius = "TRANSFORM"
+
+[[tables.rows]]
+id = "feat-pad-remap-button-value"
+label = "Pad button to a stick or trigger position"
+medius = "TRANSFORM"
+
+[[tables.rows]]
+id = "feat-pad-remap-value-value"
+label = "Gyro or touchpad finger to a stick, stick to a trigger"
+medius = "TRANSFORM"
+
+[[tables.rows]]
+id = "feat-pad-remap-motors"
+label = "Stick, trigger or button to a rumble motor"
+medius = "TRANSFORM"
+
+[[tables]]
+section = "feat-pads"
+order = 4
+label = "Pad processing"
+key = "Capability"
+
+[[tables.rows]]
+id = "feat-pad-smooth"
+label = "Smooth injected sticks and triggers"
+stock = "CONNECTION"
+medius = "OPTION(SPREAD)"
+
+[[tables.rows]]
+id = "feat-pad-variance"
+label = "Timing, magnitude and angle variance"
+stock = "CONNECTION"
 
 [[tables.rows]]
 id = "feat-pad-curves"
-label = "Pad response curves and deadzones"
+label = "Response curves and deadzones"
 stock = "CONNECTION"
 
 [[tables.rows]]
@@ -420,39 +712,78 @@ stock = "CONNECTION"
 
 [[tables]]
 section = "feat-pads"
-order = 2
-label = "Pads driven"
+order = 5
+label = "Pad audio"
+key = "Stream"
+
+[[tables.rows]]
+id = "feat-pad-audio-mic"
+label = "DualSense microphone"
+medius = "Relayed"
+note = "Stock's V4.078 release note lists pad audio as unavailable"
+
+[[tables.rows]]
+id = "feat-pad-audio-speaker"
+label = "DualSense speaker and headset jack"
+medius = "Relayed"
+
+[[tables.rows]]
+id = "feat-pad-audio-haptics"
+label = "DualSense haptics sent as audio"
+medius = "Relayed"
+
+[[tables]]
+section = "feat-pads"
+order = 6
+label = "Pad kinds driven"
 key = "Pad"
 
 [[tables.rows]]
 id = "feat-pad-hid"
 label = "HID pad"
 stock = "km.controller_state"
+medius = "MOVE"
 
 [[tables.rows]]
 id = "feat-pad-ds4"
 label = "DualShock 4"
 stock = "km.controller_state"
+medius = "MOVE"
 
 [[tables.rows]]
 id = "feat-pad-dualsense"
 label = "DualSense"
 stock = "km.controller_state"
+medius = "MOVE"
 
 [[tables.rows]]
 id = "feat-pad-dualsense-edge"
 label = "DualSense Edge"
 stock = "km.controller_state"
+medius = "MOVE"
 
 [[tables.rows]]
 id = "feat-pad-gip"
 label = "Xbox One and Series (GIP)"
 stock = "km.controller_state"
+medius = "MOVE"
 
 [[tables.rows]]
 id = "feat-pad-xinput"
 label = "Xbox 360 (XInput)"
 stock = "km.controller_state"
+medius = "MOVE"
+
+[[tables.rows]]
+id = "feat-pad-switch-pro"
+label = "Switch Pro Controller"
+medius = "MOVE"
+
+[[tables.rows]]
+id = "feat-pad-steam"
+label = "Steam Controller (2015 and 2026)"
+medius = "MOVE"
+note = "A dongle or puck needs imperfect clones on"
 
 [[tables]]
 section = "feat-observe"
@@ -476,6 +807,11 @@ medius = "CATCH(KEY)"
 id = "feat-obs-media"
 label = "Stream native media key changes"
 medius = "CATCH(MEDIA)"
+
+[[tables.rows]]
+id = "feat-obs-key-lights"
+label = "Stream the keyboard's lights as the PC sets them"
+medius = "CATCH(KEY_LIGHT)"
 
 [[tables.rows]]
 id = "feat-obs-motion"
@@ -596,9 +932,29 @@ label = "Start on a button, key or media key"
 medius = "CLIP_TRIGGER"
 
 [[tables.rows]]
+id = "feat-clip-trigger-motion"
+label = "Start on motion or scrolling past a level"
+medius = "CLIP_TRIGGER"
+
+[[tables.rows]]
+id = "feat-clip-trigger-light"
+label = "Start on a keyboard light going on or off"
+medius = "CLIP_TRIGGER"
+
+[[tables.rows]]
+id = "feat-clip-trigger-bus"
+label = "Start on a bus event"
+medius = "CLIP_TRIGGER"
+
+[[tables.rows]]
 id = "feat-clip-trigger-packet"
 label = "Start on a matched packet"
 medius = "CLIP_TRIGGER"
+
+[[tables.rows]]
+id = "feat-clip-trigger-query"
+label = "Query the triggers"
+medius = "QUERY(CLIP_TRIGGERS)"
 
 [[tables]]
 section = "feat-box"

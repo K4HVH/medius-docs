@@ -1,5 +1,5 @@
 id = "render-shape"
-version = 1
+version = 2
 category = "injection"
 layout = "main"
 boxes = ["stock", "medius"]
@@ -21,7 +21,7 @@ device = "sim:rested"
 section = "inj-latency"
 order = 7
 kind = "measure"
-label = "Empty reports while paying out 40 moves, default smoothing"
+label = "Empty reports while paying out 40 moves, default settings"
 key = "Counts per move"
 unit = "reports"
 better = "lower"
@@ -80,15 +80,15 @@ unit = "ms"
 better = "lower"
 
 [[tables.rows]]
-id = "inj-setting-interpolation-auto"
-label = "Interpolation AUTO"
+id = "inj-setting-interpolation-0"
+label = "Interpolation 0"
 box = "stock"
 default = true
 values = { one = { ptr = "/base/cells/0/last/p50", unit = "us" }, hundred = { ptr = "/base/cells/2/last/p50", unit = "us" }, empty = "/base/cells/0/empty_in_payout", moving = { ptr = "/base/cells/5/last/p50", unit = "us" } }
 
 [[tables.rows]]
-id = "inj-setting-interpolation-0"
-label = "Interpolation 0"
+id = "inj-setting-interpolation-auto"
+label = "Interpolation AUTO"
 box = "stock"
 values = { one = { ptr = "/base/cells/6/last/p50", unit = "us" }, hundred = { ptr = "/base/cells/8/last/p50", unit = "us" }, empty = "/base/cells/6/empty_in_payout", moving = { ptr = "/base/cells/11/last/p50", unit = "us" } }
 

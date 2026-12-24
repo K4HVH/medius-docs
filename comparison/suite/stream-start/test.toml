@@ -1,0 +1,50 @@
+id = "stream-start"
+version = 1
+category = "input"
+layout = "main"
+boxes = ["stock", "medius"]
+jams_stock = false
+
+[[legs]]
+id = "mouse"
+device = "sim:mouse-holding"
+
+[[legs]]
+id = "keyboard"
+device = "sim:keyboard-holding"
+
+[[legs]]
+id = "pad"
+device = "sim:pad-holding"
+
+[[tables]]
+section = "input-stream-start"
+order = 1
+kind = "outcome"
+label = "A held control's state in a stream opened after the press"
+key = "Control"
+outcomes = ["Sent as the stream opens", "Sent at the next change"]
+
+[[tables.rows]]
+id = "input-stream-start-button"
+label = "Mouse button"
+note = "Stock km.buttons, Medius CATCH(BTN)"
+ptr = "/button/outcome"
+
+[[tables.rows]]
+id = "input-stream-start-key"
+label = "Key"
+note = "Stock km.keys, Medius CATCH(KEY)"
+ptr = "/key/outcome"
+
+[[tables.rows]]
+id = "input-stream-start-pad-button"
+label = "Pad button"
+note = "Stock km.controller_buttons, Medius CATCH(PAD_BTN)"
+ptr = "/pad-button/outcome"
+
+[[tables.rows]]
+id = "input-stream-start-pad-stick"
+label = "Pad stick"
+note = "Stock km.controller_axes, Medius CATCH(PAD_AXIS)"
+ptr = "/pad-stick/outcome"

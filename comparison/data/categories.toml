@@ -96,7 +96,32 @@ about = "A silent vendor interrupt IN and a silent vendor-page HID interrupt IN,
 [[categories.sections]]
 id = "pass-pads"
 title = "Game pads"
-about = "Three emulated pads, each moving its left stick through set values for 1.5 s."
+about = "Three emulated pads, each moving its left stick through set values for 2.6 s. Then the same pads at rest, driven by the box: the stick to a value and back and a face button down and up, 50 times each, timed from the command to the PC's input event. Stock is sent the whole pad's state each time. Medius is sent MOVE with NOW, since without it a MOVE is spread over the interval between commands."
+
+[[categories.sections]]
+id = "pass-pad-commands"
+title = "Pad commands in play"
+about = "Four emulated pads in play, each reporting every 4 ms. Each command runs alone and is sent again every 200 ms. After 0.3 s to take effect, its reports are judged for 1.2 s. A native report counts when it reaches the PC carrying what was commanded, with every other control as the pad sent it. Stock's API reference lists km.controller with a control's number and value as test-only. Medius's MOVE is sent without NOW."
+
+[[categories.sections]]
+id = "pass-pad-native"
+title = "Pad input beside commands"
+about = "The same pads with no command, then with a new left stick value every millisecond (a MOVE without NOW on Medius). Every native report carries a number, and counts as whole when it reaches the PC with every control as the pad sent it and the commanded stick within the values sent. The gaps more than 5% off 4 ms include every gap a missing report leaves."
+
+[[categories.sections]]
+id = "pass-pad-events"
+title = "Pad events to a program"
+about = "A HID pad reporting every 4.004 ms changes its stick or first button every fifth report, for 24 s. Each box streams every button and stick event to the control PC, stock through km.controller_buttons and km.controller_axes at their shortest period (1 ms), Medius through CATCH. Timed from the pad queueing the report to the last byte of the event arriving. Medius events carry the box's timestamp, and stock's carry none."
+
+[[categories.sections]]
+id = "pass-pad-timed"
+title = "Timed pad input"
+about = "Holds of 48 ms (12 reports) on a HID pad at rest, read off the PC's USB bus. Stock's km.controller takes a hold time, and a Medius clip plays one entry per report. In the last row the PC times the hold and sends the press and the release. A hold that never reaches the PC counts as 0 ms."
+
+[[categories.sections]]
+id = "pass-pad-output"
+title = "Pad output and audio"
+about = "The PC sent each emulated pad 100 different outputs 20 ms apart while a program moved the stick every millisecond (a MOVE without NOW on Medius). The clone had to take all 100, and the pad's record had to match the PC's bus in number, order and bytes. DualSense audio ran both ways for 5 s, every packet numbered. Stock's V4.078 release note lists pad audio as unavailable."
 
 [[categories]]
 id = "injection"
@@ -105,12 +130,12 @@ title = "Injected motion"
 [[categories.sections]]
 id = "inj-latency"
 title = "Move latency"
-about = "One move at a time, timed on the PC's USB bus from the command to the report carrying it. A default move goes through each box's default smoothing, and an immediate move skips it. The resting mouse moved for 3 s, then stopped, as a mouse in use does. Medius smooths only once it has seen the mouse move since cloning it."
+about = "One move at a time, timed on the PC's USB bus from the command to the report carrying it. A default move uses each box's default settings, and an immediate move skips smoothing. Stock's interpolation is off by default since V4.180. The resting mouse moved for 3 s, then stopped, as a mouse in use does. Medius smooths only once it has seen the mouse move since cloning it."
 
 [[categories.sections]]
 id = "inj-stream-lag"
 title = "Delay in a stream of moves"
-about = "A steady 2 s stream of one-count moves into a still mouse, each box on its default smoothing. Each count is matched to its command and timed from it."
+about = "A steady 2 s stream of one-count moves into a still mouse, each box at its default settings. Each count is matched to its command and timed from it."
 
 [[categories.sections]]
 id = "inj-settings"
@@ -225,6 +250,11 @@ id = "input-typing-long"
 title = "Typing 300 characters"
 about = "300 characters with capitals, digits and symbols, typed by the PC as key presses on a boot keyboard: shift down, key down, key up, shift up, one change every 10, 4 or 2 ms."
 
+[[categories.sections]]
+id = "input-stream-start"
+title = "State at the start of an event stream"
+about = "A program opened a stream of native input 0.2 s after a button, key or stick was already held on the real device, 5 times a run each. An event before the release that says the control is held is its state at the start. Without one, the program first hears of the control when it changes. Stock's API reference doesn't say what its streams start with."
+
 [[categories]]
 id = "recovery"
 title = "Recovery"
@@ -232,7 +262,7 @@ title = "Recovery"
 [[categories.sections]]
 id = "recovery-program-exit"
 title = "Program exit"
-about = "A program held a button or key, or locked an input, through each box, then closed the port or stopped sending without releasing it."
+about = "A program held a button or key through each box (stock km.left and km.down, Medius INJECT) or locked an input (stock km.lock_mx and km.lock_ml, Medius LOCK), then closed the port or stopped sending without releasing it. Each box is at its defaults. Stock's km.autorelease, off after every power-up, releases mouse buttons and clears locks after a silence the program sets."
 
 [[categories.sections]]
 id = "recovery-replug"
@@ -266,17 +296,17 @@ about = "Stock has a command for each of five buttons. Medius's INJECT covers ev
 [[categories.sections]]
 id = "feat-keys"
 title = "Keys and media keys"
-about = "Keyboard keys, and media keys such as volume and play."
+about = "Keyboard keys, media keys such as volume and play, and the keyboard's lights. Stock's API reference for V4.185 has no command for media keys or lights."
 
 [[categories.sections]]
 id = "feat-locks"
 title = "Locks, scaling and remaps"
-about = "On both boxes a lock or a scale acts on native input and leaves injected input alone."
+about = "On both boxes a lock or a scale acts on native input and leaves injected input alone. The only remap in stock's V4 commands is a key to a key. Medius gives a button, key, axis, pad control or keyboard light to any other the clone has, 32 at once."
 
 [[categories.sections]]
 id = "feat-pads"
 title = "Game pads"
-about = "Stock's commands for game pads. Medius relays a pad and has no command for one."
+about = "Commands that read, drive, block and remap a game pad's controls, the pad audio each box relays, and the kinds of pad it drives. Stock's side is from its API reference and release notes (makcu.com/en/api, makcu.com/api/versions) up to V4.185, and No means neither documents the feature."
 
 [[categories.sections]]
 id = "feat-observe"
@@ -291,7 +321,7 @@ about = "Commands that act on the real device or its traffic. Medius's commands 
 [[categories.sections]]
 id = "feat-clips"
 title = "Clips"
-about = "A clip is a set of moves, clicks and keys stored on the box and timed by the box."
+about = "A clip is a set of moves, clicks, keys, pad input and outputs stored on the box and timed by the box. Stock's API reference for V4.185 has no command that stores one, or that starts input on an event."
 
 [[categories.sections]]
 id = "feat-box"

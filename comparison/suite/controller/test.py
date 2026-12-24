@@ -1,40 +1,51 @@
-"""Game pads through the box: relay, and stock's controller commands.
+"""Game pads through the box: relay, and each box's pad commands.
 
 Three pads scripted on the sim, each moving its left stick through set values:
   xinput  XInput (vendor class, no HID interface) under IDs the PC's pad driver binds to, a 20-byte report every 8 ms
   hidpad  a generic HID gamepad (two sticks, two triggers, a hat, 16 buttons), every 4 ms
   gip     GIP (one vendor interface with an interrupt IN and OUT) under IDs the PC's pad driver binds to, every 4 ms;
           the sim records what the PC's driver sends it at start-up
-Per pad: whether the clone enumerates and the PC's driver binds, and whether the stick values reach the PC unchanged
-(read off the pad's evdev node for 1.5 s). On stock, also whether km.controller_physical() reads the pad and whether
-km.controller_state() moves the stick the PC receives."""
+Per pad: whether the clone enumerates and the PC's driver binds, and whether every stick value reaches the PC and no
+other does (read off the pad's evdev node for 2.6 s, one pass over the values). On stock, also whether
+km.controller_physical() reads the pad.
+
+Then the same three at rest, one report every 50 intervals, driven by the box: the left stick X to 12345 and back,
+and a face button pressed and released, 50 times each. Every command waits for the last one's effect, then 30-60 ms.
+Timed from the command to the kernel's event on that node: the stick's first change, the stick at the value set, and
+the button's edge. Stock gets km.controller_state with the pad's whole state. Medius gets MOVE with NOW for the stick,
+since a plain one is spread over the interval between commands, and INJECT press and soft-release for the button. A
+Medius MOVE adds to the native stick and stock's value replaces it: on a pad at rest both set the same value. Stock:
+ERR replies per pad."""
 import fcntl
 import os
-import select
+import random
 import struct
-import threading
 import time
 
+from medius_compare import sim_log, stats
+from medius_compare.capture import EV, EV_KEY, EV_SYN, EvCap, SYN_DROPPED, mono
 from medius_compare.devices import LegUnavailable, usb_nodes
 from medius_shapes import core
-from medius_shapes.personalities import sim_module
 
 LX_STEPS = [0, 8000, 16000, -8000, -16000, 30000]
 HID_XS = [0x80, 0xC0, 0xFF, 0x40, 0x00, 0x90]
+REST = 6
+STICK = 12345
+CYCLES = 50
+GAP_S = (0.03, 0.06)
+WAIT_S = 0.5
 SETTLE_S = 3.0
-OUTLOG = 0x5A
+SEEN_S = 2.6
 EV_ABS, ABS_X = 3, 0
 EVIOCGBIT_ABS = 0x80404523
-EVIOCSCLOCKID = 0x400445A0
-EV = struct.Struct("llHHi")
 
 
 def _xinput_report(lx=0, ly=0, rx=0, ry=0, lt=0, rt=0, buttons=0):
     return struct.pack("<BBHBBhhhh6x", 0x00, 0x14, buttons, lt, rt, lx, ly, rx, ry)
 
 
-def xinput_pad():
-    recs = [r for v in LX_STEPS for r in ((1, _xinput_report(lx=v)), (49, b""))]
+def xinput_pad(steps=LX_STEPS):
+    recs = [r for v in steps for r in ((1, _xinput_report(lx=v)), (49, b""))]
     dev = core.device_desc(0x045E, 0x028E, 1, mps0=8, bcd_dev=0x0114, dev_class=0xFF, dev_sub=0xFF, dev_proto=0xFF,
                            i_man=1, i_prod=2, i_ser=3)
     eps = ([core.EndpointSpec(0x81, 3, 1, 32, 20), core.EndpointSpec(0x82, 3, 1, 32, 0),
@@ -63,8 +74,8 @@ def _hidpad_report(x=0x80, y=0x80, z=0x80, rz=0x80, lt=0, rt=0, buttons=0, hat=8
     return struct.pack("<HBBBBBBB", buttons, hat & 0x0F, x, y, z, rz, lt, rt)
 
 
-def hid_pad():
-    recs = [r for v in HID_XS for r in ((1, _hidpad_report(x=v)), (49, b""))]
+def hid_pad(steps=HID_XS):
+    recs = [r for v in steps for r in ((1, _hidpad_report(x=v)), (49, b""))]
     iface = (bytes([9, 4, 0, 0, 1, 3, 0, 0, 0]) + bytes([9, 0x21, 0x11, 1, 0, 1, 0x22, len(HIDPAD_DESC), 0])
              + bytes([7, 5, 0x81, 3, 16, 0, 4]))
     cfg = bytes([9, 2, 9 + len(iface), 0, 1, 1, 0, 0x80, 50]) + iface
@@ -84,8 +95,8 @@ def _gip_report(seq, lx=0):
     return bytes([0x20, 0x00, seq & 0xFF, len(body)]) + body
 
 
-def gip_pad():
-    recs = [r for i, v in enumerate(LX_STEPS) for r in ((1, _gip_report(i, v)), (49, b""))]
+def gip_pad(steps=LX_STEPS):
+    recs = [r for i, v in enumerate(steps) for r in ((1, _gip_report(i, v)), (49, b""))]
     dev = core.device_desc(0x045E, 0x02EA, 1, mps0=64, bcd_dev=0x0408, dev_class=0xFF, dev_sub=0x47, dev_proto=0xD0,
                            i_man=1, i_prod=2, i_ser=3)
     eps = [core.EndpointSpec(0x81, 3, 1, 64, 18), core.EndpointSpec(0x01, 3, 1, 64)]
@@ -94,28 +105,29 @@ def gip_pad():
                             endpoints=eps, pump=core.Pump(0x81, 4000, core.GEN_SCRIPT), script=core.script(recs))
 
 
-SHAPES = {"xinput-pad": xinput_pad, "hid-pad": hid_pad, "gip-pad": gip_pad}
-PADS = (("xinput", LX_STEPS), ("hidpad", HID_XS), ("gip", LX_STEPS))
+SHAPES = {"xinput-pad": xinput_pad, "hid-pad": hid_pad, "gip-pad": gip_pad,
+          "xinput-pad-rest": lambda: xinput_pad([0] * REST), "hid-pad-rest": lambda: hid_pad([0x80] * REST),
+          "gip-pad-rest": lambda: gip_pad([0] * REST)}
+PADS = ("xinput", "hidpad", "gip")
+# ABS_X at rest and at STICK, and the error allowed: the PC's Xbox pad driver declares a fuzz of 16.
+RANGE = {"xinput": (0, STICK, 16), "hidpad": (0x80, 176, 1), "gip": (0, STICK, 16)}
 
 
-def _out_log(ctx, secs=0.6):
-    lk = sim_module("link")
-    link = ctx.sim()
-    try:
-        link.s.reset_input_buffer()
-        link.s.write(lk.frame(OUTLOG, 0))
-        link.s.flush()
-        buf, end, p = b"", time.monotonic() + secs, None
-        while p is None and time.monotonic() < end:
-            buf += link.s.read(256)
-            got, buf = lk.decode_stream(buf)
-            p = next((pl for t, _, pl in got if t == lk.RESP), None)
-    finally:
-        link.close()
-    if p is None or len(p) < 11:
-        return None
-    packets, nbytes, crc, n = struct.unpack("<IIHB", p[:11])
-    return {"packets": packets, "bytes": nbytes, "crc": crc, "lens": list(struct.unpack(f"<{n}H", p[11:11 + 2 * n]))}
+class PadCap(EvCap):
+    """A pad's evdev node: `frames` holds its ABS_X and button events, (t, type, value, code)."""
+
+    def feed(self, data):
+        data = self._rem + data
+        n = len(data) - len(data) % EV.size
+        self._rem = data[n:]
+        for i in range(0, n, EV.size):
+            sec, usec, typ, code, val = EV.unpack_from(data, i)
+            first, self._first = self._first, False
+            if typ == EV_KEY or (typ, code) == (EV_ABS, ABS_X):
+                with self.lock:
+                    self.frames.append((sec + usec / 1e6, typ, val, code))
+            elif (typ, code) == (EV_SYN, SYN_DROPPED) and not first:
+                self.syn_dropped += 1
 
 
 def _interfaces(usb):
@@ -150,69 +162,119 @@ def _abs_nodes(usb):
     return out
 
 
-def _read_abs_x(node, secs):
-    fd = os.open(node, os.O_RDONLY | os.O_NONBLOCK)
-    vals = []
+def _abs_x_seen(node, secs):
+    cap = PadCap(node)
     try:
-        fcntl.ioctl(fd, EVIOCSCLOCKID, struct.pack("i", 1))
-        end = time.monotonic() + secs
-        while time.monotonic() < end:
-            if not select.select([fd], [], [], 0.05)[0]:
-                continue
-            d = os.read(fd, EV.size * 64)
-            for i in range(0, len(d) - EV.size + 1, EV.size):
-                sec, usec, typ, code, val = EV.unpack_from(d, i)
-                if typ == EV_ABS and code == ABS_X:
-                    vals.append((sec + usec / 1e6, val))
+        time.sleep(secs)
+        return sorted({v for _, typ, v, _ in cap.take() if typ == EV_ABS})
     finally:
-        os.close(fd)
-    return vals
+        cap.close()
 
 
-def _stock_commands(box, node, r):
-    r["km_device"] = box.query("km.device()")
-    r["controller_physical"] = box.query("km.controller_physical()")
-    r["controller_state_q"] = box.query("km.controller_state()")
-    if node:
-        got = {}
-        t = threading.Thread(target=lambda: got.setdefault("v", _read_abs_x(node, 2.0)))
-        t.start()
-        time.sleep(0.2)
-        t_inj = time.clock_gettime(time.CLOCK_MONOTONIC)
-        r["inject_reply"] = box.query("km.controller_state(0,0,0,0,12345,0,0,0)")
-        time.sleep(0.6)
-        t_zero = time.clock_gettime(time.CLOCK_MONOTONIC)
-        box.query("km.controller_state(0,0,0,0,0,0,0,0)")
-        t.join()
-        r["abs_x_timeline_ms"] = [(round((tt - t_inj) * 1e3, 2), v) for tt, v in got.get("v", [])]
-        r["zero_sent_at_ms"] = round((t_zero - t_inj) * 1e3, 2)
-    r["controller_physical_after"] = box.query("km.controller_physical()")
+def _present(ctx, leg, r):
+    """The clone's USB port and stick nodes, or None with the reason in `r`."""
+    try:
+        usb = ctx.device(leg).usb
+    except LegUnavailable as e:
+        r.update(cloned=False, error=str(e))
+        return None
+    r["cloned"] = True
+    time.sleep(SETTLE_S)
+    r["interfaces"] = _interfaces(usb)
+    r["abs_nodes"] = _abs_nodes(usb)
+    return r["abs_nodes"]
 
 
 def _pad(ctx, pad):
     r = {"pad": pad}
-    try:
-        usb = ctx.device(pad).usb
-        r["cloned"] = True
-    except LegUnavailable as e:
-        r.update(cloned=False, error=str(e))
+    nodes = _present(ctx, pad, r)
+    if nodes is None:
         return r
-    time.sleep(SETTLE_S)
-    r["interfaces"] = _interfaces(usb)
-    nodes = _abs_nodes(usb)
-    r["abs_nodes"] = nodes
-    r["pad_out_log"] = _out_log(ctx)
+    r["pad_out_log"] = sim_log.out_log(ctx)
     if nodes:
-        r["abs_x_seen"] = sorted(set(v for _, v in _read_abs_x(nodes[0], 1.5)))
+        r["abs_x_seen"] = _abs_x_seen(nodes[0], SEEN_S)
     if ctx.box_name == "stock":
-        _stock_commands(ctx.box, nodes[0] if nodes else None, r)
+        r["km_device"] = ctx.box.query("km.device()")
+        r["controller_physical"] = ctx.box.query("km.controller_physical()")
+        r["controller_state_q"] = ctx.box.query("km.controller_state()")
+    return r
+
+
+def _controls(box, pad):
+    """The box's commands for the left stick X (0 hands it back) and for a face button."""
+    if box.kind == "stock":
+        return (lambda x: box.send(f"km.controller_state(0,0,0,0,{x},0,0,0)"),
+                lambda down: box.send(f"km.controller_state({int(down)},0,0,0,0,0,0,0)"))
+    d, m = box.device, box.medius
+    face = m.PadButton.N1 if pad == "hidpad" else m.PadButton.SOUTH
+    return (lambda x: d.move_stick_now(m.PadStick.LEFT, x, 0),
+            lambda down: (d.press if down else d.soft_release)(face))
+
+
+def _timed(cap, send, *hits):
+    """Seconds from `send` to the first event each of `hits` accepts, None for one that never came."""
+    cap.take()
+    t0 = mono()
+    send()
+
+    def after(events):
+        return [next((t - t0 for t, typ, v, _ in events if t > t0 and hit(typ, v)), None) for hit in hits]
+
+    return after(cap.wait(lambda events: None not in after(events), WAIT_S))
+
+
+def _drive(box, cap, pad):
+    stick, button = _controls(box, pad)
+    rest, at, near = RANGE[pad]
+    got = {k: [] for k in ("stick_moves", "stick_set", "stick_leaves", "stick_back", "press", "release")}
+
+    def step(keys, send, *hits):
+        for k, t in zip(keys, _timed(cap, send, *hits)):
+            got[k].append(t)
+        time.sleep(random.uniform(*GAP_S))
+
+    def off(x):
+        return lambda typ, v: typ == EV_ABS and abs(v - x) > near
+
+    def on(x):
+        return lambda typ, v: typ == EV_ABS and abs(v - x) <= near
+
+    def edge(down):
+        return lambda typ, v: typ == EV_KEY and v == down
+
+    try:
+        for _ in range(CYCLES):
+            step(("stick_moves", "stick_set"), lambda: stick(STICK), off(rest), on(at))
+            step(("stick_leaves", "stick_back"), lambda: stick(0), off(at), on(rest))
+            step(("press",), lambda: button(True), edge(1))
+            step(("release",), lambda: button(False), edge(0))
+    finally:
+        stick(0)
+        button(False)
+    return {k: {**stats.summary([t for t in ts if t is not None]), "missed": ts.count(None)} for k, ts in got.items()}
+
+
+def _driven(ctx, pad):
+    r = {"pad": pad}
+    nodes = _present(ctx, f"{pad}-rest", r)
+    if not nodes:
+        return r
+    stock = ctx.box_name == "stock"
+    cap = PadCap(nodes[0])
+    try:
+        if stock:
+            ctx.box.drain()
+        r.update(_drive(ctx.box, cap, pad))
+        if stock:
+            r["refused"] = ctx.box.drain().count(b"ERR")
+    finally:
+        cap.close()
     return r
 
 
 def _sticks(r, sent):
-    seen = r.get("abs_x_seen") or []
     bound = bool(r.get("interfaces")) and r["interfaces"][0][1] is not None
-    ok = r.get("cloned") and bound and seen and set(seen) <= set(sent)
+    ok = r.get("cloned") and bound and set(r.get("abs_x_seen") or []) == set(sent)
     return "Unchanged" if ok else "Changed"
 
 
@@ -220,18 +282,25 @@ def _reaches(r):
     return "Reaches the pad" if (r.get("pad_out_log") or {}).get("packets") else "Lost"
 
 
-def _outcomes(results):
+def _arrive(r):
+    timed = [v for v in r.values() if isinstance(v, dict) and "missed" in v]
+    return "All arrive" if timed and not any(v["missed"] for v in timed) else "Some lost"
+
+
+def _outcomes(results, driven):
     by = {r["pad"]: r for r in results}
     return {"pass-pad-xinput": _sticks(by.get("xinput", {}), LX_STEPS),
             "pass-pad-hid": _sticks(by.get("hidpad", {}), HID_XS),
             "pass-pad-gip": _sticks(by.get("gip", {}), LX_STEPS),
             "pass-pad-out-xinput": _reaches(by.get("xinput", {})),
-            "pass-pad-out-gip": _reaches(by.get("gip", {}))}
+            "pass-pad-out-gip": _reaches(by.get("gip", {})),
+            **{f"pass-pad-drive-{r['pad']}": _arrive(r) for r in driven}}
 
 
 def run(ctx):
-    results = []
-    for pad, _ in PADS:
-        results.append(_pad(ctx, pad))
-        ctx.log(str(results[-1]))
-    return {"results": results, "outcomes": _outcomes(results)}
+    results, driven = [], []
+    for out, test in ((results, _pad), (driven, _driven)):
+        for pad in PADS:
+            out.append(test(ctx, pad))
+            ctx.log(str(out[-1]))
+    return {"results": results, "driven": driven, "outcomes": _outcomes(results, driven)}
