@@ -47,6 +47,7 @@ let c = device.counters();       // no round-trip: local snapshot, nothing on th
         </p>
         <div class="api-response-label">EXAMPLE</div>
         <pre><code class="language-rust">{`use futures::executor::block_on;
+use medius::Device;
 
 let device = Device::find()?.into_async();
 let v = block_on(device.query_version())?;

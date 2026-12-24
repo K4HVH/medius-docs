@@ -70,7 +70,7 @@ const Tracing: Component = () => {
         <pre><code class="language-rust">{`// With "medius=debug" and a box that replies on the second probe, the
 // fmt subscriber prints the span name on each nested event:
 //   DEBUG connect: medius::device: handshake: version probe timed out, retrying
-//   INFO  connect: medius::device: connected proto_ver=11 fw_major=3 fw_minor=5 fw_patch=1
+//   INFO  connect: medius::device: connected proto_ver=12 fw_major=3 fw_minor=5 fw_patch=1
 // "connect:" is the span; the rest is the event with its fields.`}</code></pre>
       </DocSection>
 
@@ -84,7 +84,8 @@ const Tracing: Component = () => {
           recovered link fires <code>reconnected</code> with <code>port</code> and{' '}
           <code>reason</code>. <A href="/library/lifecycle#restart">Session recovery</A> fires{' '}
           <code>device chip restarted</code> after a boot and{' '}
-          <code>the box released the session</code> after a release.
+          <code>the box released the session</code> when{' '}
+          <A href="/library/types/structs#stats"><code>Stats::session</code></A> moves.
         </p>
         <div class="api-response-label">EXAMPLE</div>
         <pre><code class="language-rust">{`// medius::transport=trace, one line per frame:
@@ -115,7 +116,7 @@ tracing_subscriber::fmt::init();
 let device = Device::find()?;
 device.move_rel(10, 0)?;
 // stderr carries the connect span and an INFO event, e.g.:
-//   INFO  connect: medius::device: connected proto_ver=11 fw_major=3 fw_minor=5 fw_patch=1`}</code></pre>
+//   INFO  connect: medius::device: connected proto_ver=12 fw_major=3 fw_minor=5 fw_patch=1`}</code></pre>
       </DocSection>
 
       <DocSection id="filtering" title="Filtering" caption="EnvFilter and RUST_LOG">
@@ -153,7 +154,7 @@ tracing_subscriber::fmt()
     .with_env_filter("medius=debug")
     .init();
 // one JSON line per event, e.g.:
-//   {"level":"INFO","target":"medius::device","fields":{"message":"connected","proto_ver":11}}`}</code></pre>
+//   {"level":"INFO","target":"medius::device","fields":{"message":"connected","proto_ver":12}}`}</code></pre>
       </DocSection>
     </>
   );

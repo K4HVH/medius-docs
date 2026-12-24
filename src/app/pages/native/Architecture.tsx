@@ -8,7 +8,8 @@ const Architecture: Component = () => {
     <>
       <PageHeader id="data-flow">
         <p>
-          The clone copies the mouse's USB identity.
+          The clone copies the mouse's USB identity. A keyboard or a{' '}
+          <A href="/native/gamepads">game pad</A> takes the same path.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -37,7 +38,7 @@ const Architecture: Component = () => {
               <tr>
                 <td>Link</td>
                 <td>
-                  Host chip to device chip: each report and the motion riding with it. Device chip to
+                  Host chip to device chip: each report and the injected motion it carries. Device chip to
                   host chip: the PC's requests for the mouse.
                 </td>
               </tr>

@@ -65,7 +65,7 @@ const Errors: Component = () => {
                 <td><code>BadProtoVer {'{'} got {'}'}</code></td>
                 <td>
                   The box replied to the <A href="/library/connection">handshake</A> with a{' '}
-                  <code>proto_ver</code> other than <code>11</code>, carried in <code>got</code>. The{' '}
+                  <code>proto_ver</code> other than <code>12</code>, carried in <code>got</code>. The{' '}
                   <A href="/library/discovery">discovery</A> openers return it for a matched box on
                   another protocol. On an update-only device from{' '}
                   <A href="/library/update#open-for-update"><code>open_for_update</code></A>, every
@@ -83,7 +83,10 @@ const Errors: Component = () => {
               </tr>
               <tr>
                 <td><code>Disconnected</code></td>
-                <td>The box disconnected.</td>
+                <td>
+                  The stream you're reading ended, by a <A href="/library/admin#reset"><code>reset</code></A> or
+                  a <code>close</code>. A dropped link leaves it open.
+                </td>
               </tr>
               <tr>
                 <td><code>FrameTooLong</code></td>
@@ -114,7 +117,9 @@ const Errors: Component = () => {
                 <td><code>NotAnInputFilter {'{'} class {'}'}</code></td>
                 <td>
                   <A href="/library/catch#input-events"><code>input_events</code></A> was given a
-                  traffic class, which cannot decode to an input edge.
+                  traffic class, <code>PadOutput</code> or <code>KeyLight</code>, which can't decode to
+                  input. Take those from{' '}
+                  <A href="/library/catch#catch-events"><code>catch_events</code></A>.
                 </td>
               </tr>
               <tr>
@@ -128,9 +133,16 @@ const Errors: Component = () => {
                 <td><code>RelativeDirection {'{'} direction, what {'}'}</code></td>
                 <td>
                   A call addressed <code>Direction::With</code> or <code>Against</code> where only a
-                  fixed sign or edge fits (<code>what</code> names the thing addressed). Those two
-                  resolve against the <A href="/native/commands/lock#bearing">bearing</A> at emit
-                  time. Use <code>Both</code>, <code>Positive</code>, or <code>Negative</code>.
+                  fixed sign or edge fits, such as a usage, a motor or a haptic actuator (<code>what</code>{' '}
+                  names the thing addressed). Those two resolve against the{' '}
+                  <A href="/native/commands/lock#bearing">bearing</A> at emit time. Use <code>Both</code>, <code>Positive</code>, or <code>Negative</code>.
+                </td>
+              </tr>
+              <tr>
+                <td><code>LockDirection {'{'} direction, what {'}'}</code></td>
+                <td>
+                  <code>Direction::Negative</code> on a trigger, motor or haptic actuator, which has no
+                  negative side. Use <code>Both</code> or <code>Positive</code>.
                 </td>
               </tr>
               <tr>
@@ -143,9 +155,34 @@ const Errors: Component = () => {
               <tr>
                 <td><code>LockScaleUsage {'{'} scale, class {'}'}</code></td>
                 <td>
-                  A negative (reversing) <A href="/library/lock#scale">lock scale</A> on a button, key
-                  or media usage. One bit has nothing to reverse: use <code>0</code> to block it or{' '}
-                  <code>100</code> to pass it.
+                  A negative (reversing) <A href="/library/lock#scale">lock scale</A> on a usage, a
+                  trigger, a motor or a haptic actuator, which has nothing to reverse. Use{' '}
+                  <code>0</code> to block it or <code>100</code> to pass it.
+                </td>
+              </tr>
+              <tr>
+                <td><code>UnsupportedControl {'{'} what, verb, instead {'}'}</code></td>
+                <td>
+                  A control the call doesn't take: a keyboard's light in an{' '}
+                  <A href="/library/inject">injection</A>, or a light or a finger's position in a{' '}
+                  <A href="/library/lock#scale"><code>scale</code></A> or <code>lock</code>.{' '}
+                  <code>instead</code> names the call that does.
+                </td>
+              </tr>
+              <tr>
+                <td><code>OutputValue {'{'} what, takes {'}'}</code></td>
+                <td>
+                  An <A href="/library/output#values"><code>output</code></A> value of the wrong type or
+                  outside the target's range. <code>takes</code> says what <code>what</code> takes. Nothing
+                  is sent.
+                </td>
+              </tr>
+              <tr>
+                <td><code>AutolockBlanket {'{'} what {'}'}</code></td>
+                <td>
+                  <code>Blanket::PadMotors</code> in a clip's{' '}
+                  <A href="/library/clip#handle"><code>set_autolock</code></A>. Lock motors with{' '}
+                  <A href="/library/lock#lock-all"><code>lock_all</code></A> instead.
                 </td>
               </tr>
               <tr>
@@ -194,7 +231,7 @@ const Errors: Component = () => {
                 <td><code>ClipFrameCount {'{'} what, count, limit {'}'}</code></td>
                 <td>
                   A <A href="/library/clip#frame"><code>ClipFrame</code></A> has <code>count</code> of{' '}
-                  <code>what</code> (edges or raw reports) and carries at most <code>limit</code>.
+                  <code>what</code> (edges, raw reports, moves or outputs) and carries at most <code>limit</code>.
                 </td>
               </tr>
               <tr>
@@ -202,6 +239,15 @@ const Errors: Component = () => {
                 <td>
                   A <code>ClipFrame</code> encodes to <code>len</code> bytes, and one append carries
                   ≤512 (<code>CLIP_ENTRY_MAX</code>). Split it across frames.
+                </td>
+              </tr>
+              <tr>
+                <td><code>ClipTrigger {'{'} reason {'}'}</code></td>
+                <td>
+                  A <A href="/library/clip#input-triggers">control trigger</A> the box would refuse, caught
+                  before anything is sent: a level missing or not used, an edge its source doesn't have,{' '}
+                  <code>consume</code> on a bus event, or <code>once_per_run</code> on anything but a mouse
+                  axis.
                 </td>
               </tr>
               <tr>
@@ -262,8 +308,16 @@ const Errors: Component = () => {
                 <td>
                   A <A href="/library/types/structs#transform">transform</A>'s{' '}
                   <A href="/library/types/enums#transform-op"><code>op</code></A> does not fit its
-                  source and destination fields, or names one field as both. To weigh a field in
-                  place, use <A href="/library/lock#scale"><code>scale</code></A>.
+                  source and destination: one control as both, a swap of two kinds, or a control no
+                  transform takes. To weigh a control in place, use{' '}
+                  <A href="/library/lock#scale"><code>scale</code></A>.
+                </td>
+              </tr>
+              <tr>
+                <td><code>TransformValue {'{'} reason {'}'}</code></td>
+                <td>
+                  A <A href="/library/transform#pairs">transform</A>'s level or amount doesn't fit its pair.{' '}
+                  <code>reason</code> says how.
                 </td>
               </tr>
               <tr>
@@ -276,15 +330,23 @@ const Errors: Component = () => {
               <tr>
                 <td><code>HalfEdgeInputFilter</code></td>
                 <td>
-                  An input subscription narrowed to one edge. Without the release, a fresh press
-                  can't be told from a chord. Match on <code>Input::Press</code> instead.
+                  An input filter narrowed to one edge of a usage or one sign of an axis. Drop its
+                  direction, then match on <code>Input::Press</code> or the value's sign.
                 </td>
               </tr>
               <tr>
                 <td><code>ReservedId {'{'} class, id {'}'}</code></td>
                 <td>
                   An exact id of <code>0xFFFF</code>. That is the wire's every-id sentinel, so it would
-                  address the whole class. Only a media usage is wide enough to reach it.
+                  address the whole class. Only a media usage or a traffic id is wide enough to reach it.
+                </td>
+              </tr>
+              <tr>
+                <td><code>UnknownId {'{'} class, id {'}'}</code></td>
+                <td>
+                  A <A href="/library/types/structs#usage"><code>Usage</code></A> whose pad button, finger
+                  or keyboard light id its class doesn't have. A transform or clip trigger also refuses a
+                  mouse button past 15, a key outside 0x04 to 0xFF, and media usage 0.
                 </td>
               </tr>
               <tr>

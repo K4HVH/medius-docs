@@ -27,7 +27,7 @@ const Troubleshooting: Component = () => {
             Port not opened at <code>6,000,000</code> baud. The box speaks{' '}
             <A href="/native/frame">framed binary</A> from the first byte, with no slower startup speed.
           </li>
-          <li>Another process holds the port. Only one process can open it.</li>
+          <li>Another process holds the port. Open it exclusively (<code>TIOCEXCL</code> on Linux), because two readers split the box's frames between them.</li>
           <li>Not a Medius box, or the wrong port.</li>
         </ul>
         <p>
@@ -47,8 +47,9 @@ const Troubleshooting: Component = () => {
         </p>
         <p>
           The box merges injection only once <code>LINK_UP</code>, <code>MOUSE_ATTACHED</code> (a
-          mouse on <A href="/native/hardware"><code>USB3</code></A>), and{' '}
-          <code>CLONE_CONFIGURED</code> (the PC enumerated the clone) are all set.
+          mouse on <A href="/native/hardware"><code>USB3</code></A>, or <code>KBD_ATT</code> for a
+          keyboard and <code>PAD_ATT</code> for a game pad), and <code>CLONE_CONFIGURED</code> (the PC
+          enumerated the clone) are all set.
         </p>
       </DocSection>
 
@@ -59,7 +60,7 @@ const Troubleshooting: Component = () => {
               <tr><th>Event</th><th>Effect</th></tr>
             </thead>
             <tbody>
-              <tr><td><A href="/native/injection#safety">Silence timeout</A> (default <code>1000 ms</code> with no valid inbound frame)</td><td>Drops every held button and pending move, and returns to passthrough.</td></tr>
+              <tr><td><A href="/native/injection#safety">Silence timeout</A> (<code>1000 ms</code> with no valid inbound frame)</td><td>Drops every held button, pad value, output and pending move, and returns to passthrough.</td></tr>
               <tr><td>Any frame passing its <A href="/native/frame#crc">checksum</A> (including a <A href="/native/commands/requests#requests"><code>QUERY</code></A>)</td><td>Resets the timer.</td></tr>
             </tbody>
           </table>
@@ -85,7 +86,7 @@ const Troubleshooting: Component = () => {
             <tbody>
               <tr><td><A href="/native/hardware"><code>USB1</code></A></td><td>clone</td><td>game PC</td></tr>
               <tr><td><A href="/native/hardware"><code>USB2</code></A></td><td>control link</td><td>control PC</td></tr>
-              <tr><td><A href="/native/hardware"><code>USB3</code></A></td><td>real mouse</td><td>mouse</td></tr>
+              <tr><td><A href="/native/hardware"><code>USB3</code></A></td><td>native reports</td><td>real device</td></tr>
             </tbody>
           </table>
         </div>
@@ -101,13 +102,14 @@ const Troubleshooting: Component = () => {
         </p>
       </DocSection>
 
-      <DocSection id="no-logs" title="No LOG frames" caption="Sent only with a control PC attached">
+      <DocSection id="no-logs" title="No LOG frames" caption="Sent once a control PC has sent a frame">
         <p>
           <A href="/native/commands/admin#log"><code>LOG</code></A> is the box's unsolicited
           diagnostic frame (box to PC). If none arrive, check:
         </p>
         <ul>
-          <li>No control PC attached. <A href="/native/commands/admin#log"><code>LOG</code></A> is sent only while one is.</li>
+          <li>No frame sent since the box booted. Opening the port isn't enough: send any valid frame, such as <A href="/native/commands/requests#version"><code>QUERY(VERSION)</code></A>.</li>
+          <li>Lines logged before you connected need a second frame, <A href="/native/commands/admin#log">≥300 ms after the first</A>.</li>
           <li>Early ROM-bootloader output, plain ASCII the frame decoder ignores.</li>
         </ul>
       </DocSection>

@@ -46,6 +46,38 @@ device.reset()?;                // back to passthrough`}</code></pre>
                 <td>All released. An <A href="/library/inject">override</A> holds one usage down or up.</td>
               </tr>
               <tr>
+                <td>Game pad values</td>
+                <td>All back to <code>0</code>, so every control reads its native value. The <A href="/library/move#move-stick">pad moves</A> set them.</td>
+              </tr>
+              <tr>
+                <td>Outputs</td>
+                <td>Every motor, trigger effect and light back to the last value the game wrote. <A href="/library/output"><code>output</code></A> sets them.</td>
+              </tr>
+              <tr>
+                <td>Locks</td>
+                <td>Every <A href="/library/lock#scale">scale</A> back to <code>100</code>, so all native input passes. The <A href="/native/commands/lock#bearing">bearing</A> is dropped.</td>
+              </tr>
+              <tr>
+                <td>Rules</td>
+                <td>Every <A href="/library/advanced/rewrite">rewrite rule</A> and <A href="/library/transform">transform</A> removed.</td>
+              </tr>
+              <tr>
+                <td>Clip</td>
+                <td>Stopped and emptied, its <A href="/library/clip#handle">settings</A> at their defaults, its triggers removed.</td>
+              </tr>
+              <tr>
+                <td>Catch subscriptions</td>
+                <td>Ended. An open <A href="/library/catch#input-stream"><code>InputStream</code></A> or <A href="/library/catch#event-stream"><code>EventStream</code></A> closes.</td>
+              </tr>
+              <tr>
+                <td>LED overrides</td>
+                <td>Both LEDs show the box's status again. <A href="/library/led"><code>led</code></A> sets them.</td>
+              </tr>
+              <tr>
+                <td>Stored settings</td>
+                <td>Kept: the name, the <A href="/library/options">options</A> and <A href="/library/advanced/patch">patches</A>. <A href="/library/admin#factory-reset"><code>factory_reset</code></A> erases them.</td>
+              </tr>
+              <tr>
                 <td>Library held-state</td>
                 <td>Cleared. A later <A href="/library/lifecycle#reapply"><code>reapply</code></A> or <A href="/library/lifecycle#reconnect"><code>reconnect</code></A> re-asserts nothing. The box counts the reset as a <A href="/library/lifecycle#restart">session release</A>, and recovery from it restores nothing.</td>
               </tr>
@@ -150,10 +182,10 @@ device.reboot(RebootTarget::DeviceRun)?;   // restart the device chip`}</code></
       <DocSection id="async" title="On AsyncDevice" caption="Still fire-and-forget, no await">
         <p>
           <A href="/library/features/async"><code>AsyncDevice</code></A> re-exposes{' '}
-          <code>reset</code> and <code>reboot</code> unchanged: no reply, so no <code>.await</code> and
+          <code>reset</code>, <code>factory_reset</code> and <code>reboot</code> unchanged: no reply, so no <code>.await</code> and
           no{' '}
           <a href="https://docs.rs/futures/latest/futures/executor/fn.block_on.html" target="_blank" rel="noreferrer"><code>block_on</code></a>.
-          Only queries are async.
+          Only calls that wait for a reply are async.
         </p>
         <div class="api-response-label">EXAMPLE</div>
         <pre><code class="language-rust">{`use medius::{AsyncDevice, RebootTarget};

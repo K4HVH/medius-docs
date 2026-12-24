@@ -9,8 +9,8 @@ const Catch: Component = () => {
       <PageHeader>
         <p>
           <A href="/library/catch#input-events"><code>input_events</code></A> yields press and release
-          edges. <A href="/library/catch#catch-events"><code>catch_events</code></A> yields the raw
-          frames underneath. Input is observed before any{' '}
+          edges, motion, and a game pad's values. <A href="/library/catch#catch-events"><code>catch_events</code></A> yields the raw
+          frames underneath, and what the PC sends a pad or a keyboard's lights. Input is observed before any{' '}
           <A href="/library/lock"><code>lock</code></A> suppression or{' '}
           <A href="/library/inject">injection</A>. Dropping the stream, or <code>close()</code>,
           unsubscribes.
@@ -18,17 +18,17 @@ const Catch: Component = () => {
         <p>
           A subscription is a table of{' '}
           <A href="/library/types/structs#catch-filter"><code>CatchFilter</code></A> entries, each addressed
-          like a <A href="/library/lock"><code>lock</code></A>. Vendor bulk alone measures ~525&nbsp;KiB/s
+          like a <A href="/library/lock"><code>lock</code></A>. Vendor bulk alone measures ~630&nbsp;kB/s
           on a 6&nbsp;Mbaud control link, so a filter can narrow to one endpoint.
         </p>
       </PageHeader>
 
-      <DocSection id="input-events" title="input_events" caption="Subscribe to decoded input edges">
+      <DocSection id="input-events" title="input_events" caption="Subscribe to decoded input">
         <pre class="api-signature">fn input_events(&self, filters: impl IntoIterator&lt;Item = CatchFilter&gt;) -&gt; Result&lt;InputStream&gt;</pre>
         <p><span class="api-badge api-badge--executed">Fire-and-forget</span></p>
         <p>
           The box sends held-usage <em>snapshots</em>. <code>input_events</code> diffs them into
-          edges.
+          edges, and yields axis, motion and finger values as they arrive.
         </p>
         <div class="api-response-label">EXAMPLE</div>
         <pre><code class="language-rust">{`use medius::{Device, CatchFilter, Input, Key};
@@ -38,13 +38,56 @@ for ev in device.input_events([CatchFilter::watch(Key::F)])? {
     match ev.input {
         Input::Press(u) => println!("down {u:?}"),
         Input::Release(u) => println!("up {u:?}"),
-        Input::Motion { dx, dy, dz, pan } => println!("moved {dx},{dy},{dz},{pan}"),
+        _ => {}
     }
 }`}</code></pre>
+        <div class="api-response-label">EXAMPLE</div>
+        <pre><code class="language-rust">{`use medius::{CatchFilter, Class, Input};
+
+// a game pad's buttons, sticks and triggers
+let filters = [CatchFilter::watch_class(Class::PadButton), CatchFilter::watch_pad_axes()];
+for ev in device.input_events(filters)? {
+    match ev.input {
+        Input::Press(u) => println!("down {u:?}"),
+        Input::PadAxes { right_x, right_y, .. } => println!("right stick {right_x}, {right_y}"),
+        _ => {}
+    }
+}`}</code></pre>
+        <div class="api-response-label">GAME PAD FILTERS</div>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead>
+              <tr><th>Filter</th><th>Yields</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>watch(PadButton::South)</code>, <code>watch_class(Class::PadButton)</code></td><td><code>Input::Press</code> and <code>Input::Release</code> for one button, or all</td></tr>
+              <tr><td><code>watch_pad_axis(axis)</code>, <code>watch_pad_axes()</code></td><td><code>Input::PadAxes</code> when a watched stick or trigger moves</td></tr>
+              <tr><td><code>watch_pad_motion()</code></td><td><code>Input::PadMotion</code> on every native report that carries it</td></tr>
+              <tr><td><code>watch(PadTouch::First)</code>, <code>watch_class(Class::PadTouch)</code></td><td>for one finger, or both: <code>Input::PadTouch</code> when its contact or position changes, and <code>Input::Press</code> or <code>Input::Release</code> as it lands or lifts</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="api-response-label">STARTING STATE</div>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead>
+              <tr><th>When the stream opens</th><th>Yields</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>a usage is held</td><td>nothing, then <code>Input::Release</code> when it's let go</td></tr>
+              <tr><td>sticks, triggers and fingers have a value</td><td><code>Input::PadAxes</code> or <code>Input::PadTouch</code> with its current value</td></tr>
+            </tbody>
+          </table>
+        </div>
         <p>
-          Every filter must name an input class and cover both edges. Anything else is{' '}
-          <A href="/library/types/errors">refused</A>. Without the release edge, a fresh press can't be
-          told from a chord. To watch presses, match on <code>Input::Press</code>.
+          If the box drops the subscription and the library re-sends it, a usage let go in between yields
+          its <code>Input::Release</code> then.
+        </p>
+        <p>
+          Every filter must name an input class and cover both edges of a usage or both signs of an
+          axis. Anything else is <A href="/library/types/errors">refused</A>: a pad's outputs and a
+          keyboard's lights aren't input, so take those from{' '}
+          <A href="/library/catch#catch-events"><code>catch_events</code></A>.
         </p>
       </DocSection>
 
@@ -73,14 +116,44 @@ for ev in device.input_events([CatchFilter::watch(Key::F)])? {
 let device = Device::find()?;
 let events = device.catch_events([
     CatchFilter::everything().with_capture(Capture::First(16)),
-    CatchFilter::traffic(TrafficClass::VendorInterrupt, 0x83),
+    CatchFilter::traffic(TrafficClass::VendorInterrupt, 3),
 ])?;
-while let Ok(CatchEvent::Traffic(t)) = events.recv() {
-    println!("{:?} {:#06x}: {} of {} bytes", t.class, t.id, t.bytes.len(), t.true_len);
+for event in &events {
+    if let CatchEvent::Traffic(t) = event {
+        println!("{:?} {:#06x}: {} of {} bytes", t.class, t.id, t.bytes.len(), t.true_len);
+    }
 }
 // dropping \`events\` unsubscribes`}</code></pre>
+        <div class="api-response-label">STARTING STATE</div>
         <p>
-          The keepalive re-asserts the table. It survives a{' '}
+          The box first sends the <A href="/native/commands/catch#start">state</A> of each class the
+          filters cover. A control with no report yet reads let go, or <code>0</code>.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead>
+              <tr><th>Filters on</th><th>First event</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>buttons, keys, media, pad buttons, fingers, keyboard lights</td><td>One <A href="/library/types/structs#usage-snapshot"><code>UsageSnapshot</code></A> a class, listing what's held or lit, and empty if nothing is. Its <code>direction</code> is <code>Direction::Both</code>, so it isn't an edge.</td></tr>
+              <tr><td>sticks and triggers</td><td>One <code>PadAxes</code> with all six.</td></tr>
+              <tr><td>fingers</td><td>One <code>PadTouch</code> a finger, beside the snapshot.</td></tr>
+              <tr><td>pad outputs</td><td>One <code>PadOutput</code> for each output the game has written.</td></tr>
+              <tr><td>motion, a pad's motion, traffic</td><td>None.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="api-response-label">EXAMPLE</div>
+        <pre><code class="language-rust">{`use medius::{CatchEvent, CatchFilter, Class, Direction, KeyLight};
+
+for event in &device.catch_events([CatchFilter::watch_class(Class::KeyLight)])? {
+    if let CatchEvent::Usages(lights) = event {
+        let when = if lights.direction == Direction::Both { "at the start" } else { "now" };
+        println!("Caps Lock {when}: {}", lights.is_held(KeyLight::CapsLock));
+    }
+}`}</code></pre>
+        <p>
+          The keepalive re-asserts the table. The table and the open stream survive a{' '}
           <A href="/library/lifecycle#reconnect">reconnect</A> and a{' '}
           <A href="/library/lifecycle#restart">session recovery</A>. The box clears it on control-PC
           silence, <A href="/library/admin#reset"><code>reset</code></A> (which ends the stream), inter-chip
@@ -90,7 +163,7 @@ while let Ok(CatchEvent::Traffic(t)) = events.recv() {
       </DocSection>
 
 
-      <DocSection id="input-stream" title="InputStream" caption="Receive decoded edges">
+      <DocSection id="input-stream" title="InputStream" caption="Receive decoded input">
         <p>
           Returned by <A href="/library/catch#input-events"><code>input_events</code></A>. One report
           can yield several <A href="/library/types/enums#input"><code>Input</code></A> values, so
@@ -109,11 +182,11 @@ while let Ok(CatchEvent::Traffic(t)) = events.recv() {
               <tr><th>Method</th><th>Returns</th><th>Description</th></tr>
             </thead>
             <tbody>
-              <tr><td><code>recv()</code></td><td><code>Result&lt;InputEvent&gt;</code></td><td>Block until the next edge.</td></tr>
-              <tr><td><code>try_recv()</code></td><td><code>Option&lt;InputEvent&gt;</code></td><td>The next decoded edge, or <code>None</code> if none is queued or another thread is receiving (never blocks).</td></tr>
+              <tr><td><code>recv()</code></td><td><code>Result&lt;InputEvent&gt;</code></td><td>Block until the next decoded event.</td></tr>
+              <tr><td><code>try_recv()</code></td><td><code>Option&lt;InputEvent&gt;</code></td><td>The next decoded event, or <code>None</code> if none is queued or another thread is receiving (never blocks).</td></tr>
               <tr><td><code>recv_timeout(dur)</code></td><td><code>Option&lt;InputEvent&gt;</code></td><td>Block up to <code>dur</code>, including any wait for another thread's receive. <code>None</code> on timeout.</td></tr>
-              <tr><td><code>recv_async().await</code></td><td><code>Result&lt;InputEvent&gt;</code></td><td>Await the next edge (<code>async</code> feature). Takes <code>&amp;mut self</code>.</td></tr>
-              <tr><td><code>is_connected()</code></td><td><code>bool</code></td><td>Whether the box is still delivering. <code>try_recv</code> and <code>recv_timeout</code> return <code>None</code> for both "nothing yet" and "nothing ever again".</td></tr>
+              <tr><td><code>recv_async().await</code></td><td><code>Result&lt;InputEvent&gt;</code></td><td>Await the next decoded event (<code>async</code> feature). Takes <code>&amp;mut self</code>.</td></tr>
+              <tr><td><code>is_connected()</code></td><td><code>bool</code></td><td>Whether the stream is still open, a dropped link included. <code>try_recv</code> and <code>recv_timeout</code> return <code>None</code> for both "nothing yet" and "nothing ever again".</td></tr>
               <tr><td><code>held(class)</code></td><td><code>Vec&lt;Usage&gt;</code></td><td>Usages held in one class, as this stream tracked them.</td></tr>
               <tr><td><code>dropped()</code></td><td><code>u64</code></td><td>Events lost host-side because this consumer fell behind.</td></tr>
               <tr><td><code>close()</code></td><td><code>()</code></td><td>End the subscription. Every blocked receive returns at once, and so does every later one. Queued events are dropped.</td></tr>
@@ -141,7 +214,7 @@ while let Ok(CatchEvent::Traffic(t)) = events.recv() {
               <tr><td><code>iter() / try_iter()</code></td><td><code>impl Iterator</code></td><td>Blocking, or drain what is buffered. The stream is itself an <code>Iterator</code>.</td></tr>
               <tr><td><code>recv_async().await</code></td><td><code>Result&lt;CatchEvent&gt;</code></td><td>Await the next event (<code>async</code> feature), runtime-agnostic.</td></tr>
               <tr><td><code>stream()</code></td><td><code>impl Stream</code></td><td>The same queue as a <code>futures</code> stream (<code>async</code> feature).</td></tr>
-              <tr><td><code>is_connected()</code></td><td><code>bool</code></td><td>Whether the box is still delivering. A <code>None</code> from <code>try_recv</code> or <code>recv_timeout</code> can't tell.</td></tr>
+              <tr><td><code>is_connected()</code></td><td><code>bool</code></td><td>Whether the stream is still open, a dropped link included. A <code>None</code> from <code>try_recv</code> or <code>recv_timeout</code> can't tell.</td></tr>
               <tr><td><code>dropped()</code></td><td><code>u64</code></td><td>Events lost host-side because this consumer fell behind.</td></tr>
               <tr><td><code>close()</code></td><td><code>()</code></td><td>End the subscription for this stream and every clone. Every blocked receive returns at once, and so does every later one. Queued events are dropped.</td></tr>
               <tr><td><code>closer()</code></td><td><A href="/library/catch#stream-closer"><code>StreamCloser</code></A></td><td>A handle that closes the stream from another thread.</td></tr>
@@ -166,6 +239,7 @@ while let Ok(CatchEvent::Traffic(t)) = events.recv() {
           entirely undrained, since the control link can't carry bulk plus input.
         </p>
         <pre class="diagram">{`  Button Key Media Axis Bus    -->  [ queue 0 ]  --+
+  KeyLight, every pad class                        |
   HidIn HidOut                                     |
   VendorInterrupt Emit         -->  [ queue 1 ]  --+--->  control link, 6 Mbaud
   Control ClipTransfer         -->  [ queue 2 ]  --+
@@ -243,8 +317,8 @@ for event in &device.catch_events([filter])? {
           <table class="api-params">
             <thead><tr><th>Domain</th><th>Stamped</th><th>Covers</th></tr></thead>
             <tbody>
-              <tr><td><code>ClockDomain::HostChip</code></td><td>in USB interrupt context, the instant the real device's transfer completed</td><td>motion, usages, <code>HidIn</code>, native vendor IN</td></tr>
-              <tr><td><code>ClockDomain::DeviceChip</code></td><td>at the tap on the device chip</td><td><code>HidOut</code>, every OUT direction, a <A href="/library/advanced/raw">raw</A> vendor IN packet, <code>Control</code>, <code>Emit</code>, <code>Bus</code>, <code>ClipTransfer</code></td></tr>
+              <tr><td><code>ClockDomain::HostChip</code></td><td>in USB interrupt context, the instant the real device's transfer completed</td><td>motion, usages but for <code>KeyLight</code>, <code>PadAxis</code>, <code>PadMotion</code>, <code>PadTouch</code>, <code>HidIn</code>, native vendor IN</td></tr>
+              <tr><td><code>ClockDomain::DeviceChip</code></td><td>at the tap on the device chip, or as it sends a starting state</td><td>every <A href="/library/catch#catch-events">starting state</A>, <code>HidOut</code>, every OUT direction, <code>PadOutput</code>, <code>KeyLight</code>, a <A href="/library/advanced/raw">raw</A> vendor IN packet, <code>Control</code>, <code>Emit</code>, <code>Bus</code>, <code>ClipTransfer</code></td></tr>
             </tbody>
           </table>
         </div>

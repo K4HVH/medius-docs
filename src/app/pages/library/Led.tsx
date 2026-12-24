@@ -49,7 +49,7 @@ device.led(LedTarget::Device, LedMode::Auto, 0)?;    // back to the status displ
           <A href="/library/features/async"><code>AsyncDevice</code></A> re-exposes <code>led</code>{' '}
           unchanged: no reply, so no <code>.await</code> and no{' '}
           <a href="https://docs.rs/futures/latest/futures/executor/fn.block_on.html" target="_blank" rel="noreferrer"><code>block_on</code></a>.
-          Only queries are async.
+          Only calls that wait for a reply are async.
         </p>
         <div class="api-response-label">EXAMPLE</div>
         <pre><code class="language-rust">{`use medius::{AsyncDevice, LedTarget, LedMode};

@@ -309,7 +309,7 @@ const Rewrite: Component = () => {
         </div>
         <div class="callout callout--warning">
           <p>
-            The host chip weighs the bound mouse's relative axes from the report as it arrived.
+            The host chip <A href="/native/commands/lock#scale">weighs</A> the bound mouse's relative axes from the report as it arrived.
             Whenever a scale, injection or rendering changes them, the host chip's values replace a{' '}
             <code>HID_IN</code> rewrite of those bytes. Rewrite motion at <code>EMIT</code>.
           </p>

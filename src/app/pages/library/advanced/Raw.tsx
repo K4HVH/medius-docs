@@ -98,7 +98,7 @@ device.raw(1, Direction::IN, &[0x00, 0x01, 0x00, 0x00])?;  // one report on inte
             <tbody>
               <tr><td>Addresses</td><td>An axis or usage, by <A href="/library/types/enums#axis">semantic</A> id</td><td>An endpoint, by number and direction</td></tr>
               <tr><td>On the wire</td><td>Merged into the native report, clamped to the field width, paced to the native report rate</td><td>The bytes as given, one report</td></tr>
-              <tr><td>State</td><td>Held until cleared; rides the native stream</td><td>Stateless; the next native report overwrites it</td></tr>
+              <tr><td>State</td><td>Held until cleared</td><td>Stateless; the next native report overwrites it</td></tr>
               <tr><td>Rewrite rules, packet triggers</td><td>Apply</td><td>Bypassed</td></tr>
               <tr><td>Gate</td><td>Always available</td><td>Imperfect-clone opt-in</td></tr>
             </tbody>

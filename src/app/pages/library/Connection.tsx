@@ -65,7 +65,7 @@ let dev = Device::find()?;
 let dev = Device::open("/dev/ttyACM0")?;`}</code></pre>
       </DocSection>
 
-      <DocSection id="zero-config" title="Zero config" caption="Three read-only values">
+      <DocSection id="zero-config" title="Zero config" caption="Four read-only values">
         <p>
           Two defaults bound the{' '}
           <A href="/native/commands/requests#requests"><code>QUERY</code></A> wait and the keepalive
@@ -90,7 +90,7 @@ let dev = Device::open("/dev/ttyACM0")?;`}</code></pre>
               </tr>
               <tr>
                 <td><code>PROTO_VER</code></td>
-                <td><code>11</code></td>
+                <td><code>12</code></td>
               </tr>
               <tr>
                 <td><code>MIN_PROTO_VER</code></td>
@@ -113,7 +113,7 @@ let dev = Device::open("/dev/ttyACM0")?;`}</code></pre>
 
 println!("query timeout:     {:?}", DEFAULT_QUERY_TIMEOUT);   // 1s
 println!("keepalive cadence: {:?}", DEFAULT_KEEPALIVE_CADENCE); // 500ms
-println!("speaks protocol:   {}", PROTO_VER);                   // 11`}</code></pre>
+println!("speaks protocol:   {}", PROTO_VER);                   // 12`}</code></pre>
       </DocSection>
 
       <DocSection id="async" title="Async device" caption="Same link, awaitable queries">

@@ -8,12 +8,17 @@ const Usage: Component = () => {
     <>
       <PageHeader>
         <p>
-          <A href="/native/commands/inject#inject"><code>INJECT</code></A> and{' '}
-          <A href="/native/commands/lock#lock"><code>LOCK</code></A> name an input by an{' '}
+          <A href="/native/commands/inject#inject"><code>INJECT</code></A>,{' '}
+          <A href="/native/commands/lock#lock"><code>LOCK</code></A>,{' '}
+          <A href="/native/commands/catch#catch"><code>CATCH</code></A>,{' '}
+          <A href="/native/commands/transform#transform"><code>TRANSFORM</code></A> and{' '}
+          <A href="/native/commands/output#output"><code>OUTPUT</code></A> name a control by an{' '}
           <code>id</code>, per class: a{' '}
           <A href="/native/commands/usage#buttons">button id</A> for the mouse, a{' '}
-          <A href="/native/commands/usage#keycodes">HID keyboard usage</A> for a key, or a 16-bit{' '}
-          <A href="/native/commands/usage#consumer">Consumer usage</A> for a media key.
+          <A href="/native/commands/usage#keycodes">HID keyboard usage</A> for a key, a 16-bit{' '}
+          <A href="/native/commands/usage#consumer">Consumer usage</A> for a media key, a{' '}
+          <A href="/native/commands/usage#pad-buttons">pad id</A> for a control on a game pad, or a{' '}
+          <A href="/native/commands/usage#key-lights">HID LED usage</A> for a keyboard's light.
         </p>
       </PageHeader>
 
@@ -116,6 +121,137 @@ const Usage: Component = () => {
           <A href="/library/types/structs#media-key"><code>MediaKey</code></A> constants
           (<code>MediaKey::VOLUME_UP</code>, ...).
         </p>
+      </DocSection>
+
+      <DocSection id="pad-buttons" title="Pad button ids" caption="Game pad buttons (class = 12, PAD_BTN)">
+        <p>
+          The numbers are SDL3's, the same for every kind of pad.{' '}
+          <A href="/native/commands/requests#caps"><code>CAPS</code></A> <code>pad_buttons</code> has
+          one bit for each id the pad has.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th><code>id</code></th><th>Name</th><th>On the pad</th></tr></thead>
+            <tbody>
+              <tr><td><code>0</code></td><td><code>SOUTH</code></td><td>lower face button: A on Xbox, cross on PlayStation</td></tr>
+              <tr><td><code>1</code></td><td><code>EAST</code></td><td>right face button: B, circle</td></tr>
+              <tr><td><code>2</code></td><td><code>WEST</code></td><td>left face button: X, square</td></tr>
+              <tr><td><code>3</code></td><td><code>NORTH</code></td><td>upper face button: Y, triangle</td></tr>
+              <tr><td><code>4</code></td><td><code>BACK</code></td><td>View on Xbox, Create on DualSense, minus on Switch</td></tr>
+              <tr><td><code>5</code></td><td><code>GUIDE</code></td><td>the Xbox, PS, Home or Steam button</td></tr>
+              <tr><td><code>6</code></td><td><code>START</code></td><td>Menu on Xbox, Options on PlayStation, plus on Switch</td></tr>
+              <tr><td><code class="nw">7 / 8</code></td><td><code>LEFT_STICK</code> / <code>RIGHT_STICK</code></td><td>stick pressed in</td></tr>
+              <tr><td><code class="nw">9 / 10</code></td><td><code>LEFT_SHOULDER</code> / <code>RIGHT_SHOULDER</code></td><td>LB and RB, L1 and R1, L and R</td></tr>
+              <tr><td><code class="nw">11 / 12</code></td><td><code>DPAD_UP</code> / <code>DPAD_DOWN</code></td><td>D-pad</td></tr>
+              <tr><td><code class="nw">13 / 14</code></td><td><code>DPAD_LEFT</code> / <code>DPAD_RIGHT</code></td><td>D-pad</td></tr>
+              <tr><td><code>15</code></td><td><code>MISC1</code></td><td>Share on Xbox Series, mute on DualSense, Capture on Switch</td></tr>
+              <tr><td><code class="nw">16 / 17</code></td><td><code>RIGHT_PADDLE1</code> / <code>LEFT_PADDLE1</code></td><td>back buttons, first pair</td></tr>
+              <tr><td><code class="nw">18 / 19</code></td><td><code>RIGHT_PADDLE2</code> / <code>LEFT_PADDLE2</code></td><td>back buttons, second pair</td></tr>
+              <tr><td><code>20</code></td><td><code>TOUCHPAD</code></td><td>touchpad pressed in</td></tr>
+              <tr><td><code class="nw">21 .. 25</code></td><td><code>MISC2</code> .. <code>MISC6</code></td><td>further buttons</td></tr>
+              <tr><td><code class="nw">32 .. 63</code></td><td>button 1 .. button 32</td><td>a generic pad's buttons in the order it lists them; it doesn't say which one is A</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+
+      <DocSection id="pad-axes" title="Pad axis ids" caption="Sticks and triggers (class = 13, PAD_AXIS)">
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th><code>id</code></th><th>Name</th><th>Range</th></tr></thead>
+            <tbody>
+              <tr><td><code>0</code></td><td><code>LEFTX</code></td><td><code>-32768</code> to <code>32767</code>, <span class="nw">+ = right</span></td></tr>
+              <tr><td><code>1</code></td><td><code>LEFTY</code></td><td><code>-32768</code> to <code>32767</code>, <span class="nw">+ = down</span></td></tr>
+              <tr><td><code>2</code></td><td><code>RIGHTX</code></td><td>as <code>LEFTX</code></td></tr>
+              <tr><td><code>3</code></td><td><code>RIGHTY</code></td><td>as <code>LEFTY</code></td></tr>
+              <tr><td><code>4</code></td><td><code>LEFT_TRIGGER</code></td><td><code>0</code> (at rest) to <code>65535</code></td></tr>
+              <tr><td><code>5</code></td><td><code>RIGHT_TRIGGER</code></td><td>as <code>LEFT_TRIGGER</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+
+      <DocSection id="pad-motion" title="Pad motion ids" caption="Gyro and accelerometer (class = 14, PAD_MOTION)">
+        <p>
+          Axes and signs are SDL3's, seen from the player with the pad held level.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th><code>id</code></th><th>Name</th><th>Unit</th><th>Positive</th></tr></thead>
+            <tbody>
+              <tr><td><code>0</code></td><td><code>GYRO_X</code>, pitch</td><td>thousandths of a degree a second</td><td>the far edge rises</td></tr>
+              <tr><td><code>1</code></td><td><code>GYRO_Y</code>, yaw</td><td>as <code>GYRO_X</code></td><td>the pad turns left</td></tr>
+              <tr><td><code>2</code></td><td><code>GYRO_Z</code>, roll</td><td>as <code>GYRO_X</code></td><td>the right side rises</td></tr>
+              <tr><td><code>3</code></td><td><code>ACCEL_X</code></td><td>millionths of g</td><td>right. Reads <code>1000000</code> with the right side straight up.</td></tr>
+              <tr><td><code>4</code></td><td><code>ACCEL_Y</code></td><td>as <code>ACCEL_X</code></td><td>up. Reads <code>1000000</code> lying flat.</td></tr>
+              <tr><td><code>5</code></td><td><code>ACCEL_Z</code></td><td>as <code>ACCEL_X</code></td><td>towards the player. Reads <code>1000000</code> with the near edge straight up.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+
+      <DocSection id="pad-touch" title="Pad finger ids" caption="Fingers on the touchpad (class = 15, PAD_TOUCH)">
+        <p>
+          <A href="/native/commands/move#finger"><code>MOVE</code></A> and{' '}
+          <A href="/native/commands/catch#pad-event"><code>PAD_EVENT</code></A> give a finger's
+          position as X and Y, each <code>0</code> to <code>65535</code> across the touchpad,
+          + = right and down. Ids <code class="nw">2-5</code> are for{' '}
+          <A href="/native/commands/transform#kinds"><code>TRANSFORM</code></A> and{' '}
+          <A href="/native/commands/clip#trigger">clip triggers</A>. A <code>CATCH</code> entry on one
+          matches nothing, and every other command refuses them.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th><code>id</code></th><th>Name</th><th>Value</th><th>On a Steam Controller</th></tr></thead>
+            <tbody>
+              <tr><td><code>0</code></td><td><code>FIRST</code></td><td>the first finger's contact, down or up</td><td>left trackpad</td></tr>
+              <tr><td><code>1</code></td><td><code>SECOND</code></td><td>the second finger's contact</td><td>right trackpad</td></tr>
+              <tr><td><code class="nw">2 / 3</code></td><td><code>FIRST_X</code> / <code>FIRST_Y</code></td><td>the first finger's offset from the touchpad's centre, <code>-32768</code> to <code>32767</code>, + = right or down; <code>0</code> while it's up</td><td>left trackpad</td></tr>
+              <tr><td><code class="nw">4 / 5</code></td><td><code>SECOND_X</code> / <code>SECOND_Y</code></td><td>as <code>FIRST_X</code> / <code>FIRST_Y</code>, for the second finger</td><td>right trackpad</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+
+      <DocSection id="pad-outputs" title="Pad output ids" caption="What the game sends the pad (class = 16, PAD_OUT)">
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th><code>id</code></th><th>Name</th><th>Value</th></tr></thead>
+            <tbody>
+              <tr><td><code>0</code></td><td><code>MOTOR_LOW</code>, the heavy motor, on the left in Xbox and Sony pads</td><td><code>0</code> to <code>65535</code> (full strength)</td></tr>
+              <tr><td><code>1</code></td><td><code>MOTOR_HIGH</code>, the light motor, on the right in them</td><td>as <code>MOTOR_LOW</code></td></tr>
+              <tr><td><code class="nw">2 / 3</code></td><td><code>MOTOR_LEFT_TRIGGER</code> / <code>MOTOR_RIGHT_TRIGGER</code>, the motors in an Xbox pad's triggers</td><td>as <code>MOTOR_LOW</code></td></tr>
+              <tr><td><code class="nw">4 / 5</code></td><td><code>HAPTIC_LEFT</code> / <code>HAPTIC_RIGHT</code></td><td>the audio samples that drive the actuator</td></tr>
+              <tr><td><code class="nw">6 / 7</code></td><td><code>EFFECT_LEFT</code> / <code>EFFECT_RIGHT</code></td><td>the <A href="/native/commands/catch#trigger-effects">trigger effect</A> in force</td></tr>
+              <tr><td><code>8</code></td><td><code>LIGHT_COLOUR</code></td><td>red, green, blue</td></tr>
+              <tr><td><code>9</code></td><td><code>LIGHT_PLAYER</code></td><td>one bit a light, b0 the first</td></tr>
+              <tr><td><code>10</code></td><td><code>LIGHT_MUTE</code></td><td><code>0</code> off, <code>1</code> on, <code>2</code> pulsing</td></tr>
+              <tr><td><code>11</code></td><td><code>LIGHT_GUIDE</code></td><td>brightness, <code>0</code> = off</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+
+      <DocSection id="key-lights" title="Keyboard light ids" caption="Lock lights and the rest (class = 17, KEY_LIGHT)">
+        <p>
+          A usage from the LED page (0x08) of the{' '}
+          <a href="https://www.usb.org/sites/default/files/hut1_5.pdf" target="_blank" rel="noreferrer">USB HID Usage Tables</a>.{' '}
+          <A href="/native/commands/requests#caps"><code>CAPS</code></A> <code>key_lights</code> has a
+          bit for each one the keyboard declares in an output report of up to 64 bytes, its report ID included.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th><code>id</code></th><th>Name</th></tr></thead>
+            <tbody>
+              <tr><td><code>1</code></td><td><code>NUM_LOCK</code></td></tr>
+              <tr><td><code>2</code></td><td><code>CAPS_LOCK</code></td></tr>
+              <tr><td><code>3</code></td><td><code>SCROLL_LOCK</code></td></tr>
+              <tr><td><code>4</code></td><td><code>COMPOSE</code></td></tr>
+              <tr><td><code>5</code></td><td><code>KANA</code></td></tr>
+              <tr><td><code class="nw">6-63</code></td><td>any other LED usage the keyboard declares</td></tr>
+            </tbody>
+          </table>
+        </div>
       </DocSection>
     </>
   );

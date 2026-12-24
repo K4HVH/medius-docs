@@ -8,23 +8,26 @@ const Injection: Component = () => {
     <>
       <PageHeader>
         <p>
-          A device is a set of <em>fields</em>, each an <em>Axis</em> (relative motion: X, Y, wheel)
-          or a <em>Usage</em> (a momentary button, key, or media control).
+          A device is a set of <em>fields</em>: an <em>Axis</em> (relative motion: X, Y, wheel, pan), a{' '}
+          <em>Usage</em> (a momentary button, key, or media control), a game pad's <em>value</em> (a
+          stick, trigger or sensor), or an <em>output</em> (a motor or light the PC sets).
         </p>
         <div class="table-scroll">
           <table class="api-params">
             <thead>
-              <tr><th>Device</th><th>Axes (<A href="/native/commands/move#move"><code>MOVE</code></A>)</th><th>Momentary (<A href="/native/commands/inject#inject"><code>INJECT</code></A>)</th></tr>
+              <tr><th>Device</th><th>Axes (<A href="/native/commands/move#move"><code>MOVE</code></A>)</th><th>Momentary (<A href="/native/commands/inject#inject"><code>INJECT</code></A>)</th><th>Values (<A href="/native/commands/move#pad-values"><code>MOVE</code></A>)</th><th>Outputs (<A href="/native/commands/output#output"><code>OUTPUT</code></A>)</th></tr>
             </thead>
             <tbody>
-              <tr><td>mouse</td><td>cursor X/Y, wheel</td><td>buttons</td></tr>
-              <tr><td>keyboard</td><td>none</td><td>keys, modifiers</td></tr>
-              <tr><td>media</td><td>none</td><td>volume, play/pause, ...</td></tr>
+              <tr><td>mouse</td><td>cursor X/Y, wheel, pan</td><td>buttons</td><td>none</td><td>none</td></tr>
+              <tr><td>keyboard</td><td>none</td><td>keys, modifiers</td><td>none</td><td>lights</td></tr>
+              <tr><td>media</td><td>none</td><td>volume, play/pause, ...</td><td>none</td><td>none</td></tr>
+              <tr><td><A href="/native/gamepads">game pad</A></td><td>none</td><td>buttons, fingers on the touchpad</td><td>sticks, triggers, motion, finger positions</td><td>motors, trigger effects, lights</td></tr>
             </tbody>
           </table>
         </div>
         <p>
-          Injected input is <em>added to</em> native input:
+          Injected input is <em>added to</em> native input, and an output replaces the game's until
+          it's released:
         </p>
         <pre class="diagram">{`  native input    (real device)  --+
                                    +-->  one combined report  -->  game PC
@@ -32,21 +35,27 @@ const Injection: Component = () => {
         <div class="table-scroll">
           <table class="api-params">
             <thead>
-              <tr><th>Sent</th><th>Clone emits</th></tr>
+              <tr><th>Sent</th><th>Result</th></tr>
             </thead>
             <tbody>
-              <tr><td>a <code>MOVE</code> while the mouse moves</td><td>The sum of both.</td></tr>
-              <tr><td>an <code>INJECT</code> press with nothing held on the real device</td><td>The injected press.</td></tr>
-              <tr><td>nothing</td><td>Native input only.</td></tr>
+              <tr><td>a <code>MOVE</code> while the mouse moves</td><td>The clone emits the sum of both.</td></tr>
+              <tr><td>an <code>INJECT</code> press with nothing held on the real device</td><td>The clone emits the injected press.</td></tr>
+              <tr><td>a <code>MOVE</code> on a stick the player is tilting</td><td>The clone emits the sum of both, clamped to the stick's range.</td></tr>
+              <tr><td>an <code>OUTPUT</code> on a motor the game is running</td><td>The pad's motor runs at the value sent.</td></tr>
+              <tr><td>nothing</td><td>The clone emits native input only.</td></tr>
             </tbody>
           </table>
         </div>
         <div class="callout callout--info">
           <p>
             <A href="/native/commands/inject#inject"><code>INJECT</code></A>,{' '}
-            <A href="/native/commands/lock#lock"><code>LOCK</code></A>, and{' '}
-            <A href="/native/commands/catch#catch"><code>CATCH</code></A> share the Axis and Usage
-            vocabulary: one <code>(class, id)</code> works across all three.
+            <A href="/native/commands/output#output"><code>OUTPUT</code></A>,{' '}
+            <A href="/native/commands/lock#lock"><code>LOCK</code></A>,{' '}
+            <A href="/native/commands/catch#catch"><code>CATCH</code></A> and{' '}
+            <A href="/native/commands/transform#transform"><code>TRANSFORM</code></A> share one
+            vocabulary: a field has the same{' '}
+            <A href="/native/commands/usage"><code>(class, id)</code></A> in each. <code>MOVE</code>{' '}
+            names a control by its <code>motion</code> byte.
           </p>
         </div>
       </PageHeader>
@@ -54,7 +63,8 @@ const Injection: Component = () => {
       <DocSection id="fire-and-forget" title="Fire-and-forget" caption="No per-command acknowledgement">
         <p>
           Command frames get no echo or acknowledgement, so input streams at up to ~1
-          command/ms. <A href="/native/commands/requests#requests"><code>QUERY</code></A> returns one reply
+          command/ms. The box applies frames in order, so a reply reflects every command sent before its
+          query. <A href="/native/commands/requests#requests"><code>QUERY</code></A> returns one reply
           frame, and <A href="/native/commands/transfer#transfer"><code>TRANSFER</code></A> one or
           more. <A href="/native/commands/update#update"><code>UPDATE</code></A> replies to every op
           except <code>DATA</code>. <code>DATA</code> chunks get one acknowledgement per window, plus
@@ -82,12 +92,15 @@ const Injection: Component = () => {
             </tbody>
           </table>
         </div>
-        <p>A lost <code>MOVE</code> frame costs one millisecond of motion.</p>
+        <p>
+          A lost mouse <code>MOVE</code> costs its delta. After a lost pad <code>MOVE</code> or{' '}
+          <code>OUTPUT</code>, the value before it stays until the next one.
+        </p>
       </DocSection>
 
-      <DocSection id="state" title="Tracked state" caption="Pending motion and held usages">
+      <DocSection id="state" title="Tracked state" caption="Pending motion, overrides, pad values, outputs">
         <p>
-          Pending values the box carries between reports, separate from native input.
+          What the box keeps between reports, separate from native input.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -118,9 +131,25 @@ const Injection: Component = () => {
               <tr>
                 <td>usage override</td>
                 <td>
-                  Per usage (button, key, or media): forced active, forced inactive, or left native.
+                  Per usage (button, key, media, pad button or finger): forced active, forced inactive, or left native.
                   Set by <A href="/native/commands/inject#inject"><code>INJECT</code></A> actions:
                   press forces active, force-release forces inactive, soft-release clears both.
+                </td>
+              </tr>
+              <tr>
+                <td>pad value</td>
+                <td>
+                  Per pad control: the value{' '}
+                  <A href="/native/commands/move#pad-values"><code>MOVE</code></A> set, <code>0</code>{' '}
+                  at rest, and each finger's position.
+                </td>
+              </tr>
+              <tr>
+                <td>output</td>
+                <td>
+                  Per motor, trigger effect and light: the value{' '}
+                  <A href="/native/commands/output#output"><code>OUTPUT</code></A> set, and the last
+                  value the game wrote, for the release.
                 </td>
               </tr>
             </tbody>
@@ -151,6 +180,10 @@ const Injection: Component = () => {
               <tr>
                 <td>an <A href="/native/commands/inject#inject"><code>INJECT</code></A> or <A href="/native/commands/admin#reset"><code>RESET</code></A> changed a usage</td>
                 <td>One report with the new state.</td>
+              </tr>
+              <tr>
+                <td>a game pad's value or injected button changed</td>
+                <td>By the pad's <A href="/native/commands/move#pad-values">report timing</A>: in its next native report, or in one report the box adds.</td>
               </tr>
             </tbody>
           </table>
@@ -188,7 +221,7 @@ const Injection: Component = () => {
         </p>
         <p>
           Up to 160 key changes wait (80 characters sent at once, 2 changes each; a capital typed with
-          Shift takes 4), and 16 button or media changes. Past that, the oldest change goes ahead of
+          Shift takes 4), 160 of a pad's buttons and fingers, and 16 mouse button or media changes. Past that, the oldest change goes ahead of
           the report it waits for. Order and final state still hold.
         </p>
         <p>
@@ -196,7 +229,7 @@ const Injection: Component = () => {
           wakeup. <A href="/native/commands/requests#stats"><code>wakeups</code></A> counts each wake.
         </p>
         <p>
-          <A href="/native/commands/option#emit"><code>OPTION(EMIT)</code></A> paces the middle row
+          <A href="/native/commands/option#emit"><code>OPTION(EMIT)</code></A> paces the second row
           (mouse still, motion pending). Default: the learnt native report rate.{' '}
           <A href="/native/commands/option#render"><code>OPTION(RENDER)</code></A> (on by default)
           shapes motion through a live per-device model. It can render native motion too.
@@ -209,8 +242,8 @@ const Injection: Component = () => {
           injected hold and masks a native press.
         </p>
         <p>
-          The box clears all injection (every override and pending move) and returns to passthrough
-          on any of these:
+          The box clears all injection (every override, pad value, output and pending move) and
+          returns to passthrough on any of these:
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -220,15 +253,19 @@ const Injection: Component = () => {
             <tbody>
               <tr>
                 <td>silence timeout</td>
-                <td>No valid frame within the timeout (default <code>1000 ms</code>). If a program crashes holding a button, the button releases a second later.</td>
+                <td>No valid frame for <code>1000 ms</code>, a fixed time. If a program crashes holding a button, the button releases a second later.</td>
               </tr>
               <tr>
                 <td>link drop</td>
                 <td>The host-chip link drops.</td>
               </tr>
               <tr>
-                <td>mouse unplugged</td>
-                <td>The mouse detaches.</td>
+                <td>device unplugged</td>
+                <td>The real device detaches.</td>
+              </tr>
+              <tr>
+                <td>pad disconnected</td>
+                <td>The pad drops off its dongle or puck. Only its values, outputs, buttons and fingers clear.</td>
               </tr>
               <tr>
                 <td>re-clone</td>
@@ -236,15 +273,19 @@ const Injection: Component = () => {
               </tr>
               <tr>
                 <td><A href="/native/commands/admin#reset"><code>RESET</code></A></td>
-                <td>An explicit reset command.</td>
+                <td>An explicit reset command. A program sends it <A href="/native/connection#disconnect">as it ends</A>.</td>
               </tr>
             </tbody>
           </table>
         </div>
         <p>
-          To hold an injected button, keep the link busy. Any valid frame resets the timer, so a
-          periodic{' '}
-          <A href="/native/commands/requests#health"><code>QUERY(HEALTH)</code></A> is enough.
+          Overrides, pad values and outputs outlast a bus reset on the game PC. Once the PC has
+          configured the clone again, the box emits a report with them.
+        </p>
+        <p>
+          To hold an injected button, keep the link busy. Any valid frame resets the timer, so a{' '}
+          <A href="/native/commands/requests#health"><code>QUERY(HEALTH)</code></A> every 500&nbsp;ms is
+          enough.
         </p>
         <p>
           Each release moves the <A href="/native/commands/requests#stats"><code>session</code></A> count,

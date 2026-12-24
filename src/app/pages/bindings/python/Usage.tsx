@@ -22,12 +22,12 @@ const Usage: Component = () => {
               <tr>
                 <td><span class="api-badge api-badge--executed">Fire-and-forget</span></td>
                 <td>Queues a <A href="/native/frame">frame</A> and returns at once; no reply is read (<A href="/native/injection#fire-and-forget">fire-and-forget</A>).</td>
-                <td><A href="/library/move"><code>move_rel</code></A>, <A href="/library/move"><code>wheel</code></A>, <A href="/library/inject"><code>inject</code></A>, <A href="/library/inject"><code>press</code></A>, <A href="/library/inject"><code>soft_release</code></A>, <A href="/library/lock"><code>scale</code></A>/<A href="/library/lock"><code>lock</code></A>/<A href="/library/lock"><code>unlock</code></A>, <A href="/library/led"><code>led</code></A>, <A href="/library/admin"><code>reset</code></A>, <A href="/library/admin"><code>reapply</code></A>, <A href="/library/options"><code>set_movement_riding</code></A>, <A href="/library/options"><code>set_bearing</code></A>, <A href="/library/options"><code>set_emit_pace</code></A> ...</td>
+                <td><A href="/library/move"><code>move_rel</code></A>, <A href="/library/move"><code>wheel</code></A>, <A href="/library/move#move-stick"><code>move_stick</code></A>, <A href="/library/inject"><code>inject</code></A>, <A href="/library/inject"><code>press</code></A>, <A href="/library/inject"><code>soft_release</code></A>, <A href="/library/output"><code>output</code></A>, <A href="/library/lock"><code>scale</code></A>/<A href="/library/lock"><code>lock</code></A>/<A href="/library/lock"><code>unlock</code></A>, <A href="/library/led"><code>led</code></A>, <A href="/library/admin"><code>reset</code></A>, <A href="/library/admin"><code>reapply</code></A>, <A href="/library/options"><code>set_movement_riding</code></A>, <A href="/library/options"><code>set_bearing</code></A>, <A href="/library/options"><code>set_emit_pace</code></A> ...</td>
               </tr>
               <tr>
                 <td><span class="api-badge api-badge--responded">Blocks</span></td>
                 <td>Sends, then waits for the <A href="/native/hardware">box</A>'s reply (or times out).</td>
-                <td><A href="/bindings/python/api#connect"><code>Device.open</code></A> / <A href="/bindings/python/api#connect"><code>find</code></A> (the <A href="/native/connection#handshake">handshake</A>), every <A href="/native/commands/requests"><code>query_*</code></A> / <A href="/native/commands/requests"><code>caps</code></A> / <A href="/library/diagnostics"><code>counters</code></A>, and a stream <A href="/bindings/python/streams"><code>recv()</code></A></td>
+                <td><A href="/bindings/python/api#connect"><code>Device.open</code></A> / <A href="/bindings/python/api#connect"><code>find</code></A> (the <A href="/native/connection#handshake">handshake</A>), every <A href="/native/commands/requests"><code>query_*</code></A> / <A href="/native/commands/requests"><code>caps</code></A>, and a stream <A href="/bindings/python/streams"><code>recv()</code></A></td>
               </tr>
             </tbody>
           </table>
@@ -62,21 +62,21 @@ const Usage: Component = () => {
 
 str(err)   # "ERR_NOT_FOUND: no medius device found"  (or only the name)`}</pre>
         <div class="api-response-label">EXAMPLE</div>
-        <pre><code class="language-python">{`from medius import Device, MediusError, DisconnectedError
+        <pre><code class="language-python">{`from medius import Device, IoError, MediusError
 
 try:
     with Device.find() as dev:
         dev.move_rel(10, 0)
         print(dev.query_health())
-except DisconnectedError:
+except IoError:
     print("the link dropped mid-session")
 except MediusError as e:
     print(e.status.name, "-", e.message)   # e.g. ERR_NOT_FOUND - no medius device found`}</code></pre>
         <div class="callout callout--warning">
           <p>
-            A dropped link raises <code>DisconnectedError</code> from a call and from{' '}
-            <code>recv()</code>, but a <A href="/bindings/python/streams">stream</A> iterator
-            (<code>for ev in dev.catch_events(CatchFilter.everything()):</code>) ends without raising.
+            A call on a dropped link raises <code>IoError</code>. A closed{' '}
+            <A href="/bindings/python/streams#receive">stream</A> raises <code>DisconnectedError</code>{' '}
+            from <code>recv()</code>, but its iterator (<code>for ev in stream:</code>) ends without raising.
             Box-side telemetry behind these errors is on{' '}
             <A href="/library/diagnostics">Diagnostics</A>.
           </p>
@@ -115,7 +115,9 @@ dev.clone() ────┘
             </tbody>
           </table>
         </div>
-        <pre><code class="language-python">{`# preferred: the context manager closes on exit
+        <pre><code class="language-python">{`from medius import Device
+
+# preferred: the context manager closes on exit
 with Device.find() as dev:
     dev.move_rel(5, 5)
 
@@ -123,7 +125,13 @@ with Device.find() as dev:
 dev = Device.find()
 worker = dev.clone()
 worker.close()
+dev.reset()     # release what this program set
 dev.close()`}</code></pre>
+        <p>
+          Closing sends the box nothing, so what a program set stays in force for up to 1000 ms. Call{' '}
+          <A href="/bindings/python/api#led-admin-options"><code>dev.reset()</code></A> first to release it
+          at once.
+        </p>
         <div class="callout callout--info">
           <p>
             <code>EventStream</code>, <code>InputStream</code>, <code>LogStream</code>,{' '}
@@ -134,41 +142,54 @@ dev.close()`}</code></pre>
         </div>
       </DocSection>
 
-      <DocSection id="builders" title="Building targets" caption="Usage, Motion, LockTarget, CatchFilter for the generic verbs">
+      <DocSection id="builders" title="Building targets" caption="Enum members, Usage, Motion, LockTarget, CatchFilter for the generic verbs">
         <p>
-          The <A href="/library/inject">inject</A>, <A href="/library/move">move</A>,{' '}
-          <A href="/library/lock">lock</A>, and <A href="/library/catch">catch</A> calls take a{' '}
-          <em>target object</em> built with a classmethod, not a bare value.
+          The <A href="/library/inject">inject</A>, <A href="/library/output">output</A>,{' '}
+          <A href="/library/lock">lock</A>, <A href="/library/transform">transform</A> and{' '}
+          <A href="/library/catch">catch</A> calls take an enum member.{' '}
+          <code>dev.move_axis</code> and catch take an object built with a classmethod.
         </p>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Builder</th><th>Feeds</th><th>Result</th></tr></thead>
             <tbody>
-              <tr><td><A href="/bindings/python/types#input"><code>Usage.button(button)</code></A></td><td rowspan="3"><code>dev.inject(input, action)</code>, <code>dev.press(input)</code><br />see <A href="/library/inject">Inject</A></td><td>a mouse-button usage</td></tr>
+              <tr><td><A href="/bindings/python/types#button"><code>Button</code></A>, <A href="/bindings/python/types#key"><code>Key</code></A>, <A href="/bindings/python/types#mediakey"><code>MediaKey</code></A>, <A href="/bindings/python/types#pad-ids"><code>PadButton</code></A>, <code>PadTouch</code></td><td rowspan="5"><code>dev.inject(input, action)</code>, <code>dev.press(input)</code><br />see <A href="/library/inject">Inject</A></td><td>the usage that member names</td></tr>
+              <tr><td><A href="/bindings/python/types#input"><code>Usage.button(button)</code></A></td><td>a mouse button</td></tr>
               <tr><td><code>Usage.key(key)</code></td><td>a keyboard-key usage (<A href="/native/commands/usage#keycodes">keycodes</A>)</td></tr>
               <tr><td><code>Usage.media(media)</code></td><td>a consumer/media usage (<A href="/native/commands/usage#consumer">usages</A>)</td></tr>
-              <tr><td><A href="/bindings/python/types#motion"><code>Motion.cursor(dx, dy)</code></A></td><td rowspan="2"><code>dev.move_axis(motion, timing, pending)</code><br />see <A href="/library/move">Move</A></td><td>a relative cursor move</td></tr>
+              <tr><td><code>Usage.pad_button(button)</code> / <code>pad_touch(finger)</code></td><td>a pad button (<A href="/native/commands/usage#pad-buttons">ids</A>) or finger</td></tr>
+              <tr><td><A href="/bindings/python/types#pad-ids"><code>PadMotor</code></A>, <code>PadTrigger</code>, <code>PadLight</code>, <A href="/bindings/python/types#keylight"><code>KeyLight</code></A></td><td><code>dev.output(target, value)</code>, <code>dev.soft_release(target)</code><br />see <A href="/library/output">Output</A></td><td>the motor, trigger effect or light to set</td></tr>
+              <tr><td><A href="/bindings/python/types#motion"><code>Motion.cursor(dx, dy)</code></A></td><td rowspan="6"><code>dev.move_axis(motion, timing, pending)</code><br />see <A href="/library/move">Move</A></td><td>a relative cursor move</td></tr>
               <tr><td><code>Motion.wheel(delta)</code></td><td>a wheel turn</td></tr>
-              <tr><td><A href="/bindings/python/types#locktarget"><code>LockTarget.x()</code></A> / <code>y()</code> / <code>wheel()</code> / <code>pan()</code></td><td rowspan="2"><code>dev.lock(target, direction)</code> / <code>unlock</code><br />see <A href="/library/lock">Lock</A></td><td>an axis lock target</td></tr>
-              <tr><td><code>LockTarget.usage(usage)</code> (or <code>button</code>/<code>key</code>/<code>media</code>)</td><td>a usage lock target</td></tr>
-              <tr><td><A href="/bindings/python/types#catchfilter"><code>CatchFilter.watch(usage)</code></A> / <code>.watch_axis(axis)</code> / <code>.watch_class(cls)</code> / <code>.watch_axes()</code> / <code>.all_input()</code></td><td rowspan="3"><code>dev.catch_events(filters)</code>, <code>dev.input_events(filters)</code><br />see <A href="/library/catch">Catch</A></td><td>one subscription entry on an input class, addressed as a lock is</td></tr>
+              <tr><td><code>Motion.pan(delta)</code></td><td>a horizontal scroll</td></tr>
+              <tr><td><code>Motion.stick(stick, x, y)</code> / <code>trigger(trigger, value)</code></td><td>a value for a pad's stick or trigger</td></tr>
+              <tr><td><code>Motion.gyro(x, y, z)</code> / <code>accel(x, y, z)</code></td><td>a value for a pad's gyro or accelerometer</td></tr>
+              <tr><td><code>Motion.finger(finger, x, y)</code></td><td>an injected finger's position</td></tr>
+              <tr><td><A href="/bindings/python/types#locktarget"><code>LockTarget.x()</code></A> / <code>y()</code> / <code>wheel()</code> / <code>pan()</code></td><td rowspan="3"><code>dev.lock(target, direction)</code> / <code>unlock</code><br />see <A href="/library/lock">Lock</A></td><td>an axis lock target</td></tr>
+              <tr><td><code>LockTarget.usage(usage)</code> (or <code>button</code>/<code>key</code>/<code>media</code>/<code>pad_button</code>/<code>pad_touch</code>)</td><td>a usage lock target</td></tr>
+              <tr><td><code>LockTarget.pad_axis(axis)</code> / <code>pad_motion</code> / <code>pad_motor</code> / <code>pad_haptic</code></td><td>a pad control lock target</td></tr>
+              <tr><td><code>LockTarget.pad_touch_axis(axis)</code> / <code>pad_light(light)</code> / <code>key_light(light)</code></td><td><code>dev.transform_remap(source, dest)</code>, <code>transform_copy</code>, <code>transform_swap</code><br />see <A href="/library/transform">Transform</A></td><td>one end of a transform; any other lock target can be one too, except a haptic actuator</td></tr>
+              <tr><td><A href="/bindings/python/types#catchfilter"><code>CatchFilter.watch(usage)</code></A> / <code>.watch_axis(axis)</code> / <code>.watch_class(cls)</code> / <code>.watch_axes()</code> / <code>.watch_pad_axis(axis)</code> / <code>.watch_pad_axes()</code> / <code>.watch_pad_motion()</code> / <code>.watch_pad_output(output)</code> / <code>.watch_pad_outputs()</code> / <code>.all_input()</code></td><td rowspan="3"><code>dev.catch_events(filters)</code>, <code>dev.input_events(filters)</code><br />see <A href="/library/catch">Catch</A></td><td>one subscription entry on an input class, addressed as a lock is</td></tr>
               <tr><td><code>.traffic(tc, id)</code> / <code>.traffic_class(tc)</code> / <code>.everything()</code></td><td>one entry on a <A href="/bindings/python/types#trafficclass"><code>TrafficClass</code></A>, or the wildcard across every class</td></tr>
               <tr><td><code>.with_direction(direction)</code> / <code>.with_capture(n)</code> / <code>.on_press()</code> / <code>.inbound()</code></td><td>a narrowed copy of one</td></tr>
             </tbody>
           </table>
         </div>
         <div class="api-response-label">EXAMPLE</div>
-        <pre><code class="language-python">{`from medius import (Device, Usage, Motion, LockTarget, CatchFilter, TrafficClass,
-                    Button, Action, Direction)
+        <pre><code class="language-python">{`from medius import (Device, Motion, CatchFilter, TrafficClass,
+                    Axis, Button, PadMotor, PadStick, Action, Direction)
 
 with Device.find() as dev:
-    dev.inject(Usage.button(Button.LEFT), Action.PRESS)        # generic inject
+    dev.inject(Button.LEFT, Action.PRESS)                      # generic inject
     dev.move_axis(Motion.cursor(10, -4))                       # generic move (Ride / Keep by default)
-    dev.lock(LockTarget.button(Button.LEFT), Direction.BOTH)
+    dev.lock(Button.LEFT, Direction.BOTH)
+    dev.scale(Axis.X, Direction.POSITIVE, 40)
+    dev.move_stick(PadStick.RIGHT, 12000, 0)                   # a game pad's stick
+    dev.output(PadMotor.LOW, 30000)                            # and its motor
 
     stream = dev.catch_events([                                # generic subscribe
         CatchFilter.watch_axes(),
-        CatchFilter.traffic(TrafficClass.VENDOR_INTERRUPT, 0x83).with_capture(16),
+        CatchFilter.traffic(TrafficClass.VENDOR_INTERRUPT, 3).with_capture(16),
     ])`}</code></pre>
         <div class="callout callout--info">
           <p>

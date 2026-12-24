@@ -59,7 +59,7 @@ const Option: Component = () => {
               <tr>
                 <td><A href="/native/commands/option#spread"><code>SPREAD</code></A></td>
                 <td><code>6</code></td>
-                <td>Injected delta spread over time</td>
+                <td>Injected motion spread over time</td>
                 <td>one command interval</td>
               </tr>
               <tr>
@@ -128,12 +128,29 @@ const Option: Component = () => {
             </tbody>
           </table>
         </div>
+        <Anchor id="audio" label="AUDIO AND VIDEO">
+          <div class="table-scroll">
+            <table class="api-params">
+              <thead>
+                <tr><th>Isochronous endpoints</th><th>Opt-in off</th><th>Opt-in on</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Fit the box: ≤2 of them IN, with packets of ≤416 bytes, in and out together. Larger ones can fit, as a DualSense's do (196 in, 392 out)</td><td>Cloned, every packet relayed.</td><td>The same.</td></tr>
+                <tr><td>&gt;2 of them IN, packets too large for the box (a webcam's), or &gt;6 isochronous and other IN endpoints live at once</td><td>Refused.</td><td>Cloned, with all the audio and video silent.</td></tr>
+                <tr><td>One numbered ≥7</td><td>Refused.</td><td>Cloned, with that endpoint silent.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </Anchor>
         <div class="callout callout--info">
           <p>
             A device the box can't clone faithfully has any of these: &gt;4 IN endpoints live at once;
-            &gt;6 HID interfaces; high speed; configurations the box did not capture; a vendor bulk endpoint
-            or an isochronous one of ≤64 bytes (a wider endpoint is never cloned); a setting carrying more endpoint descriptors than it declares (what
-            fits is cloned, the rest left undriven); a report descriptor truncated or never captured.
+            &gt;6 HID interfaces; configurations the box did not capture; a vendor bulk endpoint; audio
+            that doesn't fit; a setting carrying more endpoint descriptors than it declares (what fits is
+            cloned, the rest left undriven); a report descriptor truncated or never captured.
+          </p>
+          <p>
+            A device with any other endpoint numbered ≥7, or &gt;64 bytes wide, is never cloned.
           </p>
           <p>
             The{' '}
@@ -195,7 +212,7 @@ const Option: Component = () => {
             working: motion waits for a native motion report and is dropped if none comes.
           </p>
           <p>
-            Button, key, and media injection are unaffected. A move can opt out per command with
+            Button, key, media and game pad injection are unaffected. A move can opt out per command with
             the <A href="/native/commands/move#flags"><code>MOVE</code> flags</A>.
           </p>
           <p>
@@ -374,6 +391,11 @@ const Option: Component = () => {
           </p>
         </div>
         <p>
+          A <A href="/native/commands/lock#pad-bearing">game pad's bearing</A> comes from the values{' '}
+          <A href="/native/commands/move#pad-values"><code>MOVE</code></A> set, and a write here keeps
+          it.
+        </p>
+        <p>
           Read{' '}
           <A href="/native/commands/requests#options"><code>QUERY(OPTIONS, 4)</code></A> · Library{' '}
           <A href="/library/options#set-bearing"><code>set_bearing</code></A>.
@@ -498,7 +520,7 @@ const Option: Component = () => {
           ]}
         />
       </DocSection>
-      <DocSection id="spread" title="SPREAD" caption="Injected delta spread over time">
+      <DocSection id="spread" title="SPREAD" caption="Injected motion spread over time">
         <pre class="api-signature">id 6  ·  [percent u16 LE]</pre>
         <p>
           A host loop slower than the native report rate sends deltas worth several native reports.
@@ -523,10 +545,19 @@ const Option: Component = () => {
   percent = 100  2  2  2  2  2  2  2  2  2  2  2  2    a report every ms at the native magnitude`}</pre>
         <p>
           The box learns the interval as the most common gap between{' '}
-          <A href="/native/commands/move"><code>MOVE</code></A> arrivals. A burst doesn't move it, and
-          a rate change is followed. Until the box has an interval, and for commands more than ~32 ms
-          apart, the whole delta is emitted on the next report regardless of percent.
+          <A href="/native/commands/move"><code>MOVE</code></A> arrivals. A burst doesn't move it, a
+          rate change is followed, and nothing is spread until the box has one.
         </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Program sends</th><th>Interval</th><th>With <code>percent = 100</code></th></tr></thead>
+            <tbody>
+              <tr><td>125 a second</td><td>8 ms</td><td>Spread. The motion arrives up to 8 ms later than with a percent of <code>0</code>.</td></tr>
+              <tr><td>30 a second</td><td>33 ms</td><td>Spread. The motion arrives up to 33 ms later, unless the <code>MOVE</code> carries <A href="/native/commands/move#flags"><code>NOW</code></A> or the percent is <code>0</code>.</td></tr>
+              <tr><td>25 a second or fewer</td><td>past the longest the box learns, 39.75 ms</td><td>Not spread. Each change is emitted whole on the next report.</td></tr>
+            </tbody>
+          </table>
+        </div>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Aspect</th><th><code>percent = 0</code></th><th><code>percent = 100</code></th></tr></thead>
@@ -544,12 +575,34 @@ const Option: Component = () => {
           ends. A delta smaller than its interval's report count can't be split one count per report.
           It is emitted once, part way through.
         </p>
+        <div class="api-response-label">GAME PADS</div>
+        <p>
+          A <A href="/native/commands/move#pad-values"><code>MOVE</code> to a pad control</A> is
+          spread too. The control goes in a straight line from what the pad last showed, and ends on
+          the exact value.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Case</th><th>Behaviour</th></tr></thead>
+            <tbody>
+              <tr><td>interval</td><td>Learnt for each <A href="/native/commands/move"><code>motion</code></A> apart, so a trigger set 30 times a second doesn't slow a stick set 125 times a second. It takes 16 commands; until then a value lands whole.</td></tr>
+              <tr><td>a pad that reports on change</td><td>A step under 64 units is skipped, except the last, and so is one its field is too coarse to show.</td></tr>
+              <tr><td>a finger</td><td>Spread only while it's down.</td></tr>
+              <tr><td><A href="/native/commands/option#render"><code>RENDER</code></A></td><td>Never applies to a pad.</td></tr>
+            </tbody>
+          </table>
+        </div>
         <div class="callout callout--info">
           <p>
-            A <A href="/native/commands/move"><code>MOVE</code></A> carrying any flag is not spread:{' '}
-            <code>NOW</code>, <code>FLUSH</code> and <code>DISCARD</code> each fix exact timing.{' '}
-            <code>FLUSH</code> and <code>DISCARD</code> also act on any still-waiting part of an
-            earlier delta, so they mean the same at any percent.
+            A mouse <A href="/native/commands/move"><code>MOVE</code></A> carrying any flag is not
+            spread: <code>NOW</code>, <code>FLUSH</code> and <code>DISCARD</code> each fix exact
+            timing. <code>FLUSH</code> and <code>DISCARD</code> also act on any still-waiting part of
+            an earlier delta, so they mean the same at any percent.
+          </p>
+          <p>
+            A pad <code>MOVE</code> carrying <code>NOW</code> is not spread, nor is anything a{' '}
+            <A href="/native/commands/clip">clip</A> plays or an{' '}
+            <A href="/native/commands/output"><code>OUTPUT</code></A> sets.
           </p>
           <p>
             <code>SPREAD</code> and <A href="/native/commands/option#render"><code>RENDER</code></A>{' '}
@@ -560,7 +613,7 @@ const Option: Component = () => {
         <p>
           Read{' '}
           <A href="/native/commands/requests#options"><code>QUERY(OPTIONS, 6)</code></A> (the percent,
-          and the interval in effect) · Library{' '}
+          and the interval in effect for the cursor) · Library{' '}
           <A href="/library/options#set-spread"><code>set_spread</code></A>.
         </p>
         <div class="api-response-label">EXAMPLE</div>
@@ -585,7 +638,7 @@ const Option: Component = () => {
           <table class="api-params">
             <thead><tr><th>Value</th><th>Effect</th></tr></thead>
             <tbody>
-              <tr><td><code>0</code></td><td>The box polls the real device every frame without waiting for the PC, on fixed 1 ms frames.</td></tr>
+              <tr><td><code>0</code></td><td>The box polls the real device every frame without waiting for the PC, on fixed 1 ms frames. A device's audio loses a packet now and then.</td></tr>
               <tr><td><code>1</code> <em>(default)</em></td><td>The box polls the real device in step with the PC's reads.</td></tr>
             </tbody>
           </table>

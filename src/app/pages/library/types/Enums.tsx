@@ -8,26 +8,28 @@ const Enums: Component = () => {
     <>
       <PageHeader id="enums">
         <p>
-          Each is tied to a wire byte. Conversion helpers are listed with the type.
+          Most are tied to a wire byte or id. Each type lists its values and conversions.
         </p>
       </PageHeader>
       <DocSection id="device-kind" title="DeviceKind" caption="Clone's primary kind">
-        <pre class="api-signature">enum DeviceKind {'{'} Unknown, Keyboard, Mouse {'}'}</pre>
+        <pre class="api-signature">enum DeviceKind {'{'} Unknown, Keyboard, Mouse, Pad {'}'}</pre>
         <p>
           The <code>kind</code> field of a{' '}
           <A href="/library/types/structs#device-info"><code>DeviceInfo</code></A>, by the box's{' '}
           <A href="/native/commands/requests#device-info">kind rules</A>. It also drives{' '}
-          <A href="/library/discovery#find-mouse-box"><code>find_mouse_box</code></A> and{' '}
-          <A href="/library/discovery#find-keyboard-box"><code>find_keyboard_box</code></A>.{' '}
+          <A href="/library/discovery#find-mouse-box"><code>find_mouse_box</code></A>,{' '}
+          <A href="/library/discovery#find-keyboard-box"><code>find_keyboard_box</code></A> and{' '}
+          <A href="/library/discovery#find-pad-box"><code>find_pad_box</code></A>.{' '}
           <code>Display</code> prints the lowercase name.
         </p>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Variant</th><th>Byte</th><th>Meaning</th></tr></thead>
             <tbody>
-              <tr><td><code>Unknown</code></td><td><code>0</code></td><td>Neither a mouse nor a keyboard (a device with no HID interface reads this), or nothing cloned: <A href="/library/types/structs#device-info"><code>DeviceInfo::is_cloned</code></A> tells them apart.</td></tr>
+              <tr><td><code>Unknown</code></td><td><code>0</code></td><td>Not a mouse, keyboard or game pad, or nothing cloned: <A href="/library/types/structs#device-info"><code>DeviceInfo::is_cloned</code></A> tells them apart.</td></tr>
               <tr><td><code>Keyboard</code></td><td><code>1</code></td><td>A keyboard.</td></tr>
               <tr><td><code>Mouse</code></td><td><code>2</code></td><td>A mouse.</td></tr>
+              <tr><td><code>Pad</code></td><td><code>3</code></td><td>A <A href="/native/gamepads">game pad</A>. <A href="/library/types/structs#caps"><code>Caps::has_pad</code></A> also finds one on a keyboard.</td></tr>
             </tbody>
           </table>
         </div>
@@ -37,7 +39,7 @@ const Enums: Component = () => {
         <p>
           The override action for an{' '}
           <A href="/library/inject#inject"><code>inject</code></A> call, on any{' '}
-          <A href="/library/types/structs#usage"><code>Usage</code></A> class (button, key, or media). The
+          <A href="/library/types/structs#usage"><code>Usage</code></A> class. The
           discriminant is the wire byte. Convert with <code>as_u8()</code> and{' '}
           <code>from_u8(u8) -&gt; Option&lt;Action&gt;</code>.
         </p>
@@ -64,12 +66,10 @@ const Enums: Component = () => {
         </div>
       </DocSection>
       <DocSection id="class" title="Class" caption="Class of a momentary usage">
-        <pre class="api-signature">enum Class {'{'} Button, Key, Media {'}'}</pre>
+        <pre class="api-signature">enum Class {'{'} Button, Key, Media, PadButton, PadTouch, KeyLight {'}'}</pre>
         <p>
-          The class byte of a <A href="/library/types/structs#usage"><code>Usage</code></A>, shared by{' '}
-          <A href="/native/commands/inject#inject"><code>INJECT</code></A>,{' '}
-          <A href="/native/commands/lock"><code>LOCK</code></A>, and{' '}
-          <A href="/native/commands/catch"><code>CATCH</code></A>. Convert with <code>as_u8()</code> and{' '}
+          The class byte of a <A href="/library/types/structs#usage"><code>Usage</code></A>, the same in
+          every command that <A href="/native/commands/usage">addresses a control</A>. Convert with <code>as_u8()</code> and{' '}
           <code>from_u8(u8) -&gt; Option&lt;Class&gt;</code>.
         </p>
         <div class="table-scroll">
@@ -79,25 +79,31 @@ const Enums: Component = () => {
               <tr><td><code>Button</code></td><td><code>0</code></td><td>A mouse button; id is a <A href="/library/types/structs#button"><code>Button</code></A> id (0 = LEFT .. 4 = SIDE2).</td></tr>
               <tr><td><code>Key</code></td><td><code>1</code></td><td>A keyboard key; id is a HID keycode (0xE0 .. 0xE7 is a modifier).</td></tr>
               <tr><td><code>Media</code></td><td><code>2</code></td><td>A media usage; id is a 16-bit Consumer usage.</td></tr>
+              <tr><td><code>PadButton</code></td><td><code>12</code></td><td>A game pad button; id is a <A href="/library/types/enums#pad-button"><code>PadButton</code></A> id.</td></tr>
+              <tr><td><code>PadTouch</code></td><td><code>15</code></td><td>A finger on a pad's touchpad; id is a <A href="/library/types/enums#pad-touch"><code>PadTouch</code></A> id.</td></tr>
+              <tr><td><code>KeyLight</code></td><td><code>17</code></td><td>A keyboard's light, held while lit; id is a <A href="/library/types/enums#key-light"><code>KeyLight</code></A> id. <A href="/library/output"><code>output</code></A> sets one.</td></tr>
             </tbody>
           </table>
         </div>
       </DocSection>
       <DocSection id="catch-class" title="CatchClass" caption="What a catch subscription addresses">
-        <pre class="api-signature">enum CatchClass {'{'} Button, Key, Media, Axis, HidIn, HidOut, VendorInterrupt, VendorBulk, Control, Emit, Bus, ClipTransfer {'}'}</pre>
+        <pre class="api-signature">{`enum CatchClass { Button, Key, Media, Axis,
+                  HidIn, HidOut, VendorInterrupt, VendorBulk, Control, Emit, Bus, ClipTransfer,
+                  PadButton, PadAxis, PadMotion, PadTouch, PadOutput, KeyLight }`}</pre>
         <p>
           The address space a{' '}
           <A href="/library/types/structs#catch-filter"><code>CatchFilter</code></A> picks from, and
           the <code>class</code> of a{' '}
           <A href="/library/types/structs#traffic-event"><code>TrafficEvent</code></A>. Convert with{' '}
           <code>as_u8()</code> and <code>from_u8(u8) -&gt; Option&lt;CatchClass&gt;</code>. Split it
-          with <code>is_input()</code> and <code>is_traffic()</code>.
+          with <code>is_input()</code> and <code>is_traffic()</code>.{' '}
+          <code>direction_meaning()</code> returns a{' '}
+          <A href="/library/types/enums#direction-meaning"><code>DirectionMeaning</code></A>.
         </p>
         <p>
-          The first four are <A href="/native/commands/lock"><code>LOCK</code></A>'s classes at the
-          same byte values. The other eight address USB traffic.{' '}
-          <A href="/library/types/enums#traffic-class"><code>TrafficClass</code></A> is that half
-          alone.
+          Eight address USB traffic, and{' '}
+          <A href="/library/types/enums#traffic-class"><code>TrafficClass</code></A> is those alone. The
+          other ten address controls, at the byte values every command uses.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -115,13 +121,19 @@ const Enums: Component = () => {
               <tr><td><code>Emit</code></td><td><code>9</code></td><td>an endpoint number on the clone.</td><td>every emitting endpoint.</td></tr>
               <tr><td><code>Bus</code></td><td><code>10</code></td><td>unused; a bus event has no id.</td><td>every bus event.</td></tr>
               <tr><td><code>ClipTransfer</code></td><td><code>11</code></td><td>the endpoint number (<code>0</code> = EP0) a <A href="/library/clip#frame">clip</A>'s transfer ran on.</td><td>every control endpoint.</td></tr>
+              <tr><td><code>PadButton</code></td><td><code>12</code></td><td>a <A href="/library/types/enums#pad-button"><code>PadButton</code></A> id.</td><td>every pad button.</td></tr>
+              <tr><td><code>PadAxis</code></td><td><code>13</code></td><td>a <A href="/library/types/enums#pad-axis"><code>PadAxis</code></A> id.</td><td>every stick axis and trigger.</td></tr>
+              <tr><td><code>PadMotion</code></td><td><code>14</code></td><td>a <A href="/library/types/enums#pad-motion"><code>PadMotion</code></A> id.</td><td>the gyro and accelerometer.</td></tr>
+              <tr><td><code>PadTouch</code></td><td><code>15</code></td><td>a <A href="/library/types/enums#pad-touch"><code>PadTouch</code></A> id.</td><td>both fingers.</td></tr>
+              <tr><td><code>PadOutput</code></td><td><code>16</code></td><td>a <A href="/library/types/enums#pad-output"><code>PadOutput</code></A> id.</td><td>everything the game sends the pad.</td></tr>
+              <tr><td><code>KeyLight</code></td><td><code>17</code></td><td>a <A href="/library/types/enums#key-light"><code>KeyLight</code></A> id.</td><td>every light the keyboard has.</td></tr>
             </tbody>
           </table>
         </div>
         <p>
           A blanket is one table entry, not one per id. <code>CatchFilter::watch_class(c)</code> and{' '}
           <code>traffic_class(c)</code> are the per-class blankets, and{' '}
-          <code>CatchFilter::everything()</code> is the wildcard over all twelve. The wire sentinels
+          <code>CatchFilter::everything()</code> is the wildcard over all eighteen. The wire sentinels
           never appear in Rust.
         </p>
         <p>
@@ -132,7 +144,13 @@ const Enums: Component = () => {
         </p>
         <pre class="diagram">{`real device --> [ merge point ] --> locks --> injection --> [ clone emits ] --> game PC
                        |                                           |
-          Button / Key / Media / Axis                            Emit`}</pre>
+          Button / Key / Media / Axis                            Emit
+          PadButton / PadAxis / PadMotion / PadTouch`}</pre>
+        <p>
+          <code>PadOutput</code> and <code>KeyLight</code> run the other way: what the PC set, read before
+          a lock, a transform or an <A href="/library/output"><code>output</code></A> changes it. They are
+          neither input nor traffic.
+        </p>
         <p>
           The traffic classes tap each pipe on the chip that owns it. Each event's{' '}
           <A href="/library/types/enums#clock-domain"><code>ClockDomain</code></A> records which.
@@ -148,10 +166,28 @@ let stream = device.catch_events([
 
 // A byte-oriented class instead: one vendor interrupt endpoint, IN only, 16 bytes a packet.
 let trace = device.catch_events([
-    CatchFilter::traffic(TrafficClass::VendorInterrupt, 0x83)
+    CatchFilter::traffic(TrafficClass::VendorInterrupt, 3)
         .inbound()
         .with_capture(Capture::First(16)),
 ])?;`}</code></pre>
+      </DocSection>
+
+      <DocSection id="direction-meaning" title="DirectionMeaning" caption="How a catch class reads a Direction">
+        <pre class="api-signature">enum DirectionMeaning {'{'} Edge, Sign, Flow, Unused {'}'}</pre>
+        <p>
+          What <code>CatchClass::direction_meaning()</code> returns.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Variant</th><th>Meaning</th><th>Classes</th></tr></thead>
+            <tbody>
+              <tr><td><code>Edge</code></td><td><code>PRESS</code> or <code>RELEASE</code>.</td><td><code>Button</code>, <code>Key</code>, <code>Media</code>, <code>PadButton</code>, <code>PadTouch</code>, <code>KeyLight</code></td></tr>
+              <tr><td><code>Sign</code></td><td>The sign of a delta.</td><td><code>Axis</code></td></tr>
+              <tr><td><code>Flow</code></td><td><code>IN</code> or <code>OUT</code>.</td><td>the eight traffic classes</td></tr>
+              <tr><td><code>Unused</code></td><td>Events arrive whatever the direction.</td><td><code>PadAxis</code>, <code>PadMotion</code>, <code>PadOutput</code></td></tr>
+            </tbody>
+          </table>
+        </div>
       </DocSection>
 
       <DocSection id="traffic-class" title="TrafficClass" caption="Byte-oriented half of the address space">
@@ -178,8 +214,16 @@ let trace = device.catch_events([
         </p>
       </DocSection>
 
-      <DocSection id="input" title="Input" caption="One decoded input edge">
-        <pre class="api-signature">enum Input {'{'} Press(Usage), Release(Usage), Motion {'{'} dx: i16, dy: i16, dz: i16, pan: i16 {'}'} {'}'}</pre>
+      <DocSection id="input" title="Input" caption="One decoded input">
+        <pre class="api-signature">{`enum Input {
+    Press(Usage), Release(Usage),
+    Motion { dx: i16, dy: i16, dz: i16, pan: i16 },
+    PadAxes { left_x: i16, left_y: i16, right_x: i16, right_y: i16,
+              left_trigger: u16, right_trigger: u16 },
+    PadMotion { gyro_x: i32, gyro_y: i32, gyro_z: i32,
+                accel_x: i32, accel_y: i32, accel_z: i32 },
+    PadTouch { finger: PadTouch, down: bool, at: Touch },
+}`}</pre>
         <p>
           What <A href="/library/catch#input-events"><code>input_events</code></A> yields, wrapped in
           an <A href="/library/types/structs#input-event"><code>InputEvent</code></A> with its
@@ -188,37 +232,48 @@ let trace = device.catch_events([
         </p>
       </DocSection>
 
-      <DocSection id="motion" title="Motion" caption="Relative axis for move_axis">
-        <pre class="api-signature">enum Motion {'{'} Cursor {'{'} dx: i16, dy: i16 {'}'}, Wheel(i16), Pan(i16) {'}'}</pre>
+      <DocSection id="motion" title="Motion" caption="What move_axis moves">
+        <pre class="api-signature">{`enum Motion {
+    Cursor { dx: i16, dy: i16 }, Wheel(i16), Pan(i16),
+    Stick { stick: PadStick, x: i32, y: i32 },
+    Trigger { trigger: PadTrigger, value: i32 },
+    Gyro { x: i32, y: i32, z: i32 },
+    Accel { x: i32, y: i32, z: i32 },
+    Finger { finger: PadTouch, x: u16, y: u16 },
+}`}</pre>
         <p>
-          What <A href="/library/move#move"><code>move_axis</code></A> drives. Every delta spans the
-          full <code>i16</code> range. A lock names a single{' '}
-          <A href="/library/types/enums#axis"><code>Axis</code></A> instead.
+          What <A href="/library/move#move"><code>move_axis</code></A> takes. A mouse axis moves by a delta,
+          over the full <code>i16</code> range, and a pad control moves to a value.
         </p>
         <div class="table-scroll">
           <table class="api-params">
-            <thead><tr><th>Variant</th><th>Payload</th><th>Meaning</th></tr></thead>
+            <thead><tr><th>Variant</th><th>Moves</th><th>Same as</th></tr></thead>
             <tbody>
-              <tr><td><code>Cursor</code></td><td><code>{'{'} dx: i16, dy: i16 {'}'}</code></td><td>Relative pointer motion.</td></tr>
-              <tr><td><code>Wheel</code></td><td><code>i16</code></td><td>Relative scroll.</td></tr>
-              <tr><td><code>Pan</code></td><td><code>i16</code></td><td>Relative AC Pan (horizontal scroll), a full peer of the wheel.</td></tr>
+              <tr><td><code>Cursor</code></td><td>the pointer, on X and Y</td><td><A href="/library/move#move-rel"><code>move_rel</code></A></td></tr>
+              <tr><td><code>Wheel</code></td><td>the wheel</td><td><A href="/library/move#wheel"><code>wheel</code></A></td></tr>
+              <tr><td><code>Pan</code></td><td>AC Pan (horizontal scroll)</td><td><A href="/library/move#pan"><code>pan</code></A></td></tr>
+              <tr><td><code>Stick</code></td><td>both axes of a stick</td><td><A href="/library/move#move-stick"><code>move_stick</code></A></td></tr>
+              <tr><td><code>Trigger</code></td><td>a trigger's pull</td><td><A href="/library/move#move-trigger"><code>move_trigger</code></A></td></tr>
+              <tr><td><code>Gyro</code></td><td>the gyro, on all three axes</td><td><A href="/library/move#move-gyro"><code>move_gyro</code></A></td></tr>
+              <tr><td><code>Accel</code></td><td>the accelerometer, on all three axes</td><td><A href="/library/move#move-accel"><code>move_accel</code></A></td></tr>
+              <tr><td><code>Finger</code></td><td>an injected finger's position</td><td><A href="/library/move#move-finger"><code>move_finger</code></A></td></tr>
             </tbody>
           </table>
         </div>
       </DocSection>
-      <DocSection id="move-timing" title="MoveTiming" caption="When a delta reaches the game PC">
+      <DocSection id="move-timing" title="MoveTiming" caption="When a move reaches the game PC">
         <pre class="api-signature">enum MoveTiming {'{'} Ride, Now {'}'}</pre>
         <p>
           The <A href="/library/move#move"><code>move_axis</code></A> timing argument, against{' '}
-          <A href="/library/options#set-movement-riding">movement riding</A>. Defaults to{' '}
-          <code>Ride</code>.
+          <A href="/library/options#set-movement-riding">movement riding</A> and{' '}
+          <A href="/library/options#set-spread">spreading</A>. Defaults to <code>Ride</code>.
         </p>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Variant</th><th>Byte</th><th>Meaning</th></tr></thead>
             <tbody>
-              <tr><td><code>Ride</code></td><td><code>0x00</code></td><td>When movement riding is on, wait for a native cursor-motion report to carry this delta.</td></tr>
-              <tr><td><code>Now</code></td><td><code>0x01</code></td><td>Emit on the next mouse report, native or not, whatever movement riding is set to.</td></tr>
+              <tr><td><code>Ride</code></td><td><code>0x00</code></td><td>Follow both options: a mouse delta waits for a native cursor-motion report while riding is on, and spreads while spreading is. A pad value spreads, and never waits.</td></tr>
+              <tr><td><code>Now</code></td><td><code>0x01</code></td><td>Emit whole on the next report, native or not, whatever the options are.</td></tr>
             </tbody>
           </table>
         </div>
@@ -227,7 +282,7 @@ let trace = device.catch_events([
         <pre class="api-signature">enum PendingMotion {'{'} Keep, Flush, Discard {'}'}</pre>
         <p>
           The <A href="/library/move#move"><code>move_axis</code></A> pending argument, for motion
-          already held for a ride. Defaults to <code>Keep</code>.
+          already held for a ride. Defaults to <code>Keep</code>, and does nothing with a pad control.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -256,6 +311,351 @@ let trace = device.catch_events([
               <tr><td><code>Y</code></td><td><code>1</code></td><td>The Y cursor axis.</td></tr>
               <tr><td><code>Wheel</code></td><td><code>2</code></td><td>The wheel.</td></tr>
               <tr><td><code>Pan</code></td><td><code>3</code></td><td>AC Pan (horizontal scroll).</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+      <DocSection id="pad-button" title="PadButton" caption="Game pad button">
+        <pre class="api-signature">enum PadButton {'{'} South, East, West, North, Back, Guide, Start, ..., Misc6, N1, ..., N32 {'}'}</pre>
+        <p>
+          The same names on every kind of pad.{' '}
+          <A href="/native/commands/usage#pad-buttons">Pad button ids</A> gives each one's place on an
+          Xbox, PlayStation or Switch pad. It converts <code>Into&lt;<A href="/library/types/structs#usage">Usage</A>&gt;</code>.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Variant</th><th>id</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>South</code>, <code>East</code>, <code>West</code>, <code>North</code></td><td><code class="nw">0-3</code></td><td>The face buttons.</td></tr>
+              <tr><td><code>Back</code>, <code>Guide</code>, <code>Start</code></td><td><code class="nw">4-6</code></td><td>The middle buttons.</td></tr>
+              <tr><td><code>LeftStick</code>, <code>RightStick</code></td><td><code class="nw">7-8</code></td><td>A stick pressed in.</td></tr>
+              <tr><td><code>LeftShoulder</code>, <code>RightShoulder</code></td><td><code class="nw">9-10</code></td><td>The shoulder buttons.</td></tr>
+              <tr><td><code>DpadUp</code>, <code>DpadDown</code>, <code>DpadLeft</code>, <code>DpadRight</code></td><td><code class="nw">11-14</code></td><td>The D-pad.</td></tr>
+              <tr><td><code>Misc1</code></td><td><code>15</code></td><td>Share, mute or Capture.</td></tr>
+              <tr><td><code>RightPaddle1</code>, <code>LeftPaddle1</code>, <code>RightPaddle2</code>, <code>LeftPaddle2</code></td><td><code class="nw">16-19</code></td><td>The back buttons.</td></tr>
+              <tr><td><code>Touchpad</code></td><td><code>20</code></td><td>The touchpad pressed in.</td></tr>
+              <tr><td><code>Misc2</code> .. <code>Misc6</code></td><td><code class="nw">21-25</code></td><td>Further buttons.</td></tr>
+              <tr><td><code>N1</code> .. <code>N32</code></td><td><code class="nw">32-63</code></td><td>A generic pad's buttons in the order it lists them.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Each pad enum with an id has <code>ALL</code> (every variant), <code>as_u16()</code> and{' '}
+          <code>from_u16(u16) -&gt; Option&lt;Self&gt;</code>.
+        </p>
+      </DocSection>
+      <DocSection id="pad-axis" title="PadAxis" caption="Stick axis or trigger">
+        <pre class="api-signature">enum PadAxis {'{'} LeftX, LeftY, RightX, RightY, LeftTrigger, RightTrigger {'}'}</pre>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Variant</th><th>id</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>LeftX</code>, <code>LeftY</code></td><td><code class="nw">0, 1</code></td><td>The left stick, <code>-32768</code> to <code>32767</code>, right and down positive.</td></tr>
+              <tr><td><code>RightX</code>, <code>RightY</code></td><td><code class="nw">2, 3</code></td><td>The right stick, the same.</td></tr>
+              <tr><td><code>LeftTrigger</code>, <code>RightTrigger</code></td><td><code class="nw">4, 5</code></td><td>A trigger, <code>0</code> at rest to <code>65535</code>.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+      <DocSection id="pad-stick" title="PadStick" caption="Stick of a game pad">
+        <pre class="api-signature">enum PadStick {'{'} Left, Right {'}'}</pre>
+        <p>
+          Both axes together, which <A href="/library/move#move-stick"><code>move_stick</code></A> moves.{' '}
+          <code>PadStick::ALL</code> holds both.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Variant</th><th>Its axes</th></tr></thead>
+            <tbody>
+              <tr><td><code>Left</code></td><td><code>PadAxis::LeftX</code>, <code>PadAxis::LeftY</code></td></tr>
+              <tr><td><code>Right</code></td><td><code>PadAxis::RightX</code>, <code>PadAxis::RightY</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+      <DocSection id="pad-trigger" title="PadTrigger" caption="Trigger of a game pad">
+        <pre class="api-signature">enum PadTrigger {'{'} Left, Right {'}'}</pre>
+        <p>
+          Its pull in <A href="/library/move#move-trigger"><code>move_trigger</code></A>, and the effect on it
+          in <A href="/library/output#trigger-effect"><code>output</code></A>.{' '}
+          <code>PadTrigger::ALL</code> holds both.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Variant</th><th>Its pull</th><th>Its effect</th></tr></thead>
+            <tbody>
+              <tr><td><code>Left</code></td><td><code>PadAxis::LeftTrigger</code></td><td><code>PadOutput::EffectLeft</code></td></tr>
+              <tr><td><code>Right</code></td><td><code>PadAxis::RightTrigger</code></td><td><code>PadOutput::EffectRight</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+      <DocSection id="pad-motion" title="PadMotion" caption="Gyro or accelerometer axis">
+        <pre class="api-signature">enum PadMotion {'{'} GyroX, GyroY, GyroZ, AccelX, AccelY, AccelZ {'}'}</pre>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Variant</th><th>id</th><th>Meaning</th><th>Positive</th></tr></thead>
+            <tbody>
+              <tr><td><code>GyroX</code></td><td><code>0</code></td><td>Pitch, in thousandths of a degree a second.</td><td>The far edge rises.</td></tr>
+              <tr><td><code>GyroY</code></td><td><code>1</code></td><td>Yaw, as <code>GyroX</code>.</td><td>The pad turns left.</td></tr>
+              <tr><td><code>GyroZ</code></td><td><code>2</code></td><td>Roll, as <code>GyroX</code>.</td><td>The right side rises.</td></tr>
+              <tr><td><code>AccelX</code>, <code>AccelY</code>, <code>AccelZ</code></td><td><code class="nw">3-5</code></td><td>Acceleration, in millionths of g. A pad lying flat reads <code>1000000</code> on <code>AccelY</code>.</td><td>Right, up, towards the player.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+      <DocSection id="pad-touch" title="PadTouch" caption="Finger on the touchpad">
+        <pre class="api-signature">enum PadTouch {'{'} First, Second {'}'}</pre>
+        <p>
+          It converts <code>Into&lt;<A href="/library/types/structs#usage">Usage</A>&gt;</code> for the
+          contact. <A href="/library/move#move-finger"><code>move_finger</code></A> sets the position.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Variant</th><th>id</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>First</code></td><td><code>0</code></td><td>The first finger, or a Steam Controller's left trackpad.</td></tr>
+              <tr><td><code>Second</code></td><td><code>1</code></td><td>The second finger, or a Steam Controller's right trackpad.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+      <DocSection id="pad-touch-axis" title="PadTouchAxis" caption="Axis of a finger's position">
+        <pre class="api-signature">enum PadTouchAxis {'{'} FirstX, FirstY, SecondX, SecondY {'}'}</pre>
+        <p>
+          A finger's place as an offset from the touchpad's centre, <code>-32768</code> to{' '}
+          <code>32767</code>, and <code>0</code> while the finger is up. A{' '}
+          <A href="/library/transform#kinds">transform</A> and a{' '}
+          <A href="/library/clip#input-triggers">clip trigger</A> take one.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Variant</th><th>id</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>FirstX</code>, <code>FirstY</code></td><td><code class="nw">2, 3</code></td><td>The first finger, right and down positive.</td></tr>
+              <tr><td><code>SecondX</code>, <code>SecondY</code></td><td><code class="nw">4, 5</code></td><td>The second finger, the same.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+      <DocSection id="pad-motor" title="PadMotor" caption="Rumble motor">
+        <pre class="api-signature">enum PadMotor {'{'} Low, High, LeftTrigger, RightTrigger {'}'}</pre>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Variant</th><th>id</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>Low</code></td><td><code>0</code></td><td>The heavy motor. A level is <code>0</code> to <code>65535</code>.</td></tr>
+              <tr><td><code>High</code></td><td><code>1</code></td><td>The light motor.</td></tr>
+              <tr><td><code>LeftTrigger</code>, <code>RightTrigger</code></td><td><code class="nw">2, 3</code></td><td>The motors in the triggers.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+      <DocSection id="pad-haptic" title="PadHaptic" caption="Haptic actuator">
+        <pre class="api-signature">enum PadHaptic {'{'} Left, Right {'}'}</pre>
+        <p>
+          The game drives an actuator with audio samples, so{' '}
+          <A href="/library/lock#scale"><code>scale</code></A> and{' '}
+          <A href="/library/lock#lock"><code>lock</code></A> take one, and{' '}
+          <A href="/library/output"><code>output</code></A> doesn't.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Variant</th><th>id</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>Left</code></td><td><code>4</code></td><td>The left actuator.</td></tr>
+              <tr><td><code>Right</code></td><td><code>5</code></td><td>The right actuator.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+      <DocSection id="pad-light" title="PadLight" caption="Light on a game pad">
+        <pre class="api-signature">enum PadLight {'{'} Colour, Player, Mute, Guide {'}'}</pre>
+        <p>
+          <A href="/library/output#values"><code>output</code></A> lists what each one takes. A{' '}
+          <A href="/library/transform#kinds">transform</A> takes <code>Mute</code> and <code>Guide</code>.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Variant</th><th>id</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>Colour</code></td><td><code>8</code></td><td>The colour light.</td></tr>
+              <tr><td><code>Player</code></td><td><code>9</code></td><td>The player lights.</td></tr>
+              <tr><td><code>Mute</code></td><td><code>10</code></td><td>The mute button's light.</td></tr>
+              <tr><td><code>Guide</code></td><td><code>11</code></td><td>The guide button's light.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+      <DocSection id="key-light" title="KeyLight" caption="Light on a keyboard">
+        <pre class="api-signature">enum KeyLight {'{'} NumLock, CapsLock, ScrollLock, Compose, Kana, Other(u8) {'}'}</pre>
+        <p>
+          Named by its HID LED usage. It converts{' '}
+          <code>Into&lt;<A href="/library/types/structs#usage">Usage</A>&gt;</code> for a catch, a transform
+          or a clip trigger, and <A href="/library/output"><code>output</code></A> sets it.{' '}
+          <code>as_u16()</code> and <code>from_u16(u16) -&gt; Option&lt;KeyLight&gt;</code> convert the id.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Variant</th><th>id</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>NumLock</code></td><td><code>1</code></td><td>Num Lock.</td></tr>
+              <tr><td><code>CapsLock</code></td><td><code>2</code></td><td>Caps Lock.</td></tr>
+              <tr><td><code>ScrollLock</code></td><td><code>3</code></td><td>Scroll Lock.</td></tr>
+              <tr><td><code>Compose</code></td><td><code>4</code></td><td>Compose.</td></tr>
+              <tr><td><code>Kana</code></td><td><code>5</code></td><td>Kana.</td></tr>
+              <tr><td><code>Other(u8)</code></td><td><code class="nw">6-63</code></td><td>Any other LED usage.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+      <DocSection id="pad-output" title="PadOutput" caption="What the game sends the pad">
+        <pre class="api-signature">{`enum PadOutput { MotorLow, MotorHigh, MotorLeftTrigger, MotorRightTrigger,
+                 HapticLeft, HapticRight, EffectLeft, EffectRight,
+                 LightColour, LightPlayer, LightMute, LightGuide }`}</pre>
+        <p>
+          What <A href="/library/types/structs#catch-filter"><code>watch_pad_output</code></A> and a{' '}
+          <A href="/library/clip#input-triggers">clip trigger</A> take. A{' '}
+          <A href="/library/types/enums#pad-motor"><code>PadMotor</code></A>,{' '}
+          <A href="/library/types/enums#pad-haptic"><code>PadHaptic</code></A> or{' '}
+          <A href="/library/types/enums#pad-light"><code>PadLight</code></A> converts into one.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Variant</th><th>id</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>MotorLow</code> .. <code>MotorRightTrigger</code></td><td><code class="nw">0-3</code></td><td>A motor's level.</td></tr>
+              <tr><td><code>HapticLeft</code>, <code>HapticRight</code></td><td><code class="nw">4, 5</code></td><td>An actuator's audio.</td></tr>
+              <tr><td><code>EffectLeft</code>, <code>EffectRight</code></td><td><code class="nw">6, 7</code></td><td>A trigger's effect.</td></tr>
+              <tr><td><code>LightColour</code></td><td><code>8</code></td><td>The light's colour.</td></tr>
+              <tr><td><code>LightPlayer</code></td><td><code>9</code></td><td>The player lights.</td></tr>
+              <tr><td><code>LightMute</code></td><td><code>10</code></td><td>The mute button's light.</td></tr>
+              <tr><td><code>LightGuide</code></td><td><code>11</code></td><td>The guide button's light.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+      <DocSection id="output-target" title="OutputTarget" caption="What an output sets">
+        <pre class="api-signature">enum OutputTarget {'{'} PadMotor(PadMotor), PadTrigger(PadTrigger), PadLight(PadLight), KeyLight(KeyLight) {'}'}</pre>
+        <p>
+          What <A href="/library/output#output"><code>output</code></A> addresses. Each payload type converts{' '}
+          <code>Into&lt;OutputTarget&gt;</code>. <code>class_id()</code> returns the wire{' '}
+          <code>(class, id)</code>.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Variant</th><th>Payload</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>PadMotor</code></td><td><A href="/library/types/enums#pad-motor"><code>PadMotor</code></A></td><td>A motor's level.</td></tr>
+              <tr><td><code>PadTrigger</code></td><td><A href="/library/types/enums#pad-trigger"><code>PadTrigger</code></A></td><td>The effect on a trigger.</td></tr>
+              <tr><td><code>PadLight</code></td><td><A href="/library/types/enums#pad-light"><code>PadLight</code></A></td><td>One of a pad's lights.</td></tr>
+              <tr><td><code>KeyLight</code></td><td><A href="/library/types/enums#key-light"><code>KeyLight</code></A></td><td>One of a keyboard's lights.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+      <DocSection id="output-value" title="OutputValue" caption="Value an output takes">
+        <pre class="api-signature">enum OutputValue {'{'} Level(i32), On(bool), Colour(Rgb), Effect(TriggerEffect) {'}'}</pre>
+        <p>
+          The second argument of <A href="/library/output#output"><code>output</code></A>, which lists{' '}
+          <A href="/library/output#values">what each target takes</A>.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Variant</th><th>Converts from</th><th>For</th></tr></thead>
+            <tbody>
+              <tr><td><code>Level</code></td><td><code>i32</code>, <code>u16</code>, <code>u8</code></td><td>a motor, or the player, mute or guide light</td></tr>
+              <tr><td><code>On</code></td><td><code>bool</code></td><td>a keyboard's light</td></tr>
+              <tr><td><code>Colour</code></td><td><A href="/library/types/structs#rgb"><code>Rgb</code></A></td><td>a pad's colour light</td></tr>
+              <tr><td><code>Effect</code></td><td><A href="/library/types/structs#trigger-effect"><code>TriggerEffect</code></A></td><td>a trigger</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+      <DocSection id="release-target" title="ReleaseTarget" caption="What a release ends">
+        <pre class="api-signature">enum ReleaseTarget {'{'} Usage(Usage), Output(OutputTarget) {'}'}</pre>
+        <p>
+          What <A href="/library/inject#press"><code>release</code></A> takes, on{' '}
+          <code>Device</code> and in a clip.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Variant</th><th>Converts from</th><th>Ends</th></tr></thead>
+            <tbody>
+              <tr><td><code>Usage</code></td><td><A href="/library/types/structs#usage"><code>Usage</code></A>, <code>Button</code>, <code>Key</code>, <code>MediaKey</code>, <code>PadButton</code>, <code>PadTouch</code></td><td>a press or force-release</td></tr>
+              <tr><td><code>Output</code></td><td><A href="/library/types/enums#output-target"><code>OutputTarget</code></A>, <code>PadMotor</code>, <code>PadTrigger</code>, <code>PadLight</code>, <code>KeyLight</code></td><td>an <A href="/library/output#release">output</A></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+      <DocSection id="pad-kind" title="PadKind" caption="Kind of game pad">
+        <pre class="api-signature">enum PadKind {'{'} None, Gip, XInput, DualSense, Ds4, SwitchPro, Steam, Generic {'}'}</pre>
+        <p>
+          The <code>kind</code> of a <A href="/library/types/structs#pad-caps"><code>PadCaps</code></A>.{' '}
+          <code>as_u8()</code> and <code>from_u8(u8) -&gt; Option&lt;PadKind&gt;</code> convert the wire
+          byte. A kind this build doesn't name reads <code>Generic</code>.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Variant</th><th>Byte</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>None</code></td><td><code>0</code></td><td>No pad.</td></tr>
+              <tr><td><code>Gip</code></td><td><code>1</code></td><td>An Xbox One, Xbox Series or licensed pad.</td></tr>
+              <tr><td><code>XInput</code></td><td><code>2</code></td><td>An Xbox 360 pad, or a pad in that mode.</td></tr>
+              <tr><td><code>DualSense</code></td><td><code>3</code></td><td>A DualSense or DualSense Edge.</td></tr>
+              <tr><td><code>Ds4</code></td><td><code>4</code></td><td>A DualShock 4.</td></tr>
+              <tr><td><code>SwitchPro</code></td><td><code>5</code></td><td>A Switch Pro Controller.</td></tr>
+              <tr><td><code>Steam</code></td><td><code>6</code></td><td>A Steam Controller, 2015 or 2026.</td></tr>
+              <tr><td><code>Generic</code></td><td><code>7</code></td><td>Any other HID joystick or game pad.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+      <DocSection id="pad-output-value" title="PadOutputValue" caption="What the game set an output to">
+        <pre class="api-signature">{`enum PadOutputValue {
+    Motor { motor: PadMotor, level: u16, duration: Option<Duration> },
+    Haptic { haptic: PadHaptic, peak: u16 },
+    Effect { trigger: PadTrigger, effect: PadEffect },
+    Colour(Rgb),
+    Player(u8), Mute(u8), Guide(u8),
+}`}</pre>
+        <p>
+          The <code>value</code> of a{' '}
+          <A href="/library/types/structs#pad-output-event"><code>PadOutputEvent</code></A>, read before a{' '}
+          <A href="/library/lock#lock">lock</A>, a <A href="/library/transform">transform</A> or an{' '}
+          <A href="/library/output"><code>output</code></A> changes it.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Variant</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>Motor</code></td><td>The motor's level, <code>0</code> to <code>65535</code>, and how long it lasts. <code>None</code> lasts until the game changes it.</td></tr>
+              <tr><td><code>Haptic</code></td><td>The loudest audio sample since the event before, <code>0</code> to <code>32768</code>.</td></tr>
+              <tr><td><code>Effect</code></td><td>The <A href="/library/types/enums#pad-trigger"><code>PadTrigger</code></A> and its <A href="/library/types/structs#pad-effect"><code>PadEffect</code></A>.</td></tr>
+              <tr><td><code>Colour</code></td><td>The light's colour, an <A href="/library/types/structs#rgb"><code>Rgb</code></A>.</td></tr>
+              <tr><td><code>Player</code></td><td>The player lights, one bit a light.</td></tr>
+              <tr><td><code>Mute</code></td><td>The mute button's light: <code>0</code> off, <code>1</code> on, <code>2</code> pulsing.</td></tr>
+              <tr><td><code>Guide</code></td><td>The guide button's light: its brightness, <code>0</code> off.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+      <DocSection id="pad-effect-kind" title="PadEffectKind" caption="Kind of trigger effect">
+        <pre class="api-signature">enum PadEffectKind {'{'} Off, Feedback, Weapon, Vibration, Other {'}'}</pre>
+        <p>
+          The <code>kind</code> of a <A href="/library/types/structs#pad-effect"><code>PadEffect</code></A> or a{' '}
+          <A href="/library/types/structs#trigger-effect"><code>TriggerEffect</code></A>.{' '}
+          <code>as_u8()</code> and <code>from_u8(u8)</code> convert the wire byte.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Variant</th><th>Byte</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>Off</code></td><td><code>0</code></td><td>No resistance.</td></tr>
+              <tr><td><code>Feedback</code></td><td><code>1</code></td><td>Resistance from <code>start</code> to <code>end</code>.</td></tr>
+              <tr><td><code>Weapon</code></td><td><code>2</code></td><td>Resistance from <code>start</code> that gives way at <code>end</code>.</td></tr>
+              <tr><td><code>Vibration</code></td><td><code>3</code></td><td>Vibration from <code>start</code> to <code>end</code>, at <code>hz</code>.</td></tr>
+              <tr><td><code>Other</code></td><td><code>255</code></td><td>Any other effect: read <code>raw</code>. A <code>TriggerEffect</code> can't be one.</td></tr>
             </tbody>
           </table>
         </div>
@@ -357,21 +757,29 @@ let trace = device.catch_events([
           </table>
         </div>
       </DocSection>
-      <DocSection id="lock-target" title="LockTarget" caption="One addressable input field: an axis or a usage">
-        <pre class="api-signature">enum LockTarget {'{'} Axis(Axis), Usage(Usage) {'}'}</pre>
+      <DocSection id="lock-target" title="LockTarget" caption="One addressable control">
+        <pre class="api-signature">{`enum LockTarget { Axis(Axis), Usage(Usage),
+                  PadAxis(PadAxis), PadMotion(PadMotion),
+                  PadMotor(PadMotor), PadHaptic(PadHaptic),
+                  PadTouchAxis(PadTouchAxis), PadLight(PadLight) }`}</pre>
         <p>
           What a <A href="/library/lock#lock"><code>lock</code></A> weighs and a{' '}
-          <A href="/library/types/structs#transform"><code>Transform</code></A> reads and writes. The
-          box addresses a field the same way everywhere. An <code>Axis</code> and any{' '}
-          <code>impl Into&lt;Usage&gt;</code> convert <code>Into&lt;LockTarget&gt;</code>, so either
-          passes straight in. A button locks exactly like a key.
+          <A href="/library/types/structs#transform"><code>Transform</code></A> reads and writes.
+          Each payload type and any <code>impl Into&lt;Usage&gt;</code> convert{' '}
+          <code>Into&lt;LockTarget&gt;</code>, so any of them passes straight in.
         </p>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Variant</th><th>Payload</th><th>Locked by</th></tr></thead>
             <tbody>
               <tr><td><code>Axis</code></td><td><A href="/library/types/enums#axis"><code>Axis</code></A>: X, Y, the wheel, or pan</td><td>The sign, a <A href="/library/types/enums#direction"><code>Direction</code></A> of positive, negative or both, or the bearing-relative <code>With</code> / <code>Against</code>.</td></tr>
-              <tr><td><code>Usage</code></td><td><A href="/library/types/structs#usage"><code>Usage</code></A>: a button, key, or media usage</td><td>The press or release edge, a <A href="/library/types/enums#direction"><code>Direction</code></A>.</td></tr>
+              <tr><td><code>Usage</code></td><td><A href="/library/types/structs#usage"><code>Usage</code></A>: a button, key, media usage, pad button, or pad finger</td><td>The press or release edge, a <A href="/library/types/enums#direction"><code>Direction</code></A>. A keyboard light is for a transform alone.</td></tr>
+              <tr><td><code>PadAxis</code></td><td><A href="/library/types/enums#pad-axis"><code>PadAxis</code></A></td><td>A stick axis: as <code>Axis</code>. A trigger: the pull, with no <code>Negative</code>.</td></tr>
+              <tr><td><code>PadMotion</code></td><td><A href="/library/types/enums#pad-motion"><code>PadMotion</code></A></td><td>As <code>Axis</code>.</td></tr>
+              <tr><td><code>PadMotor</code></td><td><A href="/library/types/enums#pad-motor"><code>PadMotor</code></A></td><td>The level the game set: <code>Both</code> or <code>Positive</code>.</td></tr>
+              <tr><td><code>PadHaptic</code></td><td><A href="/library/types/enums#pad-haptic"><code>PadHaptic</code></A></td><td>Each audio sample: <code>Both</code> or <code>Positive</code>. No transform takes one.</td></tr>
+              <tr><td><code>PadTouchAxis</code></td><td><A href="/library/types/enums#pad-touch-axis"><code>PadTouchAxis</code></A></td><td>Refused, with <A href="/library/types/errors#errors"><code>Error::UnsupportedControl</code></A>. For a transform alone.</td></tr>
+              <tr><td><code>PadLight</code></td><td><A href="/library/types/enums#pad-light"><code>PadLight</code></A></td><td>Refused, the same. A transform takes <code>Mute</code> and <code>Guide</code>.</td></tr>
             </tbody>
           </table>
         </div>
@@ -379,9 +787,9 @@ let trace = device.catch_events([
           <table class="api-params">
             <thead><tr><th>Method</th><th>Returns</th><th>Meaning</th></tr></thead>
             <tbody>
-              <tr><td><code>.class_id()</code></td><td><code>(u8, u16)</code></td><td>The wire <code>(class, id)</code> this field encodes to.</td></tr>
-              <tr><td><code>LockTarget::from_class_id(class, id)</code></td><td><code>Option&lt;LockTarget&gt;</code></td><td>The inverse. <code>None</code> for a class no field names, or an axis id past the declared axes.</td></tr>
-              <tr><td><code>.as_axis()</code></td><td><code>Option&lt;<A href="/library/types/enums#axis">Axis</A>&gt;</code></td><td>The axis this field names, or <code>None</code> for a momentary usage.</td></tr>
+              <tr><td><code>.class_id()</code></td><td><code>(u8, u16)</code></td><td>The wire <code>(class, id)</code> this control encodes to.</td></tr>
+              <tr><td><code>LockTarget::from_class_id(class, id)</code></td><td><code>Option&lt;LockTarget&gt;</code></td><td>The inverse. <code>None</code> for a class no control has, or an id its class doesn't have.</td></tr>
+              <tr><td><code>.as_axis()</code></td><td><code>Option&lt;<A href="/library/types/enums#axis">Axis</A>&gt;</code></td><td>The relative axis this names, or <code>None</code> for any other control.</td></tr>
             </tbody>
           </table>
         </div>
@@ -396,8 +804,8 @@ let trace = device.catch_events([
           <table class="api-params">
             <thead><tr><th>Variant</th><th>Payload</th><th>Covers</th></tr></thead>
             <tbody>
-              <tr><td><code>Target</code></td><td><A href="/library/types/enums#lock-target"><code>LockTarget</code></A></td><td>A specific axis or usage.</td></tr>
-              <tr><td><code>Blanket</code></td><td><A href="/library/types/enums#class"><code>Class</code></A></td><td>Every button, key, or media usage of the class.</td></tr>
+              <tr><td><code>Target</code></td><td><A href="/library/types/enums#lock-target"><code>LockTarget</code></A></td><td>One control.</td></tr>
+              <tr><td><code>Blanket</code></td><td><A href="/library/types/enums#class"><code>Class</code></A></td><td>Every button, key, or media usage of the class. A pad blanket reads back as one <code>Target</code> per control.</td></tr>
             </tbody>
           </table>
         </div>
@@ -414,7 +822,7 @@ let trace = device.catch_events([
         </p>
         <div class="table-scroll">
           <table class="api-params">
-            <thead><tr><th>Variant</th><th>Byte</th><th>Axis</th><th>Button or key</th><th>Traffic class</th></tr></thead>
+            <thead><tr><th>Variant</th><th>Byte</th><th>Axis</th><th>Usage</th><th>Traffic class</th></tr></thead>
             <tbody>
               <tr><td><code>Both</code></td><td><code>0</code></td><td>both signs; on a scale, a full pass to the relative pair</td><td>press and release</td><td>IN and OUT</td></tr>
               <tr><td><code>Positive</code></td><td><code>1</code></td><td><code>+</code></td><td>press</td><td>IN: device to PC</td></tr>
@@ -432,8 +840,8 @@ let trace = device.catch_events([
           <code>With</code> and <code>Against</code> are measured against the{' '}
           <A href="/library/options#set-bearing">bearing</A>, not a fixed
           sign, so the sign they cover follows the injection. <code>is_relative()</code> tells them
-          apart. On any class but an axis, a lock or{' '}
-          <A href="/library/catch#catch-events">catch</A> call refuses them with{' '}
+          apart. A lock on a momentary usage, motor or haptic actuator, and any{' '}
+          <A href="/library/catch#catch-events">catch</A> call, refuses them with{' '}
           <A href="/library/types/errors#errors"><code>Error::RelativeDirection</code></A>.
         </p>
         <p>
@@ -473,12 +881,14 @@ let trace = device.catch_events([
         </p>
       </DocSection>
       <DocSection id="blanket" title="Blanket" caption="Whole-group lock selector">
-        <pre class="api-signature">enum Blanket {'{'} Aim, Wheel, Buttons, Keys, Media {'}'}</pre>
+        <pre class="api-signature">{`enum Blanket { Aim, Wheel, Buttons, Keys, Media,
+               PadButtons, PadAxes, PadMotion, PadTouch, PadMotors }`}</pre>
         <p>
           A whole input group. <A href="/library/lock#lock-all"><code>scale_all</code></A> /{' '}
           <A href="/library/lock#lock-all"><code>lock_all</code></A> weigh one in a single call, and a
           clip's <A href="/library/types/structs#clip-settings"><code>ClipSettings</code></A> auto-lock
-          is a list of them.
+          is a list of them. <code>Blanket::ALL</code> holds every group a clip can auto-lock, which
+          leaves out <code>PadMotors</code>.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -489,6 +899,11 @@ let trace = device.catch_events([
               <tr><td><code>Buttons</code></td><td>Every mouse button.</td><td>An edge, on each button.</td></tr>
               <tr><td><code>Keys</code></td><td>Every keyboard key and modifier.</td><td>An edge: <code>Positive</code> blocks presses, <code>Negative</code> releases, <code>Both</code> both.</td></tr>
               <tr><td><code>Media</code></td><td>Every media (Consumer) usage.</td><td>Nothing; media has no edges.</td></tr>
+              <tr><td><code>PadButtons</code></td><td>Every pad button.</td><td>An edge, on each button.</td></tr>
+              <tr><td><code>PadAxes</code></td><td>Every stick axis and trigger.</td><td>A sign or the relative pair. Each control takes the directions it has.</td></tr>
+              <tr><td><code>PadMotion</code></td><td>Every gyro and accelerometer axis.</td><td>A sign or the relative pair.</td></tr>
+              <tr><td><code>PadTouch</code></td><td>Both fingers.</td><td>An edge, on each finger.</td></tr>
+              <tr><td><code>PadMotors</code></td><td>Every motor and both haptic actuators.</td><td><code>Both</code> or <code>Positive</code>.</td></tr>
             </tbody>
           </table>
         </div>
@@ -513,29 +928,36 @@ let trace = device.catch_events([
         </div>
       </DocSection>
       <DocSection id="catch-event" title="CatchEvent" caption="One caught event off the stream">
-        <pre class="api-signature">enum CatchEvent {'{'} Motion(MotionEvent), Usages(UsageSnapshot), Traffic(TrafficEvent) {'}'}</pre>
+        <pre class="api-signature">{`enum CatchEvent { Motion(MotionEvent), Usages(UsageSnapshot), Traffic(TrafficEvent),
+                  PadAxes(PadAxisEvent), PadMotion(PadMotionEvent),
+                  PadTouch(PadTouchEvent), PadOutput(PadOutputEvent) }`}</pre>
         <p>
           What an <A href="/library/catch#event-stream"><code>EventStream</code></A> yields, one
-          variant per event frame the box sends.
+          variant per event frame the box sends. The stream starts with the{' '}
+          <A href="/library/catch#catch-events">state</A> of what it watches.
         </p>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Variant</th><th>Payload</th><th>Raised by</th></tr></thead>
             <tbody>
               <tr><td><code>Motion</code></td><td><A href="/library/types/structs#motion-event"><code>MotionEvent</code></A></td><td>A cursor or wheel change, from a <A href="/library/types/enums#catch-class"><code>CatchClass::Axis</code></A> filter.</td></tr>
-              <tr><td><code>Usages</code></td><td><A href="/library/types/structs#usage-snapshot"><code>UsageSnapshot</code></A></td><td>A button, key, or media change, from a <code>Button / Key / Media</code> filter.</td></tr>
+              <tr><td><code>Usages</code></td><td><A href="/library/types/structs#usage-snapshot"><code>UsageSnapshot</code></A></td><td>A button, key, media, pad button, finger contact, or keyboard light change, from a filter on that class.</td></tr>
               <tr><td><code>Traffic</code></td><td><A href="/library/types/structs#traffic-event"><code>TrafficEvent</code></A></td><td>Bytes off a pipe, from any <A href="/library/types/enums#traffic-class"><code>TrafficClass</code></A> filter.</td></tr>
+              <tr><td><code>PadAxes</code></td><td><A href="/library/types/structs#pad-axis-event"><code>PadAxisEvent</code></A></td><td>A stick or trigger change, from a <code>PadAxis</code> filter.</td></tr>
+              <tr><td><code>PadMotion</code></td><td><A href="/library/types/structs#pad-motion-event"><code>PadMotionEvent</code></A></td><td>A native report carrying motion, from a <code>PadMotion</code> filter.</td></tr>
+              <tr><td><code>PadTouch</code></td><td><A href="/library/types/structs#pad-touch-event"><code>PadTouchEvent</code></A></td><td>A finger landing, moving, or lifting, from a <code>PadTouch</code> filter.</td></tr>
+              <tr><td><code>PadOutput</code></td><td><A href="/library/types/structs#pad-output-event"><code>PadOutputEvent</code></A></td><td>A motor, actuator, trigger effect, or light the game changed, from a <code>PadOutput</code> filter.</td></tr>
             </tbody>
           </table>
         </div>
         <p>
-          All three carry <code>ts_us</code> and a{' '}
+          All of them carry <code>ts_us</code> and a{' '}
           <A href="/library/types/enums#clock-domain"><code>ClockDomain</code></A>. Until the{' '}
           <A href="/library/types/structs#clock-estimate"><code>ClockEstimate</code></A> is applied, a
           stamp compares only with another from the same domain.
         </p>
         <p>
-          One rolling <code>seq</code> counter covers all three frame types. It counts what the box{' '}
+          One rolling <code>seq</code> counter covers every event frame. It counts what the box{' '}
           <em>sent</em>, not what it captured, so loss shows in{' '}
           <A href="/library/types/structs#catch-state"><code>CatchState</code></A>, not as a{' '}
           <code>seq</code> gap.
@@ -548,6 +970,7 @@ match stream.recv()? {
     CatchEvent::Motion(m)  => println!("{} {} {}", m.dx, m.dy, m.dz),
     CatchEvent::Usages(s)  => println!("{} held", s.usages.len()),
     CatchEvent::Traffic(t) => println!("{:?} 0x{:04X}: {} bytes", t.class, t.id, t.true_len),
+    pad                    => println!("{pad:?}"),
 }`}</code></pre>
       </DocSection>
 
@@ -564,7 +987,7 @@ match stream.recv()? {
             <thead><tr><th>Variant</th><th>Byte</th><th>Stamped</th></tr></thead>
             <tbody>
               <tr><td><code>HostChip</code></td><td><code>0</code></td><td>On the host chip, in USB interrupt context, when the real device's transfer completed.</td></tr>
-              <tr><td><code>DeviceChip</code></td><td><code>1</code></td><td>On the device chip, at the tap.</td></tr>
+              <tr><td><code>DeviceChip</code></td><td><code>1</code></td><td>On the device chip, at the tap, or as it sends the event.</td></tr>
             </tbody>
           </table>
         </div>
@@ -572,8 +995,8 @@ match stream.recv()? {
           <table class="api-params">
             <thead><tr><th>Domain</th><th>Classes stamped there</th></tr></thead>
             <tbody>
-              <tr><td><code>HostChip</code></td><td>the input classes (raising <code>Motion</code> and <code>Usages</code>), <code>HidIn</code>, and native IN traffic on the vendor classes.</td></tr>
-              <tr><td><code>DeviceChip</code></td><td><code>HidOut</code>, the OUT direction of both vendor classes, a <A href="/library/advanced/raw">raw</A> packet on a vendor IN endpoint, and <code>Control / Emit / Bus / ClipTransfer</code>.</td></tr>
+              <tr><td><code>HostChip</code></td><td>the input classes, a pad's included, <code>HidIn</code>, and native IN traffic on the vendor classes.</td></tr>
+              <tr><td><code>DeviceChip</code></td><td>every <A href="/library/catch#catch-events">starting state</A>, <code>HidOut</code>, the OUT direction of both vendor classes, a <A href="/library/advanced/raw">raw</A> packet on a vendor IN endpoint, <code>Control / Emit / Bus / ClipTransfer / PadOutput / KeyLight</code>, and the releases on a bus reset or a configuration switch.</td></tr>
             </tbody>
           </table>
         </div>
@@ -619,7 +1042,8 @@ match stream.recv()? {
           The kind of a <A href="/library/types/enums#catch-class"><code>CatchClass::Bus</code></A>{' '}
           event. Read it with <code>TrafficEvent::bus_event()</code>, which returns{' '}
           <code>Option&lt;BusEvent&gt;</code>: <code>None</code> for a kind byte this build does not
-          name. The two kinds with operands parse them into named fields.
+          name. <code>kind()</code> returns the{' '}
+          <A href="/library/types/enums#bus-event-kind"><code>BusEventKind</code></A>.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -656,25 +1080,42 @@ if let CatchEvent::Traffic(t) = stream.recv()? {
 }`}</code></pre>
       </DocSection>
 
-      <DocSection id="transform-op" title="TransformOp" caption="What a transform does to its fields">
-        <pre class="api-signature">enum TransformOp {'{'} Remap, Swap {'}'}</pre>
+      <DocSection id="bus-event-kind" title="BusEventKind" caption="Bus event without its operands">
+        <pre class="api-signature">{`enum BusEventKind { Reset, Suspend, Resume, Configured, Deconfigured, SetInterface,
+                    DeviceAttached, DeviceDetached, CloneUp, CloneDown }`}</pre>
         <p>
-          How a <A href="/library/types/structs#transform"><code>Transform</code></A>'s source and
-          destination relate. <code>as_u8()</code> and <code>from_u8()</code> convert the wire byte.{' '}
+          What a <A href="/library/clip#input-triggers">clip trigger</A> names, so{' '}
+          <code>Configured</code> covers every configuration. The bytes and meanings are{' '}
+          <A href="/library/types/enums#bus-event"><code>BusEvent</code></A>'s.
+        </p>
+        <div class="api-response-label">EXAMPLE</div>
+        <pre><code class="language-rust">{`use medius::{BusEventKind, ClipAction, ClipTrigger, Edge};
+
+// Play from the start each time the PC wakes.
+let wake = ClipTrigger::new(BusEventKind::Resume, Edge::Press, ClipAction::Restart);
+device.clip().bind(wake)?;`}</code></pre>
+      </DocSection>
+
+      <DocSection id="transform-op" title="TransformOp" caption="What a transform does with its source">
+        <pre class="api-signature">enum TransformOp {'{'} Remap, Swap, Copy {'}'}</pre>
+        <p>
+          The <code>op</code> of a <A href="/library/types/structs#transform"><code>Transform</code></A>.{' '}
+          <code>as_u8()</code> and <code>from_u8()</code> convert the wire byte.{' '}
           <code>admits(source, dest)</code> checks a pair, as the crate does before sending.
         </p>
         <div class="table-scroll">
           <table class="api-params">
-            <thead><tr><th>Variant</th><th>Byte</th><th>Fields it admits</th><th>Effect</th></tr></thead>
+            <thead><tr><th>Variant</th><th>Byte</th><th>Pairs it admits</th><th>Effect</th></tr></thead>
             <tbody>
-              <tr><td><code>Remap</code></td><td><code>0</code></td><td>axis→axis, button→button, button→key, button→media</td><td>Move the source's value into the destination, clearing the source. A button to key or media remap holds the destination through that interface's report for as long as the button is down.</td></tr>
-              <tr><td><code>Swap</code></td><td><code>1</code></td><td>two axes</td><td>Read both, then write both, so it is not two remaps.</td></tr>
+              <tr><td><code>Remap</code></td><td><code>0</code></td><td>any two different controls a <A href="/library/transform#kinds">transform takes</A></td><td>The destination gets the source, and the source reads as untouched.</td></tr>
+              <tr><td><code>Swap</code></td><td><code>1</code></td><td>two different controls of one kind</td><td>Two remaps, one each way.</td></tr>
+              <tr><td><code>Copy</code></td><td><code>2</code></td><td>as <code>Remap</code></td><td>The destination gets the source, and the source stays.</td></tr>
             </tbody>
           </table>
         </div>
         <p>
-          <code>admits</code> refuses a pair whose source and destination are the same field. To
-          weigh a field, or reverse it, use <A href="/library/lock#scale"><code>scale</code></A>.
+          To weigh a control or reverse it in place, use{' '}
+          <A href="/library/lock#scale"><code>scale</code></A>.
         </p>
       </DocSection>
       <DocSection id="clip-state" title="ClipState" caption="Clip lifecycle state">
@@ -690,7 +1131,7 @@ if let CatchEvent::Traffic(t) = stream.recv()? {
             <tbody>
               <tr><td><code>Idle</code></td><td><code>0</code></td><td>No clip playing (empty, or a loaded clip parked at its start).</td></tr>
               <tr><td><code>Playing</code></td><td><code>1</code></td><td>Draining the ring, one entry per native frame.</td></tr>
-              <tr><td><code>Paused</code></td><td><code>2</code></td><td>Held mid-clip, keeping the cursor and any held input. Resumes from the same spot.</td></tr>
+              <tr><td><code>Paused</code></td><td><code>2</code></td><td>Paused mid-clip, keeping the cursor, any held input, and its pad values and outputs. Resumes from the same spot.</td></tr>
               <tr><td><code>Faulted</code></td><td><code>3</code></td><td>An append was dropped or the ring overflowed. Recover with <code>clear</code>.</td></tr>
             </tbody>
           </table>
@@ -699,7 +1140,7 @@ if let CatchEvent::Traffic(t) = stream.recv()? {
       <DocSection id="edge" title="Edge" caption="Which edge fires a clip trigger">
         <pre class="api-signature">enum Edge {'{'} Both, Press, Release {'}'}</pre>
         <p>
-          Which edge of a bound usage fires a{' '}
+          Which edge of the source fires a{' '}
           <A href="/library/types/structs#clip-trigger"><code>ClipTrigger</code></A>. Shares wire
           values with{' '}
           <A href="/library/types/enums#direction"><code>Direction</code></A>.
@@ -708,9 +1149,33 @@ if let CatchEvent::Traffic(t) = stream.recv()? {
           <table class="api-params">
             <thead><tr><th>Variant</th><th>Byte</th><th>Meaning</th></tr></thead>
             <tbody>
-              <tr><td><code>Both</code></td><td><code>0</code></td><td>Fire on either edge.</td></tr>
-              <tr><td><code>Press</code></td><td><code>1</code></td><td>Fire on the press edge.</td></tr>
-              <tr><td><code>Release</code></td><td><code>2</code></td><td>Fire on the release edge.</td></tr>
+              <tr><td><code>Both</code></td><td><code>0</code></td><td>Fire on either edge. For a usage alone.</td></tr>
+              <tr><td><code>Press</code></td><td><code>1</code></td><td>Fire when a usage is pressed or lit, a number goes past the level, or a bus event comes.</td></tr>
+              <tr><td><code>Release</code></td><td><code>2</code></td><td>Fire when a usage is released or goes dark, a number comes back from the level, or a bus event comes. Refused on a mouse axis.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+      <DocSection id="clip-source" title="ClipSource" caption="What fires a clip trigger">
+        <pre class="api-signature">{`enum ClipSource { Usage(Usage), Axis(Axis), PadAxis(PadAxis), PadMotion(PadMotion),
+                  PadTouchAxis(PadTouchAxis), PadOutput(PadOutput), Bus(BusEventKind) }`}</pre>
+        <p>
+          The <code>on</code> of a{' '}
+          <A href="/library/types/structs#clip-trigger"><code>ClipTrigger</code></A>.{' '}
+          <A href="/library/clip#input-triggers">Control triggers</A> lists the edges and level each takes.{' '}
+          <code>class_id()</code> returns the wire <code>(class, id)</code>.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Variant</th><th>Converts from</th><th>Fires on</th></tr></thead>
+            <tbody>
+              <tr><td><code>Usage</code></td><td><A href="/library/types/structs#usage"><code>Usage</code></A>, <code>Button</code>, <code>Key</code>, <code>MediaKey</code>, <code>PadButton</code>, <code>PadTouch</code>, <code>KeyLight</code></td><td>a native press or release, or the PC turning a light on or off</td></tr>
+              <tr><td><code>Axis</code></td><td><A href="/library/types/enums#axis"><code>Axis</code></A></td><td>the counts in one native report</td></tr>
+              <tr><td><code>PadAxis</code></td><td><A href="/library/types/enums#pad-axis"><code>PadAxis</code></A></td><td>a native stick axis or trigger</td></tr>
+              <tr><td><code>PadMotion</code></td><td><A href="/library/types/enums#pad-motion"><code>PadMotion</code></A></td><td>a native gyro or accelerometer axis</td></tr>
+              <tr><td><code>PadTouchAxis</code></td><td><A href="/library/types/enums#pad-touch-axis"><code>PadTouchAxis</code></A></td><td>one axis of a native finger's position</td></tr>
+              <tr><td><code>PadOutput</code></td><td><A href="/library/types/enums#pad-output"><code>PadOutput</code></A>, <code>PadMotor</code>, <code>PadHaptic</code>, <code>PadLight</code></td><td>what the game sends the pad</td></tr>
+              <tr><td><code>Bus</code></td><td><A href="/library/types/enums#bus-event-kind"><code>BusEventKind</code></A></td><td>a bus event</td></tr>
             </tbody>
           </table>
         </div>
@@ -753,7 +1218,7 @@ if let CatchEvent::Traffic(t) = stream.recv()? {
       </DocSection>
 
       <DocSection id="image-state" title="ImageState" caption="Where a booted image is in its probation">
-        <pre class="api-signature">enum ImageState {'{'} New, PendingVerify, Valid, Invalid, Aborted, Unknown {'}'}</pre>
+        <pre class="api-signature">enum ImageState {'{'} New, PendingVerify, Valid, Invalid, Aborted, Unknown(u8) {'}'}</pre>
         <p>
           The bootloader's record for a slot. See{' '}
           <A href="/native/commands/update#rollback">rollback</A>.
@@ -767,7 +1232,7 @@ if let CatchEvent::Traffic(t) = stream.recv()? {
               <tr><td><code>Valid</code></td><td><code>2</code></td><td>Confirmed by the image itself.</td></tr>
               <tr><td><code>Invalid</code></td><td><code>3</code></td><td>The image asked to be rolled back.</td></tr>
               <tr><td><code>Aborted</code></td><td><code>4</code></td><td>Booted once and never confirmed.</td></tr>
-              <tr><td><code>Unknown</code></td><td><code>0xFF</code></td><td>No entry for this slot.</td></tr>
+              <tr><td><code>Unknown(u8)</code></td><td>any other</td><td>The raw byte. <code>0xFF</code> is no entry for this slot.</td></tr>
             </tbody>
           </table>
         </div>

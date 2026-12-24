@@ -5,7 +5,7 @@ export interface CompatRow extends CompatEntry {
   boxes?: number;
 }
 
-const KIND: Record<number, CompatEntry['kind']> = { 1: 'keyboard', 2: 'mouse' };
+const KIND: Record<number, CompatEntry['kind']> = { 1: 'keyboard', 2: 'mouse', 3: 'pad' };
 
 const SETTING = /imperfect clone|forced to 1000 Hz|exact polling/i;
 // Where a note naming a setting links: the Wire rate row, else Imperfect clone, else Exact polling.
@@ -16,7 +16,7 @@ export const fixHref = (note?: string): string | null => {
 };
 const hex = (n: number) => n.toString(16).padStart(4, '0');
 
-// The reports, plus every mouse and keyboard the stats record as cloned on at least minBoxes boxes. The stats
+// The reports, plus every mouse, keyboard and game pad the stats record as cloned on at least minBoxes boxes. The stats
 // only record a device once a box has cloned it, so one with no report counts as working. A device on fewer
 // boxes stays out: one box is one person. A product name matches a report, never another stats device:
 // receivers share names.
@@ -37,7 +37,7 @@ export function mergeCompat(entries: readonly CompatEntry[], top: TopDevice[] | 
       known.vidpid ??= vidpid;
       continue;
     }
-    // The page lists mice and keyboards; a box clones other devices too.
+    // The page lists mice, keyboards and game pads; a box clones other devices too.
     const kind = KIND[d.kind];
     if (!kind) continue;
     rows.push({

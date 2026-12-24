@@ -73,7 +73,9 @@ const Async: Component = () => {
         </div>
 
         <div class="api-response-label">EXAMPLE</div>
-        <pre><code class="language-rust">{`// find, open and handshake (blocks)
+        <pre><code class="language-rust">{`use medius::{AsyncDevice, Device};
+
+// find, open and handshake (blocks)
 let device = AsyncDevice::find()?;
 
 // or by path:
@@ -136,7 +138,9 @@ let device = Device::find()?.into_async();`}</code></pre>
         </p>
 
         <div class="api-response-label">EXAMPLE</div>
-        <pre><code class="language-rust">{`async fn run(device: &AsyncDevice) -> medius::Result<()> {
+        <pre><code class="language-rust">{`use medius::AsyncDevice;
+
+async fn run(device: &AsyncDevice) -> medius::Result<()> {
     let v = device.query_version().await?;
     let h = device.query_health().await?;
     println!("{v}, link_up={}", h.link_up);

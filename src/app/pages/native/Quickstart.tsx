@@ -10,7 +10,7 @@ const Quickstart: Component = () => {
         <p>
           The box sits between a USB device and a PC. It clones the device and relays its reports. A
           program injects over a USB-serial link: cursor and buttons for a mouse, keys and media for a
-          keyboard.
+          keyboard, sticks and buttons for a <A href="/native/gamepads">game pad</A>.
         </p>
         <p>
           The box speaks in <A href="/native/frame">frames</A>, fixed-shape packets of one command
@@ -60,7 +60,7 @@ const Quickstart: Component = () => {
             <code>VERSION</code> payload.
           </li>
           <li>
-            Check <code>proto_ver == 11</code> before trusting the commands here.
+            Check <code>proto_ver == 12</code> before trusting the commands here.
           </li>
         </ol>
       </DocSection>
@@ -73,8 +73,9 @@ const Quickstart: Component = () => {
           <li>
             <A href="/native/frame#seq"><code>SEQ</code></A> is a caller-chosen number, incremented
             per frame. A <A href="/native/commands/requests#requests"><code>QUERY</code></A>'s{' '}
-            <A href="/native/commands/requests#resp"><code>RESP</code></A> echoes it. This example uses{' '}
-            <code>0</code>.
+            <A href="/native/commands/requests#resp"><code>RESP</code></A> echoes it, and{' '}
+            <code>0</code> is the <A href="/native/connection#hello">hello</A>'s, so number queries from{' '}
+            <code>1</code>. This <code>MOVE</code> uses <code>0</code>.
           </li>
           <li>
             <code>CRC16</code> lets the box reject a corrupted frame: <a href="https://en.wikipedia.org/wiki/Cyclic_redundancy_check" target="_blank" rel="noreferrer">CRC16-CCITT</a> (polynomial{' '}
@@ -108,7 +109,7 @@ port.write(frame)`}</code></pre>
           right, 0 down.
         </p>
         <p>
-          That builds <code>A5 01 00 06 00 00 64 00 00 00 00 &lt;crc&gt;</code>.
+          That builds <code>A5 01 00 06 00 00 64 00 00 00 00 6D 9E</code>.
         </p>
       </DocSection>
 
@@ -128,12 +129,13 @@ port.write(frame)`}</code></pre>
             <tbody>
               <tr><td><code>LINK_UP</code></td><td><code>0x01</code></td><td>Host-chip link is up.</td></tr>
               <tr><td><code>MOUSE_ATTACHED</code></td><td><code>0x02</code></td><td>A mouse is on <code>USB3</code>.</td></tr>
+              <tr><td><code>PAD_ATT</code></td><td><code>0x0800</code></td><td>A game pad is on <code>USB3</code>.</td></tr>
               <tr><td><code>CLONE_CONFIGURED</code></td><td><code>0x04</code></td><td>The game PC has enumerated the clone.</td></tr>
             </tbody>
           </table>
         </div>
         <p>
-          A flag is set when <code>(flags &amp; mask)</code> is non-zero. With all three set, a{' '}
+          A flag is set when <code>(flags &amp; mask)</code> is non-zero. With the link, a mouse and the clone up, a{' '}
           <A href="/native/commands/move#move"><code>MOVE</code></A> reaches the game PC.
         </p>
       </DocSection>

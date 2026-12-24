@@ -10,7 +10,8 @@ const Led: Component = () => {
       <PageHeader>
         <p>
           <A href="/native/commands/led#led"><code>LED</code></A> overrides a status LED or returns
-          it to the box's status display. Each chip has one green LED.{' '}
+          it to the box's status display. Each chip has one green LED. The lights on a game pad or
+          keyboard use <A href="/native/commands/output#output"><code>OUTPUT</code></A>.{' '}
           <A href="/native/injection#fire-and-forget">Fire-and-forget</A>.
         </p>
       </PageHeader>

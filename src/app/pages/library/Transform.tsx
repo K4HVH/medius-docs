@@ -8,42 +8,33 @@ const Transform: Component = () => {
     <>
       <PageHeader>
         <p>
-          A transform moves one field the clone's descriptor declares into another. Unlike the{' '}
-          <A href="/library/advanced/raw">advanced control layer</A>, it needs no{' '}
-          <A href="/library/options#allow-imperfect-clones">imperfect-clone opt-in</A>.
+          A transform gives one control of the device to another: a side button to a key, a stick to the
+          D-pad, a trigger to a motor. It needs no{' '}
+          <A href="/library/options#allow-imperfect-clones">imperfect-clone opt-in</A>, and it's session
+          state on the same lifecycle as a <A href="/library/lock"><code>lock</code></A>.
         </p>
-        <p>
-          Transforms run before rendering, so <A href="/library/inject">injection</A>, riding and
-          rendering act on the transformed field. They are session state on the same lifecycle as a{' '}
-          <A href="/library/lock"><code>lock</code></A>.
-        </p>
-        <pre class="diagram">{`  native report        the box's semantic path                          the wire
+        <pre class="diagram">{`  native report                                                            the PC
 
-  X Y wheel pan  --> parse --> lock --> [ field transform ] --> render --> emit
-  buttons/keys                 weigh     swap
-                                         remap (X->Y, btn->btn, same report)
-                                                   |
-                                                   +-- btn->key / btn->media --> that interface's report`}</pre>
+  every control --> lock / scale --> [ transforms ] --> + injection --> emitted report
+
+                     remap   Side1 --> Key A        Side1 reads as up
+                     copy    right trigger --> motor     the trigger stays
+                     swap    X <-> Y`}</pre>
         <div class="table-scroll">
           <table class="api-params">
-            <thead><tr><th>Transform a...</th><th>Swap</th><th>Remap</th><th>Weigh or invert</th></tr></thead>
+            <thead><tr><th>To...</th><th>Call</th></tr></thead>
             <tbody>
-              <tr><td>relative axis (X / Y / wheel / pan)</td><td><A href="/library/transform#helpers"><code>transform_swap</code></A></td><td><A href="/library/transform#helpers"><code>transform_remap</code></A></td><td><A href="/library/lock#scale"><code>scale</code></A>, at a signed percent</td></tr>
-              <tr><td>button</td><td>axes only</td><td><A href="/library/transform#helpers"><code>transform_remap</code></A>, into a button, key, or media</td><td>one bit: <A href="/library/lock#lock"><code>lock</code></A> or <A href="/library/lock#unlock"><code>unlock</code></A></td></tr>
-              <tr><td>key or media usage</td><td>not a source</td><td>destination only, from a button</td><td>one bit, as a button</td></tr>
+              <tr><td>move, copy or exchange controls as they are</td><td><A href="/library/transform#helpers"><code>transform_remap</code></A>, <A href="/library/transform#helpers"><code>transform_copy</code></A>, <A href="/library/transform#helpers"><code>transform_swap</code></A></td></tr>
+              <tr><td>do it past a level, or by an amount</td><td><A href="/library/transform#transform"><code>transform</code></A></td></tr>
+              <tr><td>weigh or invert one control</td><td><A href="/library/lock#scale"><code>scale</code></A></td></tr>
+              <tr><td>remove one or all</td><td><A href="/library/transform#untransform"><code>untransform</code></A>, <A href="/library/transform#untransform"><code>clear_transforms</code></A></td></tr>
+              <tr><td>read what the box holds</td><td><A href="/library/transform#query-transforms"><code>query_transforms</code></A></td></tr>
             </tbody>
           </table>
         </div>
-        <p>
-          All are <A href="/native/injection#fire-and-forget">fire-and-forget</A>: one frame, no reply.{' '}
-          <A href="/library/transform#transform"><code>transform</code></A> takes any{' '}
-          <A href="/library/types/structs#transform"><code>Transform</code></A> built from parts.{' '}
-          <A href="/library/transform#query-transforms"><code>query_transforms</code></A> reads the
-          active table.
-        </p>
       </PageHeader>
 
-      <DocSection id="transform" title="transform" caption="Install or overwrite one field transform">
+      <DocSection id="transform" title="transform" caption="Set one transform">
         <pre class="api-signature">fn transform(&self, t: &Transform) -&gt; Result&lt;()&gt;</pre>
         <p><span class="api-badge api-badge--executed">Fire-and-forget</span></p>
         <div class="table-scroll">
@@ -52,65 +43,150 @@ const Transform: Component = () => {
               <tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
             </thead>
             <tbody>
-              <tr><td><code>t</code></td><td><A href="/library/types/structs#transform"><code>Transform</code></A></td><td>The <A href="/library/types/enums#transform-op">operation</A>, source and destination <A href="/library/types/enums#lock-target">fields</A>. If the op can't address the pair, or one field is both ends, the call returns <A href="/library/types/errors#errors"><code>Error::TransformOpFields</code></A>. Installing one past <code>Transforms::CAPACITY</code> returns <code>Error::TransformTableFull</code>. A transform the box refuses is absent from <A href="/library/transform#query-transforms"><code>query_transforms</code></A>.</td></tr>
+              <tr><td><code>t</code></td><td><code>&<A href="/library/types/structs#transform">Transform</A></code></td><td>The <A href="/library/types/enums#transform-op">operation</A>, the source and destination <A href="/library/types/enums#lock-target">controls</A>, and the level or amount the <A href="/library/transform#pairs">pair</A> needs.</td></tr>
             </tbody>
           </table>
         </div>
         <p>
-          Entries are keyed by{' '}
-          <A href="/library/types/structs#transform-key"><code>(source, dest)</code></A>. Setting an
-          existing key overwrites that entry in place, keeping its position. Entries apply in
-          installation order, so the order of two entries writing the same field matters.
+          A transform with the same <A href="/library/types/structs#transform-key">key</A> as an earlier
+          one replaces it. Each one reads the native value after{' '}
+          <A href="/library/lock"><code>lock</code></A>, never another's result, so their order doesn't
+          matter.
         </p>
+        <div class="api-response-label">REFUSALS</div>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Transform</th><th>Result</th></tr></thead>
+            <tbody>
+              <tr><td>a <A href="/library/types/structs#usage"><code>Usage</code></A> no device has, such as key <code>0x00</code></td><td><A href="/library/types/errors#errors"><code>Error::UnknownId</code></A></td></tr>
+              <tr><td>one control as both ends, a swap of two <A href="/library/transform#kinds">kinds</A>, or a control no transform takes</td><td><A href="/library/types/errors#errors"><code>Error::TransformOpFields</code></A></td></tr>
+              <tr><td>a level or amount the pair needs and lacks, or has and doesn't use</td><td><A href="/library/types/errors#errors"><code>Error::TransformValue</code></A></td></tr>
+              <tr><td>a new one past <code>Transforms::CAPACITY</code> (32)</td><td><A href="/library/types/errors#errors"><code>Error::TransformTableFull</code></A></td></tr>
+              <tr><td>a control the clone lacks</td><td><code>Ok</code>, and the box drops it: it's absent from <A href="/library/transform#query-transforms"><code>query_transforms</code></A>. For a key or media usage, any keyboard or Consumer collection is enough.</td></tr>
+            </tbody>
+          </table>
+        </div>
         <div class="api-response-label">EXAMPLE</div>
-        <pre><code class="language-rust">{`use medius::{Device, Axis, Transform};
+        <pre><code class="language-rust">{`use medius::{Axis, Device, PadAxis, PadMotor, Transform};
 
 let device = Device::find()?;
-device.transform(&Transform::swap(Axis::X, Axis::Y))?;      // X and Y exchanged
-device.transform(&Transform::remap(Axis::Wheel, Axis::Y))?; // the wheel drives vertical motion`}</code></pre>
+device.transform(&Transform::swap(Axis::X, Axis::Y))?;                            // X and Y exchanged
+device.transform(&Transform::remap(Axis::Wheel, Axis::Y).scaled(-20.0))?;         // a notch up moves 20 counts up
+device.transform(&Transform::copy(PadAxis::RightTrigger, PadMotor::Low))?;        // the pull also drives the low motor`}</code></pre>
       </DocSection>
 
-      <DocSection id="helpers" title="transform_swap / transform_remap" caption="Two transforms, one call each">
-        <pre class="api-signature">fn transform_swap(&self, a: Axis, b: Axis) -&gt; Result&lt;()&gt;</pre>
+      <DocSection id="kinds" title="Kinds of control" caption="Switch, motion or value">
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Kind</th><th>Controls</th><th>Its number</th></tr></thead>
+            <tbody>
+              <tr><td>switch</td><td><A href="/library/types/structs#button"><code>Button</code></A>, <A href="/library/types/structs#key"><code>Key</code></A>, <A href="/library/types/structs#media-key"><code>MediaKey</code></A>, <A href="/library/types/enums#pad-button"><code>PadButton</code></A>, <A href="/library/types/enums#pad-touch"><code>PadTouch</code></A>, <A href="/library/types/enums#key-light"><code>KeyLight</code></A></td><td>down or up, lit or dark</td></tr>
+              <tr><td>motion</td><td><A href="/library/types/enums#axis"><code>Axis</code></A></td><td>counts in one native report</td></tr>
+              <tr><td>value</td><td><A href="/library/types/enums#pad-axis"><code>PadAxis</code></A>, <A href="/library/types/enums#pad-motion"><code>PadMotion</code></A>, <A href="/library/types/enums#pad-touch-axis"><code>PadTouchAxis</code></A>, <A href="/library/types/enums#pad-motor"><code>PadMotor</code></A>, <A href="/library/types/enums#pad-light"><code>PadLight::Mute</code></A>, <A href="/library/types/enums#pad-light"><code>PadLight::Guide</code></A></td><td>the control's value</td></tr>
+              <tr><td>none, so refused</td><td><A href="/library/types/enums#pad-haptic"><code>PadHaptic</code></A>, <A href="/library/types/enums#pad-light"><code>PadLight::Colour</code></A>, <A href="/library/types/enums#pad-light"><code>PadLight::Player</code></A></td><td>audio, or more than one number</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+
+      <DocSection id="pairs" title="Pairs" caption="What the destination gets, by kind">
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Source</th><th>To a switch</th><th>To a value</th><th>To motion</th></tr></thead>
+            <tbody>
+              <tr><td>switch</td><td>down while the source is</td><td><code>amount</code> while the source is down</td><td><code>amount</code> counts a second while the source is down</td></tr>
+              <tr><td>value</td><td>down while the source is past <code>level</code></td><td>source × factor</td><td>source × factor, in counts a second</td></tr>
+              <tr><td>motion</td><td>one press for each <code>level</code> counts</td><td><A href="/native/commands/transform#pairs">counts a second</A> × factor</td><td>source × factor</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          The result is added to the destination's native value, and so is each other transform's into
+          the same control. A switch is down if the native control or any transform holds it.
+        </p>
+        <div class="api-response-label">LEVEL AND AMOUNT</div>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Set with</th><th>On</th><th>Rule</th></tr></thead>
+            <tbody>
+              <tr><td><code>past(level)</code></td><td>value to switch</td><td>Past <code>16000</code> is <code>16000</code> and up, and past <code>-16000</code> is <code>-16000</code> and down. The switch comes up once the value is under 15/16 of the level.</td></tr>
+              <tr><td><code>past(level)</code></td><td>motion to switch</td><td>Counts the level's way add up, and counts the other way come off. Up to 32 presses wait their turn.</td></tr>
+              <tr><td><code>past(level)</code></td><td>a remap</td><td>Takes only that side of the source, so four of them make a stick a D-pad.</td></tr>
+              <tr><td><code>amount(n)</code></td><td>switch to value or motion</td><td>The destination's value, or its speed in counts a second. It has no default.</td></tr>
+              <tr><td><code>scaled(factor)</code></td><td>value or motion to value or motion</td><td>Multiplies the raw numbers, ×1 unless set: a stick at <code>32767</code> pulls a trigger halfway. <code>scaled(0.5)</code> halves and <code>scaled(-1.0)</code> reverses. <code>amount(n)</code> sets the same factor in 65536ths. A swap uses it both ways.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="api-response-label">EXAMPLE</div>
+        <pre><code class="language-rust">{`use medius::{Axis, Key, PadAxis, PadButton, PadMotion, Transform};
+
+// The left stick as a D-pad.
+device.transform(&Transform::remap(PadAxis::LeftX, PadButton::DpadLeft).past(-16000))?;
+device.transform(&Transform::remap(PadAxis::LeftX, PadButton::DpadRight).past(16000))?;
+device.transform(&Transform::remap(PadAxis::LeftY, PadButton::DpadUp).past(-16000))?;
+device.transform(&Transform::remap(PadAxis::LeftY, PadButton::DpadDown).past(16000))?;
+
+// W pushes the left stick fully up.
+device.transform(&Transform::remap(Key::W, PadAxis::LeftY).amount(-32768))?;
+// Each notch up presses Page Up.
+device.transform(&Transform::remap(Axis::Wheel, Key::PAGE_UP).past(1))?;
+// Turning the pad at 30 degrees a second moves the cursor 600 counts a second.
+device.transform(&Transform::copy(PadMotion::GyroY, Axis::X).scaled(-0.02))?;`}</code></pre>
+      </DocSection>
+
+      <DocSection id="helpers" title="transform_remap / transform_copy / transform_swap" caption="Transforms with no level or amount">
         <pre class="api-signature">fn transform_remap(&self, source: impl Into&lt;LockTarget&gt;, dest: impl Into&lt;LockTarget&gt;) -&gt; Result&lt;()&gt;</pre>
+        <pre class="api-signature">fn transform_copy(&self, source: impl Into&lt;LockTarget&gt;, dest: impl Into&lt;LockTarget&gt;) -&gt; Result&lt;()&gt;</pre>
+        <pre class="api-signature">fn transform_swap(&self, a: impl Into&lt;LockTarget&gt;, b: impl Into&lt;LockTarget&gt;) -&gt; Result&lt;()&gt;</pre>
         <p><span class="api-badge api-badge--executed">Fire-and-forget</span></p>
         <p>
-          Each installs the <A href="/library/types/structs#transform"><code>Transform</code></A> its
-          matching constructor builds. Both refuse on the same terms as{' '}
-          <A href="/library/transform#transform"><code>transform</code></A>.
+          Each sets the <A href="/library/types/structs#transform"><code>Transform</code></A> its matching
+          constructor builds. A <A href="/library/transform#pairs">pair</A> that needs a level or an
+          amount returns <A href="/library/types/errors#errors"><code>Error::TransformValue</code></A>.
         </p>
         <div class="api-response-label">EXAMPLE</div>
-        <pre><code class="language-rust">{`use medius::{Device, Axis, Button, Direction, Key};
+        <pre><code class="language-rust">{`use medius::{Axis, Button, Device, Key, PadAxis, PadButton, PadMotor};
 
 let device = Device::find()?;
-device.transform_swap(Axis::X, Axis::Y)?;        // exchange the two axes
-device.transform_remap(Axis::Wheel, Axis::Y)?;   // the wheel drives vertical motion
-device.transform_remap(Button::new(4), Key::A)?; // fifth button emits 'A' on the keyboard interface
-device.scale(Axis::Y, Direction::Both, -100)?;   // Y inverted`}</code></pre>
+device.transform_remap(Button::SIDE1, Key::A)?;                       // side button types 'A'
+device.transform_remap(PadButton::Back, PadButton::Start)?;           // Back presses Start
+device.transform_copy(PadAxis::RightTrigger, PadMotor::Low)?;         // the trigger also drives the low motor
+device.transform_swap(Axis::X, Axis::Y)?;                             // exchange the two axes
+device.transform_swap(PadAxis::LeftTrigger, PadAxis::RightTrigger)?;  // exchange the triggers`}</code></pre>
       </DocSection>
 
       <DocSection id="untransform" title="untransform / clear_transforms" caption="Drop one entry or the whole table">
         <pre class="api-signature">fn untransform(&self, t: &Transform) -&gt; Result&lt;()&gt;</pre>
         <pre class="api-signature">fn clear_transforms(&self) -&gt; Result&lt;()&gt;</pre>
         <p><span class="api-badge api-badge--executed">Fire-and-forget</span></p>
-        <p>
-          <code>untransform</code> drops the entry with this transform's{' '}
-          <A href="/library/types/structs#transform-key"><code>(source, dest)</code></A> key and
-          ignores its op. <code>clear_transforms</code> drops the whole table.
-        </p>
+        <div class="api-response-label">EFFECT</div>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Call</th><th>Drops</th></tr></thead>
+            <tbody>
+              <tr><td><code>untransform</code>, no level in <code>t</code></td><td>Every transform with <code>t</code>'s source and destination, whatever its op.</td></tr>
+              <tr><td><code>untransform</code>, a level in <code>t</code></td><td>Only the one whose level has the same sign.</td></tr>
+              <tr><td><code>clear_transforms</code></td><td>The whole table.</td></tr>
+            </tbody>
+          </table>
+        </div>
         <div class="api-response-label">EXAMPLE</div>
-        <pre><code class="language-rust">{`let swap = Transform::swap(Axis::X, Axis::Y);
-device.transform(&swap)?;
-device.untransform(&swap)?;   // the same key, dropped
-device.clear_transforms()?;   // or drop everything`}</code></pre>
+        <pre><code class="language-rust">{`use medius::{PadAxis, PadButton, Transform};
+
+let left = Transform::remap(PadAxis::LeftX, PadButton::DpadLeft).past(-16000);
+device.transform(&left)?;
+device.untransform(&left)?;  // that side of the stick alone
+
+device.untransform(&Transform::remap(PadAxis::LeftX, PadButton::DpadLeft))?;  // both sides
+device.clear_transforms()?;                                                   // everything`}</code></pre>
       </DocSection>
 
       <DocSection id="query-transforms" title="query_transforms" caption="Active table">
         <pre class="api-signature">fn query_transforms(&self) -&gt; Result&lt;Transforms&gt;</pre>
         <p><span class="api-badge api-badge--responded">Blocks</span></p>
         <p>
-          Returns a <A href="/library/types/structs#transforms"><code>Transforms</code></A>: the held
-          entries in the order the box applies them, and a full flag.{' '}
+          Returns a <A href="/library/types/structs#transforms"><code>Transforms</code></A>: what the
+          box holds, and a full flag.{' '}
           <A href="/library/requests#health"><code>query_health</code></A> reports a non-empty table in
           its <A href="/library/types/structs#health"><code>transform_on</code></A> flag.
         </p>
@@ -118,10 +194,9 @@ device.clear_transforms()?;   // or drop everything`}</code></pre>
         <pre><code class="language-rust">{`let table = device.query_transforms()?;
 println!("{} transforms{}", table.entries.len(), if table.table_full { " (full)" } else { "" });
 for t in &table.entries {
-    println!("  {:?} {:?} -> {:?}", t.op, t.source, t.dest);
+    println!("  {:?} {:?} -> {:?}, level {}, amount {}", t.op, t.source, t.dest, t.level, t.amount);
 }`}</code></pre>
       </DocSection>
-
 
       <DocSection id="async" title="On AsyncDevice" caption="Transforms fire; query_transforms awaits">
         <p>

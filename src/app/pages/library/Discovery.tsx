@@ -102,6 +102,21 @@ let kbd_box = Device::find_keyboard_box()?;
 kbd_box.press(Key::A)?;`}</code></pre>
       </DocSection>
 
+      <DocSection id="find-pad-box" title="find_pad_box" caption="Open the first box cloning a game pad">
+        <pre class="api-signature">fn find_pad_box() -&gt; Result&lt;Device&gt;</pre>
+        <p><span class="api-badge api-badge--responded">Blocks</span></p>
+        <p>
+          <A href="/library/discovery#find-mouse-box"><code>find_mouse_box</code></A> for a game pad
+          clone, with the same errors. A mouse or keyboard that also presents a pad keeps its kind, so
+          find that one with <code>find_where</code>.
+        </p>
+        <div class="api-response-label">EXAMPLE</div>
+        <pre><code class="language-rust">{`use medius::{Device, PadStick};
+
+let pad_box = Device::find_pad_box()?;
+pad_box.move_stick(PadStick::Right, 4200, 0)?;`}</code></pre>
+      </DocSection>
+
       <DocSection id="find-where" title="find_where" caption="Open the first box matching a predicate">
         <pre class="api-signature">fn find_where(pred: impl Fn(&amp;BoxInfo) -&gt; bool) -&gt; Result&lt;Device&gt;</pre>
         <p><span class="api-badge api-badge--responded">Blocks</span></p>
@@ -140,6 +155,7 @@ let device = Device::find_where(|b| b.device.as_ref().is_some_and(|d| d.vid == 0
         <pre class="api-signature">fn AsyncDevice::open_by_id(id: &amp;str) -&gt; Result&lt;AsyncDevice&gt;</pre>
         <pre class="api-signature">fn AsyncDevice::find_mouse_box() -&gt; Result&lt;AsyncDevice&gt;</pre>
         <pre class="api-signature">fn AsyncDevice::find_keyboard_box() -&gt; Result&lt;AsyncDevice&gt;</pre>
+        <pre class="api-signature">fn AsyncDevice::find_pad_box() -&gt; Result&lt;AsyncDevice&gt;</pre>
         <p><span class="api-badge api-badge--responded">Blocks</span></p>
         <p>
           <A href="/library/features/async"><code>AsyncDevice</code></A> mirrors the discovery

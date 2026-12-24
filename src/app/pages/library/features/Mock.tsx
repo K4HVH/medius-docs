@@ -24,8 +24,8 @@ const Mock: Component = () => {
         <p><span class="api-badge api-badge--executed">No round-trip</span></p>
 
         <p>
-          <code>new()</code> records every command and auto-replies to{' '}
-          <code>QUERY(VERSION)</code> and <code>QUERY(HEALTH)</code> with defaults.
+          <code>new()</code> records every command and replies to every <code>QUERY</code> with
+          defaults.
         </p>
 
         <div class="api-response-label">EXAMPLE</div>
@@ -102,6 +102,8 @@ device.move_rel(5, 5)?;`}</code></pre>
         <p><span class="api-badge api-badge--executed">No round-trip</span></p>
         <pre class="api-signature">fn with_kbd_caps(self, keyboard: KbdCaps) -&gt; MockBox</pre>
         <p><span class="api-badge api-badge--executed">No round-trip</span></p>
+        <pre class="api-signature">fn with_pad_caps(self, pad: PadCaps) -&gt; MockBox</pre>
+        <p><span class="api-badge api-badge--executed">No round-trip</span></p>
         <pre class="api-signature">fn with_rate(self, rate: Rate) -&gt; MockBox</pre>
         <p><span class="api-badge api-badge--executed">No round-trip</span></p>
         <pre class="api-signature">fn with_stats(self, stats: Stats) -&gt; MockBox</pre>
@@ -122,6 +124,19 @@ device.move_rel(5, 5)?;`}</code></pre>
           <A href="/library/requests">query</A> returns. <code>set_*</code> changes a live fake's
           version or health mid-test.
         </p>
+        <div class="api-response-label">REPLIES</div>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead>
+              <tr><th>Follows</th><th>Queries</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>your commands</td><td><code>query_locks</code>, the options, rewrite rules, patches, transforms, and the clip's control and packet triggers</td></tr>
+              <tr><td>the script alone</td><td>version, device info, caps, rate, <code>query_catch</code>, and the clip's settings</td></tr>
+              <tr><td>both</td><td><code>query_health</code>: scripted flags, plus the rewrite, patch and transform bits. <code>query_stats</code>: scripted counters, plus <code>session</code> and the restart counts</td></tr>
+            </tbody>
+          </table>
+        </div>
         <p>
           The <A href="/library/types/structs">structs</A> they take are on the types page.{' '}
           <A href="/library/types/structs#health"><code>Health::from_flags</code></A> builds one
@@ -132,7 +147,7 @@ device.move_rel(5, 5)?;`}</code></pre>
         <pre><code class="language-rust">{`use medius::{Device, Health, MockBox, Version};
 
 let mock = MockBox::new()
-    .with_version(Version { proto_ver: 11, fw_major: 5, fw_minor: 6, fw_patch: 7, mac: [0x12, 0x34, 0x56, 0x78, 0x9a, 0xbc], name: "Loki".into() })
+    .with_version(Version { proto_ver: 12, fw_major: 5, fw_minor: 6, fw_patch: 7, mac: [0x12, 0x34, 0x56, 0x78, 0x9a, 0xbc], name: "Loki".into() })
     .with_health(Health::from_flags(0x0F));
 let device = Device::with_mock(mock.clone());
 
@@ -145,7 +160,7 @@ mock.set_health(Health::from_flags(0x00));
 assert!(!device.query_health()?.mouse_attached);`}</code></pre>
       </DocSection>
 
-      <DocSection id="inject" title="Pushing inbound frames" caption="push_log, push_raw, and the three event pushes">
+      <DocSection id="inject" title="Pushing inbound frames" caption="push_log, push_raw, and the event pushes">
         <pre class="api-signature">fn push_log(&self, level: LogLevel, text: &str)</pre>
         <p><span class="api-badge api-badge--executed">No round-trip</span></p>
         <pre class="api-signature">fn push_raw(&self, bytes: &[u8])</pre>
@@ -156,10 +171,18 @@ assert!(!device.query_health()?.mouse_attached);`}</code></pre>
         <p><span class="api-badge api-badge--executed">No round-trip</span></p>
         <pre class="api-signature">fn push_traffic(&self, seq: u8, ts_us: u32, clock: ClockDomain, class: CatchClass, id: u16, direction: Direction, flags: u8, true_len: u16, bytes: &[u8])</pre>
         <p><span class="api-badge api-badge--executed">No round-trip</span></p>
+        <pre class="api-signature">fn push_pad_axes(&self, seq: u8, event: PadAxisEvent)</pre>
+        <p><span class="api-badge api-badge--executed">No round-trip</span></p>
+        <pre class="api-signature">fn push_pad_motion(&self, seq: u8, event: PadMotionEvent)</pre>
+        <p><span class="api-badge api-badge--executed">No round-trip</span></p>
+        <pre class="api-signature">fn push_pad_touch(&self, seq: u8, event: PadTouchEvent)</pre>
+        <p><span class="api-badge api-badge--executed">No round-trip</span></p>
+        <pre class="api-signature">fn push_pad_output(&self, seq: u8, event: PadOutputEvent)</pre>
+        <p><span class="api-badge api-badge--executed">No round-trip</span></p>
 
         <p>
-          Each puts bytes on the inbound stream as if the box sent them. The three event calls
-          share one <code>seq</code> counter, as on the wire.
+          Each puts bytes on the inbound stream as if the box sent them. The event calls share one{' '}
+          <code>seq</code> counter, as the box's do.
         </p>
 
         <div class="api-response-label">METHODS</div>
@@ -187,27 +210,37 @@ assert!(!device.query_health()?.mouse_attached);`}</code></pre>
               <tr>
                 <td><code>push_usages</code></td>
                 <td><code>Usages</code> on an <A href="/library/catch#event-stream"><code>EventStream</code></A></td>
-                <td>Stamps itself <code>HostChip</code> for the same reason, and carries a <code>class</code>, so a test can push the empty snapshot.</td>
+                <td>Carries a <code>class</code>, so a test can push the empty snapshot. Stamps itself <code>HostChip</code>, or <code>DeviceChip</code> for <code>Class::KeyLight</code>.</td>
               </tr>
               <tr>
                 <td><code>push_traffic</code></td>
                 <td><code>Traffic</code> on an <A href="/library/catch#event-stream"><code>EventStream</code></A></td>
                 <td><code>true_len</code> may differ from <code>bytes.len()</code>, to exercise <code>truncated()</code> with no real capture.</td>
               </tr>
+              <tr>
+                <td><code>push_pad_axes</code>, <code>push_pad_motion</code>, <code>push_pad_output</code></td>
+                <td><code>PadAxes</code>, <code>PadMotion</code> and <code>PadOutput</code> on an <code>EventStream</code></td>
+                <td>Stamped with the event's <code>ts_us</code> and <code>clock</code>.</td>
+              </tr>
+              <tr>
+                <td><code>push_pad_touch</code></td>
+                <td><code>PadTouch</code> on an <code>EventStream</code></td>
+                <td>When the contact changes, the box sends a snapshot too: add a <code>push_usages</code> with <code>Class::PadTouch</code>.</td>
+              </tr>
             </tbody>
           </table>
         </div>
 
         <p>
-          The three event rows each name one{' '}
-          <A href="/library/types/enums#catch-event"><code>CatchEvent</code></A> variant. A push records no
+          Each event row names{' '}
+          <A href="/library/types/enums#catch-event"><code>CatchEvent</code></A> variants. A push records no
           loss. To exercise loss handling, use <code>CatchState::dropped</code>.
         </p>
 
         <div class="api-response-label">EXAMPLE</div>
         <pre><code class="language-rust">{`use std::time::Duration;
 use medius::{CatchClass, CatchEvent, CatchFilter, Class, ClockDomain, Device, Direction, Key,
-             LogLevel, MockBox, Usage};
+             LogLevel, MockBox, TrafficClass, Usage};
 
 let mock = MockBox::new();
 let device = Device::with_mock(mock.clone());
@@ -218,13 +251,16 @@ let line = rx.recv_timeout(Duration::from_secs(1)).expect("a log line");
 assert_eq!(line.text, "overheating");
 
 // Feed the snapshot a Key subscription gets while A is held.
-let stream = device.catch_events([CatchFilter::watch_class(Class::Key)])?;
+let stream = device.catch_events([
+    CatchFilter::watch_class(Class::Key),
+    CatchFilter::traffic_class(TrafficClass::VendorInterrupt),
+])?;
 mock.push_usages(0, 1_000, Class::Key, Direction::PRESS, &[Usage::from(Key::A)]);
 assert!(matches!(stream.recv()?, CatchEvent::Usages(s) if s.is_held(Key::A)));
 
 // Fake a truncated vendor-interrupt capture: 4 bytes captured of a 64-byte packet.
 mock.push_traffic(
-    1, 2_000, ClockDomain::HostChip, CatchClass::VendorInterrupt, 0x83, Direction::IN,
+    1, 2_000, ClockDomain::HostChip, CatchClass::VendorInterrupt, 3, Direction::IN,
     0, 64, &[0x11, 0x22, 0x33, 0x44],
 );
 assert!(matches!(stream.recv()?, CatchEvent::Traffic(t) if t.truncated()));`}</code></pre>
@@ -303,9 +339,17 @@ mock.clear_recorded(); // next assertions start from an empty record`}</code></p
       </DocSection>
 
       <DocSection id="clip-packet" title="Clips and packet triggers" caption="Mock clip replies, and clip_packet">
+        <pre class="api-signature">fn with_clip_status(self, clip: ClipStatus) -&gt; MockBox</pre>
+        <p><span class="api-badge api-badge--executed">No round-trip</span></p>
+        <pre class="api-signature">fn set_clip_status(&self, clip: ClipStatus)</pre>
+        <p><span class="api-badge api-badge--executed">No round-trip</span></p>
         <pre class="api-signature">fn with_clip_settings(self, settings: ClipSettings) -&gt; MockBox</pre>
         <p><span class="api-badge api-badge--executed">No round-trip</span></p>
         <pre class="api-signature">fn set_clip_settings(&self, settings: ClipSettings)</pre>
+        <p><span class="api-badge api-badge--executed">No round-trip</span></p>
+        <pre class="api-signature">fn with_clip_triggers(self, triggers: Vec&lt;ClipTrigger&gt;) -&gt; MockBox</pre>
+        <p><span class="api-badge api-badge--executed">No round-trip</span></p>
+        <pre class="api-signature">fn set_clip_triggers(&self, triggers: Vec&lt;ClipTrigger&gt;)</pre>
         <p><span class="api-badge api-badge--executed">No round-trip</span></p>
         <pre class="api-signature">{`fn clip_packet(&self, class: TrafficClass, id: u16, direction: Direction, head: &[u8])
     -> (Option<ClipAction>, bool)`}</pre>
@@ -323,9 +367,19 @@ mock.clear_recorded(); // next assertions start from an empty record`}</code></p
             </thead>
             <tbody>
               <tr>
+                <td><code>with_clip_status</code>, <code>set_clip_status</code></td>
+                <td><code>MockBox</code>, nothing</td>
+                <td>Set the <A href="/library/types/structs#clip-status"><code>ClipStatus</code></A> that <code>query_status</code> replies with.</td>
+              </tr>
+              <tr>
                 <td><code>with_clip_settings</code>, <code>set_clip_settings</code></td>
                 <td><code>MockBox</code>, nothing</td>
                 <td>Set the <A href="/library/types/structs#clip-settings"><code>ClipSettings</code></A> that <code>query_config</code> replies with. Its packet triggers are bound in order, as <code>bind_packet</code> binds them, under the opt-in the mock holds at that moment. For a consuming trigger, script the opt-in first.</td>
+              </tr>
+              <tr>
+                <td><code>with_clip_triggers</code>, <code>set_clip_triggers</code></td>
+                <td><code>MockBox</code>, nothing</td>
+                <td>Set the <A href="/library/types/structs#clip-trigger"><code>ClipTrigger</code></A>s that <A href="/library/requests#query-clip-triggers"><code>query_clip_triggers</code></A> replies with, in place of the ones bound so far.</td>
               </tr>
               <tr>
                 <td><code>clip_packet</code></td>
@@ -344,10 +398,12 @@ mock.clear_recorded(); // next assertions start from an empty record`}</code></p
             <tbody>
               <tr><td><code>query_status</code></td><td>Replies with the scripted <A href="/library/types/structs#clip-status"><code>ClipStatus</code></A>.</td></tr>
               <tr><td><code>query_config</code></td><td>Replies with the scripted settings plus the mock's bound packet triggers, each with its <code>hits</code>.</td></tr>
+              <tr><td><code>bind</code>, <code>unbind</code>, <code>unbind_past</code></td><td>Add to or remove from the control triggers that <code>query_clip_triggers</code> replies with. A new one past 32 is dropped.</td></tr>
               <tr><td><code>bind_packet</code>, <code>unbind_packet</code></td><td>Add to or remove from the mock's packet triggers, in the box's order. The box's checks apply, the 112-byte pool and the opt-in included.</td></tr>
               <tr><td><code>clear_triggers</code></td><td>Clears both kinds. <code>reset</code> clears the whole clip config.</td></tr>
               <tr><td><code>set_imperfect_status</code>, <code>with_imperfect</code>, <code>allow_imperfect_clones</code></td><td>With the opt-in off, the mock drops its consuming packet triggers, as the box does.</td></tr>
-              <tr><td><code>set_retain</code>, <code>finalize</code>, <code>bind</code>, <code>append</code>, the engine verbs</td><td>Recorded frames. The <code>query_config</code> and <code>query_status</code> replies stay as scripted.</td></tr>
+              <tr><td><code>append</code>, <code>clear</code></td><td>Add the append's bytes to <code>ClipStatus::total</code>, or empty the clip. Nothing plays.</td></tr>
+              <tr><td><code>set_retain</code>, <code>finalize</code>, the other engine verbs</td><td>Recorded frames. The <code>query_config</code> and <code>query_status</code> replies stay as scripted.</td></tr>
             </tbody>
           </table>
         </div>
@@ -453,7 +509,7 @@ assert!(matches!(err, Error::BadProtoVer { got } if got == PROTO_VER + 1));`}</c
         <p><span class="api-badge api-badge--executed">No round-trip</span></p>
 
         <p>
-          Each drops the mock's session state as the box does (locks, held input, rewrite rules,
+          All but <code>attach</code> drop the mock's session state as the box does (locks, held input, outputs, rewrite rules,
           transforms, the clip and its config). Each keeps what the mock stores and triggers the same{' '}
           <A href="/library/lifecycle#restart">session recovery</A>.
         </p>

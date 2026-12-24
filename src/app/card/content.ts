@@ -122,7 +122,7 @@ export function releaseCard(r: FirmwareRelease): CardContent {
   };
 }
 
-// A device that is neither a mouse nor a keyboard gets no kind label: "Other." says nothing.
+// A device that is not a mouse, keyboard or game pad gets no kind label: "Other." says nothing.
 function deviceLine(row: CompatRow): string {
   const kind = row.kind === 'other' ? '' : KIND_LABEL[row.kind];
   const lead = kind ? `${kind}. ` : '';

@@ -60,8 +60,10 @@ const App: Component = () => {
           <Route path="/native/connection/:place?" component={AtPage} />
           <Route path="/native/frame/:place?" component={AtPage} />
           <Route path="/native/injection/:place?" component={AtPage} />
+          <Route path="/native/gamepads/:place?" component={AtPage} />
           <Route path="/native/commands/inject/:place?" component={AtPage} />
           <Route path="/native/commands/move/:place?" component={AtPage} />
+          <Route path="/native/commands/output/:place?" component={AtPage} />
           <Route path="/native/commands/requests/:place?" component={AtPage} />
           <Route path="/native/commands/admin/:place?" component={AtPage} />
           <Route path="/native/commands/update/:place?" component={AtPage} />
@@ -84,6 +86,7 @@ const App: Component = () => {
           <Route path="/library/discovery/:place?" component={AtPage} />
           <Route path="/library/inject/:place?" component={AtPage} />
           <Route path="/library/move/:place?" component={AtPage} />
+          <Route path="/library/output/:place?" component={AtPage} />
           <Route path="/library/requests/:place?" component={AtPage} />
           <Route path="/library/admin/:place?" component={AtPage} />
           <Route path="/library/update/:place?" component={AtPage} />

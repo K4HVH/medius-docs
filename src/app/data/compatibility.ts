@@ -2,7 +2,7 @@ export type Verdict = 'works' | 'partial' | 'doesnt';
 
 export interface CompatEntry {
   name: string;
-  kind: 'mouse' | 'keyboard' | 'other';
+  kind: 'mouse' | 'keyboard' | 'pad' | 'other';
   verdict: Verdict;
   note?: string;
   vidpid?: string;
@@ -13,7 +13,7 @@ export interface CompatEntry {
 export const VERDICT_LABEL: Record<Verdict, string> = { works: 'Supported', partial: 'Partial', doesnt: 'Unsupported' };
 // The status lamp's colour.
 export const VERDICT_TONE: Record<Verdict, string> = { works: 'ok', partial: 'warn', doesnt: 'bad' };
-export const KIND_LABEL: Record<CompatEntry['kind'], string> = { mouse: 'Mouse', keyboard: 'Keyboard', other: 'Other' };
+export const KIND_LABEL: Record<CompatEntry['kind'], string> = { mouse: 'Mouse', keyboard: 'Keyboard', pad: 'Game pad', other: 'Other' };
 
 // Owners' reports from the Discord #✅-device-reports channel. Where two disagree, the newer wins, and a
 // release that names a device wins over an older report. Names follow the maker's spelling.

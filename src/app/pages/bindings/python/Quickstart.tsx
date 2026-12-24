@@ -27,7 +27,7 @@ const Quickstart: Component = () => {
 
       <DocSection id="program" title="Program" caption="Full listing">
         <pre><code class="language-python">{`import time
-from medius import Device, Usage, Button, CatchFilter, NotFoundError
+from medius import Device, Button, CatchFilter, InputKind, NotFoundError
 
 try:
     with Device.find() as dev:                       # open first box + handshake
@@ -35,25 +35,20 @@ try:
         print(f"firmware {v.fw_major}.{v.fw_minor}.{v.fw_patch}, proto {v.proto_ver}")
 
         dev.move_rel(100, 0)                         # cursor 100 right
-        dev.press(Usage.button(Button.LEFT))         # hold left down
+        dev.press(Button.LEFT)                       # hold left down
         time.sleep(0.02)
-        dev.soft_release(Usage.button(Button.LEFT))  # release it
+        dev.soft_release(Button.LEFT)                # release it
 
-        with dev.catch_events(CatchFilter.everything()) as stream:  # subscribe to everything
-            event = stream.recv_timeout(5000)                      # one event, or None after 5 s
+        with dev.input_events(CatchFilter.all_input()) as stream:  # subscribe to native input
+            event = stream.recv_timeout(5000)                     # one event, or None after 5 s
             if event is None:
                 print("no native input within 5 s")
-            elif event.motion:
-                m = event.motion
-                print(f"motion  dx={m.dx} dy={m.dy} wheel={m.dz}")
-            elif event.usages and event.usages.is_held(Usage.button(Button.LEFT)):
-                print("left button held")
-            elif event.traffic:
-                t = event.traffic
-                print(f"traffic {t.catch_class.name} id={t.id:#04x} "
-                      f"{len(t.bytes)} of {t.true_len} bytes")
+            elif event.kind == InputKind.MOTION:
+                print(f"motion  dx={event.dx} dy={event.dy} wheel={event.dz}")
+            elif event.usage is not None:
+                print(f"{event.kind.name.lower()}  {event.usage!r}")
             else:
-                print(f"event  {event.kind.name}")
+                print(f"event  {event.kind.name}")      # a game pad's sticks, motion or touch
         # stream and link close on block exit
 except NotFoundError:
     raise SystemExit("no medius box found: check the control-port cable")`}</code></pre>
@@ -89,24 +84,24 @@ except NotFoundError:
                 <td>See <A href="/native/commands/move#move">MOVE</A> / <A href="/library/move">Move</A>.</td>
               </tr>
               <tr>
-                <td><A href="/bindings/python/api#inject"><code>dev.press(Usage.button(Button.LEFT))</code></A></td>
+                <td><A href="/bindings/python/api#inject"><code>dev.press(Button.LEFT)</code></A></td>
                 <td><span class="api-badge api-badge--executed">Fire-and-forget</span></td>
                 <td>Sends <code>Action.PRESS</code>. See the <A href="/native/injection#fire-and-forget">injection model</A> / <A href="/library/inject">Inject</A>.</td>
               </tr>
               <tr>
-                <td><A href="/bindings/python/api#inject"><code>dev.soft_release(Usage.button(Button.LEFT))</code></A></td>
+                <td><A href="/bindings/python/api#inject"><code>dev.soft_release(Button.LEFT)</code></A></td>
                 <td><span class="api-badge api-badge--executed">Fire-and-forget</span></td>
                 <td>Sends <code>Action.SOFT_RELEASE</code>. See <A href="/native/injection">Injection</A>.</td>
               </tr>
               <tr>
-                <td><A href="/bindings/python/api#streams"><code>dev.catch_events(CatchFilter.everything())</code></A></td>
+                <td><A href="/bindings/python/api#streams"><code>dev.input_events(CatchFilter.all_input())</code></A></td>
                 <td><span class="api-badge api-badge--executed">Fire-and-forget</span></td>
-                <td>Subscribe with one <A href="/bindings/python/types#catchfilter"><code>CatchFilter</code></A> (or an iterable); returns an <A href="/bindings/python/streams"><code>EventStream</code></A>. See <A href="/library/catch">Catch</A>.</td>
+                <td>Subscribe with one <A href="/bindings/python/types#catchfilter"><code>CatchFilter</code></A> or an iterable of them; returns an <A href="/bindings/python/streams#input"><code>InputStream</code></A>. See <A href="/library/catch">Catch</A>.</td>
               </tr>
               <tr>
                 <td><A href="/bindings/python/streams"><code>stream.recv_timeout(5000)</code></A></td>
                 <td><span class="api-badge api-badge--responded">Blocks</span></td>
-                <td>Wait up to 5 s for one <A href="/bindings/python/types#catchevent"><code>CatchEvent</code></A>, or <code>None</code>. See <A href="/bindings/python/streams">Streams</A>.</td>
+                <td>Wait up to 5 s for one <A href="/bindings/python/types#inputevent"><code>InputEvent</code></A>, or <code>None</code>. See <A href="/bindings/python/streams">Streams</A>.</td>
               </tr>
             </tbody>
           </table>
@@ -120,13 +115,12 @@ except NotFoundError:
 
       <DocSection id="run" title="Run it" caption="One command, expected output">
         <pre><code class="language-bash">{`python first.py
-# firmware 3.5.1, proto 11
+# firmware 3.6.0, proto 12
 # motion  dx=8 dy=-3 wheel=0`}</code></pre>
         <p>
-          The last line needs a move or click on the real mouse within 5 s.{' '}
-          <code>CatchFilter.everything()</code> covers every class, so a real device with busy vendor
-          endpoints can print a <code>traffic</code> line first. Narrow the subscription with{' '}
-          <code>CatchFilter.watch_axes()</code>.
+          The last line needs a move, a click or a key on the real device within 5 s; a game pad's
+          sticks print without one, since the stream starts with their values.{' '}
+          <code>CatchFilter.watch_axes()</code> narrows the subscription to a mouse's motion.
         </p>
       </DocSection>
 
@@ -137,7 +131,7 @@ except NotFoundError:
         <div class="table-scroll">
           <table class="api-params">
             <thead>
-              <tr><th>Reader</th><th>Empty queue</th><th>Link dropped</th></tr>
+              <tr><th>Reader</th><th>Empty queue</th><th>Stream closed</th></tr>
             </thead>
             <tbody>
               <tr><td><A href="/bindings/python/streams"><code>stream.recv()</code></A></td><td>blocks forever</td><td>raises <A href="/bindings/python/types#subclasses"><code>DisconnectedError</code></A></td></tr>
@@ -148,19 +142,15 @@ except NotFoundError:
           </table>
         </div>
         <p>
-          A <A href="/bindings/python/types#catchevent"><code>CatchEvent</code></A> carries one of{' '}
-          <code>.motion</code> / <code>.usages</code> / <code>.traffic</code> (the other two are{' '}
-          <code>None</code>), plus <code>.ts_us</code> and the{' '}
-          <A href="/bindings/python/types#clockdomain"><code>.clock</code></A> domain that stamped it. A{' '}
-          <A href="/bindings/python/types#usagesnapshot"><code>UsageSnapshot</code></A> has{' '}
-          <code>is_held(usage)</code> for any built <A href="/bindings/python/types#input"><code>Usage</code></A>;
-          a <A href="/bindings/python/types#trafficevent"><code>TrafficEvent</code></A> has{' '}
-          <code>truncated()</code>. Payload shapes are on{' '}
-          <A href="/bindings/python/streams">Streams</A>.
+          An <A href="/bindings/python/types#inputevent"><code>InputEvent</code></A> has a{' '}
+          <A href="/bindings/python/types#inputkind"><code>.kind</code></A> and the fields that kind
+          fills, plus <code>.ts_us</code> and the{' '}
+          <A href="/bindings/python/types#clockdomain"><code>.clock</code></A> domain that stamped it.
         </p>
         <p>
-          <A href="/bindings/python/streams#input"><code>dev.input_events()</code></A> yields press
-          and release edges, already diffed from the snapshots.
+          <A href="/bindings/python/streams#subscribe"><code>dev.catch_events()</code></A> reaches
+          further: held-usage snapshots, USB traffic and what the game sends a pad, each as a{' '}
+          <A href="/bindings/python/types#catchevent"><code>CatchEvent</code></A>.
         </p>
       </DocSection>
 
@@ -179,7 +169,8 @@ except NotFoundError:
               <tr><td><code>find()</code> with no box present</td><td><A href="/bindings/python/types#subclasses"><code>NotFoundError</code></A></td></tr>
               <tr><td>a <code>query_*</code> gets no reply in time</td><td><A href="/bindings/python/types#subclasses"><code>QueryTimeoutError</code></A></td></tr>
               <tr><td>the box runs a different protocol version</td><td><A href="/bindings/python/types#subclasses"><code>BadProtoVerError</code></A> (check <code>.proto_ver</code>)</td></tr>
-              <tr><td>a stream read after the link drops</td><td><A href="/bindings/python/types#subclasses"><code>DisconnectedError</code></A></td></tr>
+              <tr><td>a call while the link is down</td><td><A href="/bindings/python/types#subclasses"><code>IoError</code></A></td></tr>
+              <tr><td>a stream read after the stream closes</td><td><A href="/bindings/python/types#subclasses"><code>DisconnectedError</code></A></td></tr>
               <tr><td>any other failure</td><td>a <A href="/bindings/python/types#errors"><code>MediusError</code></A> subclass</td></tr>
             </tbody>
           </table>

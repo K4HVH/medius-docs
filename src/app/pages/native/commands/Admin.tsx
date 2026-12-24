@@ -45,6 +45,8 @@ const Admin: Component = () => {
           Releases all PC-owned state in one frame: both{' '}
           <A href="/native/injection#state">accumulators</A>, every{' '}
           <A href="/native/commands/inject"><code>INJECT</code></A> override, every{' '}
+          <A href="/native/commands/move#pad-values">pad value</A>, every{' '}
+          <A href="/native/commands/output"><code>OUTPUT</code></A>, every{' '}
           <A href="/native/commands/lock"><code>LOCK</code></A> scale and the{' '}
           <A href="/native/commands/lock#bearing">bearing</A>, the{' '}
           <A href="/native/commands/catch"><code>CATCH</code></A> subscription table, the{' '}
@@ -130,9 +132,12 @@ const Admin: Component = () => {
         </div>
         <div class="api-response-label">EFFECT</div>
         <p>
-          Reboot-to-run (<code>2</code> or <code>3</code>) is the board's only software cold-reboot.
-          DTR/RTS auto-reset isn't wired. No reply. Library binding:{' '}
+          Reboot-to-run (<code>2</code> or <code>3</code>) is the board's only software cold-reboot:{' '}
+          <A href="/native/transport#usb-identity">DTR and RTS</A> don't reset it. No reply. Library binding:{' '}
           <A href="/library/admin#reboot"><code>reboot</code></A>.
+        </p>
+        <p>
+          Ahead of any of them, the box stops a game pad's motors for 1 s, whatever the game writes.
         </p>
         <div class="api-response-label">EXAMPLE</div>
         <p><code>target = 2</code> (device chip to run):</p>
@@ -190,8 +195,9 @@ const Admin: Component = () => {
           <A href="/native/commands/transfer#transfer-resp"><code>TRANSFER_RESP</code></A>,{' '}
           <A href="/native/commands/update#resp"><code>UPDATE_RESP</code></A>, and the catch events{' '}
           <A href="/native/commands/catch#motion-event"><code>MOTION_EVENT</code></A>,{' '}
-          <A href="/native/commands/catch#usage-event"><code>USAGE_EVENT</code></A> and{' '}
-          <A href="/native/commands/catch#traffic-event"><code>TRAFFIC_EVENT</code></A>. Library
+          <A href="/native/commands/catch#usage-event"><code>USAGE_EVENT</code></A>,{' '}
+          <A href="/native/commands/catch#traffic-event"><code>TRAFFIC_EVENT</code></A> and{' '}
+          <A href="/native/commands/catch#pad-event"><code>PAD_EVENT</code></A>. Library
           binding: <A href="/library/diagnostics#logs"><code>logs</code></A>.
         </p>
         <div class="api-response-label">KEPT LINES</div>

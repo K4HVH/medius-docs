@@ -23,7 +23,7 @@ const Lock: Component = () => {
 
   injection     -->    full strength whatever the scale`}</pre>
         <p>
-          A relative direction weighs native motion against the{' '}
+          A relative direction weighs a native value against the{' '}
           <A href="/native/commands/lock#bearing">bearing</A>, in one of two{' '}
           <A href="/native/commands/lock#geometry">geometries</A>.
         </p>
@@ -37,6 +37,7 @@ const Lock: Component = () => {
               <tr><td>key</td><td><code>1</code></td><td>a <A href="/native/commands/usage#keycodes">HID keyboard usage</A> (0xE0-0xE7 = modifier)</td></tr>
               <tr><td>media</td><td><code>2</code></td><td>a 16-bit <A href="/native/commands/usage#consumer">Consumer usage</A></td></tr>
               <tr><td>axis</td><td><code>3</code></td><td>0=X, 1=Y, 2=wheel, 3=pan (the sign is the direction)</td></tr>
+              <tr><td>pad button, axis, motion, finger, output</td><td><code class="nw">12-16</code></td><td>a <A href="/native/commands/usage#pad-buttons">pad id</A> (<A href="/native/commands/lock#pad">what each class accepts</A>)</td></tr>
             </tbody>
           </table>
         </div>
@@ -89,9 +90,9 @@ const Lock: Component = () => {
               </thead>
               <tbody>
                 <tr><td>combine</td><td>A delta picks up one fixed-sign scale and one relative scale, multiplied. A <code>0</code> in either blocks.</td></tr>
-                <tr><td>carry</td><td>A native delta at 1 kHz is almost always <code>+/-1</code>, so the dropped fraction is banked per axis and sign: <code>40</code> on a run of <code>-1</code> emits <code>0 0 -1 0 -1</code>.</td></tr>
+                <tr><td>carry</td><td>A mouse's native delta at 1 kHz is almost always <code>+/-1</code>, so the dropped fraction is banked per axis and sign: <code>40</code> on a run of <code>-1</code> emits <code>0 0 -1 0 -1</code>. A pad's controls report levels, so each report is weighed alone.</td></tr>
                 <tr><td>saturate</td><td>A weighed value clamps to the field's declared range, never wraps, and forfeits the fraction it could not carry.</td></tr>
-                <tr><td>one bit</td><td>A button, key or media usage locks below <code>100</code> and passes at <code>100</code>. The box stores that, not the number sent.</td></tr>
+                <tr><td>one bit</td><td>A button, key, media usage, pad button or pad finger locks below <code>100</code> and passes at <code>100</code>. The box stores that, not the number sent.</td></tr>
                 <tr><td>sign</td><td>A negative reverses what it keeps: the magnitude is weighed and the result flipped, so <code>-100</code> is an inversion with no rounding. A negative on a momentary usage (one bit, nothing to reverse) is refused.</td></tr>
                 <tr><td>direction</td><td>The slot is picked from the sign of the delta <em>before</em> the weigh, so a directional negative does not loop: <code>-100</code> on <code>positive</code> sends rightward motion left and leaves leftward motion alone.</td></tr>
                 <tr><td>order</td><td>A scale takes effect before anything sent after it, a <A href="/native/commands/clip#set">clip's auto-lock</A> included. Once a later command's effect is emitted, no native input passes at the old scale.</td></tr>
@@ -141,7 +142,7 @@ const Lock: Component = () => {
             Media has no sign and no edge, so{' '}
             <A href="/native/commands/requests#locks"><code>RESP(LOCKS)</code></A> always reports
             its direction as <code>0</code>. Every shipped client refuses <code>3</code> and{' '}
-            <code>4</code> on all three momentary classes.
+            <code>4</code> on every momentary class.
           </p>
           <p>
             On an axis, <code>0</code> writes the scale to the two fixed-sign slots and a pass to the
@@ -162,6 +163,7 @@ const Lock: Component = () => {
                 <tr><td>key</td><td>Every keyboard usage.</td><td>Honoured: <code>1</code> blocks press edges, <code>2</code> release edges, <code>0</code> both.</td><td>One entry per blocked edge, id <code>0xFFFF</code>.</td></tr>
                 <tr><td>media</td><td>Every Consumer usage.</td><td>Ignored.</td><td>One entry, id <code>0xFFFF</code>, direction <code>0</code>.</td></tr>
                 <tr><td>axis</td><td>X, Y, the wheel, and pan.</td><td>As a named axis.</td><td>One entry per axis and direction, under the axis's id.</td></tr>
+                <tr><td>pad <span class="nw">(12-16)</span></td><td>Each id of the class that takes the frame. The rest are skipped, so direction <code>2</code> on class <code>13</code> writes the four stick axes.</td><td>As a named id.</td><td>One entry per id and direction, under the id.</td></tr>
               </tbody>
             </table>
           </div>
@@ -171,13 +173,36 @@ const Lock: Component = () => {
                 <tr><th>Blanket</th><th>Storage</th></tr>
               </thead>
               <tbody>
-                <tr><td>button, axis</td><td>Expanded on arrival, so a later command on one member overwrites only that member.</td></tr>
+                <tr><td>button, axis, pad</td><td>Expanded on arrival, so a later command on one member overwrites only that member.</td></tr>
                 <tr><td>key, media</td><td>One flag. A per-usage unlock doesn't lift it.</td></tr>
               </tbody>
             </table>
           </div>
         </Anchor>
 
+        <Anchor id="pad" label="GAME PADS">
+          <div class="table-scroll">
+            <table class="api-params">
+              <thead>
+                <tr><th>Class</th><th><code>id</code></th><th>Direction</th><th>Scale</th><th>Weighs</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>12</code> pad button</td><td>a <A href="/native/commands/usage#pad-buttons">button</A></td><td><code class="nw">0-2</code></td><td><code>0</code> to <code>255</code>, &lt;100 locks</td><td>The press and release edges.</td></tr>
+                <tr><td><code>13</code> pad axis</td><td><code class="nw">0-3</code>, sticks</td><td><code class="nw">0-4</code></td><td><code>-255</code> to <code>255</code></td><td>The distance from the stick's centre.</td></tr>
+                <tr><td><code>13</code> pad axis</td><td><code class="nw">4-5</code>, triggers</td><td><code>0</code>, <code>1</code>, <code>3</code>, <code>4</code></td><td><code>0</code> to <code>255</code></td><td>The pull.</td></tr>
+                <tr><td><code>14</code> pad motion</td><td><code class="nw">0-5</code></td><td><code class="nw">0-4</code></td><td><code>-255</code> to <code>255</code></td><td>The sensor's value.</td></tr>
+                <tr><td><code>15</code> pad finger</td><td><code class="nw">0-1</code></td><td><code class="nw">0-2</code></td><td><code>0</code> to <code>255</code>, &lt;100 locks</td><td>The contact. A blocked release leaves the finger down where it was.</td></tr>
+                <tr><td><code>16</code> pad output</td><td><code class="nw">0-3</code>, motors</td><td><code>0</code>, <code>1</code></td><td><code>0</code> to <code>255</code></td><td>The level the game set, never one an <A href="/native/commands/output#motors"><code>OUTPUT</code></A> set. A new scale reaches a motor that's already running, with no new write from the game.</td></tr>
+                <tr><td><code>16</code> pad output</td><td><code class="nw">4-5</code>, haptics</td><td><code>0</code>, <code>1</code></td><td><code>0</code> to <code>255</code></td><td>Each audio sample of that actuator, rumble a game plays as audio included. A motor's scale doesn't reach it.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            A frame outside this table writes nothing. A <code>0</code> holds a stick at its centre or
+            a trigger at rest, and a <A href="/native/commands/move#pad-values"><code>MOVE</code></A>{' '}
+            then sets the whole value.
+          </p>
+        </Anchor>
 
         <Anchor id="clearing" label="CLEARS ON">
           <pre class="diagram">{`unlock      the matching unlock (scale = 100); direction 0 clears
@@ -208,7 +233,8 @@ re-clone    the box binds a device again`}</pre>
           <A href="/library/lock#lock"><code>lock</code></A>,{' '}
           <A href="/library/lock#unlock"><code>unlock</code></A>, and{' '}
           <A href="/library/lock#lock-all"><code>scale_all</code></A>. <code>scale_all</code> sends
-          this frame for buttons, keys and media, and per-axis frames for X, Y, the wheel and pan.
+          this frame for buttons, keys, media and the pad classes, and per-axis frames for X, Y and
+          the wheel.
         </p>
         <div class="api-response-label">EXAMPLE</div>
         <p>Block the wheel's negative (scroll-down) sign: <code>class = 3</code> (axis), <code>id = 2</code> (wheel), <code>direction = 2</code>, <code>scale = 0</code>:</p>
@@ -260,6 +286,23 @@ re-clone    the box binds a device again`}</pre>
             { value: 'lo hi', name: 'CRC16' },
           ]}
         />
+        <p>
+          Keep 40% of a pad's right stick X while it opposes the value <code>MOVE</code> set:{' '}
+          <code>class = 13</code>, <code>id = 2</code>, <code>direction = 4</code> (against):
+        </p>
+        <ByteStrip
+          fields={[
+            { value: 'A5', name: 'SOF' },
+            { value: '0A', name: 'TYPE' },
+            { value: '03', name: 'SEQ' },
+            { value: '06 00', name: 'LEN' },
+            { value: '0D', name: 'class' },
+            { value: '02 00', name: 'id' },
+            { value: '04', name: 'dir' },
+            { value: '28 00', name: 'scale' },
+            { value: 'lo hi', name: 'CRC16' },
+          ]}
+        />
       </DocSection>
 
       <DocSection id="bearing" title="Bearing" caption="Current injected direction">
@@ -299,6 +342,26 @@ re-clone    the box binds a device again`}</pre>
             </tbody>
           </table>
         </div>
+        <Anchor id="pad-bearing" label="ON A GAME PAD">
+          <p>
+            A stick axis, trigger or motion axis takes its bearing from the sign of the value{' '}
+            <A href="/native/commands/move#pad-values"><code>MOVE</code></A> set.
+          </p>
+          <div class="table-scroll">
+            <table class="api-params">
+              <thead>
+                <tr><th>Value</th><th>Bearing</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Non-zero</td><td>Stands, however short the window.</td></tr>
+                <tr><td>Goes to <code>0</code></td><td>Stands for one more window.</td></tr>
+                <tr><td>Positive, on a trigger</td><td><code>against</code> never applies: a native pull is never negative.</td></tr>
+                <tr><td>In force across a change to <A href="/native/commands/option#move-ride"><code>OPTION(MOVE_RIDE)</code></A> or <A href="/native/commands/option#bearing"><code>OPTION(BEARING)</code></A></td><td>Kept. A new window of <code>0</code> stops both relative directions.</td></tr>
+                <tr><td>A motor's, set by <A href="/native/commands/output#motors"><code>OUTPUT</code></A></td><td>None. The value replaces the game's level, so there's nothing to weigh.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </Anchor>
       </DocSection>
 
       <DocSection id="geometry" title="Geometry" caption="Per axis, or projected onto the bearing">
@@ -335,7 +398,11 @@ re-clone    the box binds a device again`}</pre>
           effective scale on both axes. Replaying a readback as commands lowers the higher stored byte
           to match.
         </p>
-        <p>The wheel and pan are never projected. Each weighs against its bearing.</p>
+        <p>
+          On a pad, vector mode projects each stick's X and Y onto the X and Y <code>MOVE</code> set
+          for it. The wheel, pan and every other pad control are never projected: each weighs against
+          its bearing.
+        </p>
         <div class="api-response-label">TWO STAGES</div>
         <div class="table-scroll">
           <table class="api-params">
