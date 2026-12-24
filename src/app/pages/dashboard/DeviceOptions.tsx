@@ -15,6 +15,7 @@ import {
   RenderMode,
   NAME_MAX,
   PROTO_VER,
+  imperfectReason,
 } from '../../../dashboard/protocol';
 import { useDashboard } from './context';
 import { createCommand } from './action';
@@ -331,9 +332,7 @@ const DeviceOptions = (props: { proto?: number }) => {
               <Chip variant={s().allowed ? 'success' : 'neutral'}>
                 {s().allowed ? 'Allowed' : 'Faithful only'}
               </Chip>
-              <Show when={s().overCapacity}>
-                <Chip variant="warning">Over capacity or high speed</Chip>
-              </Show>
+              <Show when={imperfectReason(s())}>{(why) => <Chip variant="warning">{why()}</Chip>}</Show>
             </div>
           )}
         </Show>

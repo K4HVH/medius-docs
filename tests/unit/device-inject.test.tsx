@@ -6,6 +6,7 @@ const settle = () => new Promise((r) => setTimeout(r, 20));
 // Mutable mock state so each test can pose a different box.
 const mock = vi.hoisted(() => ({
   setHealth: (_v: unknown) => {},
+  setStats: (_v: unknown) => {},
   sent: [] as { kind: string; args: number[] }[],
   refuse: false,
 }));
@@ -16,6 +17,8 @@ vi.mock('../../src/app/pages/dashboard/context', async () => {
   const { createSignal } = await import('solid-js');
   const [health, setHealth] = createSignal<unknown>(null);
   mock.setHealth = setHealth;
+  const [stats, setStats] = createSignal<unknown>(null);
+  mock.setStats = setStats;
   const link = {
     inject: async (cls: number, id: number, action: number) => {
       mock.sent.push({ kind: 'inject', args: [cls, id, action] });
@@ -53,13 +56,13 @@ vi.mock('../../src/app/pages/dashboard/context', async () => {
       updateOnly: () => false,
       health: () => health(),
       link: () => link,
-      poll: () => () => null,
+      poll: (key: string) => (key === 'stats' ? stats : () => null),
     }),
   };
 });
 
 import DeviceInject from '../../src/app/pages/dashboard/DeviceInject';
-import { INJ_KEY } from '../../src/dashboard/protocol';
+import { Action, INJ_BTN, INJ_KEY } from '../../src/dashboard/protocol';
 
 const health = (over: Partial<Record<string, boolean>> = {}) => ({
   linkUp: true,
@@ -271,8 +274,38 @@ describe('DeviceInject', () => {
     mock.setHealth(health({ injectionActive: true }));
     expect(queryByText('Nothing held.')).toBeNull();
     mock.setHealth(health({ injectionActive: false }));
-    await findByText(/The box cleared every injected hold/);
+    await findByText(/The box let go of everything this page held/);
     expect(queryByText('Nothing held.')).not.toBeNull();
+  });
+
+  it('drops a hold the box let go of between two health reads', async () => {
+    mock.setStats({ session: 4 });
+    mock.setHealth(health());
+    const { findByText, queryByText } = render(() => <DeviceInject />);
+    fireEvent.pointerDown(await findByText('Left'));
+    mock.setHealth(health());
+    mock.setStats({ session: 5 });
+    mock.setHealth(health());
+    await findByText(/The box let go of everything this page held/);
+    expect(queryByText('Nothing held.')).not.toBeNull();
+  });
+
+  it('drops a hold the box let go of, though another is pressed before the next health read', async () => {
+    mock.setStats({ session: 4 });
+    mock.setHealth(health());
+    const { findByText, container } = render(() => <DeviceInject />);
+    const held = () => [...container.querySelectorAll('#inject-held .chip__label')].map((e) => e.textContent);
+    fireEvent.pointerDown(await findByText('Left'));
+    mock.setHealth(health({ injectionActive: true }));
+    mock.setStats({ session: 5 });
+    fireEvent.pointerDown(await findByText('Right'));
+    mock.setHealth(health({ injectionActive: true }));
+    expect(held()).toEqual(['Right']);
+    expect(injects()).toEqual([
+      [INJ_BTN, 0, Action.Press],
+      [INJ_BTN, 1, Action.Press],
+      [INJ_BTN, 0, Action.SoftRelease],
+    ]);
   });
 
   it('does not mistake the gap before the box confirms a press for a drop', async () => {
@@ -284,7 +317,7 @@ describe('DeviceInject', () => {
     mock.setHealth(health({ injectionActive: false }));
     mock.setHealth(health({ injectionActive: false }));
     expect(queryByText('Nothing held.')).toBeNull();
-    expect(queryByText(/The box cleared every injected hold/)).toBeNull();
+    expect(queryByText(/The box let go of everything this page held/)).toBeNull();
   });
 
   it('holds what the picker currently names, not what it named at first render', async () => {
@@ -322,7 +355,7 @@ describe('DeviceInject', () => {
     // Key and media holds reach a keyboard interface that is not there, so the box drops them.
     mock.setHealth(health({ kbdAttached: false }));
     const { findByText } = render(() => <DeviceInject />);
-    await findByText('No keyboard attached: the box discards key and media holds.');
+    await findByText('No keyboard attached: the box discards keys and media.');
     await findByText('Press');
   });
 

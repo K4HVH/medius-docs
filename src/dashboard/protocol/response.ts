@@ -47,12 +47,17 @@ import {
   CLIP_PKT_TRIG_MAX,
   CLIP_TRIG_F_CONSUME,
   CLIP_TRIG_F_RUN,
-  CLIP_TRIG_LEN,
+  CLIP_TRIG_ENTRY_LEN,
   CLIP_TRIG_MAX,
   CLK_AGE_NONE,
   EVENT_HDR,
   EVENT_TS_LEN,
+  PAD_AXIS,
+  PAD_MOTION,
+  PAD_OUT,
+  PAD_TOUCH,
   Q_CLIP,
+  Q_CLIP_TRIGGERS,
   Q_FIRMWARE,
   Q_REWRITE,
   Q_REWRITE_ENTRY,
@@ -61,6 +66,7 @@ import {
   Q_TRANSFORMS,
   RESP_FIRMWARE_LEN,
   RESP_CLIP_HDR,
+  RESP_CLIP_TRIGGERS_HDR,
   RESP_REWRITE_HDR,
   REWRITE_ENTRY_LEN,
   REWRITE_TAB_MAX,
@@ -83,6 +89,8 @@ import {
   XFER_LAST,
   XFER_RESP_HDR,
 } from './opcode';
+import { type PadValue, PadOut, padEffectFromU8, padKindFromU8 } from './pad';
+import { type Transform, type TransformTable } from './transform';
 import {
   type Caps,
   type CatchEntry,
@@ -102,14 +110,13 @@ import {
   type Locks,
   type LogLine,
   type MotionEvent,
+  type PadEvent,
   type Rate,
   type RewriteTable,
   type RewriteRuleInfo,
   type RewriteRule,
   type PatchSet,
   type PatchInfo,
-  type Transform,
-  type TransformTable,
   type PatchEntry,
   type TransferChunk,
   type TransferResult,
@@ -173,6 +180,7 @@ export type Resp =
   | { kind: 'exactPolling'; on: boolean }
   | { kind: 'emitPace'; emit: EmitPace }
   | { kind: 'clip'; clip: ClipStatus }
+  | { kind: 'clipTriggers'; triggers: ClipTrigger[] }
   | { kind: 'firmware'; firmware: FirmwareInfo }
   | { kind: 'rewrite'; rewrite: RewriteTable }
   | { kind: 'rewriteEntry'; index: number; rule: RewriteRule }
@@ -183,6 +191,7 @@ export type Resp =
 const u16le = (p: Uint8Array, i: number): number => p[i] | (p[i + 1] << 8);
 const u32le = (p: Uint8Array, i: number): number =>
   (p[i] | (p[i + 1] << 8) | (p[i + 2] << 16) | (p[i + 3] << 24)) >>> 0;
+const u64le = (p: Uint8Array, i: number): bigint => BigInt(u32le(p, i)) | (BigInt(u32le(p, i + 4)) << 32n);
 const i16le = (p: Uint8Array, i: number): number => ((p[i] | (p[i + 1] << 8)) << 16) >> 16;
 const i32le = (p: Uint8Array, i: number): number =>
   p[i] | (p[i + 1] << 8) | (p[i + 2] << 16) | (p[i + 3] << 24);
@@ -237,7 +246,8 @@ export function parseResp(payload: Uint8Array): Resp | null {
       };
     }
     case Q_CAPS: {
-      if (payload.length < 7) return null;
+      // 29 bytes since protocol 12: the pad's fields and the keyboard's lights follow the seven that were there.
+      if (payload.length < 29) return null;
       const axis = payload[2];
       const cd = payload[6];
       return {
@@ -255,6 +265,15 @@ export function parseResp(payload: Uint8Array): Resp | null {
           keyboard: kbdCapsFromBytes(payload[4], payload[5]),
           mouseChangeDriven: (cd & CAPS_CD_MOUSE) !== 0,
           kbdChangeDriven: (cd & CAPS_CD_KBD) !== 0,
+          pad: {
+            kind: padKindFromU8(payload[7]),
+            buttons: u64le(payload, 8),
+            axes: payload[16],
+            motion: payload[17],
+            touch: payload[18],
+            out: u16le(payload, 19),
+          },
+          keyLights: u64le(payload, 21),
         },
       };
     }
@@ -271,9 +290,10 @@ export function parseResp(payload: Uint8Array): Resp | null {
       };
     }
     case Q_STATS: {
-      // 33 bytes since protocol 10: the eight narrowed counters, the three full-width drop counts at
-      // payload offsets 17, 21 and 25, the wrapping session count at 29, then the host chip's restarts at 31.
-      if (payload.length < 33) return null;
+      // 41 bytes since protocol 12: the eight narrowed counters, the three full-width drop counts at payload
+      // offsets 17, 21 and 25, the wrapping session count at 29, the host chip's restarts at 31, then the audio
+      // packets lost each way at 33 and 37.
+      if (payload.length < 41) return null;
       return {
         kind: 'stats',
         stats: {
@@ -290,6 +310,8 @@ export function parseResp(payload: Uint8Array): Resp | null {
           relayDrops: u32le(payload, 25),
           session: u16le(payload, 29),
           hostRestarts: u16le(payload, 31),
+          audioInDrops: u32le(payload, 33),
+          audioOutDrops: u32le(payload, 37),
         },
       };
     }
@@ -376,8 +398,7 @@ export function parseResp(payload: Uint8Array): Resp | null {
     case Q_CLIP: {
       // [what][state][free u32][used u32][played u32][ticks u32][underruns u16][overruns u16]
       // [seq_gaps u16][xfers u16][xfer_errs u16][gated u16][n_held u8] then n_held x [class][id u16 LE],
-      // then [autolock][flags][n_trig] then n_trig x [class][id u16 LE][edge][action][consume], then
-      // [n_pkt] then n_pkt x [class][id u16 LE][dir][action][flags][slen][mlen][hits u16 LE][match][mask].
+      // then [autolock][flags], then [n_pkt] then n_pkt x [class][id u16 LE][dir][action][flags][slen][mlen][hits u16 LE][match][mask].
       // Exactly as long as its counts say: shorter is truncated, longer is an unknown layout.
       if (payload.length < RESP_CLIP_HDR) return null;
       const nHeld = payload[RESP_CLIP_HDR - 1];
@@ -390,22 +411,7 @@ export function parseResp(payload: Uint8Array): Resp | null {
         const off = RESP_CLIP_HDR + 3 * i;
         held.push({ cls: payload[off], id: u16le(payload, off + 1) });
       }
-      const nTrig = payload[cfgAt + 2];
-      if (nTrig > CLIP_TRIG_MAX) return null;
-      if (payload.length < cfgAt + 3 + CLIP_TRIG_LEN * nTrig) return null;
-      const triggers: ClipTrigger[] = [];
-      for (let i = 0; i < nTrig; i++) {
-        const off = cfgAt + 3 + CLIP_TRIG_LEN * i;
-        triggers.push({
-          cls: payload[off],
-          id: u16le(payload, off + 1),
-          edge: payload[off + 3] as Direction,
-          action: payload[off + 4] as ClipTriggerAction,
-          consume: payload[off + 5] !== 0,
-        });
-      }
-      let off = cfgAt + 3 + CLIP_TRIG_LEN * nTrig;
-      if (payload.length < off + 1) return null;
+      let off = cfgAt + 2;
       const nPkt = payload[off++];
       if (nPkt > CLIP_PKT_TRIG_MAX) return null;
       const packetTriggers: ClipPacketTriggerEntry[] = [];
@@ -453,10 +459,28 @@ export function parseResp(payload: Uint8Array): Resp | null {
           retain: (flags & CLIP_CFG_F_RETAIN) !== 0,
           finalized: (flags & CLIP_CFG_F_FINALIZED) !== 0,
           ride: (flags & CLIP_CFG_F_RIDE) !== 0,
-          triggers,
           packetTriggers,
         },
       };
+    }
+    case Q_CLIP_TRIGGERS: {
+      // [what][n] then n x [class][id u16 LE][edge][action][flags][level i32 LE].
+      const n = payload[1] ?? 0;
+      if (n > CLIP_TRIG_MAX || payload.length !== RESP_CLIP_TRIGGERS_HDR + CLIP_TRIG_ENTRY_LEN * n) return null;
+      const triggers = Array.from({ length: n }, (_, i): ClipTrigger => {
+        const off = RESP_CLIP_TRIGGERS_HDR + CLIP_TRIG_ENTRY_LEN * i;
+        const flags = payload[off + 5];
+        return {
+          cls: payload[off],
+          id: u16le(payload, off + 1),
+          edge: payload[off + 3] as Direction,
+          action: payload[off + 4] as ClipTriggerAction,
+          consume: (flags & CLIP_TRIG_F_CONSUME) !== 0,
+          oncePerRun: (flags & CLIP_TRIG_F_RUN) !== 0,
+          level: i32le(payload, off + 6),
+        };
+      });
+      return { kind: 'clipTriggers', triggers };
     }
     case Q_OPTIONS: {
       if (payload.length < 2) return null;
@@ -524,8 +548,8 @@ export function parseResp(payload: Uint8Array): Resp | null {
       }
     }
     case Q_TRANSFORMS: {
-      // [what][flags][n] then n x [op][sclass][sid u16 LE][dclass][did u16 LE]; every read-back entry
-      // is live.
+      // [what][flags][n] then n x [op][sclass][sid u16 LE][dclass][did u16 LE][level i32 LE][amount i32 LE];
+      // every read-back entry is live.
       if (payload.length < RESP_TRANSFORMS_HDR) return null;
       const n = payload[2];
       if (n > TRANSFORM_MAX_ENTRIES) return null;
@@ -541,6 +565,8 @@ export function parseResp(payload: Uint8Array): Resp | null {
           sid: u16le(payload, off + 2),
           dclass: payload[off + 4],
           did: u16le(payload, off + 5),
+          level: i32le(payload, off + 7),
+          amount: i32le(payload, off + 11),
         });
       }
       return { kind: 'transforms', transforms: { tableFull: (payload[1] & TF_F_FULL) !== 0, entries } };
@@ -705,6 +731,35 @@ export function parseUsageEvent(payload: Uint8Array): UsageSnapshot | null {
     dir: payload[EVENT_HDR + 1],
     usages,
   };
+}
+
+// Parse a PAD_EVENT payload (§4.19): [ts_us u32][clk u8][class u8][id u8][data..], the data fixed by class
+// and id.
+export function parsePadEvent(payload: Uint8Array): PadEvent | null {
+  if (payload.length < EVENT_HDR + 2) return null;
+  const cls = payload[EVENT_HDR];
+  const id = payload[EVENT_HDR + 1];
+  const value = padValue(cls, id, payload.subarray(EVENT_HDR + 2));
+  return value && { tsUs: u32le(payload, 0), clk: clockDomainFromU8(payload[EVENT_TS_LEN]), cls, id, value };
+}
+
+function padValue(cls: number, id: number, d: Uint8Array): PadValue | null {
+  if (cls === PAD_AXIS && d.length >= 12) {
+    return { kind: 'axes', lx: i16le(d, 0), ly: i16le(d, 2), rx: i16le(d, 4), ry: i16le(d, 6), lt: u16le(d, 8), rt: u16le(d, 10) };
+  }
+  if (cls === PAD_MOTION && d.length >= 24) {
+    return { kind: 'motion', gyro: [i32le(d, 0), i32le(d, 4), i32le(d, 8)], accel: [i32le(d, 12), i32le(d, 16), i32le(d, 20)] };
+  }
+  if (cls === PAD_TOUCH && d.length >= 5) return { kind: 'finger', down: d[0] !== 0, x: u16le(d, 1), y: u16le(d, 3) };
+  if (cls !== PAD_OUT) return null;
+  if (id <= PadOut.MotorRightTrigger) return d.length >= 4 ? { kind: 'motor', level: u16le(d, 0), ms: u16le(d, 2) } : null;
+  if (id <= PadOut.HapticRight) return d.length >= 2 ? { kind: 'haptic', peak: u16le(d, 0) } : null;
+  if (id <= PadOut.EffectRight) {
+    if (d.length < 16) return null;
+    return { kind: 'effect', type: padEffectFromU8(d[0]), start: d[1], end: d[2], strength: d[3], hz: d[4], effect: d.slice(5, 16) };
+  }
+  if (id === PadOut.LightColour) return d.length >= 3 ? { kind: 'colour', r: d[0], g: d[1], b: d[2] } : null;
+  return id <= PadOut.LightGuide && d.length >= 1 ? { kind: 'light', level: d[0] } : null;
 }
 
 // Parse a TRAFFIC_EVENT payload (§4.10): [ts_us u32][clk u8][class u8][id u16 LE][dir u8][flags u8]

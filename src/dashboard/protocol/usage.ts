@@ -1,6 +1,8 @@
 // Names for mouse buttons, HID Keyboard/Keypad keycodes and Consumer (media) usages.
 
-import { INJ_BTN, INJ_KEY, INJ_MEDIA } from './opcode';
+import { INJ_AXIS, INJ_BTN, INJ_KEY, INJ_MEDIA, KEY_LIGHT } from './opcode';
+import { keyLightName } from './control';
+import { PadKind, isPadClass, padControlName } from './pad';
 
 export interface NamedUsage {
   id: number;
@@ -190,8 +192,11 @@ for (const cls of [INJ_BTN, INJ_KEY, INJ_MEDIA]) {
   for (const u of usageTable(cls)) index.set(`${cls}:${u.id}`, u.name);
 }
 
-// Falls back to the hex id, the normal case for an unnamed Consumer usage.
-export function usageName(cls: number, id: number): string {
+// Falls back to the hex id, the normal case for an unnamed Consumer usage. `pad` is the cloned pad's kind,
+// which names its buttons.
+export function usageName(cls: number, id: number, pad: PadKind = PadKind.None): string {
+  if (isPadClass(cls)) return padControlName(pad, cls, id);
+  if (cls === KEY_LIGHT) return keyLightName(id);
   const named = index.get(`${cls}:${id}`);
   if (named) return named;
   if (cls === INJ_BTN && id < MAX_BUTTONS) return buttonName(id);
@@ -202,4 +207,6 @@ export const CLASS_LABELS: Record<number, string> = {
   [INJ_BTN]: 'Button',
   [INJ_KEY]: 'Key',
   [INJ_MEDIA]: 'Media',
+  [INJ_AXIS]: 'Axis',
+  [KEY_LIGHT]: 'Keyboard light',
 };

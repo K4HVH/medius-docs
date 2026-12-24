@@ -80,10 +80,11 @@ describe('parseEvent', () => {
     refused({ ...flash, result: 'ok' });
   });
 
-  it('refuses a device with VID and PID both zero, or a kind past mouse', () => {
+  it('refuses a device with VID and PID both zero, or a kind past game pad', () => {
     refused({ ...device, vid: 0, pid: 0 });
     refused({ ...device, vid: 0x10000 });
-    refused({ ...device, kind: 3 });
+    refused({ ...device, kind: 4 });
+    expect(parseEvent({ ...device, kind: 3 })).toEqual({ ...device, kind: 3 });
     expect(parseEvent({ ...device, vid: 0 })).toEqual({ ...device, vid: 0 });
   });
 

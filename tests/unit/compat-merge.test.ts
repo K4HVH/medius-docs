@@ -46,7 +46,12 @@ describe('mergeCompat', () => {
     ]);
   });
 
-  it('adds only mice and keyboards from the stats, not other devices a box cloned', () => {
+  it('adds a game pad the stats saw on two boxes', () => {
+    const rows = mergeCompat(entries, [top(0x054c, 0x0ce6, 2, 'DualSense Wireless Controller', 3)]);
+    expect(rows[0]).toEqual({ name: 'DualSense Wireless Controller', kind: 'pad', verdict: 'works', vidpid: '054c:0ce6', boxes: 2 });
+  });
+
+  it('adds no other device a box cloned', () => {
     const rows = mergeCompat(entries, [top(0x2dc8, 0x3106, 23, '8BitDo Ultimate Wireless', 0), top(0x1a86, 0x7523, 5, null, 0)]);
     expect(rows).toHaveLength(entries.length);
   });
@@ -64,7 +69,7 @@ describe('COMPAT seed', () => {
     expect(new Set(COMPAT.map((e) => e.name.toLowerCase())).size).toBe(COMPAT.length);
     for (const e of COMPAT) {
       expect(['works', 'partial', 'doesnt']).toContain(e.verdict);
-      expect(['mouse', 'keyboard', 'other']).toContain(e.kind);
+      expect(['mouse', 'keyboard', 'pad', 'other']).toContain(e.kind);
       if (e.vidpid) expect(e.vidpid).toMatch(/^[0-9a-f]{4}:[0-9a-f]{4}$/);
       if (e.note) expect(e.note).not.toMatch(/\.$/);
       expect(e.reported, e.name).toMatch(/^v\d+\.\d+\.\d+$/);

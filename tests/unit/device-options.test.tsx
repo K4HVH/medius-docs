@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render as rtlRender, cleanup, fireEvent } from '@solidjs/testing-library';
 import { MemoryRouter, Route, createMemoryHistory } from '@solidjs/router';
 import type { JSX } from 'solid-js';
-import { BearingMode, EmitMode, RenderMode } from '../../src/dashboard/protocol';
+import { BearingMode, EmitMode, PROTO_VER, RenderMode } from '../../src/dashboard/protocol';
 
 const settle = () => new Promise((r) => setTimeout(r, 20));
 
@@ -12,6 +12,7 @@ const mock = vi.hoisted(() => ({
   render: { mode: 2, full: false, ready: false } as { mode: number; full: boolean; ready: boolean },
   spread: { percent: 100, spanUs: 8000 } as { percent: number; spanUs: number },
   exact: true as boolean | null,
+  imperfect: { allowed: false, overCapacity: false, cloneImperfect: false },
   // Every option write the card made, as [call, args].
   sent: [] as [string, unknown[]][],
   // Every value the card asked the box for.
@@ -20,7 +21,6 @@ const mock = vi.hoisted(() => ({
 
 vi.mock('../../src/app/pages/dashboard/context', () => {
   const values: Record<string, unknown> = {
-    imperfect: { allowed: false, overCapacity: false, cloneImperfect: false },
     moveRide: 0,
     version: { name: 'Medius-1A2B' },
   };
@@ -53,6 +53,7 @@ vi.mock('../../src/app/pages/dashboard/context', () => {
           : key === 'render' ? mock.render
           : key === 'spread' ? mock.spread
           : key === 'exactPolling' ? mock.exact
+          : key === 'imperfect' ? mock.imperfect
           : (values[key] ?? null)),
       refreshPoll: () => {},
     }),
@@ -83,6 +84,7 @@ afterEach(() => {
   mock.render = { mode: 2, full: false, ready: false };
   mock.spread = { percent: 100, spanUs: 8000 };
   mock.exact = true;
+  mock.imperfect = { allowed: false, overCapacity: false, cloneImperfect: false };
   mock.sent = [];
 });
 
@@ -107,12 +109,27 @@ describe('DeviceOptions', () => {
       expect([...mock.asked], String(proto)).not.toContain('exactPolling');
       cleanup();
     }
-    mock.asked.clear();
-    const now = render(() => <DeviceOptions proto={11} />);
+    for (const proto of [11, PROTO_VER]) {
+      mock.asked.clear();
+      const r = render(() => <DeviceOptions proto={proto} />);
+      await settle();
+      expect(panels(r.container), String(proto)).toEqual(['box-name', 'imperfect-clone', 'movement-riding', 'bearing', 'render', 'spread', 'emit-rate', 'exact-polling']);
+      expect(r.container.querySelector('#imperfect-clone')!.textContent!.includes('Advanced tab'), String(proto)).toBe(proto === PROTO_VER);
+      expect([...mock.asked], String(proto)).toContain('exactPolling');
+      cleanup();
+    }
+  });
+
+  it.each([
+    [{ allowed: false, overCapacity: false, cloneImperfect: false }, ['Faithful only']],
+    [{ allowed: false, overCapacity: true, cloneImperfect: true }, ['Faithful only', 'Over box capacity']],
+    [{ allowed: false, overCapacity: false, cloneImperfect: true }, ['Faithful only', 'Only clones imperfectly']],
+    [{ allowed: true, overCapacity: false, cloneImperfect: true }, ['Allowed', 'Imperfect clone']],
+  ])('says beside the opt-in what the box makes of the device: %o', async (status, shown) => {
+    mock.imperfect = status;
+    const { container } = render(() => <DeviceOptions />);
     await settle();
-    expect(panels(now.container)).toEqual(['box-name', 'imperfect-clone', 'movement-riding', 'bearing', 'render', 'spread', 'emit-rate', 'exact-polling']);
-    expect(now.container.querySelector('#imperfect-clone')!.textContent).toContain('Advanced tab');
-    expect([...mock.asked]).toContain('exactPolling');
+    expect([...container.querySelectorAll('#imperfect-clone .chip__label')].map((e) => e.textContent)).toEqual(shown);
   });
 
   it("keeps v3.3.0's rendered emit mode unless another is picked", async () => {

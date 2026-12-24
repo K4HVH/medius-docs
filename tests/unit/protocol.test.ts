@@ -7,6 +7,7 @@ import {
   MAX_PAYLOAD,
   EXACT_POLL_PROTO,
   MIN_PROTO_VER,
+  NO_PAD,
   PROTO_VER,
   BearingMode,
   bearingModeFromU8,
@@ -124,6 +125,7 @@ import {
   RW_ACTION_COUNT,
   rewriteActionName,
   PatchSection,
+  TF_UNIT,
   TransformOp,
   TransferStatus,
   ControlStatus,
@@ -160,6 +162,11 @@ const VEC = {
   resp_version: 'a5 06 00 0b 00 00 01 00 01 00 12 34 56 78 9a bc 91 d2',
   resp_health: 'a5 06 03 03 00 01 0f 00 d7 57',
 };
+
+// RESP(CAPS)'s pad part for a clone that is none.
+const NO_PAD_BYTES = new Array<number>(14).fill(0);
+// Num, Caps and Scroll Lock.
+const LOCK_LIGHTS = [0x0e, 0, 0, 0, 0, 0, 0, 0];
 
 describe('crc16Ccitt', () => {
   it('matches the canonical CRC-16/CCITT-FALSE check value', () => {
@@ -248,6 +255,7 @@ describe('FrameDecoder', () => {
         rewriteOn: false,
         patchOn: false,
         transformOn: false,
+        padAttached: false,
       },
     });
   });
@@ -410,6 +418,7 @@ describe('helpers', () => {
       rewriteOn: false,
       patchOn: false,
       transformOn: false,
+      padAttached: false,
     });
   });
 
@@ -427,6 +436,7 @@ describe('helpers', () => {
       rewriteOn: false,
       patchOn: false,
       transformOn: false,
+      padAttached: false,
     });
   });
 
@@ -445,6 +455,7 @@ describe('helpers', () => {
       rewriteOn: false,
       patchOn: false,
       transformOn: false,
+      padAttached: false,
     });
   });
 
@@ -463,6 +474,7 @@ describe('helpers', () => {
       rewriteOn: false,
       patchOn: false,
       transformOn: false,
+      padAttached: false,
     });
   });
 
@@ -481,6 +493,7 @@ describe('helpers', () => {
       rewriteOn: false,
       patchOn: false,
       transformOn: false,
+      padAttached: false,
     });
   });
 
@@ -602,8 +615,8 @@ describe('LOCK command (§3.8)', () => {
     expect(MIN_PROTO_VER).toBeLessThanOrEqual(PROTO_VER);
   });
 
-  it('PROTO_VER matches the firmware that speaks this TRANSFER, this STATS and EXACT_POLL', () => {
-    expect(PROTO_VER).toBe(11);
+  it('PROTO_VER matches the firmware that speaks this TRANSFER, this STATS and the pad messages', () => {
+    expect(PROTO_VER).toBe(12);
     expect(EXACT_POLL_PROTO).toBe(11);
   });
 
@@ -823,10 +836,10 @@ describe('CATCH command (§3.9)', () => {
     expect(
       Array.from(catchPayload(CatchClass.Button, CATCH_ID_ANY, Direction.Both, 1)),
     ).toEqual([0x00, 0xff, 0xff, 0x00, 0x01, 0x00]);
-    // One vendor interrupt endpoint (0x83), IN only, first 16 bytes.
+    // One vendor interrupt endpoint (3), IN only, first 16 bytes.
     expect(
-      Array.from(catchPayload(CatchClass.VendorInterrupt, 0x83, Direction.Positive, 1, 16)),
-    ).toEqual([0x06, 0x83, 0x00, 0x01, 0x01, 0x10]);
+      Array.from(catchPayload(CatchClass.VendorInterrupt, 3, Direction.Positive, 1, 16)),
+    ).toEqual([0x06, 0x03, 0x00, 0x01, 0x01, 0x10]);
     // The wildcard with state 0 clears the whole table in one frame.
     expect(Array.from(catchPayload(CatchClass.Any, CATCH_ID_ANY, Direction.Both, 0))).toEqual([
       0xff, 0xff, 0xff, 0x00, 0x00, 0x00,
@@ -846,9 +859,9 @@ describe('CATCH command (§3.9)', () => {
       dir: Direction.Both,
       capture: 16,
     });
-    expect(filterTraffic(CatchClass.VendorInterrupt, 0x83)).toEqual({
+    expect(filterTraffic(CatchClass.VendorInterrupt, 3)).toEqual({
       cls: CatchClass.VendorInterrupt,
-      id: 0x83,
+      id: 3,
       dir: Direction.Both,
       capture: 0,
     });
@@ -861,7 +874,7 @@ describe('CATCH command (§3.9)', () => {
     ).toBe(false);
     expect(
       sameFilter(
-        filterTraffic(CatchClass.VendorInterrupt, 0x83),
+        filterTraffic(CatchClass.VendorInterrupt, 3),
         filterTrafficClass(CatchClass.VendorInterrupt),
       ),
     ).toBe(false);
@@ -1549,7 +1562,7 @@ describe('device-info RESP decoding (v1.4.0)', () => {
 
   it('CAPS (§4.4) unified mouse + keyboard', () => {
     // 5 buttons, X|Y|WHEEL, 2 ifaces; 6-key board, Consumer + report-id; keyboard class change-driven
-    const resp = parseResp(new Uint8Array([3, 5, 0x07, 2, 6, 0x0a, 0x02]));
+    const resp = parseResp(new Uint8Array([3, 5, 0x07, 2, 6, 0x0a, 0x02, ...NO_PAD_BYTES, ...LOCK_LIGHTS]));
     expect(resp).toEqual({
       kind: 'caps',
       caps: {
@@ -1557,6 +1570,8 @@ describe('device-info RESP decoding (v1.4.0)', () => {
         keyboard: { nKeys: 6, nkro: false, hasConsumer: true, hasSystem: false, hasReportId: true },
         mouseChangeDriven: false,
         kbdChangeDriven: true,
+        keyLights: 0b1110n,
+        pad: NO_PAD,
       },
     });
     if (resp?.kind === 'caps') expect(isComposite(resp.caps.mouse)).toBe(true);
@@ -1592,7 +1607,7 @@ describe('device-info RESP decoding (v1.4.0)', () => {
     const p = new Uint8Array([
       5, 0x04, 0x03, 0x02, 0x01, 0xff, 0xff, 0x0a, 0x00, 0xff, 0x02, 0xff, 0xff, 0x07, 0x00, 0x09,
       0x00, 0x2c, 0x01, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x70, 0x11, 0x01, 0x00, 0x03, 0x01, 0x02,
-      0x01,
+      0x01, 0x00, 0x00, 0x00, 0x00, 0x05, 0x01, 0x00, 0x00,
     ]);
     expect(parseResp(p)).toEqual({
       kind: 'stats',
@@ -1610,6 +1625,8 @@ describe('device-info RESP decoding (v1.4.0)', () => {
         relayDrops: 70000,
         session: 0x0103,
         hostRestarts: 0x0102,
+        audioInDrops: 0,
+        audioOutDrops: 261,
       },
     });
   });
@@ -1617,7 +1634,7 @@ describe('device-info RESP decoding (v1.4.0)', () => {
   it('returns null for truncated device-info payloads', () => {
     expect(parseResp(new Uint8Array([2, 0, 0]))).toBeNull(); // DEVICE_INFO needs an 11-byte header
     expect(parseResp(new Uint8Array([2, 0, 0, 0, 0, 0, 0, 0, 0, 0]))).toBeNull(); // 10 bytes, one short of the header
-    expect(parseResp(new Uint8Array([3, 5]))).toBeNull(); // CAPS needs 4
+    expect(parseResp(new Uint8Array([3, 5]))).toBeNull(); // CAPS needs 21
     expect(parseResp(new Uint8Array([4, 0xe8, 0x03]))).toBeNull(); // RATE needs 6
     expect(parseResp(new Uint8Array([5, 0, 0, 0]))).toBeNull();
     // 17 bytes is the protocol-8 layout: enough for the eight counters, short of the link counts.
@@ -1628,6 +1645,9 @@ describe('device-info RESP decoding (v1.4.0)', () => {
     // 29 is the layout before session. Decoding it would leave session reading past the frame.
     expect(parseResp(new Uint8Array([5, ...new Array(28).fill(0)]))).toBeNull();
     expect(parseResp(new Uint8Array([5, ...new Array(30).fill(0)]))).toBeNull();
+    // 33 and 7 are the layouts before the pad's.
+    expect(parseResp(new Uint8Array([5, ...new Array(32).fill(0)]))).toBeNull();
+    expect(parseResp(new Uint8Array([3, ...new Array(6).fill(0)]))).toBeNull();
   });
 });
 
@@ -1649,7 +1669,7 @@ describe('keyboard + media (v2.0.0)', () => {
 
   it('CAPS keyboard half: NKRO bitmap implies nkro, change-driven (§4.4)', () => {
     // no mouse; NKRO board (n_keys 0xff) with Consumer; keyboard class change-driven
-    const resp = parseResp(new Uint8Array([3, 0, 0, 0, 0xff, 0x02, 0x02]));
+    const resp = parseResp(new Uint8Array([3, 0, 0, 0, 0xff, 0x02, 0x02, ...NO_PAD_BYTES, ...LOCK_LIGHTS]));
     expect(resp?.kind).toBe('caps');
     if (resp?.kind !== 'caps') throw new Error('expected caps');
     expect(resp.caps.keyboard).toEqual({
@@ -2070,18 +2090,18 @@ describe('advanced control layer (§3.14 / §4.17)', () => {
 });
 
 describe('transforms (§3.15 / §4.18)', () => {
-  it('TRANSFORM is [op][sclass][sid u16][dclass][did u16][state], with no scale', () => {
+  it('TRANSFORM is [op][sclass][sid u16][dclass][did u16][state] where the pair has no other number', () => {
     // swap X and Y: op=1, both axes (class 3), ids 0 and 1.
-    const swap = { op: TransformOp.Swap, sclass: 3, sid: 0, dclass: 3, did: 1 };
+    const swap = { op: TransformOp.Swap, sclass: 3, sid: 0, dclass: 3, did: 1, level: 0, amount: TF_UNIT };
     expect(toHex(transformPayload(swap, 1))).toBe('01 03 00 00 03 01 00 01');
     // an axis remap: the wheel (3, id 2) drives Y (3, id 1).
-    const wheel = { op: TransformOp.Remap, sclass: 3, sid: 2, dclass: 3, did: 1 };
+    const wheel = { op: TransformOp.Remap, sclass: 3, sid: 2, dclass: 3, did: 1, level: 0, amount: TF_UNIT };
     expect(toHex(transformPayload(wheel, 1))).toBe('00 03 02 00 03 01 00 01');
     // a cross-class remap: op=0, button 3 (class 0) onto a key (class 1) usage 0x04. A did past a
     // byte must survive: 0x0233 in the consumer class is '33 02', not '33'.
-    const remap = { op: TransformOp.Remap, sclass: 0, sid: 3, dclass: 1, did: 4 };
+    const remap = { op: TransformOp.Remap, sclass: 0, sid: 3, dclass: 1, did: 4, level: 0, amount: 0 };
     expect(toHex(transformPayload(remap, 1))).toBe('00 00 03 00 01 04 00 01');
-    const media = { op: TransformOp.Remap, sclass: 0, sid: 6, dclass: 2, did: 0x0233 };
+    const media = { op: TransformOp.Remap, sclass: 0, sid: 6, dclass: 2, did: 0x0233, level: 0, amount: 0 };
     expect(toHex(transformPayload(media, 1))).toBe('00 00 06 00 02 33 02 01');
     // state 0 removes; the op is ignored on the box but carried as given.
     expect(toHex(transformPayload(swap, 0))).toBe('01 03 00 00 03 01 00 00');
@@ -2092,30 +2112,34 @@ describe('transforms (§3.15 / §4.18)', () => {
   });
 
   it('decodes RESP(TRANSFORMS): the full flag and the entry list', () => {
-    // [16][flags=01][n=2] then swap X and Y, and remap the wheel onto X. Seven bytes each: no state
-    // byte, and no scale either.
-    const payload = fromHex('10 01 02 01 03 00 00 03 01 00 00 03 02 00 03 00 00');
+    // [16][flags=01][n=2] then swap X and Y at -0.5, and the wheel down onto a key. 15 bytes each: the
+    // state byte is left out, then the level and the amount.
+    const payload = fromHex(
+      '10 01 02 01 03 00 00 03 01 00 00 00 00 00 00 80 ff ff 00 03 02 00 01 04 00 fd ff ff ff 00 00 00 00',
+    );
     const r = parseResp(payload);
     if (r?.kind !== 'transforms') throw new Error('expected transforms');
     expect(r.transforms.tableFull).toBe(true);
     expect(r.transforms.entries).toEqual([
-      { op: TransformOp.Swap, sclass: 3, sid: 0, dclass: 3, did: 1 },
-      { op: TransformOp.Remap, sclass: 3, sid: 2, dclass: 3, did: 0 },
+      { op: TransformOp.Swap, sclass: 3, sid: 0, dclass: 3, did: 1, level: 0, amount: -32768 },
+      { op: TransformOp.Remap, sclass: 3, sid: 2, dclass: 1, did: 4, level: -3, amount: 0 },
     ]);
   });
 
   it('drops an entry whose op byte no constant names, and keeps the rest', () => {
     // A newer box adding an op must not blank the whole readback: 0x7f is unknown, the entry after
     // it is not.
-    const payload = fromHex('10 00 02 7f 03 01 00 03 01 00 00 03 02 00 03 00 00');
+    const payload = fromHex(
+      '10 00 02 7f 03 01 00 03 01 00 00 00 00 00 00 00 01 00 00 03 02 00 03 00 00 00 00 00 00 00 00 01 00',
+    );
     const r = parseResp(payload);
     if (r?.kind !== 'transforms') throw new Error('expected transforms');
     expect(r.transforms.entries).toEqual([
-      { op: TransformOp.Remap, sclass: 3, sid: 2, dclass: 3, did: 0 },
+      { op: TransformOp.Remap, sclass: 3, sid: 2, dclass: 3, did: 0, level: 0, amount: TF_UNIT },
     ]);
   });
 
   it('rejects a RESP(TRANSFORMS) that claims more entries than it carries', () => {
-    expect(parseResp(fromHex('10 00 03 01 03 00 00 03 01 00'))).toBeNull();
+    expect(parseResp(fromHex('10 00 02 01 03 00 00 03 01 00 00 00 00 00 00 00 01 00'))).toBeNull();
   });
 });

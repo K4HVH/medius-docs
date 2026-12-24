@@ -44,7 +44,7 @@ const PAGE: Record<string, string> = { update: 'Update', advanced: 'Flash', setu
 const ROUTE: Record<string, string> = { usb2: 'USB2', rom: 'ROM download' };
 const CHIPS: Record<string, string> = { both: 'Both chips', device: 'Main chip', host: 'Mouse-side chip' };
 const SOURCE: Record<string, string> = { release: 'Release', file: 'File', stock: 'MAKCU stock' };
-const KIND: Record<number, string> = { 2: 'Mouse', 1: 'Keyboard', 0: 'Unknown' };
+const KIND: Record<number, string> = { 3: 'Game pad', 2: 'Mouse', 1: 'Keyboard', 0: 'Unknown' };
 
 const route = (key: string) => {
   const [page, via] = key.split(' ');

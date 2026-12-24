@@ -1,6 +1,7 @@
 // A box for the dev server: open any dashboard page with `?fakebox` and Connect finds a box that answers
-// every query with a G502 X LIGHTSPEED's figures and takes every command. Only the dev build loads it,
-// so the dashboard's connected pages can be looked at and checked without hardware.
+// every query with a G502 X LIGHTSPEED's figures and takes every command as a real one does (boxState.ts).
+// Only the dev build loads it, so the dashboard's connected pages can be looked at and checked without
+// hardware.
 //
 // `?fakebox=a,b` adds scenarios, so each rare state can be brought up and looked at:
 //   no-port, needs-click, denied   Connect fails before a port is picked
@@ -9,37 +10,59 @@
 //   unsupported, insecure          the page can't reach a port at all
 //   granted                        the port was picked on an earlier visit: a box remembered from it connects
 //                                  when the dashboard opens, without Connect
-//   newer, older                   the box speaks a newer or an older protocol (older: v3.4.1, one below the dashboard's)
-//   oldest                         v3.2.0 on protocol 5, with no Render or Spread to answer
+//   newer, older                   the box speaks a newer or an older protocol (older: v3.5.1, one below the dashboard's)
+//   oldest                         v3.2.0 on protocol 5, with no Render, Spread or Exact polling to answer
 //   refused, logitech125, razer125, lateclicks
 //                                  a device the box refused, a Logitech mouse declaring 125 Hz, a Razer mouse
 //                                  measured at 125 Hz, a mouse that sends clicks late: each draws its offer on
 //                                  Overview, and all but razer125 take the fix
+//   refusedaudio                   a pad the box refused for its audio alone
 //   nomouse, keyboard              nothing cloned, or a keyboard
+//   dualsense, xboxone, genericpad, steam
+//                                  a game pad: every control but paddles; one that reports on change; 12 numbered
+//                                  buttons and two sticks; a trackpad pad that is a mouse and keyboard too
+//   pedals, handbrake              a pad of three axes and no buttons, or of one axis and one button
+//   padoff, detach                 with a pad: its dongle with no pad connected, or a pad that disconnects 3 s after
+//                                  something is held on it
 //   imperfect                      imperfect clones allowed (the Advanced tab's controls)
 //   fail                           every command the box is sent is refused
 //   transfers                      each TRANSFER ends the next way in turn, then with an unknown status
 //   lost                           the box stops answering 4 s after it connects
 //   logs                           a long device log with warnings, errors and a very long line
-//   events                         the box streams catch events once subscribed
+//   events                         the box streams catch events once subscribed; with a pad, one in use
 //   gone, reverted                 an update whose box never comes back, or comes back on the old version
 //   clip                           a clip retained and playing
 //   full                           every table holding entries and every option away from its default
 
 import type { BoxesDeps, SerialLike } from '../app/pages/dashboard/boxes';
-import { CTRL_BAUD, CH343_PID, WCH_VID, usbIds, type SerialLink, type SerialLinkEvents } from '../dashboard/serial';
+import { CTRL_BAUD, CH343_PID, SerialLink, WCH_VID, usbIds, type SerialLinkEvents } from '../dashboard/serial';
+import { BoxState } from './boxState';
+import { atRest, lightScript, padScript, startingState } from './padScript';
 import {
   BearingMode,
+  CATCH_ID_ANY,
   CatchClass,
+  ClipOp,
   ClipState,
   ClockDomain,
   DeviceKind,
   Direction,
   EmitMode,
   EXACT_POLL_PROTO,
+  FrameDecoder,
+  FrameType,
   ImageState,
   LockClass,
   LogLevel,
+  NO_PAD,
+  PAD_AXIS,
+  PAD_BTN,
+  PAD_OUT,
+  PAD_STICK_MAX,
+  PadAxis,
+  PadButton,
+  PadKind,
+  PadOut,
   PatchSection,
   PROTO_VER,
   RenderMode,
@@ -47,7 +70,14 @@ import {
   TransferStage,
   TransferStatus,
   TransformOp,
+  TF_UNIT,
+  type Caps,
+  type CatchEvent,
+  type CatchState,
   type DeviceInfo,
+  type LockEntry,
+  type PadCaps,
+  type Rate,
   type Version,
 } from '../dashboard/protocol';
 
@@ -61,13 +91,58 @@ const on = new Set(
 const VERSION: Version = {
   protoVer: on.has('newer') ? PROTO_VER + 1 : on.has('older') ? PROTO_VER - 1 : on.has('oldest') ? 5 : PROTO_VER,
   fwMajor: 3,
-  fwMinor: on.has('oldest') ? 2 : 4,
-  fwPatch: on.has('oldest') ? 0 : on.has('older') ? 1 : 5,
+  fwMinor: on.has('oldest') ? 2 : on.has('older') ? 5 : 6,
+  fwPatch: on.has('older') ? 1 : 0,
   mac: [0x58, 0x8c, 0x81, 0xdf, 0x1e, 0x28],
   name: 'Desk',
 };
 
-const DEVICE: DeviceInfo = on.has('refused')
+const MOUSE = { nButtons: 5, hasX: true, hasY: true, hasWheel: true, hasPan: false, hasReportId: false, nHid: 3 };
+const NO_MOUSE = { nButtons: 0, hasX: false, hasY: false, hasWheel: false, hasPan: false, hasReportId: false, nHid: 0 };
+const KEYBOARD = { nKeys: 104, nkro: true, hasConsumer: true, hasSystem: false, hasReportId: true };
+const NO_KEYBOARD = { nKeys: 0, nkro: false, hasConsumer: false, hasSystem: false, hasReportId: false };
+
+interface FakePad {
+  vid: number;
+  pid: number;
+  product: string;
+  nHid: number;
+  rate: Rate;
+  pad: PadCaps;
+}
+const continuous = (us: number): Rate => ({ nativePeriodUs: us, pollPeriodUs: us, confident: true, changeDriven: false });
+const PADS: Record<string, FakePad> = {
+  dualsense: {
+    vid: 0x054c, pid: 0x0ce6, product: 'DualSense Wireless Controller', nHid: 1, rate: continuous(4000),
+    pad: { kind: PadKind.DualSense, buttons: 0x10ffffn, axes: 0x3f, motion: 0x3f, touch: 0x3, out: 0x7f3 },
+  },
+  xboxone: {
+    vid: 0x045e, pid: 0x02ea, product: 'Controller', nHid: 0,
+    rate: { nativePeriodUs: 0, pollPeriodUs: 4000, confident: false, changeDriven: true },
+    pad: { kind: PadKind.Gip, buttons: 0x7fffn, axes: 0x3f, motion: 0, touch: 0, out: 0x80f },
+  },
+  genericpad: {
+    vid: 0x0079, pid: 0x0006, product: 'Generic USB Joystick', nHid: 1, rate: continuous(8000),
+    pad: { kind: PadKind.Generic, buttons: 0xfff_0000_7800n, axes: 0x0f, motion: 0, touch: 0, out: 0 },
+  },
+  pedals: {
+    vid: 0x044f, pid: 0xb660, product: 'Pedals', nHid: 1, rate: continuous(8000),
+    pad: { kind: PadKind.Generic, buttons: 0n, axes: 0x07, motion: 0, touch: 0, out: 0 },
+  },
+  handbrake: {
+    vid: 0x044f, pid: 0xb661, product: 'Handbrake', nHid: 1, rate: continuous(8000),
+    pad: { kind: PadKind.Generic, buttons: 1n << 32n, axes: 0x01, motion: 0, touch: 0, out: 0 },
+  },
+  steam: {
+    vid: 0x28de, pid: 0x1142, product: 'Steam Controller', nHid: 3, rate: continuous(4000),
+    pad: { kind: PadKind.Steam, buttons: 0x037fffn, axes: 0x33, motion: 0x3f, touch: 0x3, out: 0x30 },
+  },
+};
+const fakePad = Object.entries(PADS).find(([name]) => on.has(name))?.[1];
+
+const DEVICE: DeviceInfo = fakePad
+  ? { vid: fakePad.vid, pid: fakePad.pid, bcdDevice: 0x0100, bcdUsb: 0x0200, hasSerial: false, hasBos: false, kind: DeviceKind.Pad, product: fakePad.product }
+  : on.has('refused') || on.has('refusedaudio')
   ? { vid: 0, pid: 0, bcdDevice: 0, bcdUsb: 0, hasSerial: false, hasBos: false, kind: DeviceKind.Unknown, product: '' }
   : on.has('lateclicks')
   ? { vid: 0x1532, pid: 0x00e6, bcdDevice: 0x0100, bcdUsb: 0x0200, hasSerial: true, hasBos: false, kind: DeviceKind.Mouse, product: 'Razer mouse' }
@@ -98,78 +173,121 @@ const TRANSFER_TURNS: [number, TransferStage, number][] = [
 ];
 let transferTurn = 0;
 
-const chip = { major: 3, minor: 4, patch: 5, slot: 0, state: ImageState.Valid };
-const old = { ...chip, patch: 4 };
+const chip = { major: 3, minor: 6, patch: 0, slot: 0, state: ImageState.Valid };
+const old = { ...chip, minor: 5, patch: 1 };
 
-const mouse = !on.has('nomouse') && !on.has('keyboard');
+const mouse = !on.has('nomouse') && !on.has('refusedaudio') && !on.has('keyboard') && (!fakePad || on.has('steam'));
+const keyboard = on.has('keyboard') || on.has('steam');
+const CAPS: Caps = {
+  mouse: mouse ? MOUSE : { ...NO_MOUSE, nHid: fakePad?.nHid ?? 0 },
+  keyboard: keyboard ? KEYBOARD : NO_KEYBOARD,
+  mouseChangeDriven: false,
+  kbdChangeDriven: keyboard,
+  pad: fakePad?.pad ?? NO_PAD,
+  keyLights: on.has('keyboard') ? 0b1110n : 0n,
+};
+const CLOCK: CatchState['clock'] = { offsetUs: 412, ratePpb: 0, delayUs: 6, ageMs: 212 };
+
 const ANSWERS: Record<string, unknown> = {
   handshake: VERSION,
   queryVersion: VERSION,
   queryHealth: {
-    linkUp: true, mouseAttached: mouse, cloneConfigured: !on.has('nomouse'), injectionActive: false, rateConfident: mouse,
-    lockOn: false, catchOn: on.has('events'), kbdAttached: on.has('keyboard'), rewriteOn: false, patchOn: false, transformOn: false,
+    linkUp: true, mouseAttached: mouse, cloneConfigured: !on.has('nomouse') && !on.has('refusedaudio'), injectionActive: false, rateConfident: fakePad?.rate.confident ?? mouse,
+    lockOn: false, catchOn: false, kbdAttached: keyboard, rewriteOn: false, patchOn: false, transformOn: false, padAttached: false,
   },
   queryDeviceInfo: on.has('nomouse') ? null : DEVICE,
-  queryCaps: {
-    mouse: mouse
-      ? { nButtons: 5, hasX: true, hasY: true, hasWheel: true, hasPan: false, hasReportId: false, nHid: 3 }
-      : { nButtons: 0, hasX: false, hasY: false, hasWheel: false, hasPan: false, hasReportId: false, nHid: 0 },
-    keyboard: on.has('keyboard')
-      ? { nKeys: 104, nkro: true, hasConsumer: true, hasSystem: false, hasReportId: true }
-      : { nKeys: 0, nkro: false, hasConsumer: false, hasSystem: false, hasReportId: false },
-    mouseChangeDriven: false,
-    kbdChangeDriven: on.has('keyboard'),
-  },
-  queryRate: { nativePeriodUs: on.has('razer125') ? 8000 : 1000, pollPeriodUs: 1000, confident: mouse, changeDriven: on.has('keyboard') },
+  queryCaps: CAPS,
+  queryRate: fakePad?.rate ?? { nativePeriodUs: on.has('razer125') ? 8000 : 1000, pollPeriodUs: 1000, confident: mouse, changeDriven: on.has('keyboard') },
   queryStats: {
     injectEmits: 0, txDrops: 0, txMerges: 0, txMaxdepth: 0, txWedges: 0, wakeups: 0, resetCount: 0,
     configCount: 1, linkRxDrops: 0, hostRxDrops: 0, relayDrops: 0, session: 1, hostRestarts: 0,
+    audioInDrops: 0, audioOutDrops: on.has('dualsense') ? 12 : 0,
   },
-  queryLocks: { entries: [] },
-  queryCatch: { tableFull: false, dropped: 0, clock: { offsetUs: 412, ratePpb: 0, delayUs: 6, ageMs: 212 }, entries: [] },
-  queryImperfect: { allowed: on.has('imperfect'), overCapacity: on.has('nomouse') || on.has('refused'), cloneImperfect: on.has('refused') },
+  queryImperfect: { allowed: on.has('imperfect'), overCapacity: on.has('nomouse') || on.has('refused'), cloneImperfect: on.has('refused') || on.has('refusedaudio') },
   queryMovementRiding: 0,
   queryBearing: { windowMs: 20, mode: BearingMode.PerAxis },
   queryEmitPace: { mode: EmitMode.Learned, fixedHz: 1000, resolvedHz: 1000, forceHz: 0, advertisedHz: on.has('logitech125') ? 125 : 1000, forceActive: false },
   queryRender: { mode: RenderMode.Despiked, full: false, ready: true },
   querySpread: { percent: 100, spanUs: 1000 },
   queryExactPolling: true,
-  queryClip: on.has('clip')
-    ? {
-        state: ClipState.Playing, freeBytes: 40000, totalBytes: 25536, played: 812, ticks: 2400, underruns: 0, overruns: 0,
-        seqGaps: 0, xfers: 0, xferErrs: 0, gated: 0, held: [], autolock: 0, loop: true, retain: true,
-        finalized: true, ride: false, triggers: [], packetTriggers: [],
-      }
-    : {
-        state: ClipState.Idle, freeBytes: 65536, totalBytes: 0, played: 0, ticks: 0, underruns: 0, overruns: 0,
-        seqGaps: 0, xfers: 0, xferErrs: 0, gated: 0, held: [], autolock: 0, loop: false, retain: true,
-        finalized: false, ride: false, triggers: [], packetTriggers: [],
-      },
   queryRewrite: { tableFull: false, gen: 0, entries: [] },
   queryPatches: { applied: false, pending: false, refused: false, tableFull: false, entries: [] },
-  queryTransforms: { tableFull: false, entries: [] },
   queryFirmware: { device: chip, host: chip, slotSize: 0x1f0000, deviceStaged: false, hostStaged: false },
+};
+
+// The box lists a lock on both sides as one entry a side.
+const bothSides = (e: Omit<LockEntry, 'direction'>): LockEntry[] =>
+  [Direction.Positive, Direction.Negative].map((direction) => ({ ...e, direction }));
+const FULL = {
+  locks: [
+    ...bothSides({ cls: LockClass.Axis, id: 0, scale: 40 }),
+    { cls: LockClass.Axis, id: 1, direction: Direction.Negative, scale: -100 },
+    ...bothSides({ cls: LockClass.Button, id: 1, scale: 0 }),
+    { cls: LockClass.Key, id: 0x04, direction: Direction.Positive, scale: 0 },
+  ],
+  transforms: [
+    { op: TransformOp.Swap, sclass: LockClass.Axis, sid: 0, dclass: LockClass.Axis, did: 1, level: 0, amount: TF_UNIT },
+    { op: TransformOp.Remap, sclass: LockClass.Button, sid: 3, dclass: LockClass.Button, did: 4, level: 0, amount: 0 },
+    { op: TransformOp.Remap, sclass: LockClass.Button, sid: 4, dclass: LockClass.Axis, did: 2, level: 0, amount: 20 },
+    { op: TransformOp.Copy, sclass: LockClass.Axis, sid: 2, dclass: LockClass.Button, did: 2, level: 3, amount: 0 },
+  ],
+  triggers: [
+    { cls: LockClass.Button, id: 4, edge: Direction.Positive, action: ClipOp.Toggle as const, consume: true, oncePerRun: false, level: 0 },
+    { cls: LockClass.Axis, id: 0, edge: Direction.Positive, action: ClipOp.Start as const, consume: false, oncePerRun: true, level: -40 },
+    { cls: CatchClass.Bus, id: 1, edge: Direction.Positive, action: ClipOp.Stop as const, consume: false, oncePerRun: false, level: 0 },
+  ],
+  catches: [{ cls: CatchClass.HidIn, id: 0, dir: Direction.Positive, capture: 16, dropped: 4 }],
+};
+// The same tables on a pad, which has none of the mouse's controls.
+const FULL_PAD = {
+  locks: [
+    ...bothSides({ cls: LockClass.PadAxis, id: PadAxis.LeftX, scale: 40 }),
+    { cls: LockClass.PadAxis, id: PadAxis.LeftY, direction: Direction.Negative, scale: -100 },
+    { cls: LockClass.PadButton, id: PadButton.South, direction: Direction.Positive, scale: 0 },
+    { cls: LockClass.PadOut, id: PadOut.MotorLow, direction: Direction.Positive, scale: 50 },
+  ],
+  transforms: [
+    { op: TransformOp.Remap, sclass: PAD_AXIS, sid: PadAxis.LeftX, dclass: PAD_BTN, did: PadButton.DpadLeft, level: -16000, amount: 0 },
+    { op: TransformOp.Copy, sclass: PAD_AXIS, sid: PadAxis.RightTrigger, dclass: PAD_OUT, did: PadOut.MotorLow, level: 0, amount: TF_UNIT / 2 },
+    { op: TransformOp.Remap, sclass: PAD_BTN, sid: PadButton.South, dclass: PAD_AXIS, did: PadAxis.LeftY, level: 0, amount: PAD_STICK_MAX },
+  ],
+  triggers: [
+    { cls: PAD_AXIS, id: PadAxis.RightTrigger, edge: Direction.Positive, action: ClipOp.Start as const, consume: true, oncePerRun: false, level: 32768 },
+    { cls: PAD_OUT, id: PadOut.MotorLow, edge: Direction.Positive, action: ClipOp.Restart as const, consume: false, oncePerRun: false, level: 13107 },
+    { cls: CatchClass.Bus, id: 1, edge: Direction.Positive, action: ClipOp.Stop as const, consume: false, oncePerRun: false, level: 0 },
+  ],
+};
+const PLAYING = {
+  state: ClipState.Playing, freeBytes: 40000, totalBytes: 25536, played: 812, ticks: 2400, underruns: 0, overruns: 0,
+  seqGaps: 0, xfers: 0, xferErrs: 0, gated: 0, held: [], autolock: 0, loop: true, retain: true,
+  finalized: true, ride: false, packetTriggers: [],
+};
+export const state = new BoxState(
+  CAPS,
+  Date.now,
+  { ...(on.has('full') && FULL), ...(on.has('full') && CAPS.pad.kind !== PadKind.None && FULL_PAD), ...(on.has('clip') && { clip: PLAYING }) },
+  () => (ANSWERS.queryImperfect as { allowed: boolean }).allowed,
+);
+if (on.has('padoff')) state.attached = false;
+
+const STATE_ANSWERS: Record<string, () => unknown> = {
+  queryHealth: () => {
+    const h = ANSWERS.queryHealth as { injectionActive: boolean };
+    const s = state.health();
+    return { ...h, ...s, injectionActive: h.injectionActive || s.injectionActive };
+  },
+  queryLocks: () => state.locks(),
+  queryCatch: () => state.catchState(CLOCK, on.has('full') ? 4 : 0),
+  queryTransforms: () => state.transforms(),
+  queryClip: () => state.clip(),
+  queryClipTriggers: () => state.clipTriggers(),
+  queryStats: () => ({ ...(ANSWERS.queryStats as object), session: 1 + state.session }),
 };
 
 // Every table holding something, and every option off its default.
 if (on.has('full')) {
   Object.assign(ANSWERS, {
-    queryHealth: { ...(ANSWERS.queryHealth as object), injectionActive: true, lockOn: true, rewriteOn: true, patchOn: true, transformOn: true },
-    queryLocks: {
-      entries: [
-        { cls: LockClass.Axis, id: 0, direction: Direction.Both, scale: 40 },
-        { cls: LockClass.Axis, id: 1, direction: Direction.Negative, scale: -100 },
-        { cls: LockClass.Button, id: 1, direction: Direction.Both, scale: 0 },
-        { cls: LockClass.Key, id: 0x04, direction: Direction.Positive, scale: 0 },
-      ],
-    },
-    queryTransforms: {
-      tableFull: false,
-      entries: [
-        { op: TransformOp.Swap, sclass: LockClass.Axis, sid: 0, dclass: LockClass.Axis, did: 1 },
-        { op: TransformOp.Remap, sclass: LockClass.Button, sid: 3, dclass: LockClass.Button, did: 4 },
-      ],
-    },
+    queryHealth: { ...(ANSWERS.queryHealth as object), injectionActive: true, rewriteOn: true, patchOn: true },
     queryRewrite: {
       tableFull: false,
       gen: 3,
@@ -188,11 +306,6 @@ if (on.has('full')) {
         { section: PatchSection.String, cfg: 0, index: 2, offset: 0, len: 22 },
       ],
     },
-    queryCatch: {
-      ...(ANSWERS.queryCatch as object),
-      dropped: 4,
-      entries: [{ cls: CatchClass.HidIn, id: 0, dir: Direction.Positive, capture: 16, dropped: 4 }],
-    },
     queryImperfect: { allowed: true, overCapacity: true, cloneImperfect: true },
     queryMovementRiding: 8,
     queryBearing: { windowMs: 35, mode: BearingMode.Vector },
@@ -203,11 +316,12 @@ if (on.has('full')) {
   });
 }
 
+const hex4 = (n: number) => n.toString(16).toUpperCase().padStart(4, '0');
 const LOG = [
   'inter-chip link up',
   'configuration -> index 0',
   '  intf 0 in ep 0x81 rpt 13',
-  'clone active: VID=046D PID=C098 cfg=1 ifs=3 fw=3.4.5',
+  `clone active: VID=${hex4(DEVICE.vid)} PID=${hex4(DEVICE.pid)} cfg=1 ifs=3 fw=3.6.0`,
 ];
 const LONG_LOG: [LogLevel, string][] = [
   ...Array.from({ length: 60 }, (_, i) => [LogLevel.Info, `poll ${i}: 1000 Hz, 0 dropped`] as [LogLevel, string]),
@@ -223,7 +337,50 @@ const refused = () => Promise.reject(new Error('The box refused that.'));
 // version.
 let updated = false;
 let streaming = false;
+let eventSeq = 0;
 let connectedAt = 0;
+let leaving = false;
+
+// The state a new subscription starts with. `frame` is a CATCH payload.
+function begin(frame: Uint8Array, events: SerialLinkEvents) {
+  const [cls, id, on] = [frame[0], frame[1] | (frame[2] << 8), frame[4]];
+  if (!on || (fakePad && !state.attached)) return;
+  const covers = (c: number, i: number) => (cls === CatchClass.Any || cls === c) && (id === CATCH_ID_ANY || id === i);
+  for (const ev of startingState(CAPS, covers)) events.onEvent?.(ev, eventSeq++ & 0xff);
+}
+
+// What the real device sends while a page watches it. A mouse's packets stop after 300.
+function stream(events: SerialLinkEvents) {
+  if (streaming || !state.health().catchOn) return;
+  streaming = true;
+  const watches = (cls: number, id: number) => state.attached === !!fakePad && state.watches(cls, id);
+  const script = fakePad ? padScript(fakePad.pad, watches) : on.has('keyboard') ? lightScript(watches) : null;
+  let step = 0;
+  const tick = setInterval(() => {
+    if (!state.health().catchOn || (!script && step > 300)) {
+      clearInterval(tick);
+      streaming = false;
+      return;
+    }
+    const sent = script ? script(step) : [packet(step)];
+    for (const ev of sent) events.onEvent?.(ev, eventSeq++ & 0xff);
+    step++;
+  }, 100);
+}
+
+const packet = (step: number): CatchEvent => ({
+  kind: 'traffic',
+  traffic: {
+    tsUs: (Date.now() * 1000) >>> 0,
+    clk: ClockDomain.Device,
+    cls: CatchClass.HidIn,
+    id: 1,
+    dir: Direction.Positive,
+    flags: 0,
+    trueLen: 8,
+    bytes: new Uint8Array([0, step & 0xff, 0, 0, 0, 0, 0, 0]),
+  },
+});
 
 function devLink(port: SerialPort, events: SerialLinkEvents): SerialLink {
   const silent = () => (on.has('lost') && connectedAt > 0 && Date.now() - connectedAt > 4000) || (updated && on.has('gone'));
@@ -275,42 +432,27 @@ function devLink(port: SerialPort, events: SerialLinkEvents): SerialLink {
       }
       return reply(TransferStatus.Stall, type & 0x80 && length ? TransferStage.Data : TransferStage.Status);
     },
-    // The table holds what was subscribed, so the page reads every entry as taken.
-    uncatch: async () => {
-      if (on.has('fail')) return refused();
-      (ANSWERS.queryCatch as { entries: unknown[] }).entries = [];
-    },
-    catch: async (f: object) => {
-      if (on.has('fail')) return refused();
-      (ANSWERS.queryCatch as { entries: unknown[] }).entries.push({ ...f, dropped: 0 });
-      if (!on.has('events') || streaming) return undefined;
-      streaming = true;
-      let seq = 0;
-      const tick = setInterval(() => {
-        events.onEvent?.(
-          {
-            kind: 'traffic',
-            traffic: {
-              tsUs: Date.now() * 1000,
-              clk: ClockDomain.Device,
-              cls: CatchClass.HidIn,
-              id: 0x81,
-              dir: Direction.Positive,
-              flags: 0,
-              trueLen: 8,
-              bytes: new Uint8Array([0, seq & 0xff, 0, 0, 0, 0, 0, 0]),
-            },
-          } as never,
-          seq++,
-        );
-        if (seq > 300) {
-          clearInterval(tick);
-          streaming = false;
-        }
-      }, 120);
-      return undefined;
-    },
   };
+  // The dashboard's encoders build each frame and the box's state reads its bytes, so a frame a box refuses
+  // changes nothing here either.
+  const wire = Object.assign(new SerialLink(port), {
+    send: async (frame: Uint8Array) => {
+      if (on.has('fail')) return refused();
+      new FrameDecoder().feed(frame, (f) => {
+        state.apply(f.ty, f.payload);
+        if (on.has('events') && f.ty === FrameType.Catch) begin(f.payload, events);
+      });
+      if (on.has('events')) stream(events);
+      if (on.has('detach') && !leaving && state.health().injectionActive) {
+        leaving = true;
+        setTimeout(() => {
+          const left = on.has('events') && fakePad ? atRest(fakePad.pad, (cls, id) => state.watches(cls, id)) : [];
+          state.disconnectPad();
+          for (const ev of left) events.onEvent?.(ev, eventSeq++ & 0xff);
+        }, 3000);
+      }
+    },
+  }) as unknown as Record<string, unknown>;
   return new Proxy(base, {
     get(target, key) {
       if (key in target) return target[key];
@@ -320,6 +462,13 @@ function devLink(port: SerialPort, events: SerialLinkEvents): SerialLink {
       // Protocol 5 has no Render or Spread, and nothing before protocol 11 has Exact polling: such a query goes unanswered.
       if (on.has('oldest') && (key === 'queryRender' || key === 'querySpread')) return () => new Promise(() => {});
       if (VERSION.protoVer < EXACT_POLL_PROTO && key === 'queryExactPolling') return () => new Promise(() => {});
+      if (key in STATE_ANSWERS) {
+        return async () => {
+          if (silent()) throw new Error('No reply');
+          state.hear();
+          return STATE_ANSWERS[key]();
+        };
+      }
       if (key in ANSWERS) return async () => (silent() ? Promise.reject(new Error('No reply')) : structuredClone(ANSWERS[key]));
       if (key.startsWith('query')) return async () => (silent() ? Promise.reject(new Error('No reply')) : undefined);
       // Imperfect clone and the emit option take, as a box's do, so a fix offered on Overview can finish.
@@ -340,7 +489,8 @@ function devLink(port: SerialPort, events: SerialLinkEvents): SerialLink {
           ANSWERS.queryExactPolling = value;
         };
       }
-      return async () => (on.has('fail') ? refused() : undefined);
+      const command = wire[key];
+      return typeof command === 'function' ? command.bind(wire) : undefined;
     },
   }) as unknown as SerialLink;
 }

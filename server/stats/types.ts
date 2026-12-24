@@ -31,7 +31,7 @@ export interface BoxEvent {
   browser: Browser;
 }
 
-// kind: 0 unknown, 1 keyboard, 2 mouse, as DEVICE_INFO reports it.
+// kind: 0 unknown, 1 keyboard, 2 mouse, 3 game pad, as DEVICE_INFO reports it.
 export interface DeviceEvent {
   type: 'device';
   mac: string;

@@ -7,6 +7,7 @@ import type {
   Caps,
   CatchState,
   ClipStatus,
+  ClipTrigger,
   DeviceInfo,
   EmitPace,
   Render,
@@ -40,6 +41,7 @@ export interface PollValues {
   spread: Spread;
   exactPolling: boolean;
   clip: ClipStatus;
+  clipTriggers: ClipTrigger[];
   rewrite: RewriteTable;
   patches: PatchSet;
   transforms: TransformTable;
@@ -64,6 +66,7 @@ const RUN: { [K in PollKey]: (l: SerialLink) => Promise<PollValues[K]> } = {
   spread: (l) => l.querySpread(),
   exactPolling: (l) => l.queryExactPolling(),
   clip: (l) => l.queryClip(),
+  clipTriggers: (l) => l.queryClipTriggers(),
   rewrite: (l) => l.queryRewrite(),
   patches: (l) => l.queryPatches(),
   transforms: (l) => l.queryTransforms(),
@@ -94,6 +97,7 @@ const DEFAULT_MS: Record<PollKey, number> = {
   spread: 4000,
   exactPolling: 4000,
   clip: 1000,
+  clipTriggers: 1000,
   // Session state a safety clear releases, so the editors poll fast.
   rewrite: 1000,
   transforms: 1000,

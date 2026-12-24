@@ -234,6 +234,16 @@ describe('Control page', () => {
     expect(aside().querySelectorAll('p')).toHaveLength(1);
   });
 
+  it('reads every table Clear everything emptied again', async () => {
+    const read: string[] = [];
+    const { findByText } = mount(stub({ refreshPoll: (key: string) => void read.push(key) }));
+    fireEvent.click(await findByText('Clear everything'));
+    await findByText('Sent.');
+    await waitFor(() =>
+      expect([...read].sort()).toEqual(['catch', 'clip', 'clipTriggers', 'locks', 'rewrite', 'stats', 'transforms']),
+    );
+  });
+
   it('renders a blanket lock the picker cannot build but another client can set', async () => {
     // The active list has always been able to show these; only the picker was limited.
     const { findByText } = mount();

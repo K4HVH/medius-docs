@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, cleanup, fireEvent } from '@solidjs/testing-library';
-import { LockAxis, LockClass, TransformOp } from '../../src/dashboard/protocol';
+import { LockAxis, LockClass, TF_UNIT, TransformOp } from '../../src/dashboard/protocol';
 
 // The card addresses the whole space the box takes, which is the part a radio of fixed axes could
-// not reach: a button onto a key or a media usage, and a scale on a swap or an axis remap.
+// not reach: a button onto a key or a media usage, and either onto an axis.
 
 const settle = () => new Promise((r) => setTimeout(r, 20));
 
@@ -60,19 +60,21 @@ describe('DeviceTransform', () => {
         sid: LockAxis.X,
         dclass: LockClass.Axis,
         did: LockAxis.Y,
+        level: 0,
+        amount: TF_UNIT,
       },
     ]);
   });
 
   it('reaches a button to key remap, which no fixed axis list could address', async () => {
-    const { getByText, container } = render(() => <DeviceTransform />);
+    const { getByText, getAllByRole, container } = render(() => <DeviceTransform />);
     fireEvent.click(getByText('Remap'));
     await settle();
-    fireEvent.click(getByText('Button'));
+    // The From row first, then the To row.
+    fireEvent.click(getAllByRole('radio', { name: 'Button' })[0]);
     await settle();
-    expect(() => getByText('Key')).not.toThrow();
-    expect(() => getByText('Media')).not.toThrow();
-    fireEvent.click(getByText('Key'));
+    expect(getAllByRole('radio', { name: 'Media' })).toHaveLength(2);
+    fireEvent.click(getAllByRole('radio', { name: 'Key' })[1]);
     await settle();
     // The whole keyboard page, not a shortlist.
     expect((await openOptions(container as HTMLElement, 1)).length).toBeGreaterThan(20);
@@ -82,8 +84,8 @@ describe('DeviceTransform', () => {
     expect(mock.sent[0].op).toBe(TransformOp.Remap);
     expect(mock.sent[0].sclass).toBe(LockClass.Button);
     expect(mock.sent[0].dclass).toBe(LockClass.Key);
-    // A transform carries no percent at all: weighing a field is the lock card's.
-    expect('scale' in mock.sent[0]).toBe(false);
+    // A button onto a key has no level and no amount.
+    expect([mock.sent[0].level, mock.sent[0].amount]).toEqual([0, 0]);
   });
 
   it('sends a remap with both fields, so the destination is not the source', async () => {
@@ -97,37 +99,31 @@ describe('DeviceTransform', () => {
     expect(mock.sent[0].sid).not.toBe(mock.sent[0].did);
   });
 
-  it('refuses a field named as both ends before it reaches the wire', async () => {
-    const { getByText, container, findByRole } = render(() => <DeviceTransform />);
-    const options = await openOptions(container as HTMLElement, 1);
-    const same = options.findIndex((o) => /left\/right/i.test(o));
-    expect(same).toBeGreaterThanOrEqual(0);
-    fireEvent.click(document.querySelectorAll('[role="option"]')[same] as HTMLElement);
-    await settle();
-    fireEvent.click(getByText('Apply'));
-    await settle();
-    expect(mock.sent).toHaveLength(0);
-    expect((await findByRole('alert')).textContent).toMatch(/two different axes/i);
+  it('leaves the source out of its targets', async () => {
+    const { container } = render(() => <DeviceTransform />);
+    expect(await openOptions(container as HTMLElement, 1)).toEqual(['Y (up/down)', 'Wheel', 'Pan (horizontal scroll)']);
   });
 
-  it('points a remap of a field onto itself at the lock card instead', async () => {
-    const { getByText, container, findByRole } = render(() => <DeviceTransform />);
+  it('refuses a level or an amount of 0, which the box would drop with no reply', async () => {
+    const { getByText, getAllByRole, container, findByRole } = render(() => <DeviceTransform />);
     fireEvent.click(getByText('Remap'));
     await settle();
-    const options = await openOptions(container as HTMLElement, 1);
-    const same = options.findIndex((o) => /left\/right/i.test(o));
-    fireEvent.click(document.querySelectorAll('[role="option"]')[same] as HTMLElement);
+    fireEvent.click(getAllByRole('radio', { name: 'Button' })[1]);
+    await settle();
+    const level = container.querySelector<HTMLInputElement>('input[name="transform-level"]')!;
+    fireEvent.input(level, { target: { value: '0' } });
+    fireEvent.blur(level);
     await settle();
     fireEvent.click(getByText('Apply'));
     await settle();
     expect(mock.sent).toHaveLength(0);
-    expect((await findByRole('alert')).textContent).toMatch(/Input locks/i);
+    expect((await findByRole('alert')).textContent).toBe('The level must be more or less than 0.');
   });
 
   it('names a read-back entry by its fields', async () => {
     mock.entries = [
-      { op: TransformOp.Swap, sclass: 3, sid: 0, dclass: 3, did: 1 },
-      { op: TransformOp.Remap, sclass: 0, sid: 3, dclass: 1, did: 4 },
+      { op: TransformOp.Swap, sclass: 3, sid: 0, dclass: 3, did: 1, level: 0, amount: TF_UNIT },
+      { op: TransformOp.Remap, sclass: 0, sid: 3, dclass: 1, did: 4, level: 0, amount: 0 },
     ];
     const { findByText } = render(() => <DeviceTransform />);
     expect(await findByText(/Swap X \(left\/right\) and Y \(up\/down\)/)).toBeTruthy();

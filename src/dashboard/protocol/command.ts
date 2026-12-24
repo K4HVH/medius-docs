@@ -28,12 +28,13 @@ import {
   TransformOp,
   XFER_REQ_HDR,
 } from './opcode';
+import { type PadMove, padMoveFits, padMoveLen, putPadMove } from './control';
+import { type Transform, isPlainTransform } from './transform';
 import {
   type ClipEntry,
   type ClipPacketTrigger,
   type ClipTrigger,
   type RewriteRule,
-  type Transform,
   BearingMode,
   CatchClass,
   CATCH_ID_ANY,
@@ -46,6 +47,7 @@ import {
   RebootTarget,
   clipPacketKeyFault,
   clipPacketTriggerFault,
+  clipTriggerHasLevel,
   encodeClipEntry,
 } from './types';
 
@@ -78,6 +80,16 @@ export function movePanPayload(dpan: number, flags = 0): Uint8Array {
   out[0] = MOTION_PAN;
   new DataView(out.buffer).setInt16(1, clampI16(dpan), true);
   out[3] = flags & 0x07;
+  return out;
+}
+
+// MOVE to a pad control (§3.1): [motion=3..10][fields][flags]. The value stays until the next MOVE for that motion.
+// Null when the fields aren't the motion's.
+export function padMovePayload(m: PadMove, flags = 0): Uint8Array | null {
+  if (!padMoveFits(m)) return null;
+  const out = new Uint8Array(padMoveLen(m) + 1);
+  const end = putPadMove(new DataView(out.buffer), 0, m);
+  out[end] = flags & 0x07;
   return out;
 }
 
@@ -187,7 +199,8 @@ export function clearNamePayload(): Uint8Array {
   return new Uint8Array([OPT_NAME]);
 }
 
-// INJECT (§3.2): [class u8][id u16 LE][action u8]. class 0 button / 1 key / 2 media; tri-state action.
+// INJECT (§3.2): [class u8][id u16 LE][action u8]. class 0 button / 1 key / 2 media / 12 pad button / 15 pad
+// finger; tri-state action.
 export function injectPayload(cls: number, id: number, action: number): Uint8Array {
   return new Uint8Array([cls, id & 0xff, (id >> 8) & 0xff, action & 0xff]);
 }
@@ -223,11 +236,15 @@ export function clipSetPayload(id: number, value: number): Uint8Array {
   return new Uint8Array([id & 0xff, value & 0xff]);
 }
 
-// CLIP_TRIGGER (§3.11): [class u8][id u16 LE][edge u8][action u8][flags u8]. Keyed by
-// (class, id, edge); clearing PRESENT removes that binding, and `action` is ignored on a removal.
+// CLIP_TRIGGER (§3.11): [class u8][id u16 LE][edge u8][action u8][flags u8], then [level i32 LE] for a control with
+// a number. Keyed by (class, id, edge) and the sign of the level; clearing PRESENT removes that binding, and
+// `action` is ignored on a removal.
 export function clipTriggerPayload(t: ClipTrigger, present: boolean): Uint8Array {
-  const flags = (present ? CLIP_TRIG_F_PRESENT : 0) | (t.consume ? CLIP_TRIG_F_CONSUME : 0);
-  return new Uint8Array([t.cls, t.id & 0xff, (t.id >> 8) & 0xff, t.edge, t.action, flags]);
+  const flags = (present ? CLIP_TRIG_F_PRESENT : 0) | (t.consume ? CLIP_TRIG_F_CONSUME : 0) | (t.oncePerRun ? CLIP_TRIG_F_RUN : 0);
+  const out = new Uint8Array(clipTriggerHasLevel(t) ? 10 : 6);
+  out.set([t.cls, t.id & 0xff, (t.id >> 8) & 0xff, t.edge, t.action, flags]);
+  if (out.length === 10) new DataView(out.buffer).setInt32(6, t.level, true);
+  return out;
 }
 
 // CLIP_TRIGGER with a traffic class (§3.11), a packet trigger: [class u8][id u16 LE][dir u8][action
@@ -365,10 +382,12 @@ export function queryEntryPayload(what: number, index: number): Uint8Array {
   return new Uint8Array([what, index & 0xff]);
 }
 
-// TRANSFORM (§3.15): [op u8][sclass u8][sid u16 LE][dclass u8][did u16 LE][state u8]. state 1 adds
-// or overwrites, 0 removes; an entry is keyed by (source, dest).
+// TRANSFORM (§3.15): [op u8][sclass u8][sid u16 LE][dclass u8][did u16 LE][state u8], then [level i32 LE]
+// [amount i32 LE] unless the pair is x1. state 1 adds or overwrites; 0 removes the entry for that source,
+// destination and side.
 export function transformPayload(t: Transform, state: number): Uint8Array {
-  const out = new Uint8Array(8);
+  const plain = state === 0 ? t.level === 0 : isPlainTransform(t);
+  const out = new Uint8Array(plain ? 8 : 16);
   const dv = new DataView(out.buffer);
   out[0] = t.op & 0xff;
   out[1] = t.sclass & 0xff;
@@ -376,13 +395,17 @@ export function transformPayload(t: Transform, state: number): Uint8Array {
   out[4] = t.dclass & 0xff;
   dv.setUint16(5, t.did & 0xffff, true);
   out[7] = state & 0xff;
+  if (!plain) {
+    dv.setInt32(8, t.level, true);
+    dv.setInt32(12, t.amount, true);
+  }
   return out;
 }
 
 // TRANSFORM clear (§3.15): the any-class, any-id, state-0 sentinel drops the whole table in one frame.
 export function clearTransformPayload(): Uint8Array {
   return transformPayload(
-    { op: TransformOp.Remap, sclass: 0xff, sid: CATCH_ID_ANY, dclass: 0xff, did: CATCH_ID_ANY },
+    { op: TransformOp.Remap, sclass: 0xff, sid: CATCH_ID_ANY, dclass: 0xff, did: CATCH_ID_ANY, level: 0, amount: 0 },
     0,
   );
 }

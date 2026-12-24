@@ -80,7 +80,7 @@ function parse(e: Record<string, unknown>): StatsEvent {
       const vid = int(e.vid, 'vid', 0, 0xffff);
       const pid = int(e.pid, 'pid', 0, 0xffff);
       if (vid === 0 && pid === 0) refuse('vid, pid: nothing cloned');
-      return { type: 'device', mac: mac(e.mac), vid, pid, kind: int(e.kind, 'kind', 0, 2), product: product(e.product) };
+      return { type: 'device', mac: mac(e.mac), vid, pid, kind: int(e.kind, 'kind', 0, 3), product: product(e.product) };
     }
     case 'flash':
       return {

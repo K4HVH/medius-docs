@@ -35,15 +35,16 @@ vi.mock('../../src/app/pages/dashboard/context', () => {
 });
 
 import DeviceInfo from '../../src/app/pages/dashboard/DeviceInfo';
+import { NO_PAD, PadKind } from '../../src/dashboard/protocol';
 
 const health = (over: Partial<Record<string, boolean>> = {}) => ({
   linkUp: true, mouseAttached: false, cloneConfigured: true, injectionActive: false,
-  rateConfident: false, lockOn: false, catchOn: false, kbdAttached: false, ...over,
+  rateConfident: false, lockOn: false, catchOn: false, kbdAttached: false, padAttached: false, ...over,
 });
 const rate = { nativePeriodUs: 0, pollPeriodUs: 1000, confident: false, changeDriven: true };
 const stats = {
   injectEmits: 0, txDrops: 0, txMerges: 0, txMaxdepth: 0, txWedges: 0, wakeups: 0, resetCount: 0,
-  configCount: 0, linkRxDrops: 0, hostRxDrops: 0, relayDrops: 0, session: 0,
+  configCount: 0, linkRxDrops: 0, hostRxDrops: 0, relayDrops: 0, session: 0, audioInDrops: 0, audioOutDrops: 0,
 };
 
 afterEach(cleanup);
@@ -56,7 +57,7 @@ describe('DeviceInfo: one Capabilities card', () => {
     mock.caps = {
       mouse: { nButtons: 0, hasX: false, hasY: false, hasWheel: false, hasReportId: false, nHid: 5 },
       keyboard: { nKeys: 0xff, nkro: true, hasConsumer: true, hasSystem: false, hasReportId: true },
-      mouseChangeDriven: false, kbdChangeDriven: true,
+      mouseChangeDriven: false, kbdChangeDriven: true, pad: NO_PAD, keyLights: 0b1110n,
     };
     mock.rate = rate; mock.stats = stats;
     mock.imperfect = { allowed: false, overCapacity: true, cloneImperfect: false };
@@ -65,12 +66,13 @@ describe('DeviceInfo: one Capabilities card', () => {
     await findByText('Capabilities');                 // one unified card
     await findByText('Rollover');                      // keyboard section (rollover row is keyboard-only)
     await findByText('Media keys');                    // a capability chip
+    await findByText('Caps Lock');                     // one of its lights
     await findByText('Huntsman Mini');                  // the cloned device's product name
     // the cloned device's kind, capitalised, shown as a chip (distinct from the section header):
     expect([...container.querySelectorAll('.chip__label')].map((e) => e.textContent)).toContain('Keyboard');
     await findByText(/31E3:1232/);                     // the cloned device's USB id
     await findByText('Full clone');                    // over-capacity as a terse row...
-    await findByText(/over box capacity, or high speed/i); // ...not a prose card
+    await findByText(/over box capacity/i); // ...not a prose card
     // the junk I'm killing must be gone:
     expect(queryByText('Not a full copy')).toBeNull();
     expect(queryByText('Your mouse')).toBeNull();
@@ -85,7 +87,7 @@ describe('DeviceInfo: one Capabilities card', () => {
     mock.caps = {
       mouse: { nButtons: 5, hasX: true, hasY: true, hasWheel: true, hasReportId: false, nHid: 1 },
       keyboard: { nKeys: 0, nkro: false, hasConsumer: false, hasSystem: false, hasReportId: false },
-      mouseChangeDriven: false, kbdChangeDriven: false,
+      mouseChangeDriven: false, kbdChangeDriven: false, pad: NO_PAD, keyLights: 0b1110n,
     };
     mock.rate = { ...rate, nativePeriodUs: 1000, changeDriven: false, confident: true };
     mock.stats = stats;
@@ -109,7 +111,7 @@ describe('DeviceInfo: a clone with nothing to inject into', () => {
   const none = {
     mouse: { nButtons: 0, hasX: false, hasY: false, hasWheel: false, hasReportId: false, nHid: 0 },
     keyboard: { nKeys: 0, nkro: false, hasConsumer: false, hasSystem: false, hasReportId: false },
-    mouseChangeDriven: false, kbdChangeDriven: false,
+    mouseChangeDriven: false, kbdChangeDriven: false, pad: NO_PAD, keyLights: 0b1110n,
   };
 
   it('a device with no HID interface reads as cloned, with no input features', async () => {
@@ -152,9 +154,22 @@ describe('DeviceInfo: a clone with nothing to inject into', () => {
 
     const { findByText, queryByText } = render(() => <DeviceInfo />);
     await findByText(/attached but not cloned/);
-    await findByText(/over box capacity, or high speed/i);
+    await findByText(/over box capacity/i);
     expect(queryByText('No device cloned yet.')).toBeNull();
     expect(queryByText('Serial number')).toBeNull();
+  });
+
+  it('a pad refused for its audio reads as refused, with the reason', async () => {
+    mock.health = health({ cloneConfigured: false });
+    mock.mouse = { vid: 0, pid: 0, bcdDevice: 0, bcdUsb: 0, hasSerial: false, hasBos: false, kind: 0, product: '' };
+    mock.caps = none;
+    mock.rate = rate; mock.stats = stats;
+    mock.imperfect = { allowed: false, overCapacity: false, cloneImperfect: true };
+
+    const { container } = render(() => <DeviceInfo />);
+    const rows = [...container.querySelectorAll('#capabilities tr')].map((r) => [...r.children].map((c) => c.textContent));
+    expect(rows).toEqual([['Full clone', 'No'], ['Reason', 'Only clones imperfectly']]);
+    expect(container.querySelector('#capabilities p')!.textContent).toBe('A device is attached but not cloned; the box log says why.');
   });
 });
 
@@ -165,7 +180,7 @@ describe('DeviceInfo: an imperfect clone of a normal device', () => {
     mock.caps = {
       mouse: { nButtons: 5, hasX: true, hasY: true, hasWheel: true, hasReportId: false, nHid: 1 },
       keyboard: { nKeys: 0, nkro: false, hasConsumer: false, hasSystem: false, hasReportId: false },
-      mouseChangeDriven: false, kbdChangeDriven: false,
+      mouseChangeDriven: false, kbdChangeDriven: false, pad: NO_PAD, keyLights: 0b1110n,
     };
     mock.rate = { ...rate, nativePeriodUs: 1000, changeDriven: false, confident: true };
     mock.stats = stats;
@@ -185,7 +200,7 @@ describe('DeviceInfo: the Performance card', () => {
     mock.caps = {
       mouse: { nButtons: 5, hasX: true, hasY: true, hasWheel: true, hasReportId: false, nHid: 1 },
       keyboard: { nKeys: 0, nkro: false, hasConsumer: false, hasSystem: false, hasReportId: false },
-      mouseChangeDriven: false, kbdChangeDriven: false,
+      mouseChangeDriven: false, kbdChangeDriven: false, pad: NO_PAD, keyLights: 0b1110n,
     };
     mock.rate = { ...rate, nativePeriodUs: 1000, changeDriven: false, confident: true };
     mock.imperfect = { allowed: false, overCapacity: false, cloneImperfect: false };

@@ -38,10 +38,13 @@ import {
   LOCK_SCALE_PASS,
   LockClass,
   lockPayload,
+  lockRule,
   MAX_PAYLOAD,
   MIN_PROTO_VER,
   moveCursorPayload,
   movePanPayload,
+  outputPayload,
+  padMovePayload,
   moveRidePayload,
   moveWheelPayload,
   MV_F_DISCARD,
@@ -65,6 +68,7 @@ import {
   OTA_TGT_DEVICE,
   parseLog,
   parseMotionEvent,
+  parsePadEvent,
   parseResp,
   parseTrafficEvent,
   parseTransferChunk,
@@ -77,6 +81,7 @@ import {
   Q_CAPS,
   Q_CATCH,
   Q_CLIP,
+  Q_CLIP_TRIGGERS,
   Q_DEVICE_INFO,
   Q_FIRMWARE,
   Q_HEALTH,
@@ -121,6 +126,8 @@ import {
   type EmitPace,
   type FirmwareInfo,
   type Health,
+  type Output,
+  type PadMove,
   type ImperfectStatus,
   type Locks,
   type LockTarget,
@@ -482,10 +489,12 @@ export class SerialLink {
 
   // Weigh native input on a target and direction (§3.8).
   scale(target: LockTarget, direction: Direction, scale: number): Promise<void> {
-    // Only an axis has a bearing; the box treats a relative direction differently per class elsewhere.
-    if (target.cls !== LockClass.Axis && (direction === Direction.With || direction === Direction.Against)) {
-      return Promise.reject(new Error(`${Direction[direction]} is measured against the bearing, which only an axis has`));
+    // A frame outside the rule writes nothing and gets no reply.
+    const rule = lockRule(target);
+    if (!rule?.directions.includes(direction)) {
+      return Promise.reject(new Error(`that input has no ${Direction[direction]} direction to lock`));
     }
+    if (scale < rule.min) return Promise.reject(new Error('that input cannot be reversed'));
     const dir = target.cls === LockClass.Media ? Direction.Both : direction;
     return this.send(
       encode(FrameType.Lock, this.nextSeq(), lockPayload(target.cls, target.id, dir, scale)),
@@ -547,6 +556,20 @@ export class SerialLink {
   // Inject any momentary usage (§3.2), whatever its class.
   inject(cls: number, id: number, action: number): Promise<void> {
     return this.send(encode(FrameType.Inject, this.nextSeq(), injectPayload(cls, id, action)));
+  }
+
+  // Move a game pad's stick, trigger, sensor or finger to a value that stays until the next move (§3.1).
+  movePad(move: PadMove, flags = 0): Promise<void> {
+    const payload = padMovePayload(move, flags);
+    if (!payload) return Promise.reject(new Error('the box would refuse that move'));
+    return this.send(encode(FrameType.Move, this.nextSeq(), payload));
+  }
+
+  // Set what the device is told, whatever the game writes, or release it to the game's value (§3.17).
+  output(o: Output): Promise<void> {
+    const payload = outputPayload(o);
+    if (!payload) return Promise.reject(new Error('the box would refuse that output'));
+    return this.send(encode(FrameType.Output, this.nextSeq(), payload));
   }
 
   // The box-wide safety clear (§3.4).
@@ -664,6 +687,13 @@ export class SerialLink {
     return resp.clip;
   }
 
+  // The clip's trigger bindings except packet triggers, which `queryClip` lists (§4.15).
+  async queryClipTriggers(timeoutMs?: number): Promise<ClipTrigger[]> {
+    const resp = parseResp(await this.query(Q_CLIP_TRIGGERS, timeoutMs));
+    if (resp?.kind !== 'clipTriggers') throw new UnreadableReplyError('the CLIP_TRIGGERS query');
+    return resp.triggers;
+  }
+
   // CLIP_APPEND has a separate SEQ: the box faults on any gap, and every query advances the shared one.
   // No backpressure: an overflowing append faults, so check `freeBytes`. Dropped with no reply while
   // no clone is up, and after FINALIZE on a retained clip (§3.11).
@@ -704,14 +734,14 @@ export class SerialLink {
     return this.send(encode(FrameType.ClipSet, this.nextSeq(), clipSetPayload(id, value)));
   }
 
-  // Add or overwrite a trigger binding (§3.11), keyed by (class, id, edge).
+  // Add or overwrite a trigger binding (§3.11), keyed by (class, id, edge) and the sign of the level.
   clipTrigger(trigger: ClipTrigger): Promise<void> {
     return this.send(
       encode(FrameType.ClipTrigger, this.nextSeq(), clipTriggerPayload(trigger, true)),
     );
   }
 
-  // Only the (class, id, edge) key is read.
+  // Only the key is read.
   clipUntrigger(trigger: ClipTrigger): Promise<void> {
     return this.send(
       encode(FrameType.ClipTrigger, this.nextSeq(), clipTriggerPayload(trigger, false)),
@@ -1077,6 +1107,11 @@ export class SerialLink {
     if (f.ty === FrameType.UsageEvent) {
       const snapshot = parseUsageEvent(f.payload);
       if (snapshot) this.events.onEvent?.({ kind: 'usages', snapshot }, f.seq);
+      return;
+    }
+    if (f.ty === FrameType.PadEvent) {
+      const pad = parsePadEvent(f.payload);
+      if (pad) this.events.onEvent?.({ kind: 'pad', pad }, f.seq);
       return;
     }
     if (f.ty === FrameType.TrafficEvent) {

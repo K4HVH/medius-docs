@@ -2,8 +2,9 @@
 
 export const SOF = 0xa5;
 export const MAX_PAYLOAD = 512;
-// Protocol 11 adds OPTION(EXACT_POLL). Protocol 10 is firmware 3.5.0: TRANSFER carries a timeout and replies in chunks; RESP(STATS) is 33 bytes.
-export const PROTO_VER = 11;
+// Protocol 12 adds the game pad classes, MOVE to a pad control, OUTPUT, PAD_EVENT and QUERY(CLIP_TRIGGERS); RESP(CAPS) is 29
+// bytes and RESP(STATS) 41. Protocol 11 added OPTION(EXACT_POLL).
+export const PROTO_VER = 12;
 
 // The oldest wire this page will still open.
 export const MIN_PROTO_VER = 5;
@@ -12,9 +13,34 @@ export const MIN_PROTO_VER = 5;
 export const INJ_BTN = 0;
 export const INJ_KEY = 1;
 export const INJ_MEDIA = 2;
+export const INJ_AXIS = 3; // the mouse's axes, in the same (class, id) space; INJECT doesn't take it
+// Game pad classes (§3.16), in the (class, id) space INJECT, OUTPUT, LOCK, CATCH and TRANSFORM share.
+export const PAD_BTN = 12;
+export const PAD_AXIS = 13;
+export const PAD_MOTION = 14;
+export const PAD_TOUCH = 15;
+export const PAD_OUT = 16;
+// A keyboard's light, by its usage on HID's LED page (§3.16).
+export const KEY_LIGHT = 17;
+export const KEY_LIGHT_MAX = 63;
+// Every id in a class.
+export const CONTROL_ID_ANY = 0xffff;
 export const MOTION_CURSOR = 0;
 export const MOTION_WHEEL = 1;
 export const MOTION_PAN = 2; // AC Pan (horizontal scroll)
+// The motions below set a pad control to a value that stays until the next MOVE for it (§3.1).
+export const MOTION_LEFT_STICK = 3; // [x i32 LE][y i32 LE]
+export const MOTION_RIGHT_STICK = 4;
+export const MOTION_LEFT_TRIGGER = 5; // [v i32 LE]
+export const MOTION_RIGHT_TRIGGER = 6;
+export const MOTION_GYRO = 7; // [x i32 LE][y i32 LE][z i32 LE]
+export const MOTION_ACCEL = 8;
+export const MOTION_FIRST_FINGER = 9; // [x u16 LE][y u16 LE]
+export const MOTION_SECOND_FINGER = 10;
+
+// OUTPUT action (§3.17).
+export const OUTPUT_RELEASE = 0; // no data: the device gets the game's value again
+export const OUTPUT_SET = 1;
 
 // MOVE flags (§3.1): the per-command movement-riding override. Applied in the order DISCARD, FLUSH, then
 // the delta. FLUSH with DISCARD is a contradiction, and the box refuses the frame.
@@ -43,6 +69,7 @@ export const Q_REWRITE_ENTRY = 13; // one rewrite rule in full, in the REWRITE c
 export const Q_PATCHES = 14; // descriptor-patch set summary (RESP(PATCHES): flags + list, §4.17)
 export const Q_PATCH_ENTRY = 15; // one descriptor patch in full, in the PATCH command's shape (§4.17)
 export const Q_TRANSFORMS = 16; // field-transform table (RESP(TRANSFORMS): flags + list, §4.18)
+export const Q_CLIP_TRIGGERS = 17; // the clip's trigger bindings except packet triggers, which RESP(CLIP) lists (§4.15)
 
 // CLIP_CTRL engine verbs (§3.11); ops 0..5 double as a trigger binding's `action`.
 export enum ClipOp {
@@ -61,11 +88,11 @@ export const CLIP_SET_AUTOLOCK = 0; // value = CLIP_LOCK_* scope bits
 export const CLIP_SET_LOOP = 1; // value != 0
 export const CLIP_SET_RETAIN = 2; // value != 0 (0 = streaming, the default)
 export const CLIP_SET_RIDE = 3; // value != 0 = clip motion waits to ride a native report (0 = the box's clock, the default)
-// CLIP_TRIGGER binding set (§3.11), shaped like LOCK. Keyed by (class, id, edge).
-export const CLIP_TRIG_MAX = 8;
+// CLIP_TRIGGER binding set (§3.11), shaped like LOCK. Keyed by (class, id, edge) and the sign of the level.
+export const CLIP_TRIG_MAX = 32;
 export const CLIP_TRIG_F_PRESENT = 0x01; // set = add/overwrite, clear = remove
 export const CLIP_TRIG_F_CONSUME = 0x02; // suppress the trigger input from the game
-export const CLIP_TRIG_F_RUN = 0x04; // packet trigger: the verb runs on the first of a run of matching packets
+export const CLIP_TRIG_F_RUN = 0x04; // packet and motion triggers: the verb runs on the first of a run of matches
 // A traffic class (4..9) in the class byte makes the binding a packet trigger, keyed by (class, id,
 // dir, mlen, match, mask).
 export const CLIP_PKT_TRIG_MAX = 8;
@@ -78,10 +105,12 @@ export const CLIP_LOCK_WHEEL = 0x02;
 export const CLIP_LOCK_BUTTONS = 0x04;
 export const CLIP_LOCK_KEYS = 0x08;
 export const CLIP_LOCK_MEDIA = 0x10;
-export const CLIP_LOCK_ALL = 0x1f;
+export const CLIP_LOCK_PAD_BUTTONS = 0x20;
+export const CLIP_LOCK_PAD_STICKS = 0x40; // the sticks and the triggers
+export const CLIP_LOCK_PAD_MOTION = 0x80; // the motion sensors and the fingers
+export const CLIP_LOCK_ALL = 0xff;
 
-// Trigger binding wildcards: class is an INJ_* class or CLIP_COND_ANY_CLASS; id is that class's
-// usage or CLIP_COND_ANY_ID.
+// Trigger binding wildcards, for switches alone: every switch, or every id of one switch class.
 export const CLIP_COND_ANY_CLASS = 0xff;
 export const CLIP_COND_ANY_ID = 0xffff;
 
@@ -109,16 +138,20 @@ export const CLIP_F_EDGES = 0x04;
 export const CLIP_F_PAN = 0x08;
 export const CLIP_F_RAW = 0x10; // [n] then n x [ep_num][dir][len u16][bytes]: RAW's payload, length explicit
 export const CLIP_F_XFER = 0x20; // [n] then n x [ep][setup 8][OUT data]: TRANSFER's payload without the timeout
+export const CLIP_F_MOVES = 0x40; // [n] then n x [motion][fields]: a pad MOVE's payload without its flags
+export const CLIP_F_OUTPUTS = 0x80; // [n] then n x an OUTPUT payload
 export const CLIP_EDGES_MAX = 8;
 export const CLIP_RAW_MAX = 8;
+export const CLIP_ITEMS_MAX = 16; // most moves, and most outputs, in one tick
 // An entry fits in one CLIP_APPEND payload.
 export const CLIP_ENTRY_MAX = MAX_PAYLOAD;
 
-// Held usages in one RESP(CLIP) snapshot, the reply's fixed scalar prefix (held_n is its last byte),
-// and the width of one trigger in its config section (§4.15).
+// Held usages in one RESP(CLIP) snapshot, and the reply's fixed scalar prefix (held_n is its last byte).
 export const CLIP_HELD_MAX = 40;
 export const RESP_CLIP_HDR = 31;
-export const CLIP_TRIG_LEN = 6;
+// RESP(CLIP_TRIGGERS): [17][n u8] then n x [class][id u16][edge][action][flags][level i32] (§4.15).
+export const RESP_CLIP_TRIGGERS_HDR = 2;
+export const CLIP_TRIG_ENTRY_LEN = 10;
 // RESP(CLIP) bytes ahead of a packet trigger's match: the command's eight and hits u16.
 export const CLIP_PKT_TRIG_ENTRY = 10;
 
@@ -211,6 +244,7 @@ export const H_KBD_ATT = 0x80;
 export const H_REWRITE_ON = 0x0100; // the rewrite-rule table is non-empty
 export const H_PATCH_ON = 0x0200; // the clone is serving a descriptor-patch set (RESP(PATCHES) b0)
 export const H_TRANSFORM_ON = 0x0400; // a field transform is active
+export const H_PAD_ATT = 0x0800; // a game pad is connected
 
 // DEVICE_INFO flags (§4.3).
 export const DI_HAS_SERIAL = 0x01;
@@ -220,6 +254,7 @@ export const DI_HAS_BOS = 0x02;
 export const DEVICE_KIND_UNKNOWN = 0;
 export const DEVICE_KIND_KEYBOARD = 1;
 export const DEVICE_KIND_MOUSE = 2;
+export const DEVICE_KIND_PAD = 3;
 
 // CAPS axis_flags (§4.4).
 export const CAP_X = 0x01;
@@ -273,17 +308,18 @@ export const PATCH_SEC_COUNT = 5;
 export const PATCH_APPLY = 0xfe; // present the clone again with the stored set, when it differs from the served one
 export const PATCH_CLEAR = 0xff; // erase this device's set; a clone serving patches is presented again without them
 
-// TRANSFORM op (§3.15): what a field transform does. Remap moves a source field into a destination,
-// Swap exchanges two axes.
+// TRANSFORM op (§3.15): one control of the device to another, of any kind.
 export enum TransformOp {
-  Remap = 0,
-  Swap = 1,
+  Remap = 0, // the destination gets the source, which reads as untouched
+  Swap = 1, // two controls of one kind exchanged
+  Copy = 2, // as Remap, and the source stays
 }
-export const TF_OP_COUNT = 2;
+export const TF_OP_COUNT = 3;
+export const TF_UNIT = 65536; // `amount` as a factor: x1
 export const TRANSFORM_MAX_ENTRIES = 32; // the box's table size; a further entry is refused
 export const TF_F_FULL = 0x01; // RESP(TRANSFORMS).flags bit 0: the table is full
 export const RESP_TRANSFORMS_HDR = 3; // [what][flags u8][n u8]
-export const TRANSFORMS_ENTRY_LEN = 7; // [op][sclass][sid u16][dclass][did u16], no state byte
+export const TRANSFORMS_ENTRY_LEN = 15; // [op][sclass][sid u16][dclass][did u16][level i32][amount i32], no state byte
 
 export function transformOpFromU8(v: number): TransformOp | null {
   return v >= 0 && v < TF_OP_COUNT ? (v as TransformOp) : null;
@@ -374,7 +410,9 @@ export enum FrameType {
   TransferResp = 0x1b, // [ep u8][status u8][stage u8][flags u8][offset u16 LE][data..] one chunk of the reply, SEQ-correlated
   Rewrite = 0x1c, // [cls][id u16][dir][state][action][off u16][mlen][match][mask][payload] a rewrite rule
   Patch = 0x1d, // [section][cfg][index][offset u16][bytes..] a descriptor patch
-  Transform = 0x1e, // [op][sclass][sid u16][dclass][did u16][state] a field transform
+  Transform = 0x1e, // [op][sclass][sid u16][dclass][did u16][state], then [level i32][amount i32] or neither
+  Output = 0x1f, // [class][id u16][action][data..] what the device is told: motors, effects, lights
+  PadEvent = 0x20, // [ts_us u32][clk][class][id u8][data..] a caught game pad value
 }
 
 // Byte width of the ts_us field every catch event frame leads with (§4.10).
@@ -508,6 +546,10 @@ export function frameTypeFromU8(value: number): FrameType | null {
       return FrameType.Patch;
     case 0x1e:
       return FrameType.Transform;
+    case 0x1f:
+      return FrameType.Output;
+    case 0x20:
+      return FrameType.PadEvent;
     default:
       return null;
   }

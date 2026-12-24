@@ -30,17 +30,16 @@ const TABS = [
   { key: 'advanced', label: 'Advanced' },
 ];
 
+// STATS counts the release, which is how the Injection tab learns that its holds are gone.
+const RESET_CLEARS = ['locks', 'catch', 'clip', 'clipTriggers', 'transforms', 'rewrite', 'stats'] as const;
+
 // Everything here except the Advanced tab's patches is momentary: the box drops it after 1 s of
 // control-link silence. Persistent options live on the Device page.
 const Control = () => {
   const dash = useDashboard();
   const navigate = useNavigate();
   const [cleared, setCleared] = createSignal(false);
-  const cmd = createCommand(() => {
-    dash.refreshPoll('locks');
-    dash.refreshPoll('catch');
-    dash.refreshPoll('clip');
-  });
+  const cmd = createCommand(() => RESET_CLEARS.forEach(dash.refreshPoll));
   const full = () => dash.status() === 'connected' && !dash.updateOnly();
 
   const safetyClear = () => {

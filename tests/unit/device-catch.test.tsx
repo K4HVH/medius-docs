@@ -6,6 +6,9 @@ import {
   CatchClass,
   ClockDomain,
   Direction,
+  INJ_BTN,
+  INJ_KEY,
+  INJ_MEDIA,
 } from '../../src/dashboard/protocol';
 
 const settle = () => new Promise((r) => setTimeout(r, 20));
@@ -135,6 +138,27 @@ describe('DeviceEventCatch log', () => {
     expect(writeText).toHaveBeenCalledTimes(1);
     expect((writeText.mock.calls[0] as unknown as [string])[0]).toContain('clip-transfer in 0x0 OK [a1 01 00 03 00 00 03 00] [aa]');
     await waitFor(() => expect(button(container, 'Copied')).toBeTruthy());
+  });
+});
+
+describe('DeviceEventCatch held inputs', () => {
+  it('lists what is held until its release, however much motion follows', async () => {
+    const { container } = await watching('All input');
+    const usages = (cls: number, ...ids: number[]) => ({
+      kind: 'usages',
+      snapshot: { tsUs: 1000, clk: ClockDomain.Host, cls, dir: Direction.Positive, usages: ids.map((id) => ({ cls, id })) },
+    });
+    const move = { kind: 'motion', motion: { tsUs: 2000, clk: ClockDomain.Host, dx: 1, dy: 0, dz: 0, dpan: 0 } };
+    const push = async (...evs: object[]) => {
+      mock.push(evs.map((ev) => ({ seq: seq++, ev })));
+      await settle();
+    };
+    const held = () => [...container.querySelectorAll('#catch-held .chip__label')].map((e) => e.textContent);
+    await push(usages(INJ_BTN, 0), usages(INJ_KEY, 0x04), usages(INJ_MEDIA, 0xe9));
+    await push(...Array.from({ length: 200 }, () => move));
+    expect(held()).toEqual(['Left', 'A', 'Volume Up']);
+    await push(usages(INJ_BTN));
+    expect(held()).toEqual(['A', 'Volume Up']);
   });
 });
 
