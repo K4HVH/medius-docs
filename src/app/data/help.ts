@@ -156,7 +156,7 @@ export const HELP: readonly HelpGroup[] = [
       {
         id: 'controller-audio',
         q: "My controller's headset jack is silent",
-        a: "Its audio doesn't fit through the box. Everything else on the controller works.",
+        a: "A DualSense's jack works through the box. On a controller marked as an imperfect clone, audio that doesn't fit the box is silent and everything else works.",
         links: [{ label: 'Controllers', href: '/guide/compatibility#controllers' }],
       },
       { id: 'controller-console', q: 'Does the box work on a console?', a: 'No. It works with a PC only.' },

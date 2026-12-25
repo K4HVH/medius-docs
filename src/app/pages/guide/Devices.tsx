@@ -144,7 +144,7 @@ const Devices: Component = () => {
               <tr><td>DualSense</td><td></td></tr>
               <tr><td>DualSense Edge</td><td>250 Hz through the box, 1000 Hz plugged into the PC</td></tr>
               <tr><td>DualShock 4</td><td></td></tr>
-              <tr><td>Xbox One, Xbox Series and licensed Xbox controllers</td><td>Needs Imperfect clone if its audio doesn't fit the box</td></tr>
+              <tr><td>Xbox One, Xbox Series and licensed Xbox controllers</td><td></td></tr>
               <tr><td>Xbox Elite</td><td></td></tr>
               <tr><td>Xbox 360, and controllers in XInput mode</td><td></td></tr>
               <tr><td>Switch Pro Controller</td><td></td></tr>

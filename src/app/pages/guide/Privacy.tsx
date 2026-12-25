@@ -68,7 +68,7 @@ const Privacy: Component = () => (
       </p>
     </DocSection>
 
-    <p class="src">Last changed 19 December 2026.</p>
+    <p class="src">Last changed 25 December 2026.</p>
   </>
 );
 
