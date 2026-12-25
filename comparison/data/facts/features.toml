@@ -823,6 +823,7 @@ id = "feat-obs-hid-in"
 label = "Capture native HID reports"
 stock = "RAW_PASSTHROUGH"
 medius = "CATCH(HID_IN)"
+note = "Stock's API reference marks RAW_PASSTHROUGH as reserved"
 
 [[tables.rows]]
 id = "feat-obs-hid-out"
@@ -1008,6 +1009,7 @@ medius = "QUERY(STATS)"
 [[tables.rows]]
 id = "feat-box-log"
 label = "Diagnostic log"
+stock = "FAULT"
 medius = "LOG"
 
 [[tables]]
@@ -1035,6 +1037,7 @@ medius = "OPTION(NAME)"
 [[tables.rows]]
 id = "feat-box-led"
 label = "Status LED"
+stock = "MAKCU Toolkit"
 medius = "LED"
 
 [[tables.rows]]
@@ -1050,7 +1053,9 @@ medius = "RESET"
 [[tables.rows]]
 id = "feat-box-erase"
 label = "Erase stored settings"
+stock = "Factory reset"
 medius = "RESET(NVS)"
+note = "Stock's API reference names a factory reset and gives no command for it"
 
 [[tables.rows]]
 id = "feat-box-baud"

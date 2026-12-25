@@ -7,7 +7,7 @@ title = "Devices"
 [[categories.sections]]
 id = "devices-shapes"
 title = "Cloned devices"
-about = "Both boxes got the same 60 emulated devices, one box at a time behind one hub. Medius had imperfect clones off, as it ships. A faithful clone gives the PC the native replies and the native report rate."
+about = "Both boxes got the same 60 emulated devices. Medius's imperfect clones option, which allows a clone the box can't make faithful, was off (the default). A faithful clone gives the PC the native replies and the native report rate."
 
 [[categories.sections]]
 id = "devices-intervals"
@@ -17,12 +17,12 @@ about = "How often the PC polls each clone, against the native interval."
 [[categories.sections]]
 id = "devices-imperfect"
 title = "Medius with imperfect clones on"
-about = "The devices Medius refuses as it ships, given to it again with imperfect clones on. Stock has no such setting: its column is stock as it ships."
+about = "The devices Medius refuses by default, given to it again with imperfect clones on. Stock has no such option and ran at its defaults."
 
 [[categories.sections]]
 id = "devices-endpoint-data"
 title = "Data through every endpoint"
-about = "Each device streams a counter on every IN endpoint in turn, at its declared rate (bulk at 1,000 packets/s). The PC reads each endpoint through usbfs with eight transfers queued. A cloned endpoint delivering <95% of the native rate counts as sending nothing. Medius had imperfect clones off, as it ships, unless the table says otherwise."
+about = "Each device streams a counter on every IN endpoint in turn, at its declared rate (bulk at 1,000 packets/s). The PC reads each endpoint through usbfs with eight transfers queued. A cloned endpoint delivering <95% of the native rate counts as sending nothing. Medius had imperfect clones off (the default) unless the table says otherwise."
 
 [[categories.sections]]
 id = "devices-report-size"
@@ -51,12 +51,12 @@ title = "Passthrough"
 [[categories.sections]]
 id = "pass-relay"
 title = "Relayed reports"
-about = "Each box relayed mice and keyboards at several report rates, 15 s each, with every report numbered. A 500 Hz mouse was also relayed for 2 minutes."
+about = "Each box relayed mice and keyboards at report rates from 125 Hz to 1 kHz, 15 s each, with every report numbered. A 500 Hz mouse was also relayed for 2 minutes."
 
 [[categories.sections]]
 id = "pass-timing"
 title = "Report timing"
-about = "The runs above, timed on the PC's USB bus. Each report is placed on the poll that carried it, and counts as early or late only when it moved by a whole poll. The PC's timestamp jitter doesn't count."
+about = "The relayed reports above, timed on the PC's USB bus. Each report is placed on the poll that carried it, and counts as early or late only when it moved by a whole poll. The PC's timestamp jitter doesn't count."
 
 [[categories.sections]]
 id = "pass-latency"
@@ -76,7 +76,7 @@ about = "Requests and reports the PC sent the real device, through its clone."
 [[categories.sections]]
 id = "pass-boot"
 title = "Boot protocol requests"
-about = "The PC sends SET_PROTOCOL(boot) and SET_IDLE(0) to both HID interfaces of a gaming mouse, GET_PROTOCOL to both, reads the mouse for 0.5 s, then sends SET_PROTOCOL(report), as a host's HID driver sets up a boot device. 100 tries, each request given 1 s. Reports from before the switch are counted in the first 20 tries."
+about = "The PC sets up a gaming mouse as a host's HID driver sets up a boot device: SET_PROTOCOL(boot) and SET_IDLE(0) to both HID interfaces, GET_PROTOCOL to both, 0.5 s of reading the mouse, then SET_PROTOCOL(report). 100 tries, each request given 1 s. Reports from before the switch are counted in the first 20 tries."
 
 [[categories.sections]]
 id = "pass-device-pc"
@@ -101,7 +101,7 @@ about = "Three emulated pads, each moving its left stick through set values for 
 [[categories.sections]]
 id = "pass-pad-commands"
 title = "Pad commands in play"
-about = "Four emulated pads in play, each reporting every 4 ms. Each command runs alone and is sent again every 200 ms. After 0.3 s to take effect, its reports are judged for 1.2 s. A native report counts when it reaches the PC carrying what was commanded, with every other control as the pad sent it. Stock's API reference lists km.controller with a control's number and value as test-only. Medius's MOVE is sent without NOW."
+about = "Four emulated pads, each reporting every 4 ms while its left stick, right trigger and first face button move in a set pattern. Each command runs alone and is sent again every 200 ms. After 0.3 s to take effect, its reports are judged for 1.2 s. A native report counts when it reaches the PC carrying what was commanded, with every other control as the pad sent it. Stock's API reference lists km.controller with a control's number and value as test-only. Medius's MOVE is sent without NOW."
 
 [[categories.sections]]
 id = "pass-pad-native"
@@ -111,7 +111,7 @@ about = "The same pads with no command, then with a new left stick value every m
 [[categories.sections]]
 id = "pass-pad-events"
 title = "Pad events to a program"
-about = "A HID pad reporting every 4.004 ms changes its stick or first button every fifth report, for 24 s. Each box streams every button and stick event to the control PC, stock through km.controller_buttons and km.controller_axes at their shortest period (1 ms), Medius through CATCH. Timed from the pad queueing the report to the last byte of the event arriving. Medius events carry the box's timestamp, and stock's carry none."
+about = "A HID pad reporting every 4.004 ms changes its stick or first button every fifth report, for 24 s. Each box streams every button and stick event to the control PC, stock through km.controller_buttons and km.controller_axes at their shortest period (1 ms), Medius through CATCH. Timed from the pad queuing the report to the last byte of the event arriving. Medius events carry the box's timestamp, and stock's carry none."
 
 [[categories.sections]]
 id = "pass-pad-timed"
@@ -130,7 +130,7 @@ title = "Injected motion"
 [[categories.sections]]
 id = "inj-latency"
 title = "Move latency"
-about = "One move at a time, timed on the PC's USB bus from the command to the report carrying it. A default move uses each box's default settings, and an immediate move skips smoothing. Stock's interpolation is off by default since V4.180. The resting mouse moved for 3 s, then stopped, as a mouse in use does. Medius smooths only once it has seen the mouse move since cloning it."
+about = "One move at a time, timed on the PC's USB bus from the command to the report carrying it. A default move uses each box's default settings, and an immediate move skips smoothing. Stock's interpolation is off by default since V4.180. The resting mouse moved for 3 s, then stopped, as a mouse in use does. Medius smooths only after the mouse has moved since it was cloned."
 
 [[categories.sections]]
 id = "inj-stream-lag"
@@ -155,7 +155,7 @@ about = "Runs of one-count moves, with the total on the PC checked against the c
 [[categories.sections]]
 id = "inj-directions"
 title = "Moves in every direction"
-about = "Moves in 8 directions, sparse, streamed and wider than the report's field, default and immediate, into a still or moving 1 kHz mouse with 16-bit and 8-bit fields. 49 legs per mouse."
+about = "Moves in 8 directions, sparse, streamed and 300 counts at once (wider than an 8-bit field), default and immediate, into still and moving 1 kHz mice with 16-bit and 8-bit fields. Each mouse gets 49 legs: one per direction, pattern and kind of move, and one that sends nothing."
 
 [[categories.sections]]
 id = "inj-fresh-clone"
@@ -170,7 +170,7 @@ about = "Injected wheel and horizontal scroll (pan), one command at a time, time
 [[categories.sections]]
 id = "inj-raw-move"
 title = "Unsmoothed moves"
-about = "Stock's RAW_MOVE (documented as skipping its smoothing) against Medius's MOVE(NOW), timed on the PC's USB bus: one at a time, and as a stream of 200 sent 5 ms apart. Once a stream's receipts go unread, stock refuses every later RAW_MOVE until a power cycle. Each run first sends one, and stock is power-cycled if it's refused."
+about = "Stock's RAW_MOVE (documented as skipping its smoothing) against Medius's MOVE(NOW), timed on the PC's USB bus: one at a time, and as a stream of 200 sent 5 ms apart. Once a stream's receipts go unread, stock refuses every later RAW_MOVE until a power cycle. One RAW_MOVE is sent before the test, and stock is power-cycled if it refuses it."
 
 [[categories]]
 id = "control-link"
@@ -189,7 +189,7 @@ about = "One-count moves at a steady rate into a still mouse: stock's binary and
 [[categories.sections]]
 id = "link-paced-moving"
 title = "Paced moves, mouse moving"
-about = "The same moves into a 1 kHz mouse whose Y moves 1-10 and back every 200 ms. Here stock refuses some moves, replying DE AD 01 00 18 FF to a binary move and ERR to a text one."
+about = "The same moves into a 1 kHz mouse whose Y goes from 1 to 10 counts a report and back every 200 ms. Here stock refuses some moves, replying DE AD 01 00 18 FF to a binary move and ERR to a text one."
 
 [[categories.sections]]
 id = "link-move-size"
@@ -199,17 +199,17 @@ about = "Moves of 10, 100 and 1,000 counts each, paced in 1 ms batches for 1 s i
 [[categories.sections]]
 id = "link-one-write"
 title = "Moves in one write"
-about = "One write holding a clump of one-count moves, then 100 more paced 1 ms apart. Stock's binary moves are 9 bytes, its text moves 14, Medius's frames 12."
+about = "One write holding a clump of one-count moves, then 100 more paced 1 ms apart. Stock's binary moves are 9 bytes, its text moves 14, Medius's frames 12. A parser one command behind holds each reply until the next command arrives."
 
 [[categories.sections]]
 id = "link-paced-fast"
 title = "Fast paced moves"
-about = "One-count moves paced in 1 ms batches for 2 s into a still mouse: stock's binary form at each rate and its text form at 8,000/s, against Medius at the same rates. Stock was power-cycled before any step that found it one command behind."
+about = "One-count moves paced in 1 ms batches for 2 s into a still mouse: stock's binary form at each rate and its text form at 8,000/s, against Medius at the same rates. Stock was power-cycled before a step if its parser was one command behind."
 
 [[categories.sections]]
 id = "link-clumped"
 title = "Clumped and back-to-back writes"
-about = "One-count binary moves into a still mouse, written in clumps every 16 ms (as a sender whose timer wakes every 16 ms writes them), or 12,871 back to back in 4,096-byte writes. Stock was power-cycled before any step that found it one command behind."
+about = "One-count binary moves into a still mouse, written in clumps every 16 ms (as a program with a 16 ms timer writes them), or 12,871 back to back in 4,096-byte writes. Stock was power-cycled before a step if its parser was one command behind."
 
 [[categories.sections]]
 id = "link-malformed"
@@ -253,7 +253,7 @@ about = "300 characters with capitals, digits and symbols, typed by the PC as ke
 [[categories.sections]]
 id = "input-stream-start"
 title = "State at the start of an event stream"
-about = "A program opened a stream of native input 0.2 s after a button, key or stick was already held on the real device, 5 times each. An event before the release that says the control is held is its state at the start. Without one, the program first hears of the control when it changes. Stock's API reference doesn't say what its streams start with."
+about = "A program opened a stream of native input 0.2 s after a button, key or stick was already held on the real device, 5 times each. An event before the release that says the control is held counts as sent as the stream opens. Without one, the program first gets the control's state when it changes. Stock's API reference doesn't say what its streams start with."
 
 [[categories]]
 id = "recovery"
@@ -301,7 +301,7 @@ about = "Keyboard keys, media keys such as volume and play, and the keyboard's l
 [[categories.sections]]
 id = "feat-locks"
 title = "Locks, scaling and remaps"
-about = "On both boxes a lock or a scale acts on native input and leaves injected input alone. The only remap in stock's V4 commands is a key to a key. Medius gives a button, key, axis, pad control or keyboard light to any other the clone has, 32 at once."
+about = "On both boxes a lock or a scale acts on native input and leaves injected input alone. The only remap in stock's V4 commands is a key to a key. Medius maps any button, key, axis, pad control or keyboard light to any other the clone has, up to 32 remaps at once."
 
 [[categories.sections]]
 id = "feat-pads"
@@ -340,7 +340,7 @@ about = "The MAKCU Toolkit is a Windows app. The Medius dashboard and makcu.com 
 [[categories.sections]]
 id = "software-programs"
 title = "Programs"
-about = "Programs written for other boxes, and several programs on one box. Stock's side is from the MAKCU Toolkit's code, not a test."
+about = "Programs written for other boxes, and several programs on one box. Stock's side is read from the MAKCU Toolkit's code and hasn't been tested."
 
 [[categories.sections]]
 id = "software-libraries"
@@ -350,7 +350,7 @@ about = "A client library for each language, the firmware maker's where there is
 [[categories.sections]]
 id = "software-updates"
 title = "Updates"
-about = "From the MAKCU Toolkit's code, makcu.com and the Medius dashboard, not a test."
+about = "Read from the MAKCU Toolkit's code, makcu.com and the Medius dashboard. None of it was tested."
 
 [[categories.sections]]
 id = "software-data"
@@ -365,9 +365,9 @@ about = "Each firmware's documentation site, as of 11 October 2026."
 [[categories.sections]]
 id = "software-adoption"
 title = "Adoption"
-about = "Package downloads, fetched during each box's run, KMBox packages left out."
+about = "Package downloads, fetched while each box was tested. KMBox packages are left out."
 
 [[categories.sections]]
 id = "software-community"
 title = "Community"
-about = "Members of each project's Discord, fetched during each box's run."
+about = "Members of each project's Discord, fetched while each box was tested."

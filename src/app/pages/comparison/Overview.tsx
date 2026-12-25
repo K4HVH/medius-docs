@@ -72,8 +72,7 @@ const Overview: Component = () => (
   <>
     <PageHeader>
       <p>
-        Stock MAKCU firmware {RESULTS.firmware.stock} and Medius {RESULTS.firmware.medius}, tested the same way on two MAKCU boxes. The
-        main results from each area are below, and each area's page has the rest.
+        Stock MAKCU firmware {RESULTS.firmware.stock} and Medius {RESULTS.firmware.medius}, tested the same way on two MAKCU boxes.
       </p>
     </PageHeader>
 

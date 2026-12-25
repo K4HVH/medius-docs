@@ -101,10 +101,10 @@ const Method: Component = () => (
             <tr><td>Table</td><td>One quantity in one unit</td></tr>
             <tr><td>Time</td><td>The median (p50), unless the table names another statistic</td></tr>
             <tr><td>Range</td><td>Lowest to highest over the tries. The fainter part of a bar spans it</td></tr>
-            <tr><td>Bar</td><td>Drawn to the largest value in its table, or in its row on the Overview</td></tr>
-            <tr><td>Result</td><td>The box ahead, worked out from the values. The box behind is dimmed</td></tr>
+            <tr><td>Bar</td><td>Drawn to the largest value in its table, in its column under Smoothing settings, or in its row on the Overview</td></tr>
+            <tr><td>Result</td><td>The box ahead, worked out from the values. The box behind is dimmed, and both are when they tie on a table's worst outcome</td></tr>
             <tr><td>Faithful</td><td>If a test records native behaviour, the box that matches it is ahead</td></tr>
-            <tr><td>Equal</td><td>Outcomes that match, times and rates within 10% of each other, ranges that overlap, and counts that are the same</td></tr>
+            <tr><td>Equal</td><td>Outcomes that match, features both boxes have, times and rates within 10% of each other, ranges that overlap, and counts that are the same</td></tr>
             <tr><td>Differs</td><td>The boxes behave differently. Neither is better, or no test shows which is faithful</td></tr>
             <tr><td>Defect</td><td>A fault that reproduces, marked on its row and listed on the Overview</td></tr>
           </tbody>
@@ -242,8 +242,8 @@ const Method: Component = () => (
       </ol>
       <p>
         While the tool runs, the clone is kept off the desktop, so nothing injected reaches the desktop. The tool puts
-        the clone back at exit, <span class="nw">Ctrl-C</span> included. Leave the real device untouched: a leg
-        refuses to start if it moved.
+        the clone back at exit, <span class="nw">Ctrl-C</span> included. Leave the real device untouched: a test
+        fails if the device moves in the second before the test uses it.
       </p>
       <div class="callout callout--warning">
         <p>
@@ -257,10 +257,10 @@ const Method: Component = () => (
             )}
           </For>{' '}
           can leave the box's parser one command behind until a power cycle (
-          <A href="/comparison/control-link">Control link</A>). When one leaves the parser behind, the tool asks for both the
-          box's cables to be unplugged for 3 s and plugged back in, and waits for Enter. A full run takes ~{CYCLES.inside}-
-          {CYCLES.inside + JAMS.length} power cycles: our stock run needed {CYCLES.inside} inside{' '}
-          {WORDS[CYCLES.tests] ?? CYCLES.tests} of these tests, and each can need one more after it. To leave these
+          <A href="/comparison/control-link">Control link</A>). When one leaves the parser behind, the tool asks for the
+          box's USB1 and USB2 cables to be unplugged for 3 s and plugged back in, and waits for Enter. A full run takes ~{CYCLES.inside}-
+          {CYCLES.inside + JAMS.length} power cycles. Our stock run needed {CYCLES.inside} during{' '}
+          {WORDS[CYCLES.tests] ?? CYCLES.tests} of these tests, and each of the tests can need one more when it ends. To leave them
           out, name the tests to run with <code>--test</code> (repeat it for more).
         </p>
       </div>

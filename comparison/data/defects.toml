@@ -7,14 +7,14 @@ rows = ["devices-report-768-2047", "devices-report-513-700", "devices-clone-repo
 [[defects]]
 id = "pass-inject-reads"
 box = "stock"
-text = "While injecting, stock reads a 1 kHz mouse whose speed varies only ~300-550 times/s. At 10 moves/s it reads {row:pass-inject-slow-10:stock} of 5,500 reports in 5.5 s."
+text = "While injecting, stock reads a 1 kHz mouse ~300-550 times/s if the mouse's speed varies. At 10 moves/s it reads {row:pass-inject-slow-10:stock} of 5,500 reports in 5.5 s."
 rows = ["pass-inject-varying", "pass-inject-slow-10", "pass-inject-slow-30", "pass-inject-sine-1000"]
 
 [[defects]]
 id = "recovery-exit-held"
 box = "stock"
 rows = ["recovery-exit-left-button", "recovery-exit-button-close", "recovery-exit-button-silent", "recovery-exit-key-close", "recovery-exit-key-silent", "recovery-exit-lock-x-close", "recovery-exit-lock-x-silent", "recovery-exit-lock-left-close", "recovery-exit-lock-left-silent"]
-text = "If a program closes the port or stops sending while a button or key is held or an input locked, it stays in effect until another program releases it or the box restarts (27/27 tries)."
+text = "If a program closes the port or stops sending while a button or key is held or an input locked, the press or lock stays in effect until another program releases it or the box restarts (27/27 tries)."
 
 [[defects]]
 id = "pass-stock-config-reconnect"
@@ -25,7 +25,7 @@ text = "When the PC switches the clone's configuration, stock reconnects the clo
 [[defects]]
 id = "link-stock-parser-jam"
 box = "stock"
-text = "Moves arriving faster than stock takes them (~30 or more binary moves in one write, ≥10,000 binary moves/s, 8,000 text moves/s, 32 per write every 16 ms, or back to back) are lost. Stock refuses most of them at ≥10,000 binary moves/s, and none in the other cases. Its parser then stays one command behind until a power cycle (in 2/3 tries at 8,000 text moves/s). Typing 30 characters as key presses sent back to back loses characters."
+text = "Stock loses moves that arrive faster than it takes them (~30 or more binary moves in one write, ≥10,000 binary moves/s, 8,000 text moves/s, 32 per write every 16 ms, or back to back). It refuses most of them at ≥10,000 binary moves/s, and none in the other cases. Its parser then stays one command behind until a power cycle (in 2/3 tries at 8,000 text moves/s). Typing 30 characters as key presses sent back to back loses characters."
 rows = ["link-back-to-back-parser", "link-clump-parser-2000", "link-fast-parser-10000", "link-fast-parser-15000", "link-fast-parser-20000", "link-fast-parser-text-8000", "link-write-parser-29", "link-write-parser-30", "input-typing-pc-pairs"]
 
 [[defects]]
@@ -85,7 +85,7 @@ rows = ["pass-polls-vendor-1ms", "pass-polls-vendor-4ms", "pass-polls-vendor-8ms
 [[defects]]
 id = "devices-medius-write-refused-partway"
 box = "medius"
-text = "When the real device STALLs a write partway, the PC reports 0 bytes written (once 192), against 64 natively. The clone ACKs each OUT packet before the real device receives it, because the box's USB controller keeps none of a packet's data while it holds the PC off (0 of 5 packets in 3 ms holds): a limit of the hardware."
+text = "When the real device STALLs a write partway, the PC reports 0 bytes written (once 192), against 64 natively. The clone ACKs each OUT packet before the real device receives it, a limit of the box's USB controller: while it holds the PC off, it keeps none of a packet's data (0 of 5 packets in 3 ms holds)."
 rows = ["devices-relay-ep2-writes-refused", "devices-relay-ep0-writes-refused"]
 
 [[defects]]
