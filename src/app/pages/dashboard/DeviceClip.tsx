@@ -129,7 +129,7 @@ const triggerClasses = (pad: Pad): PickerClass[] => [
     label: 'Anything',
     table: [],
     blanket: CLIP_COND_ANY_ID,
-    blanketLabel: 'Any input',
+    blanketLabel: 'Any control',
   },
 ];
 
@@ -576,7 +576,7 @@ const DeviceClip = () => {
     cmd.run(async () => {
       const t = pickedBinding();
       // The box sends no reply when it discards a binding, so refuse a bad one here.
-      if (!isTriggerAction(t.action)) throw new Error('That verb cannot be bound to an input.');
+      if (!isTriggerAction(t.action)) throw new Error("That verb can't be bound to a control.");
       if (clipTriggerHasLevel(t) && t.level === 0) throw new Error("The level can't be 0.");
       await dash.link()!.clipTrigger(t);
     });
@@ -1039,7 +1039,7 @@ const DeviceClip = () => {
                   >
                     <Show when={triggers().length > 0}>
                       <p class="sublabel">
-                        Inputs ({triggers().length}/{CLIP_TRIG_MAX})
+                        Controls ({triggers().length}/{CLIP_TRIG_MAX})
                       </p>
                       <div class="chips">
                         <Index each={triggers()}>
@@ -1053,7 +1053,7 @@ const DeviceClip = () => {
                     </Show>
                     <Show when={triggers().some(isWildcard)}>
                       <p class="mut">
-                        Removing the any-input binding clears every trigger, packet triggers included.
+                        Removing the any-control binding clears every trigger, packet triggers included.
                       </p>
                     </Show>
                     <Show when={packets().length > 0}>
@@ -1085,7 +1085,7 @@ const DeviceClip = () => {
                       value={trigKind()}
                       onChange={setTrigKind}
                       options={[
-                        { value: 'input', label: 'Input' },
+                        { value: 'input', label: 'Control' },
                         { value: 'packet', label: 'Packet' },
                       ]}
                     />
@@ -1193,7 +1193,7 @@ const DeviceClip = () => {
                   <Show when={!onPacket()}>
                     <Show when={takesConsume()}>
                       <div class="checks col">
-                        <Checkbox label="Consume the trigger" checked={trigConsume()} onChange={setTrigConsume} />
+                        <Checkbox label="Consume the control" checked={trigConsume()} onChange={setTrigConsume} />
                         <Show when={trigFires() === 'motion'}>
                           <Checkbox label="Once per run" checked={trigOnce()} onChange={setTrigOnce} />
                         </Show>

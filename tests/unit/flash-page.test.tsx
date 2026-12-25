@@ -242,8 +242,8 @@ describe('Advanced', () => {
     expect(r.container.textContent).not.toMatch(/button next to USB3/i);
     expect(drawn()).toEqual({ chip: 'main', plugged: ['USB1'] });
 
-    // Switch to the mouse-side chip and both must follow the socket, not stay put.
-    await choose(r, 'Chip', /mouse-side/i);
+    // Switch to the USB3 chip and both must follow the socket, not stay put.
+    await choose(r, 'Chip', /usb3 chip/i);
     await openGate(r);
     await waitFor(() => expect(r.container.textContent).toMatch(/button next to USB3/i));
     expect(r.container.textContent).not.toMatch(/button next to USB1/i);
@@ -276,7 +276,7 @@ describe('Advanced', () => {
     r.getByRole('button', { name: /^flash$/i }).click();
     const alert = await r.findByRole('alert');
     expect(alert.textContent).toMatch(/didn't finish/i);
-    await choose(r, 'Chip', /mouse-side/i);
+    await choose(r, 'Chip', /usb3 chip/i);
     await waitFor(() => expect(r.queryByRole('alert')).toBeNull());
   });
 
@@ -340,7 +340,7 @@ describe('Advanced', () => {
     await openGate(r);
     r.getByRole('button', { name: /^flash$/i }).click();
     await waitFor(() => expect(off(r, 'Chip')).toBe(true));
-    fireEvent.click(radioOf(r, 'Chip', /mouse-side/i)!);
+    fireEvent.click(radioOf(r, 'Chip', /usb3 chip/i)!);
     // Still the main chip: the pick did not take.
     expect(picked(r, 'Chip')).toBe('Main chip');
   });
@@ -352,7 +352,7 @@ describe('Advanced', () => {
     await openGate(r);
     r.getByRole('button', { name: /^flash$/i }).click();
     await waitFor(() => expect(r.container.querySelector('.state')?.textContent).toBe('Main chip flashed and verified.'));
-    fireEvent.click(r.getByRole('button', { name: /^flash the mouse-side chip$/i }));
+    fireEvent.click(r.getByRole('button', { name: /^flash the USB3 chip$/i }));
     await waitFor(() => expect(r.getByRole('button', { name: /^flash$/i })).not.toBeDisabled());
     r.getByRole('button', { name: /^flash$/i }).click();
     await waitFor(() => r.getByRole('button', { name: /go to my box/i }));
@@ -364,7 +364,7 @@ describe('Advanced', () => {
     r.getByRole('button', { name: /^flash$/i }).click();
     await waitFor(() => expect(mock.romAll).toEqual([false]));
     await waitFor(() => expect(r.container.querySelector('.state')?.textContent).toBe('Main chip flashed and verified.'));
-    fireEvent.click(r.getByRole('button', { name: /^flash the mouse-side chip$/i }));
+    fireEvent.click(r.getByRole('button', { name: /^flash the USB3 chip$/i }));
     await waitFor(() => expect(r.getByRole('button', { name: 'Show all ports' })).not.toBeDisabled());
     fireEvent.click(r.getByRole('button', { name: 'Show all ports' }));
     await waitFor(() => expect(mock.romAll).toEqual([false, true]));
@@ -374,7 +374,7 @@ describe('Advanced', () => {
     const r = render(() => <Advanced />);
     await openGate(r);
     r.getByRole('button', { name: /^flash$/i }).click();
-    await waitFor(() => expect(r.getAllByRole('button').map((b) => b.textContent)).toEqual(['Flash the mouse-side chip', 'Flash another']));
+    await waitFor(() => expect(r.getAllByRole('button').map((b) => b.textContent)).toEqual(['Flash the USB3 chip', 'Flash another']));
     fireEvent.click(r.getByRole('button', { name: /^flash another$/i }));
     await flashBoth(r);
     expect(r.container.querySelector('.state')?.textContent).toBe('Flashed and verified.');
@@ -500,9 +500,9 @@ describe('Advanced', () => {
     const r = render(() => <Advanced />);
     await openGate(r);
     await flashFile(r, mediusFactory('medius_device', '3.4.4'));
-    fireEvent.click(await waitFor(() => r.getByRole('button', { name: /^flash the mouse-side chip$/i })));
+    fireEvent.click(await waitFor(() => r.getByRole('button', { name: /^flash the USB3 chip$/i })));
     await flashFile(r, mediusFactory('medius_host', '3.4.5'));
-    await waitFor(() => expect(r.container.querySelector('.state')?.textContent).toBe('Mouse-side chip flashed and verified.'));
+    await waitFor(() => expect(r.container.querySelector('.state')?.textContent).toBe('USB3 chip flashed and verified.'));
     fireEvent.click(r.getByRole('button', { name: /^flash the main chip$/i }));
     await flashFile(r, mediusFactory('medius_device', '3.4.5'));
     await waitFor(() => expect(r.container.querySelector('.state')?.textContent).toBe('Flashed and verified.'));
@@ -513,7 +513,7 @@ describe('Advanced', () => {
     const r = render(() => <Advanced />);
     await openGate(r);
     r.getByRole('button', { name: /^flash$/i }).click();
-    fireEvent.click(await waitFor(() => r.getByRole('button', { name: /^flash the mouse-side chip$/i })));
+    fireEvent.click(await waitFor(() => r.getByRole('button', { name: /^flash the USB3 chip$/i })));
     await flashFile(r, mediusFactory('medius_host', '3.4.5'));
     await waitFor(() => expect(r.container.querySelector('.state')?.textContent).toBe('Flashed and verified.'));
   });
@@ -530,7 +530,7 @@ describe('Advanced', () => {
     const r = render(() => <Advanced />);
     await openGate(r);
     await flashFile(r, foreign());
-    fireEvent.click(await waitFor(() => r.getByRole('button', { name: /^flash the mouse-side chip$/i })));
+    fireEvent.click(await waitFor(() => r.getByRole('button', { name: /^flash the USB3 chip$/i })));
     await flashFile(r, foreign());
     await waitFor(() => expect(r.container.querySelector('.state')?.textContent).toBe('Flashed and verified.'));
     expect(r.getAllByRole('button').map((b) => b.textContent)).toEqual(['Flash another']);
@@ -554,7 +554,7 @@ describe('Advanced', () => {
     await waitFor(() => expect(r.container.textContent).toContain('medius_device-factory.bin (391 KB) from v3.3.2'));
     r.getByRole('button', { name: /^flash$/i }).click();
     await waitFor(() => expect(r.container.querySelector('.state')?.textContent).toBe('Main chip flashed and verified.'));
-    fireEvent.click(r.getByRole('button', { name: /^flash the mouse-side chip$/i }));
+    fireEvent.click(r.getByRole('button', { name: /^flash the USB3 chip$/i }));
     await waitFor(() => expect(r.container.textContent).toContain('medius_host-factory.bin (391 KB) from v3.3.2'));
     r.getByRole('button', { name: /^flash$/i }).click();
     await waitFor(() => expect(r.container.querySelector('.state')?.textContent).toBe('Flashed and verified.'));
@@ -565,12 +565,12 @@ describe('Advanced', () => {
     const r = render(() => <Advanced />);
     await openGate(r);
     r.getByRole('button', { name: /^flash$/i }).click();
-    await waitFor(() => r.getByRole('button', { name: /^flash the mouse-side chip$/i }));
-    fireEvent.click(r.getByRole('button', { name: /^flash the mouse-side chip$/i }));
+    await waitFor(() => r.getByRole('button', { name: /^flash the USB3 chip$/i }));
+    fireEvent.click(r.getByRole('button', { name: /^flash the USB3 chip$/i }));
     fireEvent.click(await waitFor(() => field(r, 'Source').querySelector('[role="radio"][data-v="older"]') as HTMLElement));
     await waitFor(() => expect(r.getByRole('button', { name: /^flash$/i })).not.toBeDisabled());
     r.getByRole('button', { name: /^flash$/i }).click();
-    await waitFor(() => expect(r.container.querySelector('.state')?.textContent).toBe('Mouse-side chip flashed and verified.'));
+    await waitFor(() => expect(r.container.querySelector('.state')?.textContent).toBe('USB3 chip flashed and verified.'));
     expect(r.getByRole('button', { name: /^flash the main chip$/i })).toBeTruthy();
   });
 
@@ -693,7 +693,7 @@ describe('Advanced', () => {
       return b;
     };
     drop(factory('medius_host'), 'host.bin');
-    await waitFor(() => expect(r.container.textContent).toContain("This is the mouse-side chip's image."));
+    await waitFor(() => expect(r.container.textContent).toContain("This is the USB3 chip's image."));
     expect(r.getByRole('button', { name: /^flash$/i })).toBeDisabled();
     drop(factory(null), 'other.bin');
     await waitFor(() => expect(r.getByRole('button', { name: /^flash$/i })).not.toBeDisabled());
@@ -714,7 +714,7 @@ describe('Advanced', () => {
     mock.s!.setStatus('flashing');
     mock.s!.setProgress({ phase: 'writing', chip: 'host', written: 10, total: 100 } as never);
     const r = render(() => <Advanced />);
-    await waitFor(() => expect(r.container.querySelector('#flashing .cue')?.textContent).toBe('Flashing the mouse-side chip'));
+    await waitFor(() => expect(r.container.querySelector('#flashing .cue')?.textContent).toBe('Flashing the USB3 chip'));
     mock.s!.setProgress({ phase: 'writing', chip: 'device', written: 10, total: 100 } as never);
     await waitFor(() => expect(r.container.querySelector('#flashing .cue')?.textContent).toBe('Flashing the main chip'));
     mock.s!.setProgress({ phase: 'restarting' });
@@ -794,7 +794,7 @@ describe('Advanced', () => {
     Object.defineProperty(f, 'arrayBuffer', { value: () => Promise.resolve(b.buffer) });
     Object.defineProperty(input, 'files', { value: [f], configurable: true });
     input.dispatchEvent(new Event('change', { bubbles: true }));
-    await waitFor(() => expect(r.container.textContent).toContain("This is the mouse-side chip's image."));
+    await waitFor(() => expect(r.container.textContent).toContain("This is the USB3 chip's image."));
     expect(r.getByRole('button', { name: /^flash$/i })).toBeDisabled();
   });
 
@@ -860,7 +860,7 @@ describe("MAKCU's stock firmware on the Flash page", () => {
     await waitFor(() => expect(mock.stock).toMatchObject([{ chip: 'device', pkg: 5000, boot: 800, anyway: false }]));
     expect(asked).toContain('/api/stock/file/boot-usb1.bin');
     await waitFor(() => expect(r.container.querySelector('.state')?.textContent).toBe('Main chip flashed and verified.'));
-    fireEvent.click(r.getByRole('button', { name: /flash the mouse-side chip/i }));
+    fireEvent.click(r.getByRole('button', { name: /flash the USB3 chip/i }));
     await openGate(r);
     await waitFor(() => expect((r.getByRole('button', { name: /^flash$/i }) as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(r.getByRole('button', { name: /^flash$/i }));
@@ -891,13 +891,13 @@ describe("MAKCU's stock firmware on the Flash page", () => {
     await waitFor(() => expect(shown()).toEqual(['Flashing the main chip', 'Erasing']));
   });
 
-  it('names the mouse-side chip when that is the one picked', async () => {
+  it('names the USB3 chip when that is the one picked', async () => {
     const r = render(() => <Advanced />);
-    await choose(r, 'Chip', /mouse-side/i);
+    await choose(r, 'Chip', /usb3 chip/i);
     await pickStock(r);
     mock.s!.setRunning(true);
     mock.s!.setRom({ phase: 'writing', written: 1, total: 4 });
-    await waitFor(() => expect(r.container.querySelector('#flashing .cue')?.textContent).toBe('Flashing the mouse-side chip'));
+    await waitFor(() => expect(r.container.querySelector('#flashing .cue')?.textContent).toBe('Flashing the USB3 chip'));
   });
 
   it('says why a catalog failed its check, and offers nothing to flash', async () => {
@@ -934,19 +934,19 @@ describe("MAKCU's stock firmware on the Flash page", () => {
     relay();
     mock.flashOk = false;
     mock.failedAt = 'connecting';
-    mock.error = 'This is the mouse-side chip. Pick it above, or plug in USB1 with the button beside it held.';
+    mock.error = 'This is the USB3 chip. Pick it above, or plug in USB1 with the button beside it held.';
     const r = render(() => <Advanced />);
     await pickStock(r);
     await waitFor(() => expect((r.getByRole('button', { name: /^flash$/i }) as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(r.getByRole('button', { name: /^flash$/i }));
-    await waitFor(() => expect(r.container.textContent).toContain('This is the mouse-side chip.'));
+    await waitFor(() => expect(r.container.textContent).toContain('This is the USB3 chip.'));
     expect(r.container.textContent).not.toMatch(/may not start/);
   });
 
   it("asks before flashing a chip MAKCU's bootloader names as the other, and flashes it when told", async () => {
     relay();
     mock.wrong = { found: 'host', sure: false };
-    mock.error = "MAKCU's bootloader on this chip is the mouse-side chip's, not the main chip's.";
+    mock.error = "MAKCU's bootloader on this chip is the USB3 chip's, not the main chip's.";
     const r = render(() => <Advanced />);
     await pickStock(r);
     await waitFor(() => expect((r.getByRole('button', { name: /^flash$/i }) as HTMLButtonElement).disabled).toBe(false));
@@ -956,7 +956,7 @@ describe("MAKCU's stock firmware on the Flash page", () => {
     await waitFor(() => expect(mock.stock.at(-1)).toMatchObject({ chip: 'device', anyway: true }));
     await waitFor(() => expect(r.container.querySelector('.state')?.textContent).toBe('Main chip flashed and verified.'));
     // A later flash asks again.
-    fireEvent.click(r.getByRole('button', { name: /flash the mouse-side chip/i }));
+    fireEvent.click(r.getByRole('button', { name: /flash the USB3 chip/i }));
     await choose(r, 'Chip', /main chip/i);
     await waitFor(() => expect((r.getByRole('button', { name: /^flash$/i }) as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(r.getByRole('button', { name: /^flash$/i }));
@@ -970,13 +970,13 @@ describe("MAKCU's stock firmware on the Flash page", () => {
     await waitFor(() => expect((r.getByRole('button', { name: /^flash$/i }) as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(r.getByRole('button', { name: /^flash$/i }));
     await waitFor(() => expect(r.container.querySelector('.state')?.textContent).toBe('Main chip flashed and verified.'));
-    fireEvent.click(r.getByRole('button', { name: /flash the mouse-side chip/i }));
+    fireEvent.click(r.getByRole('button', { name: /flash the USB3 chip/i }));
     await choose(r, 'Chip', /main chip/i);
     fireEvent.click(field(r, 'Source').querySelector('[role="radio"][data-v="release"]') as HTMLElement);
     await waitFor(() => expect((r.getByRole('button', { name: /^flash$/i }) as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(r.getByRole('button', { name: /^flash$/i }));
     await waitFor(() => expect(mock.flashes).toBe(1));
-    fireEvent.click(await waitFor(() => r.getByRole('button', { name: /^flash the mouse-side chip$/i })));
+    fireEvent.click(await waitFor(() => r.getByRole('button', { name: /^flash the USB3 chip$/i })));
     await pickStock(r);
     await waitFor(() => expect((r.getByRole('button', { name: /^flash$/i }) as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(r.getByRole('button', { name: /^flash$/i }));

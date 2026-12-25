@@ -107,7 +107,7 @@ describe('box identity', () => {
 });
 
 describe('ingest', () => {
-  it('keeps the first sighting and a known mouse-side version, and updates the rest', () => {
+  it('keeps the first sighting and a known USB3 chip version, and updates the rest', () => {
     store.ingest(box({ fw: '3.4.2', hostFw: '3.4.2', os: 'windows' }), 'AU');
     now += 3 * DAY;
     store.ingest(box({ fw: '3.4.4', hostFw: null, browser: 'edge' }), 'NZ');
@@ -293,7 +293,7 @@ describe('summary', () => {
       { key: 'release', n: 4 },
       { key: 'file', n: 1 },
     ]);
-    // The main chip's version only: the mouse-side chip's flash to 3.4.4 is not one.
+    // The main chip's version only: the USB3 chip's flash to 3.4.4 is not one.
     expect(s.flashes.byVersion).toEqual([
       { key: '3.4.4', n: 2 },
       { key: '3.4.2', n: 1 },

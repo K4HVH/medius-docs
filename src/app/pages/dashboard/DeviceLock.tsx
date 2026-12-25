@@ -2,7 +2,6 @@
 // has no scale, bearing or reversal to offer. The box stores any direction, and this page offers those that act.
 
 import { Index, Show, createMemo, createSignal } from 'solid-js';
-import { A } from '@solidjs/router';
 import { Button } from '../../../components/inputs/Button';
 import { Chip } from '../../../components/display/Chip';
 import { Range } from '../../shell/Range';
@@ -20,7 +19,6 @@ import {
   PAD_TOUCH,
   PadKind,
   isPadHaptic,
-  isRelativeDirection,
   isWeighed,
 } from '../../../dashboard/protocol';
 import { useDashboard } from './context';
@@ -122,12 +120,6 @@ const DeviceLock = () => {
     }),
   );
 
-  // What the percentage is of.
-  const native = () => {
-    if (target().cls === LockClass.Axis) return 'native motion';
-    return target().cls === PAD_OUT ? 'what the game sends' : 'the native value';
-  };
-
   return (
     <Show when={dash.status() === 'connected'}>
       <Panels>
@@ -138,7 +130,6 @@ const DeviceLock = () => {
               name="lock-target"
               value={target()}
               onChange={setPicked}
-              usageLabel="Input"
             />
 
             <Show when={directions().length > 1}>
@@ -162,16 +153,6 @@ const DeviceLock = () => {
                   onChange={setTyped}
                 />
               </div>
-              <p class="mut">
-                {scale() < 0 ? `Reverse ${native()}, keeping ${-scale()}%` : `Keep ${scale()}% of ${native()}`}
-              </p>
-            </Show>
-
-            <Show when={weighed() && isRelativeDirection(dir())}>
-              <p class="mut">
-                With and against follow the <A href="/native/commands/lock#bearing">bearing</A>: the injected
-                direction on that {target().cls === LockClass.Axis ? 'axis' : 'control'}.
-              </p>
             </Show>
 
             <div class="acts">

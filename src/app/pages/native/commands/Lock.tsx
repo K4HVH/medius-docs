@@ -10,8 +10,8 @@ const Lock: Component = () => {
     <>
       <PageHeader>
         <p>
-          <A href="/native/commands/lock#lock"><code>LOCK</code></A> sets how much of one native
-          input the box emits. <A href="/native/injection">Injection</A> drives that input at
+          <A href="/native/commands/lock#lock"><code>LOCK</code></A> sets how much of one control
+          gets through: native input to the PC, or what the PC writes to a motor, trigger effect or light. <A href="/native/injection">Injection</A> drives that control at
           full strength regardless of scale.
         </p>
         <pre class="diagram">{` -255   min     <==    2.55×, reversed
@@ -37,12 +37,12 @@ const Lock: Component = () => {
               <tr><td>key</td><td><code>1</code></td><td>a <A href="/native/commands/usage#keycodes">HID keyboard usage</A> (0xE0-0xE7 = modifier)</td><td>press and release</td></tr>
               <tr><td>media</td><td><code>2</code></td><td>a 16-bit <A href="/native/commands/usage#consumer">Consumer usage</A></td><td>press and release</td></tr>
               <tr><td>axis</td><td><code>3</code></td><td>0=X, 1=Y, 2=wheel, 3=pan (the sign is the direction)</td><td>each delta</td></tr>
-              <tr><td>pad button</td><td><code>12</code></td><td>a <A href="/native/commands/usage#pad-buttons">pad button id</A></td><td>press and release</td></tr>
-              <tr><td>pad axis</td><td><code>13</code></td><td>a <A href="/native/commands/usage#pad-axes">stick axis or trigger</A></td><td>distance from the stick's centre, or the trigger's pull</td></tr>
-              <tr><td>pad motion</td><td><code>14</code></td><td>a <A href="/native/commands/usage#pad-motion">gyro or accelerometer axis</A></td><td>the sensor's value</td></tr>
-              <tr><td>pad touch</td><td><code>15</code></td><td>a <A href="/native/commands/usage#pad-touch">finger or its position</A></td><td>down and up, or distance from the touchpad's centre</td></tr>
-              <tr><td>pad output</td><td><code>16</code></td><td>a <A href="/native/commands/usage#pad-outputs">motor, haptic, trigger effect or light</A></td><td>the level the game set, <A href="/native/commands/lock#outputs">by output</A></td></tr>
-              <tr><td>key light</td><td><code>17</code></td><td>a <A href="/native/commands/usage#key-lights">keyboard LED usage</A></td><td>on and off, as the PC sets them</td></tr>
+              <tr><td>controller button</td><td><code>12</code></td><td>a <A href="/native/commands/usage#pad-buttons">controller button id</A></td><td>press and release</td></tr>
+              <tr><td>stick, trigger</td><td><code>13</code></td><td>a <A href="/native/commands/usage#pad-axes">stick axis or trigger</A></td><td>distance from the stick's centre, or the trigger's pull</td></tr>
+              <tr><td>gyro, accelerometer</td><td><code>14</code></td><td>a <A href="/native/commands/usage#pad-motion">gyro or accelerometer axis</A></td><td>the sensor's value</td></tr>
+              <tr><td>finger</td><td><code>15</code></td><td>a <A href="/native/commands/usage#pad-touch">finger or its position</A></td><td>down and up, or distance from the touchpad's centre</td></tr>
+              <tr><td>controller output</td><td><code>16</code></td><td>a <A href="/native/commands/usage#pad-outputs">motor, haptic, trigger effect or light</A></td><td>the level the PC set, <A href="/native/commands/lock#outputs">by output</A></td></tr>
+              <tr><td>keyboard light</td><td><code>17</code></td><td>a <A href="/native/commands/usage#key-lights">keyboard LED usage</A></td><td>on and off, as the PC sets them</td></tr>
             </tbody>
           </table>
         </div>
@@ -97,7 +97,7 @@ const Lock: Component = () => {
                 <tr><td>combine</td><td>A delta picks up one fixed-sign scale and one relative scale, multiplied. A <code>0</code> in either blocks.</td></tr>
                 <tr><td>carry</td><td>A mouse's native delta at 1 kHz is almost always <code>+/-1</code>, so the dropped fraction is banked per axis and sign: <code>40</code> on a run of <code>-1</code> emits <code>0 0 -1 0 -1</code>. A controller's value isn't banked.</td></tr>
                 <tr><td>saturate</td><td>A weighed value clamps to the field's declared range, never wraps, and forfeits the fraction it could not carry.</td></tr>
-                <tr><td>one bit</td><td>A button, key, media usage, finger or key light locks below <code>100</code> and passes at <code>100</code>. The box stores that, not the number sent.</td></tr>
+                <tr><td>one bit</td><td>A button, key, media usage, finger or keyboard light locks below <code>100</code> and passes at <code>100</code>. The box stores that, not the number sent.</td></tr>
                 <tr><td>sign</td><td>A negative reverses what it keeps: the magnitude is weighed and the result flipped, so <code>-100</code> is an inversion with no rounding. A negative on a momentary usage (one bit, nothing to reverse) is refused.</td></tr>
                 <tr><td>direction</td><td>The slot is picked from the sign of the delta <em>before</em> the weigh, so a directional negative does not loop: <code>-100</code> on <code>positive</code> sends rightward motion left and leaves leftward motion alone.</td></tr>
                 <tr><td>order</td><td>A scale takes effect before anything sent after it, a <A href="/native/commands/clip#set">clip's auto-lock</A> included. Once a later command's effect is emitted, no native input passes at the old scale.</td></tr>
@@ -130,11 +130,11 @@ const Lock: Component = () => {
                 <tr><th>Output</th><th>What the scale weighs</th></tr>
               </thead>
               <tbody>
-                <tr><td>motor, guide light</td><td>The level. A guide light the game blinks goes steady.</td></tr>
+                <tr><td>motor, guide light</td><td>The level. A guide light the PC blinks goes steady.</td></tr>
                 <tr><td>haptic</td><td>Each audio sample, on the direction of its sign.</td></tr>
                 <tr><td>trigger effect</td><td>The strength of each zone. An effect the box has no name for turns off below <code>100</code>.</td></tr>
                 <tr><td>light colour</td><td>Red, green and blue, each on its own level.</td></tr>
-                <tr><td>player lights, mute light</td><td>Off below <code>100</code>, as the game set them from <code>100</code> up.</td></tr>
+                <tr><td>player lights, mute light</td><td>Off below <code>100</code>, as the PC set them from <code>100</code> up.</td></tr>
               </tbody>
             </table>
           </div>
@@ -144,7 +144,7 @@ const Lock: Component = () => {
           <div class="table-scroll">
             <table class="api-params">
               <thead>
-                <tr><th>Name</th><th>Value</th><th>Axis or level</th><th>Button, key, media, finger, key light</th></tr>
+                <tr><th>Name</th><th>Value</th><th>Axis or level</th><th>Button, key, media, finger, keyboard light</th></tr>
               </thead>
               <tbody>
                 <tr><td>both</td><td><code>0</code></td><td>Both signs.</td><td>Press and release.</td></tr>
@@ -179,7 +179,7 @@ const Lock: Component = () => {
                 <tr><td>key</td><td>Every keyboard usage.</td><td>Honoured: <code>1</code> blocks press edges, <code>2</code> release edges, <code>0</code> both.</td><td>One entry, id <code>0xFFFF</code>.</td></tr>
                 <tr><td>media</td><td>Every Consumer usage.</td><td>As the key class.</td><td>One entry, id <code>0xFFFF</code>.</td></tr>
                 <tr><td>axis</td><td>X, Y, the wheel, and pan.</td><td>As a named axis.</td><td>One entry per axis, under its id.</td></tr>
-                <tr><td>controller classes, key light</td><td>Every id the real device has. A direction or scale a finger can't take skips the fingers.</td><td>As a named id.</td><td>One entry per id, under the id.</td></tr>
+                <tr><td>controller classes, keyboard light</td><td>Every id the real device has. A direction or scale a finger's contact can't take skips the contacts and still weighs the positions.</td><td>As a named id.</td><td>One entry per id, under the id.</td></tr>
               </tbody>
             </table>
           </div>
@@ -189,7 +189,7 @@ const Lock: Component = () => {
                 <tr><th>Blanket</th><th>Storage</th></tr>
               </thead>
               <tbody>
-                <tr><td>button, axis, controller classes, key light</td><td>Expanded on arrival, so a later command on one member overwrites only that member.</td></tr>
+                <tr><td>button, axis, controller classes, keyboard light</td><td>Expanded on arrival, so a later command on one member overwrites only that member.</td></tr>
                 <tr><td>key, media</td><td>One flag. A per-usage unlock doesn't lift it.</td></tr>
               </tbody>
             </table>
@@ -278,7 +278,7 @@ re-clone    the box binds a device again`}</pre>
           ]}
         />
         <p>
-          Halve what the game sends the heavy motor: <code>class = 16</code> (pad output),{' '}
+          Halve what the PC sends the heavy motor: <code>class = 16</code> (controller output),{' '}
           <code>id = 0</code>, <code>direction = 0</code>, <code>scale = 50</code>:
         </p>
         <ByteStrip
@@ -328,8 +328,8 @@ re-clone    the box binds a device again`}</pre>
               <tr><td>The window elapses</td><td>That axis has no bearing. Both relative directions stop applying, and the axis passes at its fixed-sign scale alone.</td></tr>
               <tr><td><A href="/native/commands/move#flags"><code>MOVE</code> with <code>DISCARD</code></A></td><td>Cleared, then set again by the command's delta. Only a zero-delta discard leaves the axis without a bearing.</td></tr>
               <tr><td>Motion held for a ride goes stale</td><td>Cleared with the held motion, on the next native motion report that would have carried it.</td></tr>
-              <tr><td>A change to <A href="/native/commands/option#move-ride"><code>OPTION(MOVE_RIDE)</code></A></td><td>Cleared, along with the held motion.</td></tr>
-              <tr><td>A change to <A href="/native/commands/option#bearing"><code>OPTION(BEARING)</code></A></td><td>Cleared, and the banked <A href="/native/commands/lock#scale">carry</A> with it.</td></tr>
+              <tr><td>A change to <A href="/native/commands/option#move-ride"><code>OPTION(MOVE_RIDE)</code></A></td><td>Cleared on the mouse's axes, along with the held motion. A controller's bearing stays.</td></tr>
+              <tr><td>A change to <A href="/native/commands/option#bearing"><code>OPTION(BEARING)</code></A></td><td>Cleared on the mouse's axes, and the banked <A href="/native/commands/lock#scale">carry</A> with it. A controller's bearing stays.</td></tr>
               <tr><td><A href="/native/commands/admin#reset"><code>RESET</code></A>, ~1 s of control-PC silence, link loss, detach</td><td>Cleared with the rest of the PC-owned state.</td></tr>
             </tbody>
           </table>

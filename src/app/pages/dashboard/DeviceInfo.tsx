@@ -247,18 +247,18 @@ export const PerformancePanel = () => {
                 <Row label="Main link">
                   <Drops lost={s().linkRxDrops > 0}>{s().linkRxDrops} dropped</Drops>
                 </Row>
-                <Row label="Mouse-side link">
+                <Row label="USB3 chip link">
                   <Drops lost={s().hostRxDrops > 0}>{s().hostRxDrops} dropped</Drops>
                 </Row>
                 {/* Relay drops are stream load, so info rather than warning. */}
                 <Row label="Relay">
                   <Drops lost={s().relayDrops > 0} variant="info">{s().relayDrops} dropped</Drops>
                 </Row>
-                <Show when={isPad()}>
+                <Show when={isPad() || s().audioInDrops > 0 || s().audioOutDrops > 0}>
                   <Row label="Audio to PC">
                     <Drops lost={s().audioInDrops > 0}>{plural(s().audioInDrops)} dropped</Drops>
                   </Row>
-                  <Row label="Audio to controller">
+                  <Row label="Audio to device">
                     <Drops lost={s().audioOutDrops > 0}>{plural(s().audioOutDrops)} dropped</Drops>
                   </Row>
                 </Show>

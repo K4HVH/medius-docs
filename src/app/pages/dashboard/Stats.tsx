@@ -42,7 +42,7 @@ const RESULT: Record<keyof Omit<WeekFlashes, 'week'>, string> = {
 // Flashes from the Flash page are still recorded under the page it replaced ('advanced').
 const PAGE: Record<string, string> = { update: 'Update', advanced: 'Flash', setup: 'Set up' };
 const ROUTE: Record<string, string> = { usb2: 'USB2', rom: 'ROM download' };
-const CHIPS: Record<string, string> = { both: 'Both chips', device: 'Main chip', host: 'Mouse-side chip' };
+const CHIPS: Record<string, string> = { both: 'Both chips', device: 'Main chip', host: 'USB3 chip' };
 const SOURCE: Record<string, string> = { release: 'Release', file: 'File', stock: 'MAKCU stock' };
 const KIND: Record<number, string> = { 3: 'Controller', 2: 'Mouse', 1: 'Keyboard', 0: 'Unknown' };
 

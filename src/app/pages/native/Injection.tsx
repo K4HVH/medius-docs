@@ -39,14 +39,14 @@ const Injection: Component = () => {
             </thead>
             <tbody>
               <tr><td>a <code>MOVE</code> while the mouse moves</td><td>The sum of both.</td></tr>
-              <tr><td>a <code>MOVE</code> on a stick the player is tilting</td><td>The sum of both, clamped to the stick's range.</td></tr>
+              <tr><td>a <code>MOVE</code> on a stick that's already tilted</td><td>The sum of both, clamped to the stick's range.</td></tr>
               <tr><td>an <code>INJECT</code> press with nothing held on the real device</td><td>The injected press.</td></tr>
               <tr><td>nothing</td><td>Native input only.</td></tr>
             </tbody>
           </table>
         </div>
         <p>
-          An <code>OUTPUT</code> goes the other way, to the real device, and replaces what the game wrote.
+          An <code>OUTPUT</code> goes the other way, to the real device, and replaces what the PC wrote.
         </p>
         <div class="callout callout--info">
           <p>
@@ -54,8 +54,10 @@ const Injection: Component = () => {
             <A href="/native/commands/output#output"><code>OUTPUT</code></A>,{' '}
             <A href="/native/commands/lock#lock"><code>LOCK</code></A>,{' '}
             <A href="/native/commands/catch#catch"><code>CATCH</code></A>, and{' '}
-            <A href="/native/commands/transform#transform"><code>TRANSFORM</code></A> share one
-            vocabulary: one <code>(class, id)</code> works across them all.
+            <A href="/native/commands/transform#transform"><code>TRANSFORM</code></A> name a
+            control by the same <A href="/native/commands/usage"><code>(class, id)</code></A>. <code>INJECT</code>{' '}
+            takes buttons, keys, media and fingers, <code>OUTPUT</code> takes motors, trigger effects and lights,
+            and the rest take every class.
           </p>
         </div>
       </PageHeader>
@@ -164,8 +166,12 @@ const Injection: Component = () => {
             </thead>
             <tbody>
               <tr>
-                <td>the mouse reported</td>
+                <td>a mouse reported</td>
                 <td>Native motion plus the drained accumulator. Buttons combine native state and overrides.</td>
+              </tr>
+              <tr>
+                <td>a keyboard or controller reported</td>
+                <td>The native report, with injected input merged in.</td>
               </tr>
               <tr>
                 <td>the mouse was still, with motion pending</td>
@@ -180,7 +186,7 @@ const Injection: Component = () => {
                 <td>Native reports carry it, <A href="/native/commands/option#spread">spread</A> across the command interval by default. A controller that reports only on change gets reports from the box.</td>
               </tr>
               <tr>
-                <td>nothing changed</td>
+                <td>nothing changed, and the real device is silent</td>
                 <td>Nothing. A held usage is one report, the edge, until it changes.</td>
               </tr>
               <tr>
@@ -191,8 +197,8 @@ const Injection: Component = () => {
           </table>
         </div>
         <p>
-          <A href="/native/commands/option#emit"><code>OPTION(EMIT)</code></A> paces the second row, by
-          default at the learnt native report rate.{' '}
+          <A href="/native/commands/option#emit"><code>OPTION(EMIT)</code></A> paces the reports the box
+          makes while the mouse is still, by default at the learnt native report rate.{' '}
           <A href="/native/commands/option#render"><code>OPTION(RENDER)</code></A>, on by default, shapes
           motion through a live per-device model.
         </p>
@@ -266,6 +272,10 @@ const Injection: Component = () => {
               <tr>
                 <td>device unplugged</td>
                 <td>The real device detaches.</td>
+              </tr>
+              <tr>
+                <td>controller disconnected</td>
+                <td>A controller leaves its dongle or puck. The box clears that controller's buttons, fingers, values and outputs, and nothing else.</td>
               </tr>
               <tr>
                 <td>re-clone</td>

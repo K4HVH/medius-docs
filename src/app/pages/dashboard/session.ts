@@ -151,7 +151,7 @@ export { flashErrorText };
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-// 'host': the main chip came back and decided, and the mouse-side chip never did.
+// 'host': the main chip came back and decided, and the USB3 chip never did.
 type Verdict = 'ok' | 'gone' | 'host';
 
 // An image marked invalid is about to reboot into the other one, so it is no verdict either.
@@ -233,7 +233,7 @@ export function createBoxSession(
       const id = boxId(v);
       if (id) report({ type: 'box', mac: id, fw: versionString(v), hostFw: chipVersion(info?.host), proto: v.protoVer });
     };
-    // The mouse-side chip's version comes from one FIRMWARE read.
+    // The USB3 chip's version comes from one FIRMWARE read.
     const announce = (l: SerialLink, v: Version) => {
       if (!hooks.report) return;
       void l
@@ -679,12 +679,12 @@ export function createBoxSession(
             setUpdateProgress({ phase: 'writing', chip: 'device', written, total }),
           );
         }
-        // A mouse-side chip that answered before the activate has to answer after it, whatever was sent.
+        // A USB3 chip that answered before the activate has to answer after it, whatever was sent.
         const hostBefore = ((await read()) ?? (await read()))?.host != null;
         setUpdateProgress({ phase: 'restarting' });
         updating = true;
         await l.activateFirmware();
-        // The link is reopened either way; the main chip reboots unless only the mouse-side chip was sent.
+        // The link is reopened either way; the main chip reboots unless only the USB3 chip was sent.
         resetView();
         await l.close().catch(() => undefined);
         const hostExpected = images.host !== undefined || hostBefore;
@@ -696,7 +696,7 @@ export function createBoxSession(
           // Shared, not page-local, so it survives a tab change; Device, Control and Update show it.
           setError(
             result === 'host'
-              ? "The update was sent, but the mouse-side chip isn't answering. Replug the box, then connect. If it still isn't answering, open Set up."
+              ? "The update was sent, but the USB3 chip isn't answering. Replug the box, then connect. If it still isn't answering, open Set up."
               : 'The update was sent, but the box did not come back. Replug it, then connect.',
           );
           if (result === 'gone') setProbe({ kind: 'silent' });

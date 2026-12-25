@@ -26,7 +26,7 @@ import { Panel, Panels } from '../../shell/Panel';
 import { Segmented } from '../../shell/Segmented';
 
 // Over USB2 both chips may be written in turn; each count names its chip.
-const CHIP_CUE: Record<string, string> = { host: 'Flashing the mouse-side chip', device: 'Flashing the main chip' };
+const CHIP_CUE: Record<string, string> = { host: 'Flashing the USB3 chip', device: 'Flashing the main chip' };
 
 const OTHER: Record<FlashChip, FlashChip> = { device: 'host', host: 'device' };
 
@@ -377,7 +377,7 @@ const ManualFlash = () => {
                     name="Chip"
                     options={[
                       { value: 'device', label: 'Main chip' },
-                      { value: 'host', label: 'Mouse-side chip' },
+                      { value: 'host', label: 'USB3 chip' },
                     ]}
                     value={chip()}
                     disabled={busy()}

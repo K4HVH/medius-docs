@@ -122,7 +122,7 @@ describe('Stats page', () => {
       'Update, USB2',
       'Set up, ROM download',
       'Flash, ROM download',
-      'Mouse-side chip',
+      'USB3 chip',
       'Australia',
       'Unknown',
       'Windows',

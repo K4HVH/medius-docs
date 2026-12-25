@@ -8,8 +8,9 @@ const Lock: Component = () => {
     <>
       <PageHeader>
         <p>
-          A scale sets how much of one <em>native</em> input reaches the game PC.{' '}
-          <A href="/native/injection">Injection</A> still drives that input unweighed.
+          A scale sets how much of one control gets through: <em>native</em> input to the game PC, or what the PC
+          writes to a motor, trigger effect or light.{' '}
+          <A href="/native/injection">Injection</A> still drives that control unweighed.
         </p>
         <pre class="diagram">{`  scale -100  native  <--   inverted
   scale 0     native  --X   blocked
@@ -35,7 +36,7 @@ const Lock: Component = () => {
         </p>
       </PageHeader>
 
-      <DocSection id="scale" title="scale" caption="Keep a percentage of a native input">
+      <DocSection id="scale" title="scale" caption="Keep a percentage of a control">
         <pre class="api-signature">fn scale(&self, target: impl Into&lt;LockTarget&gt;, direction: Direction, scale: i16) -&gt; Result&lt;()&gt;</pre>
         <p><span class="api-badge api-badge--executed">Fire-and-forget</span></p>
         <div class="table-scroll">
@@ -60,8 +61,8 @@ const Lock: Component = () => {
               <tr><td><A href="/library/types/enums#pad-axis"><code>PadAxis</code></A></td><td>The stick's distance from its centre, or the trigger's pull.</td></tr>
               <tr><td><A href="/library/types/enums#pad-motion"><code>PadMotion</code></A></td><td>The sensor's value.</td></tr>
               <tr><td><A href="/library/types/enums#pad-touch-axis"><code>PadTouchAxis</code></A></td><td>The finger's distance from the touchpad's centre.</td></tr>
-              <tr><td><A href="/library/types/enums#pad-motor"><code>PadMotor</code></A>, <A href="/library/types/enums#lock-target"><code>LockTarget::PadEffect</code></A>, <A href="/library/types/enums#pad-light"><code>PadLight::Guide</code></A></td><td>The level or strength the game set.</td></tr>
-              <tr><td><A href="/library/types/enums#pad-haptic"><code>PadHaptic</code></A></td><td>Each audio sample the game sent.</td></tr>
+              <tr><td><A href="/library/types/enums#pad-motor"><code>PadMotor</code></A>, <A href="/library/types/enums#lock-target"><code>LockTarget::PadEffect</code></A>, <A href="/library/types/enums#pad-light"><code>PadLight::Guide</code></A></td><td>The level or strength the PC set.</td></tr>
+              <tr><td><A href="/library/types/enums#pad-haptic"><code>PadHaptic</code></A></td><td>Each audio sample the PC sent.</td></tr>
               <tr><td><A href="/library/types/enums#pad-light"><code>PadLight::Colour</code></A></td><td>Each of red, green and blue.</td></tr>
               <tr><td><A href="/library/types/enums#pad-light"><code>PadLight::Player</code></A>, <A href="/library/types/enums#pad-light"><code>PadLight::Mute</code></A></td><td>The whole setting: &lt;100 turns the light off.</td></tr>
             </tbody>
@@ -70,7 +71,8 @@ const Lock: Component = () => {
         <p>
           A value is weighed by one fixed-direction scale times one relative scale, so a block in
           either zeroes it. <code>With</code> and <code>Against</code> need a live bearing (
-          <A href="/library/options#set-bearing"><code>set_bearing</code></A>).
+          <A href="/library/options#set-bearing"><code>set_bearing</code></A>), and weigh nothing on an
+          output or a finger's position.
         </p>
         <p>
           The value's sign before weighing picks which direction's scale applies:{' '}
@@ -92,10 +94,10 @@ device.scale(Axis::X, Direction::Against, 40)?;       // 40% of native motion op
 device.scale(Axis::X, Direction::With, 130)?;         // 130% of it along the injection
 device.scale(Axis::Y, Direction::Negative, 60)?;      // 60% of upward motion, always
 device.scale(PadAxis::LeftY, Direction::Both, -100)?; // left stick Y inverted
-device.scale(PadMotor::Low, Direction::Both, 50)?;    // the game's rumble at half`}</code></pre>
+device.scale(PadMotor::Low, Direction::Both, 50)?;    // the PC's rumble at half`}</code></pre>
       </DocSection>
 
-      <DocSection id="lock" title="lock" caption="Block a native input">
+      <DocSection id="lock" title="lock" caption="Block a control">
         <pre class="api-signature">fn lock(&self, target: impl Into&lt;LockTarget&gt;, direction: Direction) -&gt; Result&lt;()&gt;</pre>
         <p><span class="api-badge api-badge--executed">Fire-and-forget</span></p>
         <p>
@@ -110,7 +112,7 @@ device.scale(PadMotor::Low, Direction::Both, 50)?;    // the game's rumble at ha
             </thead>
             <tbody>
               <tr><td><code>target</code></td><td><code>impl Into&lt;<A href="/library/types/enums#lock-target">LockTarget</A>&gt;</code></td><td>What to block, as for <A href="/library/lock#scale"><code>scale</code></A>.</td></tr>
-              <tr><td><code>direction</code></td><td><A href="/library/types/enums#direction"><code>Direction</code></A></td><td>Which sign or edge to block. Anything but a usage also takes the bearing-relative <code>With</code> / <code>Against</code>.</td></tr>
+              <tr><td><code>direction</code></td><td><A href="/library/types/enums#direction"><code>Direction</code></A></td><td>Which sign or edge to block. Anything but a usage also takes the bearing-relative <code>With</code> / <code>Against</code>, which weigh nothing on an output or a finger's position.</td></tr>
             </tbody>
           </table>
         </div>
@@ -183,7 +185,7 @@ device.unlock_axis(Axis::Wheel, Direction::Positive)?;`}</code></pre>
               <tr><td><code>PadAxes</code></td><td>Every stick axis and trigger.</td></tr>
               <tr><td><code>PadMotion</code></td><td>Every gyro and accelerometer axis.</td></tr>
               <tr><td><code>PadTouch</code></td><td>Both fingers and their positions.</td></tr>
-              <tr><td><code>PadOutputs</code></td><td>Every motor, haptic, trigger effect and light the game sets.</td></tr>
+              <tr><td><code>PadOutputs</code></td><td>Every motor, haptic, trigger effect and light the PC sets.</td></tr>
               <tr><td><code>KeyLights</code></td><td>Every keyboard light.</td></tr>
             </tbody>
           </table>

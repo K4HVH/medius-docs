@@ -104,11 +104,11 @@ const CLASS_NAMES: Record<number, string> = {
   [CatchClass.Bus]: 'bus',
   [CatchClass.ClipTransfer]: 'clip-transfer',
   [CatchClass.PadButton]: 'controller-buttons',
-  [CatchClass.PadAxis]: 'sticks-triggers',
+  [CatchClass.PadAxis]: 'controller-values',
   [CatchClass.PadMotion]: 'motion-sensors',
-  [CatchClass.PadTouch]: 'touch',
+  [CatchClass.PadTouch]: 'touchpad',
   [CatchClass.PadOut]: 'controller-output',
-  [CatchClass.KeyLight]: 'key-lights',
+  [CatchClass.KeyLight]: 'keyboard-lights',
   [CatchClass.Any]: 'everything',
 };
 
@@ -555,7 +555,7 @@ const DeviceEventCatch = () => {
   const clockLine = createMemo(() => {
     const c = catchState()?.clock;
     if (!c || c.ageMs === null) return null;
-    return `The mouse-side chip's clock leads the main chip's by ${ms(c.offsetUs)} ms, measured ${c.ageMs} ms ago. The error is at most half the ${ms(c.delayUs)} ms round trip.`;
+    return `The USB3 chip's clock leads the main chip's by ${ms(c.offsetUs)} ms, measured ${c.ageMs} ms ago. The error is at most half the ${ms(c.delayUs)} ms round trip.`;
   });
 
   return (
@@ -803,7 +803,7 @@ const DeviceEventCatch = () => {
                   {events().length} shown, {catchState()?.dropped ?? 0} dropped by the box
                 </p>
               </Show>
-              <p class="mut">H is the mouse-side chip's clock, D the main chip's.</p>
+              <p class="mut">H is the USB3 chip's clock, D the main chip's.</p>
               <Show when={events().some((e) => e.ev.kind === 'traffic' && trafficRuleActed(e.ev.traffic))}>
                 <p class="mut">RULE marks a packet a rewrite rule changed, dropped, answered or refused.</p>
               </Show>

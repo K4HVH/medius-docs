@@ -21,10 +21,10 @@ const Move: Component = () => {
               <tr><td>wheel</td><td><A href="/library/move#wheel"><code>wheel</code></A></td><td><A href="/library/move#wheel-now"><code>wheel_now</code></A></td></tr>
               <tr><td>pan</td><td><A href="/library/move#pan"><code>pan</code></A></td><td><A href="/library/move#pan-now"><code>pan_now</code></A></td></tr>
               <tr><td>stick</td><td><A href="/library/move#move-stick"><code>move_stick</code></A></td><td><A href="/library/move#move-stick-now"><code>move_stick_now</code></A></td></tr>
-              <tr><td>trigger</td><td><A href="/library/move#move-trigger"><code>move_trigger</code></A></td><td><A href="/library/move#move-stick-now"><code>move_trigger_now</code></A></td></tr>
-              <tr><td>gyro</td><td><A href="/library/move#move-gyro"><code>move_gyro</code></A></td><td><A href="/library/move#move-stick-now"><code>move_gyro_now</code></A></td></tr>
-              <tr><td>accelerometer</td><td><A href="/library/move#move-accel"><code>move_accel</code></A></td><td><A href="/library/move#move-stick-now"><code>move_accel_now</code></A></td></tr>
-              <tr><td>finger</td><td><A href="/library/move#move-finger"><code>move_finger</code></A></td><td><A href="/library/move#move-stick-now"><code>move_finger_now</code></A></td></tr>
+              <tr><td>trigger</td><td><A href="/library/move#move-trigger"><code>move_trigger</code></A></td><td><A href="/library/move#move-trigger-now"><code>move_trigger_now</code></A></td></tr>
+              <tr><td>gyro</td><td><A href="/library/move#move-gyro"><code>move_gyro</code></A></td><td><A href="/library/move#move-gyro-now"><code>move_gyro_now</code></A></td></tr>
+              <tr><td>accelerometer</td><td><A href="/library/move#move-accel"><code>move_accel</code></A></td><td><A href="/library/move#move-accel-now"><code>move_accel_now</code></A></td></tr>
+              <tr><td>finger</td><td><A href="/library/move#move-finger"><code>move_finger</code></A></td><td><A href="/library/move#move-finger-now"><code>move_finger_now</code></A></td></tr>
             </tbody>
           </table>
         </div>
@@ -36,6 +36,10 @@ const Move: Component = () => {
           <A href="/library/move#flush-motion"><code>flush_motion</code></A> and{' '}
           <A href="/library/move#discard-motion"><code>discard_motion</code></A> act on mouse motion
           still held from earlier moves.
+        </p>
+        <p>
+          Every move but a finger's adds to native input. A <A href="/library/lock#lock"><code>lock</code></A> on the control
+          makes the injected value the whole value.
         </p>
       </PageHeader>
 
@@ -251,7 +255,7 @@ device.move_gyro(0, 0, 0)?;       // native again`}</code></pre>
             <tbody>
               <tr><td><code>x</code></td><td><code>i32</code></td><td>Millionths of g. Positive right.</td></tr>
               <tr><td><code>y</code></td><td><code>i32</code></td><td>Positive up.</td></tr>
-              <tr><td><code>z</code></td><td><code>i32</code></td><td>Positive towards the player.</td></tr>
+              <tr><td><code>z</code></td><td><code>i32</code></td><td>Positive towards the user.</td></tr>
             </tbody>
           </table>
         </div>
@@ -368,22 +372,119 @@ device.move_rel_now(100, 0)?;  // emits either way`}</code></pre>
         <pre><code class="language-rust">{`device.pan_now(-1)?;  // one step left, on the next report`}</code></pre>
       </DocSection>
 
-      <DocSection id="move-stick-now" title="move_stick_now / _trigger_now / _gyro_now / _accel_now / _finger_now" caption="Controller moves that bypass spreading">
+      <DocSection id="move-stick-now" title="move_stick_now" caption="Stick position that bypasses spreading">
         <pre class="api-signature">fn move_stick_now(&self, stick: PadStick, x: i32, y: i32) -&gt; Result&lt;()&gt;</pre>
-        <pre class="api-signature">fn move_trigger_now(&self, trigger: PadTrigger, value: i32) -&gt; Result&lt;()&gt;</pre>
-        <pre class="api-signature">fn move_gyro_now(&self, x: i32, y: i32, z: i32) -&gt; Result&lt;()&gt;</pre>
-        <pre class="api-signature">fn move_accel_now(&self, x: i32, y: i32, z: i32) -&gt; Result&lt;()&gt;</pre>
-        <pre class="api-signature">fn move_finger_now(&self, finger: PadTouch, x: u16, y: u16) -&gt; Result&lt;()&gt;</pre>
         <p><span class="api-badge api-badge--executed">Fire-and-forget</span></p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead>
+              <tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>stick</code></td><td><A href="/library/types/enums#pad-stick"><code>PadStick</code></A></td><td>The left or right stick.</td></tr>
+              <tr><td><code>x</code></td><td><code>i32</code></td><td>Added to the native X. Positive right, negative left.</td></tr>
+              <tr><td><code>y</code></td><td><code>i32</code></td><td>Added to the native Y. Positive down, negative up.</td></tr>
+            </tbody>
+          </table>
+        </div>
         <p>
-          Each is the call of the same name without <code>_now</code>, at <code>MoveTiming::Now</code>: the
-          next report carries the whole value.
+          <A href="/library/move#move-stick"><code>move_stick</code></A> with <code>MoveTiming::Now</code>.
         </p>
         <div class="api-response-label">EXAMPLE</div>
-        <pre><code class="language-rust">{`use medius::{PadStick, PadTrigger};
+        <pre><code class="language-rust">{`use medius::PadStick;
 
-device.move_stick_now(PadStick::Left, 0, -65535)?;    // fully up, on the next report
-device.move_trigger_now(PadTrigger::Right, 65535)?;   // fully pulled`}</code></pre>
+device.move_stick_now(PadStick::Left, 0, -65535)?;  // fully up, on the next report`}</code></pre>
+      </DocSection>
+
+      <DocSection id="move-trigger-now" title="move_trigger_now" caption="Trigger pull that bypasses spreading">
+        <pre class="api-signature">fn move_trigger_now(&self, trigger: PadTrigger, value: i32) -&gt; Result&lt;()&gt;</pre>
+        <p><span class="api-badge api-badge--executed">Fire-and-forget</span></p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead>
+              <tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>trigger</code></td><td><A href="/library/types/enums#pad-trigger"><code>PadTrigger</code></A></td><td>The left or right trigger.</td></tr>
+              <tr><td><code>value</code></td><td><code>i32</code></td><td>Added to the native pull. Positive pulled further.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          <A href="/library/move#move-trigger"><code>move_trigger</code></A> with <code>MoveTiming::Now</code>.
+        </p>
+        <div class="api-response-label">EXAMPLE</div>
+        <pre><code class="language-rust">{`use medius::PadTrigger;
+
+device.move_trigger_now(PadTrigger::Right, 65535)?;  // fully pulled, on the next report`}</code></pre>
+      </DocSection>
+
+      <DocSection id="move-gyro-now" title="move_gyro_now" caption="Rate of turn that bypasses spreading">
+        <pre class="api-signature">fn move_gyro_now(&self, x: i32, y: i32, z: i32) -&gt; Result&lt;()&gt;</pre>
+        <p><span class="api-badge api-badge--executed">Fire-and-forget</span></p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead>
+              <tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>x</code></td><td><code>i32</code></td><td>Pitch, in thousandths of a degree a second. Positive raises the far edge.</td></tr>
+              <tr><td><code>y</code></td><td><code>i32</code></td><td>Yaw. Positive turns left.</td></tr>
+              <tr><td><code>z</code></td><td><code>i32</code></td><td>Roll. Positive raises the right side.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          <A href="/library/move#move-gyro"><code>move_gyro</code></A> with <code>MoveTiming::Now</code>.
+        </p>
+        <div class="api-response-label">EXAMPLE</div>
+        <pre><code class="language-rust">{`device.move_gyro_now(0, 30_000, 0)?;  // turns left at 30 degrees a second, from the next report`}</code></pre>
+      </DocSection>
+
+      <DocSection id="move-accel-now" title="move_accel_now" caption="Acceleration that bypasses spreading">
+        <pre class="api-signature">fn move_accel_now(&self, x: i32, y: i32, z: i32) -&gt; Result&lt;()&gt;</pre>
+        <p><span class="api-badge api-badge--executed">Fire-and-forget</span></p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead>
+              <tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>x</code></td><td><code>i32</code></td><td>Millionths of g. Positive right.</td></tr>
+              <tr><td><code>y</code></td><td><code>i32</code></td><td>Positive up.</td></tr>
+              <tr><td><code>z</code></td><td><code>i32</code></td><td>Positive towards the user.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          <A href="/library/move#move-accel"><code>move_accel</code></A> with <code>MoveTiming::Now</code>.
+        </p>
+        <div class="api-response-label">EXAMPLE</div>
+        <pre><code class="language-rust">{`device.move_accel_now(500_000, 0, 0)?;  // 0.5 g to the right, on the next report`}</code></pre>
+      </DocSection>
+
+      <DocSection id="move-finger-now" title="move_finger_now" caption="Finger position that bypasses spreading">
+        <pre class="api-signature">fn move_finger_now(&self, finger: PadTouch, x: u16, y: u16) -&gt; Result&lt;()&gt;</pre>
+        <p><span class="api-badge api-badge--executed">Fire-and-forget</span></p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead>
+              <tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>finger</code></td><td><A href="/library/types/enums#pad-touch"><code>PadTouch</code></A></td><td>The first or second finger.</td></tr>
+              <tr><td><code>x</code></td><td><code>u16</code></td><td>0 at the left edge, 65535 at the right.</td></tr>
+              <tr><td><code>y</code></td><td><code>u16</code></td><td>0 at the top edge, 65535 at the bottom.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          <A href="/library/move#move-finger"><code>move_finger</code></A> with <code>MoveTiming::Now</code>.
+        </p>
+        <div class="api-response-label">EXAMPLE</div>
+        <pre><code class="language-rust">{`use medius::PadTouch;
+
+device.move_finger_now(PadTouch::First, 40000, 20000)?;  // there on the next report`}</code></pre>
       </DocSection>
 
       <DocSection id="flush-motion" title="flush_motion" caption="Emit what riding holds">

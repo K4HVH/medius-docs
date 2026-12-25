@@ -19,7 +19,8 @@ import { useDashboard } from './context';
 import { createReleaseChoice } from './releaseChoice';
 
 type Chips = 'both' | FlashChip;
-const NAME: Record<FlashChip, string> = { device: 'Main chip', host: 'Mouse-side chip' };
+const NAME: Record<FlashChip, string> = { device: 'Main chip', host: 'USB3 chip' };
+const inText = (c: FlashChip) => (c === 'device' ? 'main chip' : NAME[c]);
 const ASSET: Record<FlashChip, string> = { device: 'medius_device.bin', host: 'medius_host.bin' };
 const ORDER: FlashChip[] = ['device', 'host'];
 const fmt = (v: Semver | null) => (v ? `v${v.major}.${v.minor}.${v.patch}` : 'unknown');
@@ -46,7 +47,7 @@ export const Usb2Flash = (props: { onBusy?: (busy: boolean) => void }) => {
   };
   const [err, setErr] = createSignal<string | null>(null);
 
-  // Read again every 2 s, so a lost reply is retried and a mouse-side chip coming or going shows.
+  // Read again every 2 s, so a lost reply is retried and a USB3 chip coming or going shows.
   createEffect(() => {
     if (dash.status() !== 'connected') return;
     void dash.readFirmwareInfo();
@@ -142,11 +143,11 @@ export const Usb2Flash = (props: { onBusy?: (busy: boolean) => void }) => {
   const sentChips = () => ORDER.filter((c) => run()?.[c]);
   const reverted = () => sentChips().filter((c) => run()?.landed?.[c] === false);
   const landed = () => sentChips().filter((c) => run()?.landed?.[c] !== false);
-  // "The main chip runs v3.4.5 and the mouse-side chip v3.4.5."
+  // "The main chip runs v3.4.5 and the USB3 chip v3.4.5."
   const runs = (cs: FlashChip[]) =>
     cs.length === 2
-      ? `The main chip runs ${fmt(current('device'))} and the mouse-side chip ${fmt(current('host'))}.`
-      : `The ${NAME[cs[0]].toLowerCase()} runs ${fmt(current(cs[0]))}.`;
+      ? `The main chip runs ${fmt(current('device'))} and the USB3 chip ${fmt(current('host'))}.`
+      : `The ${inText(cs[0])} runs ${fmt(current(cs[0]))}.`;
   const otherWire = () => {
     const v = dash.version();
     return v && v.protoVer !== PROTO_VER ? v.protoVer : null;
@@ -157,7 +158,7 @@ export const Usb2Flash = (props: { onBusy?: (busy: boolean) => void }) => {
       <For each={reverted()}>
         {(c) => (
           <div class="callout callout--warning">
-            The new image didn't run, so the {NAME[c].toLowerCase()} went back to the firmware it had.
+            The new image didn't run, so the {inText(c)} went back to the firmware it had.
           </div>
         )}
       </For>
@@ -222,7 +223,7 @@ export const Usb2Flash = (props: { onBusy?: (busy: boolean) => void }) => {
               options={[
                 { value: 'both', label: 'Both chips', disabled: hostMissing() },
                 { value: 'device', label: 'Main chip' },
-                { value: 'host', label: 'Mouse-side chip', disabled: hostMissing() },
+                { value: 'host', label: 'USB3 chip', disabled: hostMissing() },
               ]}
               value={chips()}
               disabled={busy()}
@@ -230,7 +231,7 @@ export const Usb2Flash = (props: { onBusy?: (busy: boolean) => void }) => {
             />
           </div>
           <Show when={hostMissing()}>
-            <p class="mut">The mouse-side chip isn't answering. Flash it over USB3.</p>
+            <p class="mut">The USB3 chip isn't answering. Flash it over USB3.</p>
           </Show>
 
           <div class="labelled">
@@ -317,8 +318,8 @@ export const Usb2Flash = (props: { onBusy?: (busy: boolean) => void }) => {
 
           <Show when={split()}>
             <div class="callout callout--warning">
-              The main chip would run {fmt(after('device'))} and the mouse-side chip {fmt(after('host'))}. If those
-              versions don't work together, your device stops working and the mouse-side chip can only be flashed over
+              The main chip would run {fmt(after('device'))} and the USB3 chip {fmt(after('host'))}. If those
+              versions don't work together, your device stops working and the USB3 chip can only be flashed over
               USB3.
             </div>
             <div class="checks col">

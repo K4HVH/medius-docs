@@ -48,7 +48,7 @@ const Requests: Component = () => {
               <tr><td><code>3</code></td><td>Whole-device capabilities (mouse, keyboard, controller).</td><td><A href="/native/commands/requests#caps"><code>CAPS</code></A></td></tr>
               <tr><td><code>4</code></td><td>Native report rate.</td><td><A href="/native/commands/requests#rate"><code>RATE</code></A></td></tr>
               <tr><td><code>5</code></td><td>Delivery and telemetry counters.</td><td><A href="/native/commands/requests#stats"><code>STATS</code></A></td></tr>
-              <tr><td><code>6</code></td><td>Active input locks.</td><td><A href="/native/commands/requests#locks"><code>LOCKS</code></A></td></tr>
+              <tr><td><code>6</code></td><td>Active locks.</td><td><A href="/native/commands/requests#locks"><code>LOCKS</code></A></td></tr>
               <tr><td><code>7</code></td><td>Active catch subscription table, its drop counts, and the cross-chip clock estimate.</td><td><A href="/native/commands/requests#catch"><code>CATCH</code></A></td></tr>
               <tr><td><code>8</code></td><td>retired; folded into <A href="/native/commands/requests#caps"><code>CAPS</code></A></td><td>-</td></tr>
               <tr><td><code>9</code></td><td>Persistent box option, by <code>id</code>.</td><td><A href="/native/commands/requests#options"><code>OPTIONS</code></A></td></tr>
@@ -378,7 +378,7 @@ const Requests: Component = () => {
               <tr><td>5</td><td><code>kbd_flags</code></td><td><code>u8</code></td><td>keyboard, the bits below</td></tr>
               <tr><td>6</td><td><code>change_driven</code></td><td><code>u8</code></td><td>per class: b0 mouse, always 0 since it is continuous; b1 keyboard/media, 1 when bound</td></tr>
               <tr><td>7</td><td><code>pad_kind</code></td><td><code>u8</code></td><td>the controller's kind (below); 0 = no controller</td></tr>
-              <tr><td>8</td><td><code>pad_buttons</code></td><td><code>u64</code></td><td>one bit per <A href="/native/commands/usage#pad-buttons">pad button id</A> the controller has, b0 <code>SOUTH</code>, little-endian</td></tr>
+              <tr><td>8</td><td><code>pad_buttons</code></td><td><code>u64</code></td><td>one bit per <A href="/native/commands/usage#pad-buttons">controller button id</A> the controller has, b0 <code>SOUTH</code>, little-endian</td></tr>
               <tr><td>16</td><td><code>pad_axes</code></td><td><code>u8</code></td><td>one bit per <A href="/native/commands/usage#pad-axes">stick or trigger id</A></td></tr>
               <tr><td>17</td><td><code>pad_motion</code></td><td><code>u8</code></td><td>one bit per <A href="/native/commands/usage#pad-motion">gyro or accelerometer axis</A></td></tr>
               <tr><td>18</td><td><code>pad_touch</code></td><td><code>u8</code></td><td>one bit per <A href="/native/commands/usage#pad-touch">touchpad finger</A></td></tr>
@@ -556,7 +556,7 @@ const Requests: Component = () => {
               <tr><td>11</td><td><code>wakeups</code></td><td><code>u16</code></td><td>remote wakeups the clone signalled to the game PC, for the real device or an injection</td></tr>
               <tr><td>13</td><td><code>reset_count</code></td><td><code>u16</code></td><td>USB bus resets seen</td></tr>
               <tr><td>15</td><td><code>config_count</code></td><td><code>u16</code></td><td>re-enumerations, counted by SET_CONFIGURATION</td></tr>
-              <tr><td>17</td><td><code>link_rx_drops</code></td><td><code>u32</code></td><td>host-chip input frames the device chip couldn't take off the link; should stay 0</td></tr>
+              <tr><td>17</td><td><code>link_rx_drops</code></td><td><code>u32</code></td><td>host-chip input frames the device chip couldn't take off the link, and frames that came damaged; should stay 0</td></tr>
               <tr><td>21</td><td><code>host_rx_drops</code></td><td><code>u32</code></td><td>the same count on the host chip, relayed over the link; should stay 0</td></tr>
               <tr><td>25</td><td><code>relay_drops</code></td><td><code>u32</code></td><td><A href="/native/commands/requests#relay-drops">relayed traffic and commands</A> that went no further, none of it native input</td></tr>
               <tr><td>29</td><td><code>session</code></td><td><code>u16</code></td><td>releases of host-set state since boot (below); wraps at 0xFFFF, so compare for inequality</td></tr>
@@ -649,7 +649,7 @@ const Requests: Component = () => {
       <DocSection id="locks" title="LOCKS" caption="RESP payload, what = 6">
         <p>
           The <A href="/native/commands/requests#resp"><code>RESP</code></A> payload when{' '}
-          <code>what = 6</code>: native inputs currently weighed by{' '}
+          <code>what = 6</code>: the controls currently weighed by{' '}
           <A href="/native/commands/lock"><code>LOCK</code></A>. An empty list (<code>n = 0</code>) means everything passes.
         </p>
         <pre class="api-signature">QUERY  what = 6  ·  RESP 2 + 6n bytes</pre>
@@ -1086,8 +1086,8 @@ const Requests: Component = () => {
               <tr><td>26</td><td><code>xfer_errs</code></td><td><code>u16</code></td><td>clip transfers that completed with another status, got no answer, found no room in the queue, or were dropped behind a slow <code>0xFE</code></td></tr>
               <tr><td>28</td><td><code>gated</code></td><td><code>u16</code></td><td>raw reports and transfers discarded because <A href="/native/commands/option#imperfect"><code>OPTION(IMPERFECT)</code></A> was off</td></tr>
               <tr><td>30</td><td><code>held_n</code></td><td><code>u8</code></td><td>number of held usages that follow</td></tr>
-              <tr><td>+</td><td><code>class</code></td><td><code>u8</code></td><td>per held usage: 0=button 1=key 2=media 12=pad button 15=finger</td></tr>
-              <tr><td>+</td><td><code>id</code></td><td><code>u16</code></td><td>held usage id (button id, HID keycode, Consumer usage, pad button or finger), little-endian</td></tr>
+              <tr><td>+</td><td><code>class</code></td><td><code>u8</code></td><td>per held usage: 0=button 1=key 2=media 12=controller button 15=finger</td></tr>
+              <tr><td>+</td><td><code>id</code></td><td><code>u16</code></td><td>held usage id (button id, HID keycode, Consumer usage, controller button or finger), little-endian</td></tr>
               <tr><td>+</td><td><code>autolock</code></td><td><code>u16</code></td><td>config: the <A href="/native/commands/clip#autolock"><code>CLIP_SET</code></A> autolock bitmask, little-endian</td></tr>
               <tr><td>+</td><td><code>flags</code></td><td><code>u8</code></td><td>config: b0 loop, b1 retain, b2 finalized, b3 ride</td></tr>
               <tr><td>+</td><td><code>n_pkt</code></td><td><code>u8</code></td><td>config: number of <A href="/native/commands/clip#packet-triggers">packet triggers</A> that follow</td></tr>
@@ -1639,7 +1639,7 @@ const Requests: Component = () => {
               <tr><td>An installed entry</td><td>One 15-byte line, under its <code>(source, dest)</code> and the sign of its <code>level</code>.</td></tr>
               <tr><td>An entry the box refused</td><td>Absent. <code>TRANSFORM</code> is fire-and-forget, so this reply is the only confirmation an entry landed.</td></tr>
               <tr><td>An entry the 32-slot table turned away</td><td>Absent, with <code>flags</code> b0 (full) set.</td></tr>
-              <tr><td>An entry whose destination this configuration doesn't declare</td><td>Present and unchanged. It is <A href="/native/commands/transform#cross">inert</A>, not removed, and works again once the destination binds.</td></tr>
+              <tr><td>An entry with a control this configuration doesn't declare</td><td>Present and unchanged. It is <A href="/native/commands/transform#cross">inert</A>, not removed, and works again once both controls bind.</td></tr>
             </tbody>
           </table>
         </div>

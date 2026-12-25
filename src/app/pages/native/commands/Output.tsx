@@ -10,7 +10,7 @@ const Output: Component = () => {
       <PageHeader>
         <p>
           <A href="/native/commands/output#output"><code>OUTPUT</code></A> sets a motor, trigger effect
-          or light on the real device. The value replaces the game's until it's released.{' '}
+          or light on the real device. The value replaces the PC's until it's released.{' '}
           <A href="/native/injection#fire-and-forget">Fire-and-forget</A>.
         </p>
         <p>
@@ -34,7 +34,7 @@ const Output: Component = () => {
 
       <DocSection id="output" title="OUTPUT" caption="Set or release one output">
         <p>
-          <code>OUTPUT</code> holds one output at a value, or gives it back to the game.{' '}
+          <code>OUTPUT</code> holds one output at a value, or gives it back to the PC.{' '}
           <A href="/native/frame#opcodes">Opcode</A> <code>0x1F</code>.
         </p>
         <pre class="api-signature">OUTPUT  0x1F  ·  payload 4 to 9 bytes</pre>
@@ -46,8 +46,8 @@ const Output: Component = () => {
               <tr><th>Offset</th><th>Field</th><th>Type</th><th>Notes</th></tr>
             </thead>
             <tbody>
-              <tr><td>0</td><td><code>class</code></td><td><code>u8</code></td><td>16=pad output 17=key light</td></tr>
-              <tr><td>1</td><td><code>id</code></td><td><code>u16</code></td><td><A href="/native/commands/usage#pad-outputs">pad output id</A> or <A href="/native/commands/usage#key-lights">keyboard light id</A>, little-endian</td></tr>
+              <tr><td>0</td><td><code>class</code></td><td><code>u8</code></td><td>16=controller output 17=keyboard light</td></tr>
+              <tr><td>1</td><td><code>id</code></td><td><code>u16</code></td><td><A href="/native/commands/usage#pad-outputs">controller output id</A> or <A href="/native/commands/usage#key-lights">keyboard light id</A>, little-endian</td></tr>
               <tr><td>3</td><td><code>action</code></td><td><code>u8</code></td><td>0=release 1=set</td></tr>
               <tr><td>4</td><td><code>fields</code></td><td>varies</td><td>the value to set, by class and id; a release has none</td></tr>
             </tbody>
@@ -60,19 +60,19 @@ const Output: Component = () => {
               <tr><th>Name</th><th>Value</th><th>Effect</th></tr>
             </thead>
             <tbody>
-              <tr><td>set</td><td><code>1</code></td><td>Hold the output at this value, whatever the game writes.</td></tr>
-              <tr><td>release</td><td><code>0</code></td><td>Return the output to the last value the game wrote, or to <code>0</code>, off or dark if it wrote none.</td></tr>
+              <tr><td>set</td><td><code>1</code></td><td>Hold the output at this value, whatever the PC writes.</td></tr>
+              <tr><td>release</td><td><code>0</code></td><td>Return the output to the last value the PC wrote, or to <code>0</code>, off or dark if it wrote none.</td></tr>
             </tbody>
           </table>
         </div>
         <div class="api-response-label">EFFECT</div>
         <p>
-          A haptic (<code>id = 4</code> or <code>5</code>) plays the game's audio, so no value can be
+          A haptic (<code>id = 4</code> or <code>5</code>) plays the PC's audio, so no value can be
           set. Library bindings: <A href="/library/output#output"><code>output</code></A>,{' '}
           <A href="/library/output#release"><code>release</code></A>.
         </p>
         <div class="api-response-label">EXAMPLE</div>
-        <p>Give the heavy motor back to the game (<code>action = 0</code>):</p>
+        <p>Give the heavy motor back to the PC (<code>action = 0</code>):</p>
         <ByteStrip
           fields={[
             { value: 'A5', name: 'SOF' },
@@ -87,7 +87,7 @@ const Output: Component = () => {
         />
       </DocSection>
 
-      <DocSection id="motors" title="OUTPUT (motors)" caption="Rumble">
+      <DocSection id="motors" title="OUTPUT (motors)" caption="Motor levels">
         <p>
           With <code>class = 16</code> and <code>id = 0</code> to <code>3</code>, <code>OUTPUT</code>{' '}
           runs one motor.
@@ -101,7 +101,7 @@ const Output: Component = () => {
               <tr><th>Offset</th><th>Field</th><th>Type</th><th>Notes</th></tr>
             </thead>
             <tbody>
-              <tr><td>0</td><td><code>class</code></td><td><code>u8</code></td><td><code>16</code> = pad output</td></tr>
+              <tr><td>0</td><td><code>class</code></td><td><code>u8</code></td><td><code>16</code> = controller output</td></tr>
               <tr><td>1</td><td><code>id</code></td><td><code>u16</code></td><td>0=heavy 1=light 2=left trigger 3=right trigger, little-endian</td></tr>
               <tr><td>3</td><td><code>action</code></td><td><code>u8</code></td><td><code>1</code> = set</td></tr>
               <tr><td>4</td><td><code>level</code></td><td><code>u16</code></td><td><code>0</code> = still, <code>65535</code> = full strength, little-endian</td></tr>
@@ -110,7 +110,7 @@ const Output: Component = () => {
         </div>
         <div class="api-response-label">EFFECT</div>
         <p>
-          The other motors stay at the game's levels. Library binding:{' '}
+          The other motors stay at the PC's levels. Library binding:{' '}
           <A href="/library/output#output"><code>output</code></A> with a{' '}
           <A href="/library/types/enums#pad-motor"><code>PadMotor</code></A>.
         </p>
@@ -145,7 +145,7 @@ const Output: Component = () => {
               <tr><th>Offset</th><th>Field</th><th>Type</th><th>Notes</th></tr>
             </thead>
             <tbody>
-              <tr><td>0</td><td><code>class</code></td><td><code>u8</code></td><td><code>16</code> = pad output</td></tr>
+              <tr><td>0</td><td><code>class</code></td><td><code>u8</code></td><td><code>16</code> = controller output</td></tr>
               <tr><td>1</td><td><code>id</code></td><td><code>u16</code></td><td>6=left trigger 7=right trigger, little-endian</td></tr>
               <tr><td>3</td><td><code>action</code></td><td><code>u8</code></td><td><code>1</code> = set</td></tr>
               <tr><td>4</td><td><code>type</code></td><td><code>u8</code></td><td>which effect, listed below</td></tr>
@@ -211,7 +211,7 @@ const Output: Component = () => {
               <tr><th>Offset</th><th>Field</th><th>Type</th><th>Notes</th></tr>
             </thead>
             <tbody>
-              <tr><td>0</td><td><code>class</code></td><td><code>u8</code></td><td><code>16</code> = pad output</td></tr>
+              <tr><td>0</td><td><code>class</code></td><td><code>u8</code></td><td><code>16</code> = controller output</td></tr>
               <tr><td>1</td><td><code>id</code></td><td><code>u16</code></td><td>which light (table below), little-endian</td></tr>
               <tr><td>3</td><td><code>action</code></td><td><code>u8</code></td><td><code>1</code> = set</td></tr>
               <tr><td>4</td><td><code>value</code></td><td><code>u8</code> x 1 or 3</td><td>by light (table below)</td></tr>
@@ -284,7 +284,7 @@ const Output: Component = () => {
               <tr><th>Offset</th><th>Field</th><th>Type</th><th>Notes</th></tr>
             </thead>
             <tbody>
-              <tr><td>0</td><td><code>class</code></td><td><code>u8</code></td><td><code>17</code> = key light</td></tr>
+              <tr><td>0</td><td><code>class</code></td><td><code>u8</code></td><td><code>17</code> = keyboard light</td></tr>
               <tr><td>1</td><td><code>id</code></td><td><code>u16</code></td><td><A href="/native/commands/usage#key-lights">HID LED usage</A>, little-endian</td></tr>
               <tr><td>3</td><td><code>action</code></td><td><code>u8</code></td><td><code>1</code> = set</td></tr>
               <tr><td>4</td><td><code>on</code></td><td><code>u8</code></td><td>0=dark 1=lit</td></tr>

@@ -11,7 +11,7 @@ const Catch: Component = () => {
           <A href="/library/catch#input-events"><code>input_events</code></A> yields press and release
           edges, motion and controller values.{' '}
           <A href="/library/catch#catch-events"><code>catch_events</code></A> yields the raw frames
-          underneath, and the outputs the game sets. Input is observed before any{' '}
+          underneath, and the outputs the PC sets. Input is observed before any{' '}
           <A href="/library/lock"><code>lock</code></A> suppression or{' '}
           <A href="/library/inject">injection</A>. Dropping the stream, or <code>close()</code>,
           unsubscribes.
@@ -115,7 +115,7 @@ for event in &events {
               <tr><td>usages</td><td>One <A href="/library/types/structs#usage-snapshot"><code>UsageSnapshot</code></A> a class, with <code>direction</code> <code>Both</code>.</td></tr>
               <tr><td>sticks and triggers</td><td>One <A href="/library/types/structs#pad-axis-event"><code>PadAxisEvent</code></A>.</td></tr>
               <tr><td>fingers</td><td>One <A href="/library/types/structs#pad-touch-event"><code>PadTouchEvent</code></A> a finger.</td></tr>
-              <tr><td>controller outputs</td><td>One <A href="/library/types/structs#pad-output-event"><code>PadOutputEvent</code></A> for each the game has set. A haptic has none.</td></tr>
+              <tr><td>controller outputs</td><td>One <A href="/library/types/structs#pad-output-event"><code>PadOutputEvent</code></A> for each the PC has set. A haptic has none.</td></tr>
             </tbody>
           </table>
         </div>

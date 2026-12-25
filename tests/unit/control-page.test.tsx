@@ -147,10 +147,10 @@ describe('Control page', () => {
 
   it('still surfaces an update failure that left the page in an error state', async () => {
     const { findByRole } = mount(
-      stub({ status: () => 'error', error: () => 'the mouse-side chip did not come back' }),
+      stub({ status: () => 'error', error: () => 'the USB3 chip did not come back' }),
     );
     const alert = await findByRole('alert');
-    expect(alert.textContent).toContain('the mouse-side chip did not come back');
+    expect(alert.textContent).toContain('the USB3 chip did not come back');
   });
 
   it('says why the Connect button is disabled on an unsupported browser', async () => {
@@ -257,7 +257,7 @@ describe('Control page', () => {
     (await findByRole('tab', { name: 'Input catch' })).click();
     (await findByRole('button', { name: 'Watch' })).click();
     await new Promise((r) => setTimeout(r, 20));
-    expect(container.textContent).toMatch(/The mouse-side chip's clock leads the main chip's/);
+    expect(container.textContent).toMatch(/The USB3 chip's clock leads the main chip's/);
   });
 
   it('does not offer Start for a clip that is not loaded', async () => {

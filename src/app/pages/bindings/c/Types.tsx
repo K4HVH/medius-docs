@@ -211,7 +211,7 @@ const Types: Component = () => {
 
       <DocSection id="pad-button" title="MediusPadButton" caption="Controller button">
         <pre class="api-signature">{`enum MediusPadButton : uint8_t`}</pre>
-        <p>The names are the same on every controller, and <A href="/native/commands/usage#pad-buttons">pad button ids</A> gives each one's label. <code>N1</code> to <code>N32</code> are a generic controller's buttons, in the order it lists them.</p>
+        <p>The names are the same on every controller, and <A href="/native/commands/usage#pad-buttons">controller button ids</A> gives each one's label. <code>N1</code> to <code>N32</code> are a generic controller's buttons, in the order it lists them.</p>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Enumerator</th><th>Value</th><th>Enumerator</th><th>Value</th></tr></thead>
@@ -291,7 +291,7 @@ const Types: Component = () => {
               <tr><td><code>MEDIUS_PAD_MOTION_GYRO_Z</code></td><td><code>2</code></td><td>Roll. Positive as the right side rises.</td></tr>
               <tr><td><code>MEDIUS_PAD_MOTION_ACCEL_X</code></td><td><code>3</code></td><td>Acceleration to the right, in millionths of g.</td></tr>
               <tr><td><code>MEDIUS_PAD_MOTION_ACCEL_Y</code></td><td><code>4</code></td><td>Acceleration upwards. Reads <code>1000000</code> lying flat.</td></tr>
-              <tr><td><code>MEDIUS_PAD_MOTION_ACCEL_Z</code></td><td><code>5</code></td><td>Acceleration towards the player.</td></tr>
+              <tr><td><code>MEDIUS_PAD_MOTION_ACCEL_Z</code></td><td><code>5</code></td><td>Acceleration towards the user.</td></tr>
             </tbody>
           </table>
         </div>
@@ -327,7 +327,7 @@ const Types: Component = () => {
 
       <DocSection id="pad-output" title="MediusPadOutput" caption="Motor, haptic, trigger effect or light">
         <pre class="api-signature">{`enum MediusPadOutput : uint8_t`}</pre>
-        <p>Everything the game sets on a controller.</p>
+        <p>Everything the PC sets on a controller.</p>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Enumerator</th><th>Value</th><th>Meaning</th></tr></thead>
@@ -349,7 +349,7 @@ const Types: Component = () => {
         </div>
       </DocSection>
 
-      <DocSection id="pad-motor" title="MediusPadMotor" caption="Rumble motor">
+      <DocSection id="pad-motor" title="MediusPadMotor" caption="Controller motor">
         <pre class="api-signature">{`enum MediusPadMotor : uint8_t`}</pre>
         <div class="table-scroll">
           <table class="api-params">
@@ -366,7 +366,7 @@ const Types: Component = () => {
 
       <DocSection id="pad-haptic" title="MediusPadHaptic" caption="Haptic, driven by audio">
         <pre class="api-signature">{`enum MediusPadHaptic : uint8_t`}</pre>
-        <p>A haptic plays the game's audio, so <code>medius_device_output</code> can't set one.</p>
+        <p>A haptic plays the PC's audio, so <code>medius_device_output</code> can't set one.</p>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Enumerator</th><th>Value</th><th>Meaning</th></tr></thead>
@@ -442,7 +442,7 @@ const Types: Component = () => {
               <tr><td><code>MEDIUS_PAD_EFFECT_KIND_FEEDBACK</code></td><td><code>1</code></td><td>Resistance from <code>start</code> to <code>end</code>.</td></tr>
               <tr><td><code>MEDIUS_PAD_EFFECT_KIND_WEAPON</code></td><td><code>2</code></td><td>Resistance from <code>start</code> that gives way at <code>end</code>.</td></tr>
               <tr><td><code>MEDIUS_PAD_EFFECT_KIND_VIBRATION</code></td><td><code>3</code></td><td>Vibration from <code>start</code> to <code>end</code>, at <code>hz</code>.</td></tr>
-              <tr><td><code>MEDIUS_PAD_EFFECT_KIND_OTHER</code></td><td><code>255</code></td><td>Any other effect a game sends, in <code>raw</code>.</td></tr>
+              <tr><td><code>MEDIUS_PAD_EFFECT_KIND_OTHER</code></td><td><code>255</code></td><td>Any other effect the PC sends, in <code>raw</code>.</td></tr>
             </tbody>
           </table>
         </div>
@@ -471,7 +471,7 @@ const Types: Component = () => {
         </div>
       </DocSection>
 
-      <DocSection id="lock-target-kind" title="MediusLockTargetKind" caption="Which input a MediusLockTarget addresses">
+      <DocSection id="lock-target-kind" title="MediusLockTargetKind" caption="Which control a MediusLockTarget addresses">
         <pre class="api-signature">{`enum MediusLockTargetKind : uint8_t`}</pre>
         <p>
           The <code>kind</code> of a <A href="/bindings/c/types#lock-target"><code>MediusLockTarget</code></A>.
@@ -1139,7 +1139,7 @@ medius_device_catch_events(dev, filters, 2, &events);`}</code></pre>
       <DocSection id="trigger-effect" title="MediusTriggerEffect" caption="Trigger effect to set">
         <p>
           Build it with a <A href="/bindings/c/api#builders"><code>medius_trigger_effect_*</code></A>{' '}
-          helper. The effect a game set is a{' '}
+          helper. The effect the PC set is a{' '}
           <A href="/bindings/c/types#pad-output-event"><code>MediusPadEffect</code></A>. The zones each
           kind takes are on <A href="/library/output#trigger-effect">Output</A>.
         </p>
@@ -1389,7 +1389,7 @@ medius_device_catch_events(dev, filters, 2, &events);`}</code></pre>
               <tr><td><code>wakeups</code></td><td><code>uint16_t</code></td><td>Remote wakeups the clone signalled to the game PC, for the real device or an injection.</td></tr>
               <tr><td><code>reset_count</code></td><td><code>uint16_t</code></td><td>USB bus resets seen.</td></tr>
               <tr><td><code>config_count</code></td><td><code>uint16_t</code></td><td>SET_CONFIGURATION events (re-enumerations).</td></tr>
-              <tr><td><code>link_rx_drops</code></td><td><code>uint32_t</code></td><td>Input frames the device chip could not take off the link from the host chip (should stay 0).</td></tr>
+              <tr><td><code>link_rx_drops</code></td><td><code>uint32_t</code></td><td>Input frames the device chip could not take off the link from the host chip, and frames that came damaged (should stay 0).</td></tr>
               <tr><td><code>host_rx_drops</code></td><td><code>uint32_t</code></td><td>The same count on the host chip, relayed over the link (should stay 0).</td></tr>
               <tr><td><code>relay_drops</code></td><td><code>uint32_t</code></td><td>Relayed traffic and commands that went no further, none of it native input. See <A href="/native/commands/requests#relay-drops">what counts</A>.</td></tr>
               <tr><td><code>session</code></td><td><code>uint16_t</code></td><td>Times the box released some or all of the session state a host set. 0 at boot; it wraps, so compare for inequality. The library watches it for <A href="/library/lifecycle#restart">session recovery</A>.</td></tr>
@@ -1908,7 +1908,7 @@ for (uintptr_t i = 0; i < n; i++) {
           </table>
         </div>
       </DocSection>
-      <DocSection id="pad-output-event" title="MediusPadOutputEvent & MediusPadEffect" caption="Motor, haptic, trigger effect or light the game set">
+      <DocSection id="pad-output-event" title="MediusPadOutputEvent & MediusPadEffect" caption="Motor, haptic, trigger effect or light the PC set">
         <pre class="api-signature">{`struct MediusPadOutputEvent {
     uint8_t         output;        /* MEDIUS_PAD_OUTPUT_*                  */
     uint16_t        level;
@@ -1924,14 +1924,14 @@ struct MediusPadEffect {
     uint8_t raw[MEDIUS_PAD_EFFECT_BYTES];
 };`}</pre>
         <p>
-          The <code>pad_output</code> arm of a <A href="/bindings/c/types#catch-event"><code>MediusCatchEvent</code></A>: what the game set, before a
+          The <code>pad_output</code> arm of a <A href="/bindings/c/types#catch-event"><code>MediusCatchEvent</code></A>: what the PC set, before a
           lock, transform or output changes it. <code>output</code> names the live fields.
         </p>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th><code>output</code></th><th>Read</th><th>Value</th></tr></thead>
             <tbody>
-              <tr><td><code>MEDIUS_PAD_OUTPUT_MOTOR_*</code></td><td><code>level</code>, <code>duration_ms</code></td><td><code>0</code> to <code>65535</code>. <code>MEDIUS_PAD_DURATION_NONE</code> lasts until the game changes it.</td></tr>
+              <tr><td><code>MEDIUS_PAD_OUTPUT_MOTOR_*</code></td><td><code>level</code>, <code>duration_ms</code></td><td><code>0</code> to <code>65535</code>. <code>MEDIUS_PAD_DURATION_NONE</code> lasts until the PC changes it.</td></tr>
               <tr><td><code>MEDIUS_PAD_OUTPUT_HAPTIC_*</code></td><td><code>level</code></td><td>The loudest sample, <code>0</code> to <code>32768</code>.</td></tr>
               <tr><td><code>MEDIUS_PAD_OUTPUT_EFFECT_*</code></td><td><code>effect</code></td><td>A <code>MediusPadEffect</code>, below.</td></tr>
               <tr><td><code>MEDIUS_PAD_OUTPUT_LIGHT_COLOUR</code></td><td><code>r</code>, <code>g</code>, <code>b</code></td><td><code>0</code> to <code>255</code> each.</td></tr>
@@ -1950,7 +1950,7 @@ struct MediusPadEffect {
               <tr><td><code>start</code>, <code>end</code></td><td><code>uint8_t</code></td><td>The effect's first and last zone. A zone is a tenth of the trigger's pull, <code>0</code> at rest.</td></tr>
               <tr><td><code>strength</code></td><td><code>uint8_t</code></td><td><code>1</code> to <code>8</code>, or <code>0</code> when the kind has none.</td></tr>
               <tr><td><code>hz</code></td><td><code>uint8_t</code></td><td>A vibration's frequency.</td></tr>
-              <tr><td><code>raw</code></td><td><code>uint8_t[11]</code></td><td>The effect as the game wrote it.</td></tr>
+              <tr><td><code>raw</code></td><td><code>uint8_t[11]</code></td><td>The effect as the PC wrote it.</td></tr>
             </tbody>
           </table>
         </div>

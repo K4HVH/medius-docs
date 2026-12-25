@@ -127,8 +127,8 @@ medius_device_free(dev);`}</code></pre>
               <tr><td><code>medius_device_press(MediusDevice *dev, MediusUsage input)</code></td><td>Sends <code>MEDIUS_ACTION_PRESS</code>.</td></tr>
               <tr><td><code>medius_device_soft_release(MediusDevice *dev, MediusUsage input)</code></td><td>Sends <code>MEDIUS_ACTION_SOFT_RELEASE</code>.</td></tr>
               <tr><td><code>medius_device_force_release(MediusDevice *dev, MediusUsage input)</code></td><td>Sends <code>MEDIUS_ACTION_FORCE_RELEASE</code>.</td></tr>
-              <tr><td><code>medius_device_output(MediusDevice *dev, MediusOutputTarget target, MediusOutputValue value)</code></td><td>Set a motor, trigger effect or light, in place of the game's value. See <A href="/library/output">Output</A>.</td></tr>
-              <tr><td><code>medius_device_release_output(MediusDevice *dev, MediusOutputTarget target)</code></td><td>Give it back to the game.</td></tr>
+              <tr><td><code>medius_device_output(MediusDevice *dev, MediusOutputTarget target, MediusOutputValue value)</code></td><td>Set a motor, trigger effect or light, in place of the PC's value. See <A href="/library/output">Output</A>.</td></tr>
+              <tr><td><code>medius_device_release_output(MediusDevice *dev, MediusOutputTarget target)</code></td><td>Give it back to the PC.</td></tr>
             </tbody>
           </table>
         </div>
@@ -147,7 +147,7 @@ medius_device_output(dev, medius_output_target_key_light(MEDIUS_KEY_LIGHT_CAPS_L
                      medius_output_value_on(true));`}</code></pre>
       </DocSection>
 
-      <DocSection id="lock" title="Locks" caption="Weigh native input">
+      <DocSection id="lock" title="Locks" caption="Weigh a control">
         <p>See <A href="/library/lock">Lock</A>. A <A href="/bindings/c/types#lock-target"><code>MediusLockTarget</code></A> picks the control. <code>dir</code> takes a <A href="/bindings/c/types#direction"><code>MediusDirection</code></A> constant and <code>what</code> a <A href="/bindings/c/types#blanket"><code>MediusBlanket</code></A> constant; any other value is <code>MEDIUS_STATUS_ERR_INVALID_ARG</code> and sends no frame. Read the entries back with <A href="/bindings/c/api#inspectors"><code>medius_locks_scale_of</code></A> and <code>medius_locks_is_locked</code>.</p>
         <div class="table-scroll">
           <table class="api-params">
@@ -316,12 +316,12 @@ MediusStatus medius_device_input_events(MediusDevice *dev,
               <tr><td><code>medius_catch_filter_watch_axis(uint8_t axis)</code></td><td>One relative <A href="/bindings/c/types#axis"><code>MediusAxis</code></A>.</td></tr>
               <tr><td><code>medius_catch_filter_watch_pad_axis(uint8_t axis)</code></td><td>One stick axis or trigger, a <A href="/bindings/c/types#pad-axis"><code>MediusPadAxis</code></A>.</td></tr>
               <tr><td><code>medius_catch_filter_watch_pad_motion(uint8_t axis)</code></td><td>One gyro or accelerometer axis, a <A href="/bindings/c/types#pad-motion"><code>MediusPadMotion</code></A>.</td></tr>
-              <tr><td><code>medius_catch_filter_watch_pad_output(uint8_t output)</code></td><td>One motor, haptic, trigger effect or light the game sets, a <A href="/bindings/c/types#pad-output"><code>MediusPadOutput</code></A>.</td></tr>
+              <tr><td><code>medius_catch_filter_watch_pad_output(uint8_t output)</code></td><td>One motor, haptic, trigger effect or light the PC sets, a <A href="/bindings/c/types#pad-output"><code>MediusPadOutput</code></A>.</td></tr>
               <tr><td><code>medius_catch_filter_watch_class(uint8_t class_)</code></td><td>Every usage in one <A href="/bindings/c/types#input-kind"><code>MediusClass</code></A>.</td></tr>
               <tr><td><code>medius_catch_filter_watch_axes()</code></td><td>Every relative axis: X, Y, the wheel, and AC Pan.</td></tr>
               <tr><td><code>medius_catch_filter_watch_pad_axes()</code></td><td>Every stick axis and trigger.</td></tr>
               <tr><td><code>medius_catch_filter_watch_pad_motions()</code></td><td>Every gyro and accelerometer axis.</td></tr>
-              <tr><td><code>medius_catch_filter_watch_pad_outputs()</code></td><td>Every motor, haptic, trigger effect and light the game sets.</td></tr>
+              <tr><td><code>medius_catch_filter_watch_pad_outputs()</code></td><td>Every motor, haptic, trigger effect and light the PC sets.</td></tr>
               <tr><td><code>medius_catch_filter_all_input(MediusCatchFilter *out, uintptr_t cap)</code></td><td>Writes up to <code>cap</code> filters to <code>out</code>, together everything <code>medius_device_input_events</code> can report. Returns how many there are, a <code>uintptr_t</code>: <A href="/bindings/c/types#capacities"><code>MEDIUS_ALL_INPUT_FILTERS</code></A>.</td></tr>
               <tr><td><code>medius_catch_filter_traffic(MediusCatchClass class_, uint16_t id)</code></td><td>One traffic address: an endpoint, an interface, or a control endpoint number.</td></tr>
               <tr><td><code>medius_catch_filter_traffic_class(MediusCatchClass class_)</code></td><td>Every id within one traffic class.</td></tr>
@@ -498,7 +498,7 @@ if (medius_device_transfer(dev, 0, get_config, NULL, 0, reply, sizeof reply, &ou
 }`}</code></pre>
       </DocSection>
 
-      <DocSection id="transforms" title="Transforms" caption="Swap or remap a control on the wire">
+      <DocSection id="transforms" title="Transforms" caption="Swap, remap or copy a control">
         <p>
           Faithful transforms, no opt-in. See <A href="/library/transform">Transform</A> for the level
           or amount a <A href="/library/transform#pairs">pair of controls</A> takes, and set it with the{' '}

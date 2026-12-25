@@ -253,7 +253,7 @@ describe('DeviceOptions', () => {
     mock.spread = { percent: 50, spanUs: 4000 };
     const { queryByText, findByText } = render(() => <DeviceOptions />);
     await findByText('Over half the command interval.');
-    expect(queryByText('The whole delta, emitted on the next report.')).toBeNull();
+    expect(queryByText('The whole move, emitted on the next report.')).toBeNull();
     await findByText('Half · 4.0 ms');
   });
 
@@ -278,7 +278,7 @@ describe('DeviceOptions', () => {
   it('shows no interval chip at all with spreading off', async () => {
     mock.spread = { percent: 0, spanUs: 0 };
     const { container, queryByText, findByText } = render(() => <DeviceOptions />);
-    await findByText('The whole delta, emitted on the next report.');
+    await findByText('The whole move, emitted on the next report.');
     expect(queryByText('Waiting for injection')).toBeNull();
     // Scoped to this section: the riding and bearing chips carry the same "Name . N ms" shape.
     expect(container.querySelector('#spread')!.textContent).not.toMatch(/ ms/);

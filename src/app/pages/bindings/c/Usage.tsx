@@ -229,7 +229,7 @@ medius_device_free(dev);      /* last owner -> joins the background threads */`}
           <A href="/native/commands/usage#buttons">button id</A>,{' '}
           <A href="/native/commands/usage#keycodes">keycode</A>,{' '}
           <A href="/native/commands/usage#consumer">Consumer usage</A>,{' '}
-          <A href="/native/commands/usage#pad-buttons">pad button id</A>,{' '}
+          <A href="/native/commands/usage#pad-buttons">controller button id</A>,{' '}
           <A href="/native/commands/usage#pad-touch">finger</A>, or{' '}
           <A href="/native/commands/usage#key-lights">keyboard light</A>; one value serves inject, lock
           and catch.

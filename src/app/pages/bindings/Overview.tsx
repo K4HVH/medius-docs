@@ -79,7 +79,7 @@ const Overview: Component = () => {
               <tr><td><A href="/library/move">Move the cursor, wheel, sticks, triggers, sensors</A></td><td>yes</td><td>yes</td></tr>
               <tr><td><A href="/library/inject">Inject buttons, keys, media</A></td><td>yes</td><td>yes</td></tr>
               <tr><td><A href="/library/output">Set motors, trigger effects, lights</A></td><td>yes</td><td>yes</td></tr>
-              <tr><td><A href="/library/lock">Lock native input</A></td><td>yes</td><td>yes</td></tr>
+              <tr><td><A href="/library/lock">Lock or weigh controls</A></td><td>yes</td><td>yes</td></tr>
               <tr><td><A href="/library/transform">Swap, remap or copy controls</A></td><td>yes</td><td>yes</td></tr>
               <tr><td><A href="/library/catch">Catch live input (streams)</A></td><td>yes</td><td>yes</td></tr>
               <tr><td><A href="/library/clip">Buffered clip playback</A></td><td>yes</td><td>yes</td></tr>

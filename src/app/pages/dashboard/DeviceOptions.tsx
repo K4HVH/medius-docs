@@ -88,7 +88,7 @@ const EXACT_BLURB = {
 const SPREAD_PERCENTS: Record<string, number> = { off: 0, half: 50, full: 100 };
 
 const SPREAD_BLURB: Record<string, string> = {
-  off: 'The whole delta, emitted on the next report.',
+  off: 'The whole move, emitted on the next report.',
   half: 'Over half the command interval.',
   full: 'Over the whole command interval.',
 };
@@ -524,8 +524,7 @@ const DeviceOptions = (props: { proto?: number }) => {
 
       <Panel id="spread" title="Spread" aside={<GuideLink id="spread" />}>
         <p>
-          Spreads each command's delta across the command interval, so no single report carries all of
-          it.
+          Spreads each move across the command interval, so no single report carries all of it.
         </p>
         <Segmented
           name="spread-percent"

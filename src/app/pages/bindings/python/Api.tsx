@@ -102,9 +102,9 @@ dev.move_stick(PadStick.RIGHT, 0, 0)            # native again`}</code></pre>
             <tbody>
               <tr><td><code>dev.inject(input, action)</code></td><td>Apply an <A href="/bindings/python/types#action"><code>Action</code></A> to a usage.</td></tr>
               <tr><td><code>dev.press(input)</code></td><td>Sends <code>Action.PRESS</code>.</td></tr>
-              <tr><td><code>dev.soft_release(target)</code></td><td>Sends <code>Action.SOFT_RELEASE</code>. On a motor, trigger effect or light, gives it back to the game.</td></tr>
+              <tr><td><code>dev.soft_release(target)</code></td><td>Sends <code>Action.SOFT_RELEASE</code>. On a motor, trigger effect or light, gives it back to the PC.</td></tr>
               <tr><td><code>dev.force_release(input)</code></td><td>Sends <code>Action.FORCE_RELEASE</code>.</td></tr>
-              <tr><td><code>dev.output(target, value)</code></td><td>Set a motor, trigger effect or light, in place of the game's value. See <A href="/bindings/python/types#output-values">the value each takes</A>.</td></tr>
+              <tr><td><code>dev.output(target, value)</code></td><td>Set a motor, trigger effect or light, in place of the PC's value. See <A href="/bindings/python/types#output-values">the value each takes</A>.</td></tr>
             </tbody>
           </table>
         </div>
@@ -119,10 +119,10 @@ dev.press(PadButton.SOUTH)
 dev.output(PadMotor.LOW, 30000)
 dev.output(PadLight.COLOUR, Rgb(255, 0, 0))
 dev.output(KeyLight.CAPS_LOCK, True)
-dev.soft_release(PadMotor.LOW)   # the game's rumble again`}</code></pre>
+dev.soft_release(PadMotor.LOW)   # the PC's rumble again`}</code></pre>
       </DocSection>
 
-      <DocSection id="lock" title="Locks" caption="Weigh native input">
+      <DocSection id="lock" title="Locks" caption="Weigh a control">
         <p>See <A href="/library/lock">Lock</A>. A target is any control's enum member (<code>Axis.X</code>, <code>Key.W</code>, <code>PadAxis.LEFT_X</code>) or a built <A href="/bindings/python/types#locktarget"><code>LockTarget</code></A>; a <A href="/bindings/python/types#direction"><code>Direction</code></A> picks a direction, and <code>scale</code> takes one of the <A href="/bindings/python/types#scale-constants">scale constants</A>.</p>
         <div class="table-scroll">
           <table class="api-params">
@@ -305,7 +305,7 @@ b.transfer(0, Setup(0x21, 0x09, 0x0300, 0, 2), bytes([0x04, 0x01]))`}</code></pr
               <tr><td><code>clip.set_ride(on)</code></td><td>Run the clip's motion under <A href="/library/options#set-movement-riding">movement riding</A> (off = the box's clock, the default). While rendering is on with a profile armed, only the clip's wheel and pan ride.</td></tr>
               <tr><td><code>clip.finalize()</code></td><td>Fix a retained clip's end so it can replay and loop.</td></tr>
               <tr><td><code>clip.bind(trigger)</code></td><td>Bind a <A href="/bindings/python/types#cliptrigger"><code>ClipTrigger</code></A>: a native control or bus event + <A href="/bindings/python/types#edge"><code>Edge</code></A> fires a <A href="/bindings/python/types#clipaction"><code>ClipAction</code></A> (up to 32).</td></tr>
-              <tr><td><code>clip.unbind(on, edge, level=0)</code></td><td>Remove the input triggers on that source + edge; with a <code>level</code>, the one on that side of 0.</td></tr>
+              <tr><td><code>clip.unbind(on, edge, level=0)</code></td><td>Remove the control triggers on that source + edge; with a <code>level</code>, the one on that side of 0.</td></tr>
               <tr><td><code>clip.bind_packet(trigger)</code></td><td>Bind a <A href="/bindings/python/types#clippackettrigger"><code>ClipPacketTrigger</code></A>. A matched packet runs its <A href="/bindings/python/types#clipaction"><code>ClipAction</code></A> on the frame clock's next tick; only the <A href="/library/clip#packet-triggers">most specific</A> matching trigger acts. A trigger the box would refuse raises <A href="/bindings/python/types#subclasses"><code>ClipPacketTriggerError</code></A> before anything is sent: the <A href="/library/clip#packet-triggers">crate's refusals</A>, or a <code>selector_len</code> without <code>once_per_run</code>. A bind the box itself refuses leaves the set unchanged: compare <code>clip.query_config()</code>'s readback with what was bound.</td></tr>
               <tr><td><code>clip.unbind_packet(trigger)</code></td><td>Remove the packet trigger with that trigger's <code>(traffic_class, id, direction, match_bytes, mask)</code>. Its other fields are ignored. A key the box cannot hold is refused, as by <code>bind_packet()</code>.</td></tr>
               <tr><td><code>clip.clear_triggers()</code></td><td>Remove every trigger of both kinds.</td></tr>

@@ -125,11 +125,11 @@ assert!(!DeviceInfo::default().is_cloned()); // nothing cloned`}</code></pre>
           <table class="api-params">
             <thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead>
             <tbody>
-              <tr><td><code>mouse</code></td><td><A href="/library/types/structs#mouse-caps"><code>MouseCaps</code></A></td><td>The mouse half (all-zero when no mouse is bound).</td></tr>
-              <tr><td><code>keyboard</code></td><td><A href="/library/types/structs#kbd-caps"><code>KbdCaps</code></A></td><td>The keyboard half (all-zero when no keyboard is bound).</td></tr>
+              <tr><td><code>mouse</code></td><td><A href="/library/types/structs#mouse-caps"><code>MouseCaps</code></A></td><td>The mouse part (all-zero when no mouse is bound).</td></tr>
+              <tr><td><code>keyboard</code></td><td><A href="/library/types/structs#kbd-caps"><code>KbdCaps</code></A></td><td>The keyboard part (all-zero when no keyboard is bound).</td></tr>
               <tr><td><code>mouse_change_driven</code></td><td><code>bool</code></td><td>Always false: mouse motion is continuous, so its <A href="/library/types/structs#rate"><code>Rate</code></A> has a learned cadence.</td></tr>
               <tr><td><code>kbd_change_driven</code></td><td><code>bool</code></td><td>True when a keyboard is bound: it reports only on a key change, so its rate has no continuous cadence.</td></tr>
-              <tr><td><code>pad</code></td><td><A href="/library/types/structs#pad-caps"><code>PadCaps</code></A></td><td>The controller half (all-zero when no controller is bound).</td></tr>
+              <tr><td><code>pad</code></td><td><A href="/library/types/structs#pad-caps"><code>PadCaps</code></A></td><td>The controller part (all-zero when no controller is bound).</td></tr>
             </tbody>
           </table>
         </div>
@@ -240,7 +240,7 @@ assert_eq!(r.native_hz(), Some(1000.0));`}</code></pre>
               <tr><td><code>wakeups</code></td><td><code>u16</code></td><td>Remote wakeups the clone signalled to the game PC, for the real device or an injection.</td></tr>
               <tr><td><code>reset_count</code></td><td><code>u16</code></td><td>USB bus resets seen.</td></tr>
               <tr><td><code>config_count</code></td><td><code>u16</code></td><td>SET_CONFIGURATION events (re-enumerations).</td></tr>
-              <tr><td><code>link_rx_drops</code></td><td><code>u32</code></td><td>Input frames the device chip could not take off the link from the host chip (should stay 0).</td></tr>
+              <tr><td><code>link_rx_drops</code></td><td><code>u32</code></td><td>Input frames the device chip could not take off the link from the host chip, and frames that came damaged (should stay 0).</td></tr>
               <tr><td><code>host_rx_drops</code></td><td><code>u32</code></td><td>The same count on the host chip, relayed over the link (should stay 0).</td></tr>
               <tr><td><code>relay_drops</code></td><td><code>u32</code></td><td>Relayed traffic and commands that went no further, none of it native input. See <A href="/native/commands/requests#relay-drops">what counts</A>.</td></tr>
               <tr><td><code>session</code></td><td><code>u16</code></td><td>Releases of some or all of the session state a host set: held input, outputs, locks, subscriptions, rules, transforms, the clip, and an LED override. The library re-sends all but the LED override. 0 at boot. It wraps, so compare for inequality. The library watches it for <A href="/library/lifecycle#restart">session recovery</A>. The native <A href="/native/commands/requests#stats"><code>RESP(STATS)</code></A> lists what counts.</td></tr>
@@ -251,7 +251,7 @@ assert_eq!(r.native_hz(), Some(1000.0));`}</code></pre>
           </table>
         </div>
       </DocSection>
-      <DocSection id="locks" title="Locks" caption="Active input scales">
+      <DocSection id="locks" title="Locks" caption="Active scales">
         <p>
           The active set from <A href="/library/requests#query-locks"><code>query_locks()</code></A>,
           a list of <A href="/library/types/structs#lock-entry"><code>LockEntry</code></A> across
@@ -544,7 +544,7 @@ if let CatchEvent::PadAxes(p) = stream.recv()? {
           </table>
         </div>
       </DocSection>
-      <DocSection id="pad-output-event" title="PadOutputEvent" caption="Motor, haptic, trigger effect or light the game set">
+      <DocSection id="pad-output-event" title="PadOutputEvent" caption="Motor, haptic, trigger effect or light the PC set">
         <p>
           The payload of a{' '}
           <A href="/library/types/enums#catch-event"><code>CatchEvent::PadOutput</code></A>.{' '}
@@ -555,9 +555,9 @@ if let CatchEvent::PadAxes(p) = stream.recv()? {
           <table class="api-params">
             <thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead>
             <tbody>
-              <tr><td><code>ts_us</code></td><td><code>u32</code></td><td>When the game's write arrived, in box microseconds.</td></tr>
+              <tr><td><code>ts_us</code></td><td><code>u32</code></td><td>When the PC's write arrived, in box microseconds.</td></tr>
               <tr><td><code>clock</code></td><td><A href="/library/types/enums#clock-domain"><code>ClockDomain</code></A></td><td>Which chip's timer <code>ts_us</code> came from.</td></tr>
-              <tr><td><code>value</code></td><td><A href="/library/types/enums#pad-output-value"><code>PadOutputValue</code></A></td><td>What the game set, before a lock, a transform or an output changes it.</td></tr>
+              <tr><td><code>value</code></td><td><A href="/library/types/enums#pad-output-value"><code>PadOutputValue</code></A></td><td>What the PC set, before a lock, a transform or an output changes it.</td></tr>
             </tbody>
           </table>
         </div>
@@ -591,7 +591,7 @@ for event in &device.catch_events([CatchFilter::watch_pad_outputs()])? {
               <tr><td><code>start</code>, <code>end</code></td><td><code>u8</code></td><td>The first and last zone. A zone is a tenth of the trigger's travel, <code>0</code> at rest to <code>9</code>.</td></tr>
               <tr><td><code>strength</code></td><td><code>u8</code></td><td><code>1</code> to <code>8</code>, at the strongest zone.</td></tr>
               <tr><td><code>hz</code></td><td><code>u8</code></td><td>The frequency of a <code>Vibration</code>, <code>1</code> to <code>255</code>.</td></tr>
-              <tr><td><code>raw</code></td><td><code>[u8; 11]</code></td><td>The effect as the game wrote it.</td></tr>
+              <tr><td><code>raw</code></td><td><code>[u8; 11]</code></td><td>The effect as the PC wrote it.</td></tr>
             </tbody>
           </table>
         </div>
@@ -1272,7 +1272,7 @@ for t in &table.entries {
           <A href="/library/requests#clip-config"><code>ClipHandle::query_config()</code></A>: the
           readback of the handle setters (<code>set_autolock</code>, <code>set_loop</code>,{' '}
           <code>set_retain</code>, <code>set_ride</code>, <code>finalize</code>,{' '}
-          <code>bind_packet</code>). Input triggers read back in{' '}
+          <code>bind_packet</code>). Control triggers read back in{' '}
           <A href="/library/requests#query-clip-triggers"><code>query_clip_triggers</code></A>.
         </p>
         <div class="table-scroll">

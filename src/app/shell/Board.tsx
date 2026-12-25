@@ -59,7 +59,7 @@ const SMDS = [[0.07, 0.96], [0.93, 0.96], [0.04, 0.61]].map(([fx, fy]) => ({ x: 
 const CS = 0.114 * BW, CY = Y(0.386);
 const CHIPS: { key: Chip; x: number; name: string }[] = [
   { key: 'main', x: X(0.178), name: 'Main chip' },
-  { key: 'mouse', x: X(0.71), name: 'Mouse-side chip' },
+  { key: 'mouse', x: X(0.71), name: 'USB3 chip' },
 ];
 const BOOT_Y = Y(0.455);
 const BUTTONS: { port: Port; x: number; anchor: 'end' | 'start'; tx: number }[] = [

@@ -226,9 +226,9 @@ function updateReason(op: number, status: number, arg: number): string {
     case 0x14: return `the flash write failed (error ${arg}).`;
     case 0x15: return 'the image was corrupted in transit. Try again.';
     case 0x16: return `that is not a bootable image (error ${arg}).`;
-    case 0x17: return 'the mouse-side chip is not reachable.';
+    case 0x17: return 'the USB3 chip is not reachable.';
     case 0x18: return op === 0x04
-      ? 'the mouse-side chip did not come back. Power cycle the box.'
+      ? 'the USB3 chip did not come back. Power cycle the box.'
       : 'the box stopped answering and dropped the transfer.';
     case 0x19: return 'nothing is staged.';
     // Usually the op the box expected; a short END carries the bytes missing, a bad chunk its limit.
@@ -264,7 +264,7 @@ interface UpdateResp {
 const UPDATE_OP_TIMEOUT_MS = 20_000;
 /** ACTIVATE reboots the host chip and waits for it back on the link before the device chip follows. */
 const ACTIVATE_TIMEOUT_MS = 60_000;
-/** Outlasts the mouse-side chip's 40 s probation, which is the longer of the two. */
+/** Outlasts the USB3 chip's 40 s probation, which is the longer of the two. */
 export const CONFIRM_TIMEOUT_MS = 55_000;
 /** Replies held for a waiter that has not registered yet. A window is 16 frames; this is slack. */
 const UPDATE_BACKLOG_MAX = 64;

@@ -8,7 +8,7 @@ Built with [SolidJS](https://solidjs.com) and MidnightUI.
 
 | Section | What |
 |---|---|
-| Native API | Binary control protocol and box behaviour: hardware, transport, frame format, injection model, every command (opcodes `0x01`-`0x20`), and game pads. |
+| Native API | Binary control protocol and box behaviour: hardware, transport, frame format, injection model, every command (opcodes `0x01`-`0x20`), and controllers. |
 | Rust Library | `medius` crate reference: connecting, command bindings, keepalive, reconnect, and the `async` / `mock` / `tracing` features. |
 | Bindings | C ABI and Python bindings over the crate. |
 | Dashboard | In-browser box dashboard: connect, device info, firmware update, recovery, device log. |

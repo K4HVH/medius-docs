@@ -239,7 +239,7 @@ typedef struct MediusLogLine {          // from medius_log_stream_recv
               <tr><td>usages</td><td>one <A href="/bindings/c/types#usage-event"><code>MediusUsageEvent</code></A> a class, with <code>direction</code> <code>MEDIUS_DIRECTION_BOTH</code></td></tr>
               <tr><td>sticks and triggers</td><td>one <A href="/bindings/c/types#pad-axis-event"><code>MediusPadAxisEvent</code></A></td></tr>
               <tr><td>fingers</td><td>one <A href="/bindings/c/types#pad-touch-event"><code>MediusPadTouchEvent</code></A> a finger</td></tr>
-              <tr><td>controller outputs</td><td>one <A href="/bindings/c/types#pad-output-event"><code>MediusPadOutputEvent</code></A> for each the game has set; a haptic has none</td></tr>
+              <tr><td>controller outputs</td><td>one <A href="/bindings/c/types#pad-output-event"><code>MediusPadOutputEvent</code></A> for each the PC has set; a haptic has none</td></tr>
             </tbody>
           </table>
         </div>

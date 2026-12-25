@@ -82,7 +82,7 @@ describe('DeviceLock', () => {
 
   // The Input list, left open.
   const openOptions = async (container: HTMLElement): Promise<string[]> =>
-    open(container, 'Input').map((o) => o.textContent ?? '');
+    open(container, 'Control').map((o) => o.textContent ?? '');
 
   it('sends every-axis as the class blanket', async () => {
     const { getByText, container } = render(() => <DeviceLock />);

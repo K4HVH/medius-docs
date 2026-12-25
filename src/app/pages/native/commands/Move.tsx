@@ -11,7 +11,8 @@ const Move: Component = () => {
         <p>
           <A href="/native/commands/move#move"><code>MOVE</code></A> moves one control, picked by a{' '}
           <code>motion</code> byte. A mouse axis takes a delta. A controller's controls take a value, held until
-          the next <code>MOVE</code> for it.{' '}
+          the next <code>MOVE</code> for it. A <A href="/native/commands/lock#lock"><code>LOCK</code></A> at{' '}
+          <code>0</code> makes that value the whole value.{' '}
           <A href="/native/injection#fire-and-forget">Fire-and-forget</A>.
         </p>
         <p>

@@ -65,7 +65,7 @@ export function EffectFields(props: { name: string; value: Effect; onChange: (v:
   );
 }
 
-// `value` is null while the game's value is in force, and then nothing is picked.
+// `value` is null while the PC's value is in force, and then nothing is picked.
 export function OutputField(props: {
   pad: Pad;
   cls: number;
@@ -88,7 +88,7 @@ export function OutputField(props: {
     />
   );
   const colour = () => (props.value?.kind === 'colour' ? props.value : null);
-  // While the game's value is in force these fields already show 0, so setting 0 takes a button.
+  // While the PC's value is in force these fields already show 0, so setting 0 takes a button.
   const canDarken = () => props.cls === PAD_OUT && [PadOut.LightColour, PadOut.LightPlayer, PadOut.LightGuide].includes(props.id);
   const dark = () => (colour() ? colourText(colour()!) === '#000000' : props.value !== null && level() === 0);
   const darken = () => (props.id === PadOut.LightColour ? props.onChange({ kind: 'colour', r: 0, g: 0, b: 0 }) : light(0));

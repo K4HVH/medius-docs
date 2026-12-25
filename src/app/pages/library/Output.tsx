@@ -9,14 +9,14 @@ const Output: Component = () => {
       <PageHeader>
         <p>
           <A href="/library/output#output"><code>output</code></A> sets a motor, trigger effect or light
-          on the real device. The value replaces the game's until{' '}
+          on the real device. The value replaces the PC's until{' '}
           <A href="/library/output#release"><code>release</code></A>. Each call queues one{' '}
           <A href="/native/injection#fire-and-forget">fire-and-forget</A>{' '}
           <A href="/native/commands/output"><code>OUTPUT</code></A> frame.
         </p>
-        <pre class="diagram">{`  the game writes 20000           -->  motor at 20000
+        <pre class="diagram">{`  the PC writes 20000             -->  motor at 20000
   output(PadMotor::Low, 30000)    -->  motor at 30000
-  the game writes 5000            --X  motor still at 30000
+  the PC writes 5000              --X  motor still at 30000
   release(PadMotor::Low)          -->  motor at 5000`}</pre>
       </PageHeader>
 
@@ -88,10 +88,10 @@ device.output(PadLight::Guide, 128)?;       // half brightness`}</code></pre>
 
 device.output(PadTrigger::Left, TriggerEffect::feedback(3, 9, 4))?;
 device.output(PadTrigger::Right, TriggerEffect::vibration(6, 9, 5, 30))?;
-device.output(PadTrigger::Right, TriggerEffect::off())?;  // no effect, whatever the game sets`}</code></pre>
+device.output(PadTrigger::Right, TriggerEffect::off())?;  // no effect, whatever the PC sets`}</code></pre>
       </DocSection>
 
-      <DocSection id="release" title="release" caption="Return of an output to the game">
+      <DocSection id="release" title="release" caption="Return of an output to the PC">
         <pre class="api-signature">fn release(&self, target: impl Into&lt;ReleaseTarget&gt;) -&gt; Result&lt;()&gt;</pre>
         <p><span class="api-badge api-badge--executed">Fire-and-forget</span></p>
         <div class="table-scroll">
@@ -105,14 +105,14 @@ device.output(PadTrigger::Right, TriggerEffect::off())?;  // no effect, whatever
           </table>
         </div>
         <p>
-          The real device goes back to the last value the game wrote, or to <code>0</code>, off or dark if it
+          The real device goes back to the last value the PC wrote, or to <code>0</code>, off or dark if it
           wrote none.
         </p>
         <div class="api-response-label">EXAMPLE</div>
         <pre><code class="language-rust">{`use medius::{KeyLight, PadMotor};
 
 device.output(PadMotor::Low, 30000)?;
-device.release(PadMotor::Low)?;       // the game's level again
+device.release(PadMotor::Low)?;       // the PC's level again
 device.release(KeyLight::CapsLock)?;  // as the PC last set it`}</code></pre>
       </DocSection>
 

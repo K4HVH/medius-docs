@@ -163,7 +163,7 @@ afterEach(() => {
 const install = (r: ReturnType<typeof render>) =>
   r.getByRole('button', { name: /^install$/i }).click();
 
-// Install the main chip, clear USB1, install the mouse-side chip, clear USB3.
+// Install the main chip, clear USB1, install the USB3 chip, clear USB3.
 const walk = async () => {
   const r = mount();
   await waitFor(() => r.getByRole('button', { name: /^install$/i }));
@@ -253,7 +253,7 @@ describe('Setup', () => {
     expect(mock.flashed).toEqual([]);
   });
 
-  it('Show all ports on the mouse-side step opens the unfiltered chooser for the installer alone', async () => {
+  it('Show all ports on the USB3 chip step opens the unfiltered chooser for the installer alone', async () => {
     const r = mount();
     await waitFor(() => r.getByRole('button', { name: /^install$/i }));
     install(r);
@@ -359,7 +359,7 @@ describe('Setup', () => {
     expect(r.container.textContent).not.toMatch(/button next to USB1/i);
     // The instruction names the socket; the drawing beside it labels the chips.
     const cues = [...r.container.querySelectorAll('.cue')].map((c) => c.textContent).join(' ');
-    expect(cues).not.toMatch(/left button|right button|main chip|mouse-side chip/i);
+    expect(cues).not.toMatch(/left button|right button|main chip|USB3 chip/i);
   });
 
   it('an empty chooser lands on a retry that says what to fix, not on nothing', async () => {
@@ -422,7 +422,7 @@ describe('Setup', () => {
     expect(r.queryByRole('button', { name: /^install$/i })).toBeNull();
   });
 
-  it('writes the main chip image first and the mouse-side image second, never the other way', async () => {
+  it("writes the main chip image first and the USB3 chip's image second, never the other way", async () => {
     await walk();
     await waitFor(() =>
       expect(mock.flashed).toEqual(['medius_device-factory.bin', 'medius_host-factory.bin']),

@@ -96,7 +96,7 @@ describe('box reports', () => {
     expect(of('box')).toEqual([{ type: 'box', mac: MAC_HEX, fw: '3.4.4', hostFw: '3.4.2', proto: PROTO_VER }]);
   });
 
-  it('says nothing of the mouse-side chip when the FIRMWARE read goes unanswered', async () => {
+  it('says nothing of the USB3 chip when the FIRMWARE read goes unanswered', async () => {
     const b = new FakeBox({ mac: MAC });
     b.firmwareSilent = true;
     await connected(b);
@@ -242,7 +242,7 @@ describe('flash reports over USB2', () => {
     expect(of('box')).toEqual([]);
   });
 
-  it("a mouse-side chip that answers only after the run, on the image sent, landed", async () => {
+  it("a USB3 chip that answers only after the run, on the image sent, landed", async () => {
     const b = new FakeBox({ mac: MAC });
     b.firmware.host = null;
     b.next = { device: [3, 4, 5], host: [3, 4, 5] };

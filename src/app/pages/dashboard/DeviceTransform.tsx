@@ -80,7 +80,7 @@ const DeviceTransform = () => {
     all()
       .map((c) => ({ ...c, table: c.table.filter((u) => takes(c.value, u.id)) }))
       .filter((c) => c.table.length > 0);
-  // A haptic plays the game's audio, so nothing can be given to one.
+  // A haptic plays the PC's audio, so nothing can be given to one.
   const settable = createMemo(() => only((cls, id) => !isPadHaptic(cls, id)));
   const enough = () => settable().reduce((n, c) => n + c.table.length, 0) > 1;
 
@@ -171,7 +171,6 @@ const DeviceTransform = () => {
               onChange={setPickedSource}
               row
               classLabel="From"
-              usageLabel="Control"
             />
             <UsagePicker
               classes={destClasses()}
@@ -180,7 +179,6 @@ const DeviceTransform = () => {
               onChange={setDest}
               row
               classLabel={swapping() ? 'With' : 'To'}
-              usageLabel="Control"
             />
             <Show when={use()?.level || use()?.amount}>
               <div class="fields">

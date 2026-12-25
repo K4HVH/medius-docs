@@ -218,7 +218,7 @@ describe('DeviceInfo: the Performance card', () => {
     await findByText('PC delivery');
     expect(row(container, 'PC delivery')?.textContent).toBe('0 dropped, 0 recovered');
     expect(row(container, 'Main link')?.textContent).toBe('0 dropped');
-    expect(row(container, 'Mouse-side link')?.textContent).toBe('0 dropped');
+    expect(row(container, 'USB3 chip link')?.textContent).toBe('0 dropped');
     expect(row(container, 'Relay')?.textContent).toBe('0 dropped');
     expect(container.querySelector('#performance .chip')).toBeNull();
   });
@@ -230,7 +230,7 @@ describe('DeviceInfo: the Performance card', () => {
     await findByText('PC delivery');
     expect(chip(container, 'PC delivery')?.textContent).toBe('3 dropped, 1 recovered');
     expect(chip(container, 'Main link')?.textContent).toBe('4 dropped');
-    expect(chip(container, 'Mouse-side link')?.textContent).toBe('11 dropped');
+    expect(chip(container, 'USB3 chip link')?.textContent).toBe('11 dropped');
     expect(chip(container, 'Relay')?.textContent).toBe('202 dropped');
   });
 

@@ -421,18 +421,18 @@ describe('pad locks', () => {
     const classes = await list(container, 'Class');
     expect(names(classes)).toEqual(['Stick or trigger', 'Controller button', 'Motion sensor', 'Finger', 'Controller output']);
     fireEvent.click(classes[3]);
-    expect(names(await list(container, 'Input'))).toEqual([
+    expect(names(await list(container, 'Control'))).toEqual([
       'Every finger', 'First finger', 'Second finger', 'First finger X', 'First finger Y', 'Second finger X', 'Second finger Y',
     ]);
     await pick(container, 'Class', 'Controller output');
-    expect(names(await list(container, 'Input'))).toEqual([
+    expect(names(await list(container, 'Control'))).toEqual([
       'Every controller output', 'Heavy motor', 'Light motor', 'Left haptic', 'Right haptic', 'Left trigger effect', 'Right trigger effect',
       'Light colour', 'Player lights', 'Mute light',
     ]);
     // Each control's directions that act: a finger's position and an output have no bearing, and a motor only goes up.
     const directions = async (cls: string, input: string) => {
       await pick(container, 'Class', cls);
-      await pick(container, 'Input', input);
+      await pick(container, 'Control', input);
       return within(container).queryByRole('button', { name: /^Direction/ }) ? names(await list(container, 'Direction')) : [];
     };
     expect(await directions('Controller output', 'Heavy motor')).toEqual([]);
@@ -550,7 +550,7 @@ describe('pad clips', () => {
     const { container } = render(() => <DeviceClip />);
     const triggers = panel(container, 'clip-triggers');
     await pick(triggers, 'Class', 'Stick or trigger');
-    await pick(triggers, 'Input', 'Right trigger');
+    await pick(triggers, 'Control', 'Right trigger');
     await click(triggers, 'Bind');
     expect(box().clipTriggers()).toEqual([
       { cls: PAD_AXIS, id: PadAxis.RightTrigger, edge: Direction.Positive, action: ClipOp.Toggle, consume: false, oncePerRun: false, level: 32768 },
@@ -606,16 +606,16 @@ describe('pad catch', () => {
     await settle();
     const rows = [...panel(container, 'catch-lights').querySelectorAll('tr')].map((r) => [...r.children].map((c) => c.textContent));
     expect(rows).toEqual([['Num Lock light', 'Off'], ['Caps Lock light', 'On']]);
-    expect(container.textContent).toContain('key-lights [Caps Lock light] at start');
+    expect(container.textContent).toContain('keyboard-lights [Caps Lock light] at start');
   });
 
   it('watches one side of a class, and shows only the values that side follows', async () => {
     const { container } = render(() => <DeviceCatch />);
     fireEvent.click(within(container).getByRole('radio', { name: 'Custom' }));
-    await pick(container, 'Class', `sticks-triggers (${PAD_AXIS})`);
+    await pick(container, 'Class', `controller-values (${PAD_AXIS})`);
     fireEvent.click(within(container).getByRole('radio', { name: 'Positive' }));
     await click(container, 'Add');
-    expect(chips(container)).toEqual(['sticks-triggers any positive']);
+    expect(chips(container)).toEqual(['controller-values any positive']);
     await click(container, 'Watch');
     expect(box().catchState({ offsetUs: 0, ratePpb: 0, delayUs: 0, ageMs: 0 }).entries).toEqual([
       { cls: PAD_AXIS, id: CATCH_ID_ANY, dir: Direction.Positive, capture: 0, dropped: 0 },
@@ -675,7 +675,7 @@ describe('a pad with few controls, on every tab', () => {
     ]);
     fireEvent.pointerDown(within(inject).getByRole('button', { name: 'Push right stick right' }));
     expect(chips(panel(c, 'inject-held'))).toEqual(['Right stick X 100%']);
-    expect(names(await list(tab(c, 'locks'), 'Input'))).toEqual(['Every stick', 'Left stick X', 'Left stick Y', 'Right stick X']);
+    expect(names(await list(tab(c, 'locks'), 'Control'))).toEqual(['Every stick', 'Left stick X', 'Left stick Y', 'Right stick X']);
     expect(names(await list(tab(c, 'transforms'), 'From control'))).toEqual(['Left stick X', 'Left stick Y', 'Right stick X']);
     expect(names(await list(tab(c, 'catch'), 'Preset'))).toEqual(['Controller input', 'Raw endpoints', 'Bus events']);
     const build = panel(tab(c, 'clips'), 'clip-build');

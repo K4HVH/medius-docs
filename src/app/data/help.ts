@@ -37,7 +37,7 @@ export const HELP: readonly HelpGroup[] = [
       {
         id: 'nothing-to-install',
         q: 'Nothing to install to',
-        a: "Unplug every cable. Hold the button next to USB1 (USB3 for the mouse-side chip) while plugging that port into this computer, then press Install. If the port isn't listed, press Show all ports.",
+        a: "Unplug every cable. Hold the button next to USB1 (USB3 for the USB3 chip) while plugging that port into this computer, then press Install. If the port isn't listed, press Show all ports.",
         links: [SET_UP],
       },
       {
@@ -79,12 +79,12 @@ export const HELP: readonly HelpGroup[] = [
     ],
   },
   {
-    id: 'q-input',
-    title: 'Mouse and keyboard',
+    id: 'q-device',
+    title: 'Any device',
     items: [
       {
-        id: 'mouse-still',
-        q: "My mouse doesn't move",
+        id: 'device-still',
+        q: 'My mouse, keyboard or controller does nothing',
         a: 'Connect the box on the dashboard: Overview offers Allow imperfect when the device needs it.',
         links: [OPTIONS],
       },
@@ -98,6 +98,18 @@ export const HELP: readonly HelpGroup[] = [
         ],
       },
       {
+        id: 'no-options',
+        q: 'My box has no Options',
+        a: 'Options shows on v3.2.0 and later, with the options your firmware has. Update to get the rest. A box older than v3.2.0 goes through Set up once first.',
+        links: [{ label: 'Update', href: '/dashboard/update' }, SET_UP],
+      },
+    ],
+  },
+  {
+    id: 'q-input',
+    title: 'Mouse and keyboard',
+    items: [
+      {
         id: 'logitech',
         q: 'My Logitech mouse feels delayed, or runs at 125 Hz',
         a: 'Connect the box on the dashboard. At 125 Hz, press Force 1000 Hz on Overview and wait up to a minute for a restart. At other rates, open Options, press Allow imperfect, set Emit rate to Fixed and Wire rate to Forced at 1000 Hz, then press Apply.',
@@ -108,12 +120,6 @@ export const HELP: readonly HelpGroup[] = [
         q: 'My mouse clicks arrive late',
         a: 'Open Options, set Exact polling to Off and press Apply. For some mice, Overview offers Turn off Exact polling.',
         links: [{ label: 'Options', href: '/dashboard#exact-polling' }],
-      },
-      {
-        id: 'no-options',
-        q: 'My box has no Options',
-        a: 'Options shows on v3.2.0 and later, with the options your firmware has. Update to get the rest. A box older than v3.2.0 goes through Set up once first.',
-        links: [{ label: 'Update', href: '/dashboard/update' }, SET_UP],
       },
       {
         id: 'razer-8k',
@@ -143,12 +149,6 @@ export const HELP: readonly HelpGroup[] = [
         links: [{ label: 'Controllers', href: '/guide/compatibility#controllers' }],
       },
       {
-        id: 'controller-still',
-        q: "My controller doesn't do anything",
-        a: 'Connect the box on the dashboard: Overview offers Allow imperfect when the controller needs it.',
-        links: [OPTIONS],
-      },
-      {
         id: 'controller-bluetooth',
         q: 'Can I use my controller over Bluetooth?',
         a: 'No. Plug the controller, or its USB dongle, into USB3. A controller paired to the PC bypasses the box.',
@@ -156,8 +156,8 @@ export const HELP: readonly HelpGroup[] = [
       {
         id: 'controller-audio',
         q: "My controller's headset jack is silent",
-        a: "A DualSense's jack works through the box. On a controller marked as an imperfect clone, audio that doesn't fit the box is silent and everything else works.",
-        links: [{ label: 'Controllers', href: '/guide/compatibility#controllers' }],
+        a: "A DualSense's jack works through the box. A controller whose audio doesn't fit the box needs Allow imperfect, and its jack stays silent.",
+        links: [{ label: 'Limits', href: '/guide/compatibility#limits' }],
       },
       { id: 'controller-console', q: 'Does the box work on a console?', a: 'No. It works with a PC only.' },
     ],
@@ -207,7 +207,7 @@ export const HELP: readonly HelpGroup[] = [
       {
         id: 'how-update',
         q: 'How does an update work?',
-        a: "With all cables connected and USB2 in this computer, Update flashes both chips or either one. Each chip writes the new firmware beside the old one, then boots it. If the new one won't run, the chip goes back to the old one. The main chip passes the mouse-side chip its firmware.",
+        a: "With all cables connected and USB2 in this computer, Update flashes both chips or either one. Each chip writes the new firmware beside the old one, then boots it. If the new one won't run, the chip goes back to the old one. The main chip passes the USB3 chip its firmware.",
       },
       {
         id: 'not-on-version',
@@ -224,7 +224,7 @@ export const HELP: readonly HelpGroup[] = [
       {
         id: 'older-version',
         q: 'How do I go back to an older version?',
-        a: "On Flash, pick Older release and the version. With Via at Control port, one flash covers both chips. With Via at ROM download, flash the main chip, then the mouse-side chip, each with its button held. The Factory image also clears the box's settings. Versions before v3.2.0 aren't listed, because the dashboard can't connect to them.",
+        a: "On Flash, pick Older release and the version. With Via at Control port, one flash covers both chips. With Via at ROM download, flash the main chip, then the USB3 chip, each with its button held. The Factory image also clears the box's settings. Versions before v3.2.0 aren't listed, because the dashboard can't connect to them.",
         links: [FLASH],
       },
       {

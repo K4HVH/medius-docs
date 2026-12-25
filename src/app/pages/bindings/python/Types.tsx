@@ -75,7 +75,7 @@ const Types: Component = () => {
           </p>
           <div class="table-scroll">
             <table class="api-params">
-              <thead><tr><th>Member</th><th>Value</th><th>Aliases</th><th>Axis or level</th><th>Button, key, media, finger, key light</th><th>Traffic-class filter</th></tr></thead>
+              <thead><tr><th>Member</th><th>Value</th><th>Aliases</th><th>Axis or level</th><th>Button, key, media, finger, keyboard light</th><th>Traffic-class filter</th></tr></thead>
               <tbody>
                 <tr><td><code>BOTH</code></td><td><code>0</code></td><td>-</td><td>both signs; a scale sets the two fixed signs and passes <code>WITH</code> / <code>AGAINST</code> in full</td><td>press and release</td><td>both directions</td></tr>
                 <tr><td><code>POSITIVE</code></td><td><code>1</code></td><td><code>PRESS</code>, <code>IN</code></td><td>+x / +y / wheel-up only</td><td>the press edge</td><td>IN, device to PC</td></tr>
@@ -155,7 +155,7 @@ const Types: Component = () => {
                 <tr><td><code>PAD_AXES</code></td><td><code>6</code></td><td>every stick axis and trigger</td><td>a sign or the relative pair, on each axis</td></tr>
                 <tr><td><code>PAD_MOTION</code></td><td><code>7</code></td><td>every gyro and accelerometer axis</td><td>a sign or the relative pair, on each axis</td></tr>
                 <tr><td><code>PAD_TOUCH</code></td><td><code>8</code></td><td>both fingers and their positions</td><td>an edge on each finger, a sign on each position</td></tr>
-                <tr><td><code>PAD_OUTPUTS</code></td><td><code>9</code></td><td>every motor, haptic, trigger effect and light the game sets</td><td>a sign, on each output</td></tr>
+                <tr><td><code>PAD_OUTPUTS</code></td><td><code>9</code></td><td>every motor, haptic, trigger effect and light the PC sets</td><td>a sign, on each output</td></tr>
                 <tr><td><code>KEY_LIGHTS</code></td><td><code>10</code></td><td>every keyboard light</td><td>an edge, on each light</td></tr>
               </tbody>
             </table>
@@ -586,8 +586,8 @@ clip.clear_triggers()             # both kinds`}</code></pre>
                 <tr><td><code>CLIP_MOVES_MAX</code></td><td><code>16</code></td><td>the most controller moves one clip frame carries</td></tr>
                 <tr><td><code>CLIP_OUTPUTS_MAX</code></td><td><code>16</code></td><td>the most outputs one clip frame carries</td></tr>
                 <tr><td><code>CLIP_ENTRY_MAX</code></td><td><code>512</code></td><td>the most bytes one clip frame encodes to: one <code>CLIP_APPEND</code> payload</td></tr>
-                <tr><td><code>CLIP_TRIG_MAX</code></td><td><code>32</code></td><td>the most input triggers the box holds</td></tr>
-                <tr><td><code>CLIP_PKT_TRIG_MAX</code></td><td><code>8</code></td><td>the most packet triggers the box holds, beside its input triggers</td></tr>
+                <tr><td><code>CLIP_TRIG_MAX</code></td><td><code>32</code></td><td>the most control triggers the box holds</td></tr>
+                <tr><td><code>CLIP_PKT_TRIG_MAX</code></td><td><code>8</code></td><td>the most packet triggers the box holds, beside its control triggers</td></tr>
                 <tr><td><code>CLIP_PKT_MATCH_POOL</code></td><td><code>112</code></td><td>the match bytes the box holds across every packet trigger</td></tr>
                 <tr><td><code>PKT_MATCH_MAX</code></td><td><code>16</code></td><td>the most match bytes one packet trigger compares</td></tr>
               </tbody>
@@ -626,7 +626,7 @@ clip.clear_triggers()             # both kinds`}</code></pre>
                 <tr><td><code>PAD_AXIS</code></td><td><code>13</code></td><td>a <code>PadAxis</code></td><td>every stick axis and trigger</td></tr>
                 <tr><td><code>PAD_MOTION</code></td><td><code>14</code></td><td>a <code>PadMotion</code></td><td>every gyro and accelerometer axis</td></tr>
                 <tr><td><code>PAD_TOUCH</code></td><td><code>15</code></td><td>a <code>PadTouch</code></td><td>both fingers</td></tr>
-                <tr><td><code>PAD_OUTPUT</code></td><td><code>16</code></td><td>a <code>PadOutput</code></td><td>every motor, haptic, trigger effect and light the game sets</td></tr>
+                <tr><td><code>PAD_OUTPUT</code></td><td><code>16</code></td><td>a <code>PadOutput</code></td><td>every motor, haptic, trigger effect and light the PC sets</td></tr>
                 <tr><td><code>KEY_LIGHT</code></td><td><code>17</code></td><td>a <A href="/bindings/python/types#keylight"><code>KeyLight</code></A></td><td>every keyboard light</td></tr>
               </tbody>
             </table>
@@ -1284,7 +1284,7 @@ TriggerEffect(kind, start, end, strength, hz)`}</pre>
                 <tr><td><code>wakeups</code></td><td><code>int</code></td><td>remote wakeups the clone signalled to the game PC, for the real device or an injection</td></tr>
                 <tr><td><code>reset_count</code></td><td><code>int</code></td><td>resets seen</td></tr>
                 <tr><td><code>config_count</code></td><td><code>int</code></td><td>clone configures</td></tr>
-                <tr><td><code>link_rx_drops</code></td><td><code>int</code></td><td>input frames the device chip could not take off the link from the host chip</td></tr>
+                <tr><td><code>link_rx_drops</code></td><td><code>int</code></td><td>input frames the device chip could not take off the link from the host chip, and frames that came damaged</td></tr>
                 <tr><td><code>host_rx_drops</code></td><td><code>int</code></td><td>the same count on the host chip, relayed over the link</td></tr>
                 <tr><td><code>relay_drops</code></td><td><code>int</code></td><td>relayed traffic and commands that went no further, none of it native input: <A href="/native/commands/requests#relay-drops">what counts</A></td></tr>
                 <tr><td><code>session</code></td><td><code>int</code></td><td>times the box released some or all of the session state a host set. 0 at boot; it wraps, so compare for inequality. The library watches it for <A href="/library/lifecycle#restart">session recovery</A></td></tr>
@@ -1654,9 +1654,9 @@ for b in medius.list_boxes():
             <table class="api-params">
               <thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead>
               <tbody>
-                <tr><td><code>output</code></td><td><A href="/bindings/python/types#pad-ids"><code>PadOutput</code></A></td><td>the motor, haptic, trigger effect or light the game set</td></tr>
+                <tr><td><code>output</code></td><td><A href="/bindings/python/types#pad-ids"><code>PadOutput</code></A></td><td>the motor, haptic, trigger effect or light the PC set</td></tr>
                 <tr><td><code>level</code></td><td><code>int</code></td><td>a motor's or light's value, as <A href="/bindings/python/types#output-values"><code>dev.output</code></A> takes it, or a haptic's loudest sample, 0 to 32768</td></tr>
-                <tr><td><code>duration_ms</code></td><td><code>Optional[int]</code></td><td>how long a motor runs; <code>None</code> until the game changes it</td></tr>
+                <tr><td><code>duration_ms</code></td><td><code>Optional[int]</code></td><td>how long a motor runs; <code>None</code> until the PC changes it</td></tr>
                 <tr><td><code>effect</code></td><td><code>Optional[<A href="/bindings/python/types#padeffect">PadEffect</A>]</code></td><td>set for a trigger effect</td></tr>
                 <tr><td><code>colour</code></td><td><code>Optional[<A href="/bindings/python/types#rgb">Rgb</A>]</code></td><td>set for <code>LIGHT_COLOUR</code></td></tr>
               </tbody>
@@ -1673,7 +1673,7 @@ for b in medius.list_boxes():
                 <tr><td><code>start</code> / <code>end</code></td><td><code>int</code></td><td>the first and last zone, each a tenth of the trigger's travel, 0 to 9</td></tr>
                 <tr><td><code>strength</code></td><td><code>int</code></td><td>the strongest zone's, 0 to 8</td></tr>
                 <tr><td><code>hz</code></td><td><code>int</code></td><td>a vibration's frequency</td></tr>
-                <tr><td><code>raw</code></td><td><code>bytes</code></td><td>the 11 bytes the game wrote</td></tr>
+                <tr><td><code>raw</code></td><td><code>bytes</code></td><td>the 11 bytes the PC wrote</td></tr>
               </tbody>
             </table>
           </div>

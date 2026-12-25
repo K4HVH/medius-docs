@@ -25,11 +25,11 @@ const Usage: Component = () => {
               <tr><td>key</td><td><code>1</code></td><td>a <A href="/native/commands/usage#keycodes">HID keyboard usage</A></td></tr>
               <tr><td>media key</td><td><code>2</code></td><td>a 16-bit <A href="/native/commands/usage#consumer">Consumer usage</A></td></tr>
               <tr><td>cursor, wheel, pan</td><td><code>3</code></td><td>0=X 1=Y 2=wheel 3=pan</td></tr>
-              <tr><td>controller button</td><td><code>12</code></td><td>a <A href="/native/commands/usage#pad-buttons">pad button id</A></td></tr>
-              <tr><td>stick, trigger</td><td><code>13</code></td><td>a <A href="/native/commands/usage#pad-axes">pad axis id</A></td></tr>
-              <tr><td>gyro, accelerometer</td><td><code>14</code></td><td>a <A href="/native/commands/usage#pad-motion">pad motion id</A></td></tr>
-              <tr><td>finger on a touchpad</td><td><code>15</code></td><td>a <A href="/native/commands/usage#pad-touch">pad finger id</A></td></tr>
-              <tr><td>motor, haptic, trigger effect, controller light</td><td><code>16</code></td><td>a <A href="/native/commands/usage#pad-outputs">pad output id</A></td></tr>
+              <tr><td>controller button</td><td><code>12</code></td><td>a <A href="/native/commands/usage#pad-buttons">controller button id</A></td></tr>
+              <tr><td>stick, trigger</td><td><code>13</code></td><td>a <A href="/native/commands/usage#pad-axes">stick or trigger id</A></td></tr>
+              <tr><td>gyro, accelerometer</td><td><code>14</code></td><td>a <A href="/native/commands/usage#pad-motion">gyro or accelerometer id</A></td></tr>
+              <tr><td>finger on a touchpad</td><td><code>15</code></td><td>a <A href="/native/commands/usage#pad-touch">finger id</A></td></tr>
+              <tr><td>motor, haptic, trigger effect, controller light</td><td><code>16</code></td><td>a <A href="/native/commands/usage#pad-outputs">controller output id</A></td></tr>
               <tr><td>keyboard light</td><td><code>17</code></td><td>a <A href="/native/commands/usage#key-lights">HID LED usage</A></td></tr>
             </tbody>
           </table>
@@ -137,7 +137,7 @@ const Usage: Component = () => {
         </p>
       </DocSection>
 
-      <DocSection id="pad-buttons" title="Pad button ids" caption="Controller buttons (class = pad button)">
+      <DocSection id="pad-buttons" title="Controller button ids" caption="Face buttons, D-pad, bumpers and more (class = controller button)">
         <p>
           SDL3's numbers, the same on every kind of controller.{' '}
           <A href="/native/commands/requests#caps"><code>CAPS</code></A> <code>pad_buttons</code> has
@@ -174,7 +174,7 @@ const Usage: Component = () => {
         </p>
       </DocSection>
 
-      <DocSection id="pad-axes" title="Pad axis ids" caption="Sticks and triggers (class = pad axis)">
+      <DocSection id="pad-axes" title="Stick and trigger ids" caption="Sticks and triggers (class = stick, trigger)">
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Axis</th><th><code>id</code></th><th>Range</th></tr></thead>
@@ -192,9 +192,9 @@ const Usage: Component = () => {
         </p>
       </DocSection>
 
-      <DocSection id="pad-motion" title="Pad motion ids" caption="Gyro and accelerometer (class = pad motion)">
+      <DocSection id="pad-motion" title="Gyro and accelerometer ids" caption="Motion sensor axes (class = gyro, accelerometer)">
         <p>
-          SDL3's axes and signs, seen by the player with the controller held level.
+          SDL3's axes and signs, seen by the user with the controller held level.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -205,7 +205,7 @@ const Usage: Component = () => {
               <tr><td><code>GYRO_Z</code>, roll</td><td><code>2</code></td><td>thousandths of a degree a second</td><td>the right side rises</td></tr>
               <tr><td><code>ACCEL_X</code></td><td><code>3</code></td><td>millionths of g</td><td>right</td></tr>
               <tr><td><code>ACCEL_Y</code></td><td><code>4</code></td><td>millionths of g</td><td>up (<code>1000000</code> lying flat)</td></tr>
-              <tr><td><code>ACCEL_Z</code></td><td><code>5</code></td><td>millionths of g</td><td>towards the player</td></tr>
+              <tr><td><code>ACCEL_Z</code></td><td><code>5</code></td><td>millionths of g</td><td>towards the user</td></tr>
             </tbody>
           </table>
         </div>
@@ -216,7 +216,7 @@ const Usage: Component = () => {
         </p>
       </DocSection>
 
-      <DocSection id="pad-touch" title="Pad finger ids" caption="Fingers on the touchpad (class = pad touch)">
+      <DocSection id="pad-touch" title="Finger ids" caption="Fingers on the touchpad (class = finger)">
         <p>
           On a Steam Controller, the first finger is the left trackpad and the second is the right.
         </p>
@@ -237,7 +237,7 @@ const Usage: Component = () => {
         </p>
       </DocSection>
 
-      <DocSection id="pad-outputs" title="Pad output ids" caption="Motors, haptics, trigger effects and lights (class = pad output)">
+      <DocSection id="pad-outputs" title="Controller output ids" caption="Motors, haptics, trigger effects and lights (class = controller output)">
         <p>
           <A href="/native/commands/transform#pairs"><code>TRANSFORM</code></A> and{' '}
           <A href="/native/commands/clip#trigger">clip triggers</A> read each output as one number.
@@ -265,7 +265,7 @@ const Usage: Component = () => {
         </p>
       </DocSection>
 
-      <DocSection id="key-lights" title="Keyboard light ids" caption="Num Lock, Caps Lock and other lights (class = key light)">
+      <DocSection id="key-lights" title="Keyboard light ids" caption="Num Lock, Caps Lock and other lights (class = keyboard light)">
         <p>
           A usage from the LED page (0x08) of the{' '}
           <a href="https://www.usb.org/sites/default/files/hut1_5.pdf" target="_blank" rel="noreferrer">USB HID Usage Tables</a>.{' '}

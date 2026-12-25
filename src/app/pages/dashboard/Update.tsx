@@ -14,9 +14,9 @@ type Step = 'choose' | 'update' | 'done' | 'sent';
 type Which = 'both' | 'main' | 'mouse';
 type Stage = 'host' | 'device' | 'restart' | 'verify';
 
-const LABEL: Record<Which, string> = { both: 'Update both chips', main: 'Update main chip', mouse: 'Update mouse-side chip' };
-const STAGE_LABEL: Record<Stage, string> = { host: 'Mouse-side chip', device: 'Main chip', restart: 'Restart', verify: 'Verify' };
-// The mouse-side chip writes first, because the main chip's running firmware relays the mouse-side image.
+const LABEL: Record<Which, string> = { both: 'Update both chips', main: 'Update main chip', mouse: 'Update USB3 chip' };
+const STAGE_LABEL: Record<Stage, string> = { host: 'USB3 chip', device: 'Main chip', restart: 'Restart', verify: 'Verify' };
+// The USB3 chip writes first, because the main chip's running firmware relays the USB3 chip's image.
 const stagesFor = (device: boolean, host: boolean): Stage[] => [
   ...(host ? (['host'] as const) : []),
   ...(device ? (['device'] as const) : []),
@@ -190,7 +190,7 @@ export const Latest = () => {
   };
 
   // Over the connected control port: each chip writes its spare slot and boots it, and the box
-  // reverts anything that won't run. The mouse-side image is relayed over the inter-chip link.
+  // reverts anything that won't run. The USB3 chip's image is relayed over the inter-chip link.
   const runUpdate = async () => {
     setErr(null);
     clearOwn();
@@ -207,11 +207,11 @@ export const Latest = () => {
         return;
       }
       if (wantDevice && !da) {
-        setErr('This release has nothing for the main chip. Press Back and choose Mouse-side only.');
+        setErr('This release has nothing for the main chip. Press Back and choose USB3 chip only.');
         return;
       }
       if (wantHost && !ha) {
-        setErr('This release has nothing for the mouse-side chip. Press Back and choose Main only.');
+        setErr('This release has nothing for the USB3 chip. Press Back and choose Main chip only.');
         return;
       }
       const images: { device?: Uint8Array; host?: Uint8Array } = {};
@@ -280,10 +280,10 @@ export const Latest = () => {
                     Both chips
                   </Button>
                   <Button variant="secondary" disabled={busy()} onClick={() => choose('main')}>
-                    Main only
+                    Main chip only
                   </Button>
                   <Button variant="secondary" disabled={busy()} onClick={() => choose('mouse')}>
-                    Mouse-side only
+                    USB3 chip only
                   </Button>
                 </div>
               </Show>

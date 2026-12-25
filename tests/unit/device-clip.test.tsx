@@ -626,7 +626,7 @@ describe('DeviceClip packet triggers', () => {
   it('opens on an input, and swaps the input fields for the packet fields', async () => {
     mock.setClip(status());
     const { container, queryByLabelText } = render(() => <DeviceClip />);
-    expect(on(radio(container, 'Input'))).toBe(true);
+    expect(on(radio(container, 'Control'))).toBe(true);
     expect(hasRadio(container, 'Press')).toBe(true);
     expect(queryByLabelText('Match (hex)')).toBeNull();
     fireEvent.click(radio(container, 'Packet'));
@@ -960,7 +960,7 @@ describe('DeviceClip packet triggers', () => {
     expect(chipText).toContain('Start HID in 2');
     expect(chipText).toContain('Toggle vendor interrupt any');
     expect(chipText).toContain('Stop control 0');
-    expect(queryByText('Inputs (1/32)')).toBeTruthy();
+    expect(queryByText('Controls (1/32)')).toBeTruthy();
     expect(queryByText(/Packets \(3\/8, 4\/112 match\s+bytes\)/)).toBeTruthy();
 
     const rows = [...container.querySelectorAll('[data-packet-trigger]')].map((r) => ({

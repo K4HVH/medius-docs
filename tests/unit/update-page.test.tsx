@@ -158,8 +158,8 @@ const runUpdate = async (choice: RegExp) => {
   mock.s!.setStatus('connected');
   await waitFor(() => r.getByRole('button', { name: choice }));
   r.getByRole('button', { name: choice }).click();
-  await waitFor(() => r.getByRole('button', { name: /^update (both chips|main chip|mouse-side chip)$/i }));
-  r.getByRole('button', { name: /^update (both chips|main chip|mouse-side chip)$/i }).click();
+  await waitFor(() => r.getByRole('button', { name: /^update (both chips|main chip|USB3 chip)$/i }));
+  r.getByRole('button', { name: /^update (both chips|main chip|USB3 chip)$/i }).click();
   return r;
 };
 
@@ -214,35 +214,35 @@ describe('Update', () => {
     mock.assets = [host];
     const r = await runUpdate(/^both chips$/i);
     await waitFor(() => expect(r.container.textContent).toMatch(/nothing for the main chip/i));
-    expect(r.container.textContent).toMatch(/mouse-side only/i);
+    expect(r.container.textContent).toMatch(/usb3 chip only/i);
     expect(mock.updates).toBe(0);
   });
 
-  it('a release missing the mouse-side image points at the choice that works', async () => {
+  it("a release missing the USB3 chip's image points at the choice that works", async () => {
     mock.assets = [dev];
     const r = await runUpdate(/^both chips$/i);
-    await waitFor(() => expect(r.container.textContent).toMatch(/nothing for the mouse-side chip/i));
-    expect(r.container.textContent).toMatch(/main only/i);
+    await waitFor(() => expect(r.container.textContent).toMatch(/nothing for the USB3 chip/i));
+    expect(r.container.textContent).toMatch(/main chip only/i);
     expect(mock.updates).toBe(0);
   });
 
-  it('asking for the mouse-side chip is never answered about the main one', async () => {
+  it('asking for the USB3 chip is never answered about the main one', async () => {
     mock.assets = [];
-    const r = await runUpdate(/mouse-side only/i);
+    const r = await runUpdate(/usb3 chip only/i);
     await waitFor(() => expect(r.container.textContent).toMatch(/no update available right now/i));
     expect(r.container.textContent).not.toMatch(/nothing for the main chip/i);
   });
 
   it('a single-chip choice a half-published release DOES support just runs', async () => {
     mock.assets = [dev];
-    const r = await runUpdate(/main only/i);
+    const r = await runUpdate(/main chip only/i);
     await waitFor(() => expect(mock.updates).toBe(1));
     expect(r.container.textContent).not.toMatch(/nothing for the/i);
   });
 
-  it('the mirror: mouse-side only against a mouse-side-only release runs', async () => {
+  it('the mirror: USB3 chip only against a USB3-chip-only release runs', async () => {
     mock.assets = [host];
-    const r = await runUpdate(/mouse-side only/i);
+    const r = await runUpdate(/usb3 chip only/i);
     await waitFor(() => expect(mock.updates).toBe(1));
     expect(r.container.textContent).not.toMatch(/nothing for the/i);
   });
@@ -261,7 +261,7 @@ describe('Update', () => {
     expect(r.container.textContent).toMatch(/3\.4\.2/);
   });
 
-  it('the mouse-side chip reverting is not verified, even though the main chip moved', async () => {
+  it('the USB3 chip reverting is not verified, even though the main chip moved', async () => {
     // The device version alone cannot speak for the chip behind the link, and a chip that reverts
     // answers a handshake perfectly well.
     mock.assets = [dev, host];
@@ -273,18 +273,18 @@ describe('Update', () => {
     expect(r.container.textContent).not.toMatch(/updated and verified/i);
   });
 
-  it('a mouse-side update is judged on the mouse-side chip, not the one it never touched', async () => {
+  it('a USB3 chip update is judged on the USB3 chip, not the one it never touched', async () => {
     mock.assets = [host];
-    const r = await runUpdate(/mouse-side only/i);
+    const r = await runUpdate(/usb3 chip only/i);
     mock.s!.setFirmwareInfo(fw(reverted));
     await waitFor(() =>
       expect(r.container.textContent).toMatch(/not on the version sent/i),
     );
   });
 
-  it('a main-only update is judged on the main chip, whatever the mouse-side chip runs', async () => {
+  it('a main-only update is judged on the main chip, whatever the USB3 chip runs', async () => {
     mock.assets = [dev];
-    const r = await runUpdate(/main only/i);
+    const r = await runUpdate(/main chip only/i);
     mock.s!.setFirmwareInfo(fw(reverted));
     await waitFor(() => expect(r.container.textContent).toMatch(/updated and verified/i));
   });
@@ -364,7 +364,7 @@ describe('Update', () => {
     expect(back.className).toContain('button--secondary');
     expect(back.className).not.toContain('compact');
     // Same row as Update, so it reads as the pair it is.
-    const update = r.getByRole('button', { name: /^update (both chips|main chip|mouse-side chip)$/i });
+    const update = r.getByRole('button', { name: /^update (both chips|main chip|USB3 chip)$/i });
     expect(back.parentElement).toBe(update.parentElement);
   });
 
@@ -393,8 +393,8 @@ describe('Update', () => {
     mock.s!.setStatus('connected');
     await waitFor(() => r.getByRole('button', { name: 'Both chips' }));
     r.getByRole('button', { name: 'Both chips' }).click();
-    await waitFor(() => r.getByRole('button', { name: /^update (both chips|main chip|mouse-side chip)$/i }));
-    expect(r.getByRole('button', { name: /^update (both chips|main chip|mouse-side chip)$/i })).toBeDisabled();
+    await waitFor(() => r.getByRole('button', { name: /^update (both chips|main chip|USB3 chip)$/i }));
+    expect(r.getByRole('button', { name: /^update (both chips|main chip|USB3 chip)$/i })).toBeDisabled();
   });
 
   it("choosing an update leaves a result Advanced is still showing alone", async () => {
@@ -412,8 +412,8 @@ describe('Update', () => {
     const r = mount();
     mock.s!.setStatus('connected');
     await waitFor(() => r.getByRole('button', { name: 'Both chips' }));
-    expect(r.getByRole('button', { name: /main only/i })).toBeTruthy();
-    expect(r.getByRole('button', { name: /mouse-side only/i })).toBeTruthy();
+    expect(r.getByRole('button', { name: /main chip only/i })).toBeTruthy();
+    expect(r.getByRole('button', { name: /usb3 chip only/i })).toBeTruthy();
     expect(r.container.textContent).not.toMatch(/BOOT|unplug/i);
   });
 });

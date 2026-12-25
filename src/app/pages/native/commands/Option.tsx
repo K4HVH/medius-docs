@@ -135,7 +135,7 @@ const Option: Component = () => {
                 <tr><th>Isochronous endpoints</th><th>Opt-in off</th><th>Opt-in on</th></tr>
               </thead>
               <tbody>
-                <tr><td>≤2 of them IN, with packets of ≤511 bytes in and out together (a DualSense's 588 fit too)</td><td>Cloned, every packet relayed.</td><td>The same.</td></tr>
+                <tr><td>≤2 of them IN, with packets of ≤511 bytes each and ≤576 in and out together (≤648 with 1 of them IN and ≤2 other IN endpoints in use, as on a DualSense)</td><td>Cloned, every packet relayed.</td><td>The same.</td></tr>
                 <tr><td>&gt;2 of them IN, or packets too large for the box (a webcam's)</td><td>Refused.</td><td>Cloned, with all the audio and video silent.</td></tr>
                 <tr><td>one numbered ≥7</td><td>Refused.</td><td>Cloned, with that endpoint silent.</td></tr>
               </tbody>
@@ -262,7 +262,7 @@ const Option: Component = () => {
             Fixed snaps to <code>1000/n</code> Hz and caps at 1 kHz, so 1000, 500, 333 and 250 are exact
             (<code>0</code> means 1000).
           </p>
-          <p>The pace is a ceiling. The box emits only while injection is pending.</p>
+          <p>The pace is a ceiling. The box emits only while injection is pending. A controller's reports keep the controller's rate in every mode.</p>
         </div>
         <div class="api-response-label">FORCE_HZ</div>
         <div class="table-scroll">

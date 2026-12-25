@@ -163,7 +163,7 @@ const Setup = () => {
   const LABELS: Record<Step, string> = {
     main: 'Main chip',
     unplug: 'Unplug USB1',
-    mouse: 'Mouse-side chip',
+    mouse: 'USB3 chip',
     unplug3: 'Unplug USB3',
     cables: 'Wire the box',
   };

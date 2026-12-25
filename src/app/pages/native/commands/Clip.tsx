@@ -162,7 +162,7 @@ const Clip: Component = () => {
               <tr><td>button</td><td><code>0</code></td><td>a <A href="/native/commands/usage#buttons">button id</A> (0=Left .. 4=Side2)</td></tr>
               <tr><td>key</td><td><code>1</code></td><td>a <A href="/native/commands/usage#keycodes">HID keycode</A> (0xE0-0xE7 = modifier)</td></tr>
               <tr><td>media</td><td><code>2</code></td><td>a 16-bit <A href="/native/commands/usage#consumer">Consumer usage</A></td></tr>
-              <tr><td>pad button</td><td><code>12</code></td><td>a <A href="/native/commands/usage#pad-buttons">pad button id</A></td></tr>
+              <tr><td>controller button</td><td><code>12</code></td><td>a <A href="/native/commands/usage#pad-buttons">controller button id</A></td></tr>
               <tr><td>finger</td><td><code>15</code></td><td>a <A href="/native/commands/usage#pad-touch">finger</A>, <code>0</code> or <code>1</code></td></tr>
             </tbody>
           </table>
@@ -215,7 +215,7 @@ const Clip: Component = () => {
           30000, in one tick.
         </p>
         <pre class="diagram">{`C4 01 0C 09 00 01  01 06 FF FF 00 00  01 10 00 00 01 30 75
-   flags=EDGES|MOVES|OUTPUTS   n=1   edge[class=12 pad button, id=9, action=1 press]
+   flags=EDGES|MOVES|OUTPUTS   n=1   edge[class=12 controller button, id=9, action=1 press]
                                n=1   move[motion=6 right trigger, v=65535]
                                n=1   output[class=16, id=0 heavy motor, action=1 set, level=30000]`}</pre>
       </DocSection>
@@ -284,7 +284,7 @@ const Clip: Component = () => {
               <tr><th>Report</th><th>On release</th></tr>
             </thead>
             <tbody>
-              <tr><td>a raw IN item on the mouse, keyboard or media report the box injects into</td><td>emitted once in its native state, if that differs from the raw bytes outside the relative fields</td></tr>
+              <tr><td>a raw IN item on a mouse, keyboard, media or controller report</td><td>emitted once in its native state, if that differs from the raw bytes outside the relative fields</td></tr>
               <tr><td>a raw IN item on any other report</td><td>stays as sent, as after a <A href="/native/commands/raw#raw"><code>RAW</code></A> command</td></tr>
             </tbody>
           </table>
@@ -582,7 +582,7 @@ re-clone    the box clones a device again`}</pre>
             </thead>
             <tbody>
               <tr><td>0</td><td><code>class</code></td><td><code>u8</code></td><td>control class or <code>BUS</code> (below)</td></tr>
-              <tr><td>1</td><td><code>id</code></td><td><code>u16</code></td><td>control or event within the class, little-endian; <code>0xFFFF</code> = any button, key, media usage, finger or light of the class</td></tr>
+              <tr><td>1</td><td><code>id</code></td><td><code>u16</code></td><td>control or event within the class, little-endian; <code>0xFFFF</code> = any button, key, media usage, finger or keyboard light of the class</td></tr>
               <tr><td>3</td><td><code>edge</code></td><td><code>u8</code></td><td>firing edge (below); an axis or a bus event has one, read back as <code>1</code></td></tr>
               <tr><td>4</td><td><code>action</code></td><td><code>u8</code></td><td>the <A href="/native/commands/clip#ctrl"><code>CLIP_CTRL</code></A> op to fire, <code>0</code>-<code>5</code></td></tr>
               <tr><td>5</td><td><code>flags</code></td><td><code>u8</code></td><td>bit0 present, bit1 consume, bit2 <code>RUN</code> (below)</td></tr>
@@ -600,12 +600,12 @@ re-clone    the box clones a device again`}</pre>
               <tr><td>media</td><td><code>2</code></td><td>a <A href="/native/commands/usage#consumer">Consumer usage</A></td><td>-</td></tr>
               <tr><td>axis</td><td><code>3</code></td><td>0=X 1=Y 2=wheel 3=pan</td><td>counts in one native report</td></tr>
               <tr><td>bus event</td><td><code>10</code></td><td>the event's <A href="/native/commands/catch#bus-kinds">kind</A>; kinds 6-9 also clear the clip</td><td>-</td></tr>
-              <tr><td>pad button</td><td><code>12</code></td><td>a <A href="/native/commands/usage#pad-buttons">pad button id</A></td><td>-</td></tr>
-              <tr><td>stick, trigger</td><td><code>13</code></td><td>a <A href="/native/commands/usage#pad-axes">pad axis id</A></td><td>its position</td></tr>
-              <tr><td>gyro, accelerometer</td><td><code>14</code></td><td>a <A href="/native/commands/usage#pad-motion">pad motion id</A></td><td>its reading</td></tr>
+              <tr><td>controller button</td><td><code>12</code></td><td>a <A href="/native/commands/usage#pad-buttons">controller button id</A></td><td>-</td></tr>
+              <tr><td>stick, trigger</td><td><code>13</code></td><td>a <A href="/native/commands/usage#pad-axes">stick or trigger id</A></td><td>its position</td></tr>
+              <tr><td>gyro, accelerometer</td><td><code>14</code></td><td>a <A href="/native/commands/usage#pad-motion">gyro or accelerometer id</A></td><td>its reading</td></tr>
               <tr><td>finger</td><td><code>15</code></td><td>a <A href="/native/commands/usage#pad-touch">finger</A>, <code>0</code> or <code>1</code></td><td>-</td></tr>
               <tr><td>finger position</td><td><code>15</code></td><td>a <A href="/native/commands/usage#pad-touch">finger's X or Y</A>, <code class="nw">2-5</code></td><td>its offset from the touchpad's centre</td></tr>
-              <tr><td>motor, haptic, trigger effect, light</td><td><code>16</code></td><td>a <A href="/native/commands/usage#pad-outputs">pad output id</A></td><td>a motor's level, a haptic's loudest sample, an effect's strength, the brightest part of a colour, or a light's value</td></tr>
+              <tr><td>motor, haptic, trigger effect, light</td><td><code>16</code></td><td>a <A href="/native/commands/usage#pad-outputs">controller output id</A></td><td>a motor's level, a haptic's loudest sample, an effect's strength, the brightest part of a colour, or a light's value</td></tr>
               <tr><td>keyboard light</td><td><code>17</code></td><td>a <A href="/native/commands/usage#key-lights">HID LED usage</A></td><td>-</td></tr>
               <tr><td>any</td><td><code>0xFF</code></td><td>ignored (any button, key, media usage, finger or keyboard light fires)</td><td>-</td></tr>
             </tbody>

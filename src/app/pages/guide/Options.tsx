@@ -166,11 +166,11 @@ const Options: Component = () => (
     </DocSection>
 
     <DocSection id="spread" title="Spread" aside={<Dashboard id="spread" />}>
-      <p>Spreads each command's delta (the motion it carries) across the command interval (the time until the next command). No single report carries the whole delta.</p>
+      <p>Spreads each move across the command interval (the time until the next command), so no single report carries all of it.</p>
       <Values
         delay
         rows={[
-          ['Off', 'The whole delta is emitted in the next report.', '0 ms'],
+          ['Off', 'The whole move, emitted on the next report.', '0 ms'],
           ['Half', 'Spread over half the command interval.', '2 ms'],
           [<Default>Full</Default>, 'Spread over the whole command interval.', '4 ms'],
         ]}
@@ -202,6 +202,7 @@ const Options: Component = () => (
         rows={[
           ['Use', 'Software that needs a set rate. Otherwise Learned.'],
           ['Mismatch', 'Above the native report rate, the box emits reports the mouse wouldn\'t. Below it, injected motion is emitted in fewer, larger reports.'],
+          ['Unaffected', 'Controller input, which keeps the controller\'s report rate.'],
         ]}
       />
     </DocSection>

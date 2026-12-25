@@ -11,7 +11,7 @@ const Catch: Component = () => {
       <PageHeader>
         <p>
           <A href="/native/commands/catch#catch"><code>CATCH</code></A> streams what crosses the box:
-          native input, what the clone emitted, what the game PC wrote, and the traffic on any endpoint.
+          native input, what the clone emitted, what the PC wrote, and the traffic on any endpoint.
           The box pushes an event for each packet or change that an entry in its table matches.
         </p>
         <div class="table-scroll">
@@ -87,7 +87,7 @@ const Catch: Component = () => {
               <tr><td><code>EMIT</code></td><td><code>9</code></td><td>endpoint number</td><td>every emitting endpoint</td></tr>
               <tr><td><code>BUS</code></td><td><code>10</code></td><td>unused</td><td>-</td></tr>
               <tr><td><code>CLIP_XFER</code></td><td><code>11</code></td><td>endpoint number (<code>0</code> = EP0)</td><td>every control endpoint</td></tr>
-              <tr><td><code>PAD_BTN</code></td><td><code>12</code></td><td><A href="/native/commands/usage#pad-buttons">pad button id</A></td><td>every controller button</td></tr>
+              <tr><td><code>PAD_BTN</code></td><td><code>12</code></td><td><A href="/native/commands/usage#pad-buttons">controller button id</A></td><td>every controller button</td></tr>
               <tr><td><code>PAD_AXIS</code></td><td><code>13</code></td><td><A href="/native/commands/usage#pad-axes">stick or trigger id</A></td><td>every stick axis and trigger</td></tr>
               <tr><td><code>PAD_MOTION</code></td><td><code>14</code></td><td><A href="/native/commands/usage#pad-motion">gyro or accelerometer axis</A></td><td>every axis of both</td></tr>
               <tr><td><code>PAD_TOUCH</code></td><td><code>15</code></td><td><A href="/native/commands/usage#pad-touch">finger</A>, <code>0</code> or <code>1</code></td><td>both fingers</td></tr>
@@ -119,7 +119,7 @@ const Catch: Component = () => {
               <thead><tr><th>Classes</th><th>Sent</th></tr></thead>
               <tbody>
                 <tr><td><code class="nw">0-2</code>, <code>12</code>, <code>15</code>, <code>17</code></td><td>a <A href="/native/commands/catch#usage-event"><code>USAGE_EVENT</code></A> a class with <code>dir = 0</code>, its <code>n = 0</code> when none is held</td></tr>
-                <tr><td><code>13</code>, <code class="nw">15-16</code></td><td>a <A href="/native/commands/catch#pad-event"><code>PAD_EVENT</code></A> with <code>clk = 1</code> for both sticks and triggers, for each finger, and for each output the game has set</td></tr>
+                <tr><td><code>13</code>, <code class="nw">15-16</code></td><td>a <A href="/native/commands/catch#pad-event"><code>PAD_EVENT</code></A> with <code>clk = 1</code> for both sticks and triggers, for each finger, and for each output the PC has set</td></tr>
                 <tr><td><code class="nw">3-11</code>, <code>14</code>, a haptic</td><td>nothing: they hold no state</td></tr>
               </tbody>
             </table>
@@ -131,7 +131,7 @@ const Catch: Component = () => {
             <thead><tr><th>Classes</th><th>Captured</th></tr></thead>
             <tbody>
               <tr><td>native input, <code class="nw">0-3</code> and <code class="nw">12-15</code></td><td>before any <A href="/native/commands/lock#scale"><code>LOCK</code> scale</A> or <A href="/native/injection">injection</A>, so a locked control still reports its native value</td></tr>
-              <tr><td><code>PAD_OUT</code>, <code>KEY_LIGHT</code></td><td>what the game PC wrote, before any lock, transform or <A href="/native/commands/output"><code>OUTPUT</code></A></td></tr>
+              <tr><td><code>PAD_OUT</code>, <code>KEY_LIGHT</code></td><td>what the PC wrote, before any lock, transform or <A href="/native/commands/output"><code>OUTPUT</code></A></td></tr>
               <tr><td><code>EMIT</code></td><td>what the clone emitted, after injection, locks and the suppression gate</td></tr>
             </tbody>
           </table>
@@ -370,13 +370,13 @@ const Catch: Component = () => {
               <tr><th>Offset</th><th>Field</th><th>Type</th><th>Notes</th></tr>
             </thead>
             <tbody>
-              <tr><td>0</td><td><code>ts_us</code></td><td><code>u32</code></td><td>when the report arrived or the game PC wrote the light, in box microseconds, little-endian</td></tr>
+              <tr><td>0</td><td><code>ts_us</code></td><td><code>u32</code></td><td>when the report arrived or the PC wrote the light, in box microseconds, little-endian</td></tr>
               <tr><td>4</td><td><code>clk</code></td><td><code>u8</code></td><td>stamping chip's clock; see <A href="/native/commands/catch#clocks">the clk byte</A></td></tr>
-              <tr><td>5</td><td><code>cls</code></td><td><code>u8</code></td><td>snapshot class: 0=button 1=key 2=media 12=pad button 15=finger 17=keyboard light, held while lit</td></tr>
+              <tr><td>5</td><td><code>cls</code></td><td><code>u8</code></td><td>snapshot class: 0=button 1=key 2=media 12=controller button 15=finger 17=keyboard light, held while lit</td></tr>
               <tr><td>6</td><td><code>dir</code></td><td><code>u8</code></td><td>the edge that produced it: <code>POS</code> the set grew, <code>NEG</code> it shrank, <code>0</code> a <A href="/native/commands/catch#start">starting state</A></td></tr>
               <tr><td>7</td><td><code>n</code></td><td><code>u8</code></td><td>number of held usages that follow</td></tr>
               <tr><td>+</td><td><code>class</code></td><td><code>u8</code></td><td>per usage: same vocabulary as <code>cls</code></td></tr>
-              <tr><td>+</td><td><code>id</code></td><td><code>u16</code></td><td>held usage id (a button id, HID keycode with 0xE0-0xE7 modifiers, Consumer usage, pad button, finger or LED usage), little-endian</td></tr>
+              <tr><td>+</td><td><code>id</code></td><td><code>u16</code></td><td>held usage id (a button id, HID keycode with 0xE0-0xE7 modifiers, Consumer usage, controller button, finger or LED usage), little-endian</td></tr>
             </tbody>
           </table>
         </div>
@@ -395,9 +395,8 @@ const Catch: Component = () => {
           "all keys released" are the same bytes.
         </p>
         <p>
-          The box resolves each usage against its entry's direction. While another subscriber holds a
-          wider entry, though, the box sends an event on both edges, and only <code>dir</code> tells
-          them apart.
+          The box lists each usage by its entry's direction, but sends the event on both edges
+          whatever the direction, so only <code>dir</code> tells them apart.
         </p>
         <p>
           Route by <strong>class</strong>, not by the usages present, and diff successive snapshots
@@ -439,10 +438,10 @@ const Catch: Component = () => {
               <tr><th>Offset</th><th>Field</th><th>Type</th><th>Notes</th></tr>
             </thead>
             <tbody>
-              <tr><td>0</td><td><code>ts_us</code></td><td><code>u32</code></td><td>when the report arrived or the game wrote the output, in box microseconds, little-endian</td></tr>
+              <tr><td>0</td><td><code>ts_us</code></td><td><code>u32</code></td><td>when the report arrived or the PC wrote the output, in box microseconds, little-endian</td></tr>
               <tr><td>4</td><td><code>clk</code></td><td><code>u8</code></td><td>stamping chip's clock; see <A href="/native/commands/catch#clocks">the clk byte</A></td></tr>
               <tr><td>5</td><td><code>class</code></td><td><code>u8</code></td><td>13=stick or trigger 14=gyro and accelerometer 15=finger 16=output</td></tr>
-              <tr><td>6</td><td><code>id</code></td><td><code>u8</code></td><td>finger or <A href="/native/commands/usage#pad-outputs">pad output id</A>; <code>0</code> for classes 13 and 14</td></tr>
+              <tr><td>6</td><td><code>id</code></td><td><code>u8</code></td><td>finger or <A href="/native/commands/usage#pad-outputs">controller output id</A>; <code>0</code> for classes 13 and 14</td></tr>
               <tr><td>7</td><td><code>data</code></td><td>varies</td><td>by class and id (table below), in the <A href="/native/commands/usage#pad-axes">usage ids'</A> units and signs, little-endian; <code>0</code> for a value the controller lacks</td></tr>
             </tbody>
           </table>
@@ -457,9 +456,9 @@ const Catch: Component = () => {
               <tr><td><code>13</code>, <code>0</code></td><td><code>[lx i16][ly i16][rx i16][ry i16][lt u16][rt u16]</code></td><td>both sticks and both triggers, whichever changed</td></tr>
               <tr><td><code>14</code>, <code>0</code></td><td><code>[gx i32][gy i32][gz i32][ax i32][ay i32][az i32]</code></td><td>the gyro, then the accelerometer</td></tr>
               <tr><td><code>15</code>, <code class="nw">0-1</code></td><td><code>[down u8][x u16][y u16]</code></td><td>the finger's contact and position; a lifted finger keeps its last position</td></tr>
-              <tr><td><code>16</code>, <code class="nw">0-3</code></td><td><code>[level u16][ms u16]</code></td><td>a motor's level and how long it lasts, <code>65535</code> = until the game changes it</td></tr>
+              <tr><td><code>16</code>, <code class="nw">0-3</code></td><td><code>[level u16][ms u16]</code></td><td>a motor's level and how long it lasts, <code>65535</code> = until the PC changes it</td></tr>
               <tr><td><code>16</code>, <code class="nw">4-5</code></td><td><code>[peak u16]</code></td><td>a haptic's loudest sample since its last event, <code>0</code> to <code>32768</code></td></tr>
-              <tr><td><code>16</code>, <code class="nw">6-7</code></td><td><code>[type u8][start u8][end u8][strength u8][hz u8][effect u8 x 11]</code></td><td>a trigger effect in <A href="/native/commands/output#effects"><code>OUTPUT</code></A>'s fields, <code>type</code> <code>255</code> = one it has no name for, then the 11 bytes the game wrote</td></tr>
+              <tr><td><code>16</code>, <code class="nw">6-7</code></td><td><code>[type u8][start u8][end u8][strength u8][hz u8][effect u8 x 11]</code></td><td>a trigger effect in <A href="/native/commands/output#effects"><code>OUTPUT</code></A>'s fields, <code>type</code> <code>255</code> = one it has no name for, then the 11 bytes the PC wrote</td></tr>
               <tr><td><code>16</code>, <code>8</code></td><td><code>[r u8][g u8][b u8]</code></td><td>the colour light</td></tr>
               <tr><td><code>16</code>, <code class="nw">9-11</code></td><td><code>[value u8]</code></td><td>the player lights, mute light or guide light, as <A href="/native/commands/output#lights"><code>OUTPUT</code></A> takes them</td></tr>
             </tbody>
@@ -486,7 +485,7 @@ const Catch: Component = () => {
             { value: 'lo hi', name: 'CRC16' },
           ]}
         />
-        <p>The game sets the heavy motor to full strength until it changes it (<code>class = 16</code>, <code>id = 0</code>):</p>
+        <p>The PC sets the heavy motor to full strength until it changes it (<code>class = 16</code>, <code>id = 0</code>):</p>
         <ByteStrip
           fields={[
             { value: 'A5', name: 'SOF' },

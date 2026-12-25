@@ -146,8 +146,8 @@ if caps.has_pad() && caps.pad.has_axis(medius::PadAxis::RightX) {
         <p>
           Returns a <A href="/library/types/structs#rate"><code>Rate</code></A>.{' '}
           <code>native_hz()</code> converts the period to hertz. It returns <code>None</code> while{' '}
-          <code>native_period_us</code> is <code>0</code> (not learned yet). <code>confident</code> is
-          true once the estimator window is full.
+          <code>native_period_us</code> is <code>0</code>: not learned yet, or a device that reports only
+          on change. <code>confident</code> is true once the estimator window is full.
         </p>
 
         <div class="api-response-label">EXAMPLE</div>
@@ -158,6 +158,7 @@ let r = device.query_rate()?;
 match r.native_hz() {
     Some(hz) if r.confident => println!("{hz:.0} Hz"),
     Some(hz)                => println!("{hz:.0} Hz (still settling)"),
+    None if r.change_driven => println!("reports only on change"),
     None                    => println!("rate not learned yet"),
 }`}</code></pre>
       </DocSection>
@@ -198,7 +199,7 @@ if s.relay_drops > 0 {
 }`}</code></pre>
       </DocSection>
 
-      <DocSection id="query-locks" title="query_locks" caption="Active input scales">
+      <DocSection id="query-locks" title="query_locks" caption="Active scales">
         <pre class="api-signature">fn query_locks(&self) -&gt; Result&lt;Locks&gt;</pre>
         <p><span class="api-badge api-badge--responded">Blocks</span></p>
 

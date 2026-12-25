@@ -90,7 +90,7 @@ const Transform: Component = () => {
             </thead>
             <tbody>
               <tr><td><code>op</code> above <code>2</code></td><td>only remap, swap and copy exist</td></tr>
-              <tr><td>a haptic as the destination, or in a swap</td><td>it plays the game's audio, and nothing sets an audio stream</td></tr>
+              <tr><td>a haptic as the destination, or in a swap</td><td>it plays the PC's audio, and nothing sets an audio stream</td></tr>
               <tr><td>the 8-byte form between two <A href="/native/commands/transform#kinds">kinds</A></td><td>it carries no <code>level</code> or <code>amount</code></td></tr>
               <tr><td>a <code>level</code> or <code>amount</code> of <code>0</code> where the <A href="/native/commands/transform#pairs">pair</A> uses it, or not <code>0</code> where it doesn't</td><td>the entry couldn't do what the frame asks</td></tr>
               <tr><td>source and destination are the same control</td><td>a move needs two; to weigh a control in place, use the <A href="/native/commands/lock#scale">lock</A></td></tr>
@@ -132,7 +132,7 @@ const Transform: Component = () => {
         />
         <p>
           The right trigger also drives the heavy motor: <code>op = 2</code> (copy), source{' '}
-          <code>(pad axis 13, id 5)</code>, dest <code>(pad output 16, id 0)</code>:
+          <code>(trigger 13, id 5)</code>, dest <code>(controller output 16, id 0)</code>:
         </p>
         <ByteStrip
           fields={[
@@ -205,9 +205,9 @@ const Transform: Component = () => {
           </div>
         </Anchor>
         <p>
-          A trigger effect keeps the game's type and zones at the new strength, or resists over the
-          whole pull if the game set none. A colour keeps the game's hue at the new brightness, or is
-          white if the game's is black.
+          A trigger effect keeps the PC's type and zones at the new strength, or resists over the
+          whole pull if the PC set none. A colour keeps the PC's hue at the new brightness, or is
+          white if the PC's is black.
         </p>
         <div class="api-response-label">EXAMPLE</div>
         <div class="table-scroll">

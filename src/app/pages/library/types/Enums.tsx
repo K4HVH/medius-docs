@@ -326,7 +326,7 @@ let trace = device.catch_events([
         <pre class="api-signature">enum PadButton {'{'} South, East, West, North, Back, Guide, Start, ..., Misc6, N1, ..., N32 {'}'}</pre>
         <p>
           The names are the same on every controller, and{' '}
-          <A href="/native/commands/usage#pad-buttons">pad button ids</A> gives each one's Xbox,
+          <A href="/native/commands/usage#pad-buttons">controller button ids</A> gives each one's Xbox,
           PlayStation and Switch label. <code>PadButton::ALL</code> lists them. Convert with{' '}
           <code>as_u16()</code> and <code>from_u16()</code>, as for every <code>Pad</code> type with
           an id.
@@ -385,7 +385,7 @@ let trace = device.catch_events([
               <tr><td><code>GyroX</code></td><td><code>0</code></td><td>Pitch, in thousandths of a degree a second.</td><td>The far edge rises.</td></tr>
               <tr><td><code>GyroY</code></td><td><code>1</code></td><td>Yaw, as <code>GyroX</code>.</td><td>The controller turns left.</td></tr>
               <tr><td><code>GyroZ</code></td><td><code>2</code></td><td>Roll, as <code>GyroX</code>.</td><td>The right side rises.</td></tr>
-              <tr><td><code>AccelX</code>, <code>AccelY</code>, <code>AccelZ</code></td><td><code class="nw">3-5</code></td><td>Acceleration, in millionths of g. A controller lying flat reads <code>1000000</code> on <code>AccelY</code>.</td><td>Right, up, towards the player.</td></tr>
+              <tr><td><code>AccelX</code>, <code>AccelY</code>, <code>AccelZ</code></td><td><code class="nw">3-5</code></td><td>Acceleration, in millionths of g. A controller lying flat reads <code>1000000</code> on <code>AccelY</code>.</td><td>Right, up, towards the user.</td></tr>
             </tbody>
           </table>
         </div>
@@ -424,7 +424,7 @@ let trace = device.catch_events([
                  HapticLeft, HapticRight, EffectLeft, EffectRight,
                  LightColour, LightPlayer, LightMute, LightGuide }`}</pre>
         <p>
-          Everything the game sets on a controller. A{' '}
+          Everything the PC sets on a controller. A{' '}
           <A href="/library/types/enums#pad-motor"><code>PadMotor</code></A>,{' '}
           <A href="/library/types/enums#pad-haptic"><code>PadHaptic</code></A> or{' '}
           <A href="/library/types/enums#pad-light"><code>PadLight</code></A> converts into one.
@@ -446,7 +446,7 @@ let trace = device.catch_events([
           </table>
         </div>
       </DocSection>
-      <DocSection id="pad-motor" title="PadMotor" caption="Rumble motor">
+      <DocSection id="pad-motor" title="PadMotor" caption="Controller motor">
         <pre class="api-signature">enum PadMotor {'{'} Low, High, LeftTrigger, RightTrigger {'}'}</pre>
         <p>
           The motors of <A href="/library/types/enums#pad-output"><code>PadOutput</code></A>, at the
@@ -457,7 +457,7 @@ let trace = device.catch_events([
         <pre class="api-signature">enum PadHaptic {'{'} Left, Right {'}'}</pre>
         <p>
           The haptics of <A href="/library/types/enums#pad-output"><code>PadOutput</code></A>, at the
-          same ids. A haptic plays the game's audio, so{' '}
+          same ids. A haptic plays the PC's audio, so{' '}
           <A href="/library/output"><code>output</code></A> can't set one.
         </p>
       </DocSection>
@@ -550,7 +550,7 @@ let trace = device.catch_events([
           </table>
         </div>
       </DocSection>
-      <DocSection id="pad-output-value" title="PadOutputValue" caption="Value of an output the game set">
+      <DocSection id="pad-output-value" title="PadOutputValue" caption="Value of an output the PC set">
         <pre class="api-signature">{`enum PadOutputValue {
     Motor { motor: PadMotor, level: u16, duration: Option<Duration> },
     Haptic { haptic: PadHaptic, peak: u16 },
@@ -568,7 +568,7 @@ let trace = device.catch_events([
           <table class="api-params">
             <thead><tr><th>Variant</th><th>Meaning</th></tr></thead>
             <tbody>
-              <tr><td><code>Motor</code></td><td>The motor's level, and how long it lasts. <code>None</code> lasts until the game changes it.</td></tr>
+              <tr><td><code>Motor</code></td><td>The motor's level, and how long it lasts. <code>None</code> lasts until the PC changes it.</td></tr>
               <tr><td><code>Haptic</code></td><td>The loudest audio sample since the last event.</td></tr>
               <tr><td><code>Effect</code></td><td>The trigger and its <A href="/library/types/structs#trigger-effect"><code>PadEffect</code></A>.</td></tr>
               <tr><td><code>Colour</code></td><td>The light's colour, an <A href="/library/types/structs#rgb"><code>Rgb</code></A>.</td></tr>
@@ -592,7 +592,7 @@ let trace = device.catch_events([
               <tr><td><code>Feedback</code></td><td><code>1</code></td><td>Resistance from <code>start</code> to <code>end</code>.</td></tr>
               <tr><td><code>Weapon</code></td><td><code>2</code></td><td>Resistance from <code>start</code> that gives way at <code>end</code>.</td></tr>
               <tr><td><code>Vibration</code></td><td><code>3</code></td><td>Vibration from <code>start</code> to <code>end</code>, at <code>hz</code>.</td></tr>
-              <tr><td><code>Other</code></td><td><code>255</code></td><td>Any other effect a game sends, in <code>PadEffect::raw</code>.</td></tr>
+              <tr><td><code>Other</code></td><td><code>255</code></td><td>Any other effect the PC sends, in <code>PadEffect::raw</code>.</td></tr>
             </tbody>
           </table>
         </div>
@@ -715,7 +715,7 @@ let trace = device.catch_events([
               <tr><td><code>PadAxis</code></td><td><A href="/library/types/enums#pad-axis"><code>PadAxis</code></A></td><td>As <code>Axis</code>.</td></tr>
               <tr><td><code>PadMotion</code></td><td><A href="/library/types/enums#pad-motion"><code>PadMotion</code></A></td><td>As <code>Axis</code>.</td></tr>
               <tr><td><code>PadTouchAxis</code></td><td><A href="/library/types/enums#pad-touch-axis"><code>PadTouchAxis</code></A></td><td>The sign. A finger's position has no bearing.</td></tr>
-              <tr><td><code>PadMotor</code>, <code>PadHaptic</code>, <code>PadEffect</code>, <code>PadLight</code></td><td>What the game sets, by its <A href="/library/types/enums#pad-output"><code>PadOutput</code></A> value</td><td>The sign. An output has no bearing.</td></tr>
+              <tr><td><code>PadMotor</code>, <code>PadHaptic</code>, <code>PadEffect</code>, <code>PadLight</code></td><td>What the PC sets, by its <A href="/library/types/enums#pad-output"><code>PadOutput</code></A> value</td><td>The sign. An output has no bearing.</td></tr>
             </tbody>
           </table>
         </div>
@@ -877,7 +877,7 @@ let trace = device.catch_events([
               <tr><td><code>PadAxes</code></td><td><A href="/library/types/structs#pad-axis-event"><code>PadAxisEvent</code></A></td><td>A stick or trigger change, from a <code>PadAxis</code> filter.</td></tr>
               <tr><td><code>PadMotion</code></td><td><A href="/library/types/structs#pad-motion-event"><code>PadMotionEvent</code></A></td><td>A native report carrying motion, from a <code>PadMotion</code> filter.</td></tr>
               <tr><td><code>PadTouch</code></td><td><A href="/library/types/structs#pad-touch-event"><code>PadTouchEvent</code></A></td><td>A finger landing, moving or lifting, from a <code>PadTouch</code> filter.</td></tr>
-              <tr><td><code>PadOutput</code></td><td><A href="/library/types/structs#pad-output-event"><code>PadOutputEvent</code></A></td><td>A motor, haptic, trigger effect or light the game changed, from a <code>PadOutput</code> filter.</td></tr>
+              <tr><td><code>PadOutput</code></td><td><A href="/library/types/structs#pad-output-event"><code>PadOutputEvent</code></A></td><td>A motor, haptic, trigger effect or light the PC changed, from a <code>PadOutput</code> filter.</td></tr>
             </tbody>
           </table>
         </div>
@@ -1101,7 +1101,7 @@ if let CatchEvent::Traffic(t) = stream.recv()? {
               <tr><td><code>Usage</code></td><td>A native press or release, or the PC turning a keyboard's light on or off.</td></tr>
               <tr><td><code>Axis</code></td><td>The counts in one native report.</td></tr>
               <tr><td><code>PadAxis</code>, <code>PadMotion</code>, <code>PadTouchAxis</code></td><td>The native value.</td></tr>
-              <tr><td><code>PadOutput</code></td><td>The value the game sets.</td></tr>
+              <tr><td><code>PadOutput</code></td><td>The value the PC sets.</td></tr>
               <tr><td><code>Bus</code></td><td>A bus event.</td></tr>
             </tbody>
           </table>

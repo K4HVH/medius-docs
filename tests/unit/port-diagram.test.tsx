@@ -34,7 +34,7 @@ describe('InstallPorts', () => {
   it('names the button by its socket, never left/right or a chip, and holds that button', () => {
     const { container } = render(() => <InstallPorts socket="usb3" />);
     expect(cue(container)).toMatch(/button next to USB3/i);
-    expect(cue(container)).not.toMatch(/\bleft\b|\bright\b|main chip|mouse-side chip/i);
+    expect(cue(container)).not.toMatch(/\bleft\b|\bright\b|main chip|USB3 chip/i);
     expect(container.textContent).not.toMatch(/button next to USB1/i);
     expect(container.querySelectorAll('.bt.hold')).toHaveLength(1);
     expect(container.querySelector('.ic.on')?.getAttribute('data-chip')).toBe('mouse');

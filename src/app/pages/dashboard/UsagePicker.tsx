@@ -41,7 +41,6 @@ export const UsagePicker = (props: {
   onChange: (v: UsageValue) => void;
   name: string;
   classLabel?: string;
-  usageLabel?: string;
   // Both dropdowns on one line. With one class there is one dropdown, under `classLabel`.
   row?: boolean;
 }) => {
@@ -109,7 +108,7 @@ export const UsagePicker = (props: {
         </div>
       </Show>
       <div class="labelled">
-        <span class="field-l">{props.row && props.classes.length === 1 ? props.classLabel : (props.usageLabel ?? 'Input')}</span>
+        <span class="field-l">{props.row && props.classes.length === 1 ? props.classLabel : 'Control'}</span>
         <Select
           value={String(props.value.id)}
           options={shown()}
@@ -118,7 +117,7 @@ export const UsagePicker = (props: {
           query={filter()}
           onQuery={setFilter}
           footer={cut() > 0 ? `${cut()} more ${cut() === 1 ? 'match' : 'matches'}. Narrow the filter.` : undefined}
-          label={props.row ? `${props.classLabel} ${props.usageLabel!.toLowerCase()}` : (props.usageLabel ?? 'Input')}
+          label={props.row ? `${props.classLabel} control` : 'Control'}
         />
       </div>
     </>

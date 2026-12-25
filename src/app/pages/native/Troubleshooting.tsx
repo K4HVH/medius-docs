@@ -40,8 +40,7 @@ const Troubleshooting: Component = () => {
 
       <DocSection id="no-injection" title="Injection does nothing" caption="Check HEALTH first">
         <p>
-          <A href="/native/injection">Injection</A> is input added on top of native input (motion,
-          buttons, scroll). If it has no effect, send{' '}
+          <A href="/native/injection">Injection</A> is input added on top of native input. If it has no effect, send{' '}
           <A href="/native/commands/requests#health"><code>QUERY(HEALTH)</code></A> and read the{' '}
           <code>flags</code> word (<code>u16</code>, little-endian).
         </p>
