@@ -284,7 +284,8 @@ const Clip: Component = () => {
               <tr><th>Report</th><th>On release</th></tr>
             </thead>
             <tbody>
-              <tr><td>a raw IN item on a mouse, keyboard, media or controller report</td><td>emitted once in its native state, if that differs from the raw bytes outside the relative fields</td></tr>
+              <tr><td>a raw IN item on a mouse, keyboard or media report</td><td>emitted once in its native state, if that differs from the raw bytes outside the relative fields</td></tr>
+              <tr><td>a raw IN item on a controller report</td><td>emitted once in its native state. On a controller that reports continuously, the next native report of that kind shows it</td></tr>
               <tr><td>a raw IN item on any other report</td><td>stays as sent, as after a <A href="/native/commands/raw#raw"><code>RAW</code></A> command</td></tr>
             </tbody>
           </table>

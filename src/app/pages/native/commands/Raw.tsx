@@ -216,10 +216,10 @@ const Raw: Component = () => {
         </div>
       </DocSection>
 
-      <DocSection id="state" title="Lifetime" caption="Held until the next native report">
+      <DocSection id="state" title="Lifetime" caption="Held until the next report">
         <p>
           A <code>RAW</code> IN report is the last state the game PC read on that endpoint until
-          the next native report replaces it.
+          the next native or box report replaces it.
         </p>
         <p>
           A <code>RAW</code> report takes a separate poll. No native report carries it. On an

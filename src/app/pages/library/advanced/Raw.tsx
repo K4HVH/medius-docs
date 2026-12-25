@@ -13,7 +13,7 @@ const Raw: Component = () => {
           device. It bypasses the semantic model and never merges with native motion.
         </p>
         <p>
-          The write is stateless: the next native report overwrites it. <code>raw</code> bypasses the{' '}
+          The write is stateless: the next native or box report overwrites it. <code>raw</code> bypasses the{' '}
           <A href="/library/advanced/rewrite">rewrite rules</A> and the clip's{' '}
           <A href="/library/clip#packet-triggers">packet triggers</A>. A raw <code>IN</code> report
           takes a poll to itself, since no native report carries it. If the real device reports on
@@ -98,7 +98,7 @@ device.raw(1, Direction::IN, &[0x00, 0x01, 0x00, 0x00])?;  // one report on inte
             <tbody>
               <tr><td>Addresses</td><td>An axis or usage, by <A href="/library/types/enums#axis">semantic</A> id</td><td>An endpoint, by number and direction</td></tr>
               <tr><td>On the wire</td><td>Merged into the native report, clamped to the field width, paced to the native report rate</td><td>The bytes as given, one report</td></tr>
-              <tr><td>State</td><td>Held until cleared</td><td>Stateless; the next native report overwrites it</td></tr>
+              <tr><td>State</td><td>Held until cleared</td><td>Stateless; the next native or box report overwrites it</td></tr>
               <tr><td>Rewrite rules, packet triggers</td><td>Apply</td><td>Bypassed</td></tr>
               <tr><td>Gate</td><td>Always available</td><td>Imperfect-clone opt-in</td></tr>
             </tbody>
