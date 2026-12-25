@@ -427,6 +427,8 @@ key = "Capability"
 id = "feat-pad-read"
 label = "Query native state"
 stock = "km.controller_physical"
+medius = "CATCH"
+note = "Medius sends the whole state when the subscription starts"
 
 [[tables.rows]]
 id = "feat-pad-query-injected"
@@ -489,6 +491,8 @@ medius = "MOVE"
 id = "feat-pad-drive-all"
 label = "Buttons, sticks and triggers set in one command"
 stock = "km.controller_state"
+medius = "CLIP_APPEND"
+note = "One clip entry"
 
 [[tables.rows]]
 id = "feat-pad-one-report"
@@ -600,11 +604,14 @@ stock = "CONNECTION"
 id = "feat-pad-curves"
 label = "Response curves and deadzones"
 stock = "CONNECTION"
+medius = "CATCH and MOVE, in a program"
+note = "The program's change reaches the PC one report later"
 
 [[tables.rows]]
 id = "feat-pad-translation"
 label = "Mouse and keyboard as a controller"
 stock = "CONNECTION"
+medius = "INJECT and MOVE, in a program"
 
 [[tables.rows]]
 id = "feat-pad-presets"

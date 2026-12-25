@@ -270,7 +270,7 @@ const Option: Component = () => {
             <thead><tr><th>Value</th><th>Effect</th></tr></thead>
             <tbody>
               <tr><td><code>0</code> <em>(default)</em></td><td>Serves the captured descriptor and polls the real device at the interval it declared</td></tr>
-              <tr><td>target Hz</td><td>Writes a power-of-two <code>bInterval</code> onto every HID interrupt-IN endpoint of the served descriptor: 1000/<code>force_hz</code> ms rounded to the nearest millisecond, then down to a power of two (600 Hz gives 500 Hz). Polls the real device at that same interval</td></tr>
+              <tr><td>target Hz</td><td>Writes a power-of-two <code>bInterval</code> onto every interrupt-IN endpoint of a HID or Xbox controller interface in the served descriptor: 1000/<code>force_hz</code> ms rounded to the nearest millisecond, then down to a power of two (600 Hz gives 500 Hz). Polls the real device at that same interval</td></tr>
             </tbody>
           </table>
         </div>

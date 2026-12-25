@@ -26,11 +26,21 @@ const Clip: Component = () => {
         </p>
         <Anchor id="tick" label="TICK">
           <p>
-            A clip plays on any clone. One tick is the cloned mouse's native frame, or a controller's
-            report interval. With neither, a tick is the rate{' '}
-            <A href="/native/commands/option#emit"><code>OPTION(EMIT)</code></A> fixes, or 1&nbsp;ms if
-            it fixes none. A field for a control the clone lacks is discarded.
+            A clip plays on any clone. A field for a control the clone lacks is discarded.
           </p>
+          <div class="table-scroll">
+            <table class="api-params">
+              <thead>
+                <tr><th>Clone</th><th>One tick</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Controller</td><td>The controller's report interval</td></tr>
+                <tr><td>Mouse</td><td>The mouse's native frame</td></tr>
+                <tr><td>Neither</td><td>The rate <A href="/native/commands/option#emit"><code>OPTION(EMIT)</code></A> fixes, or 1&nbsp;ms if it fixes none</td></tr>
+                <tr><td>Mouse or keyboard that is also a controller</td><td>As a controller, from the first tick of each pass with a controller field or raw report</td></tr>
+              </tbody>
+            </table>
+          </div>
         </Anchor>
         <p>
           <A href="/native/commands/requests#clip"><code>QUERY(CLIP)</code></A> reads back ring depth,

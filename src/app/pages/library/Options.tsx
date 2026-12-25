@@ -138,12 +138,12 @@ device.set_movement_riding(None)?;                             // back to gaples
         <pre class="api-signature">fn set_emit_pace(&self, pace: EmitPace, force_hz: Option&lt;u16&gt;) -&gt; Result&lt;()&gt;</pre>
         <p><span class="api-badge api-badge--executed">Fire-and-forget</span></p>
         <p>
-          <code>force_hz</code> writes a <code>bInterval</code> onto every HID interrupt-IN endpoint
-          the clone serves, and the box polls the real device at that interval. A mouse declaring
-          125 Hz can then run at 1 kHz. The rate resolves to a power-of-two <code>bInterval</code>:
-          1000/<code>force_hz</code> ms rounded to the nearest millisecond, then down to a power of
-          two (600 Hz gives 500 Hz). A low-speed clone floors at <code>bInterval</code> 16
-          (62 Hz).
+          <code>force_hz</code> writes a <code>bInterval</code> onto every interrupt-IN endpoint of
+          the clone's HID and Xbox controller interfaces, and the box polls the real device at that
+          interval. A mouse declaring 125 Hz can then run at 1 kHz. The rate resolves to a power-of-two{' '}
+          <code>bInterval</code>: 1000/<code>force_hz</code> ms rounded to the nearest millisecond, then
+          down to a power of two (600 Hz gives 500 Hz). A low-speed clone floors at{' '}
+          <code>bInterval</code> 16 (62 Hz).
         </p>
         <div class="callout callout--warning">
           <p>

@@ -317,6 +317,7 @@ const Requests: Component = () => {
               <tr><td>Both otherwise, after 3 key presses</td><td>Keyboard</td></tr>
               <tr><td>Both otherwise, before either</td><td>Keyboard with a Boot keyboard, mouse without</td></tr>
               <tr><td>DualSense, DualShock 4, Switch Pro, Steam Controller, Xbox One or Xbox Series controller</td><td>Controller, whatever else it declares</td></tr>
+              <tr><td>Xbox 360 controller</td><td>Controller, or keyboard by the ≥32-key row above</td></tr>
               <tr><td>Any other controller beside a mouse or a keyboard</td><td>Mouse or keyboard, by the rows above; <A href="/native/commands/requests#pad-kind"><code>pad_kind</code></A> still names the controller</td></tr>
             </tbody>
           </table>
