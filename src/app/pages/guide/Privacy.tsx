@@ -36,9 +36,9 @@ const Privacy: Component = () => (
     <DocSection id="discord-bot" title="Discord bot">
       <p>
         The bot reads the server's messages to moderate the server. Staff read device reports through the bot for the
-        Devices list, and keep nothing about who posted them. When a member searches the docs with <code>/ask</code>, the Search docs button, a mention
+        Devices list, and keep nothing about who posted them. When a member searches the docs with <code>/ask</code>, <code>/search</code>, the Search docs button, a mention
         or reply to the bot, or the message context menu, the bot sends the description or message text to this site
-        to search the docs; that search doesn't store the request. Ticket check totals are stored per question type
+        to search the docs. The site doesn't store it. The bot posts it to the server's mod log with the member's name and ID. Ticket check totals are stored per question type
         without a member ID.
       </p>
       <div class="table-scroll">
@@ -49,7 +49,7 @@ const Privacy: Component = () => (
           </colgroup>
           <thead><tr><th>Data</th><th>Retention</th></tr></thead>
           <tbody>
-            <tr><td>Moderation history and <span class="nw">mod-log</span> posts</td><td>1 year</td></tr>
+            <tr><td>Moderation history and <span class="nw">mod-log</span> posts, docs searches and failed ticket checks included</td><td>1 year</td></tr>
             <tr><td>Tickets and transcripts</td><td>1 year after closing</td></tr>
             <tr><td>Edited and deleted messages, joins, leaves, verifications, role and name changes</td><td>90 days</td></tr>
             <tr><td>Ticket check results</td><td>Up to 30 days</td></tr>
