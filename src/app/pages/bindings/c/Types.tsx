@@ -1631,7 +1631,7 @@ medius_device_catch_events(dev, filters, 2, &events);`}</code></pre>
             <tbody>
               <tr><td><code>frames_tx</code></td><td><code>uint64_t</code></td><td>Frames sent to the box.</td></tr>
               <tr><td><code>frames_rx</code></td><td><code>uint64_t</code></td><td>Frames received from the box.</td></tr>
-              <tr><td><code>crc_drops</code></td><td><code>uint64_t</code></td><td>Inbound frames dropped on a bad <A href="/native/frame">checksum</A>.</td></tr>
+              <tr><td><code>crc_drops</code></td><td><code>uint64_t</code></td><td>Inbound frames dropped as damaged: a failed <A href="/native/frame#crc">checksum</A>, or an end that never came.</td></tr>
               <tr><td><code>reconnects</code></td><td><code>uint64_t</code></td><td>Times the library reopened the port.</td></tr>
               <tr><td><code>restarts</code></td><td><code>uint64_t</code></td><td>Device-chip restarts the library recovered from by re-sending the state it holds. A session release (counted in <A href="/bindings/c/types#stats"><code>MediusStats.session</code></A>) does not count here. See <A href="/library/lifecycle#restart">session recovery</A>.</td></tr>
             </tbody>

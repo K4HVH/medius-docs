@@ -94,6 +94,21 @@ describe('SerialLink', () => {
     await link.close();
   });
 
+  it('reads the first version reply past a log line cut off before the port opened', async () => {
+    const mock = new MockSerialPort();
+    mock.push(encode(FrameType.Log, 0, new Uint8Array(200)).slice(0, 60));
+    mock.responder = (f) => {
+      if (f.ty === FrameType.Query && f.payload[0] === 0) {
+        mock.push(encode(FrameType.Resp, f.seq, new Uint8Array([0, PROTO_VER, 3, 4, 2, 1, 2, 3, 4, 5, 6])));
+      }
+    };
+    const link = new SerialLink(asPort(mock));
+    await link.open();
+    expect((await link.handshake()).mac).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(mock.written).toHaveLength(1); // one query, no flush
+    await link.close();
+  });
+
   it('flushes a wedged box decoder, then handshakes on retry', async () => {
     const mock = new MockSerialPort();
     const gotFlush = () =>

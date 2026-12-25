@@ -142,6 +142,25 @@ def encode_frame(type, seq, payload):
     return bytes([0xA5]) + body + crc.to_bytes(2, "little")`}</code></pre>
       </DocSection>
 
+      <DocSection id="reading" title="Reading frames" caption="Damaged and cut frames">
+        <p>
+          The box also sends <A href="/native/commands/admin#log"><code>LOG</code></A> frames while no program has the port
+          open, so the first bytes you read can be part of a frame.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead>
+              <tr><th>Bytes read</th><th>Next step</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Bytes before an <code>0xA5</code></td><td>Skip them.</td></tr>
+              <tr><td>A <code>LEN</code> past 512, or a failed checksum</td><td>Read again from the byte after that <code>0xA5</code>. The bytes its <code>LEN</code> covered can hold whole frames.</td></tr>
+              <tr><td>Part of a frame, then nothing for 50 ms</td><td>The rest was lost. Read again from the byte after that <code>0xA5</code>.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+
       <DocSection id="example" title="Example MOVE frame">
         <p>
           A cursor <A href="/native/commands/move#move"><code>MOVE</code></A> of{' '}

@@ -1496,7 +1496,7 @@ TriggerEffect(kind, start, end, strength, hz)`}</pre>
               <tbody>
                 <tr><td><code>frames_tx</code></td><td><code>int</code></td><td>host-side frames sent</td></tr>
                 <tr><td><code>frames_rx</code></td><td><code>int</code></td><td>host-side frames received</td></tr>
-                <tr><td><code>crc_drops</code></td><td><code>int</code></td><td>frames dropped on CRC</td></tr>
+                <tr><td><code>crc_drops</code></td><td><code>int</code></td><td>frames dropped as damaged: a failed checksum, or an end that never came</td></tr>
                 <tr><td><code>reconnects</code></td><td><code>int</code></td><td>link reconnects</td></tr>
                 <tr><td><code>restarts</code></td><td><code>int</code></td><td>device-chip restarts the library <A href="/library/lifecycle#restart">recovered</A> from; a session release does not count here</td></tr>
               </tbody>

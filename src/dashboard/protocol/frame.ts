@@ -45,25 +45,17 @@ export function encode(ty: FrameType, seq: number, payload: Uint8Array): Uint8Ar
   return frame;
 }
 
-enum State {
-  Sof,
-  Type,
-  Seq,
-  LenLo,
-  LenHi,
-  Payload,
-  CrcLo,
-  CrcHi,
-}
+const HEADER = 5; // SOF, type, SEQ, length
+const CRC = 2;
 
-// Calls back once per valid, CRC-checked, known-opcode frame.
+// Calls back once per valid, CRC-checked, known-opcode frame. The port can open partway through a frame,
+// and bytes can be lost, so a damaged frame's length may cover the frames behind it: those are read again
+// from the byte after the damaged frame's SOF.
 export class FrameDecoder {
-  private state: State = State.Sof;
-  private ty = 0;
-  private seq = 0;
-  private len = 0;
-  private buf: number[] = [];
-  private crcRx = 0;
+  // Bytes not yet read into a frame, from an SOF on.
+  private buf = new Uint8Array(0);
+  // How far into `buf` the last damaged frame's length reaches: a false SOF in there isn't counted.
+  private damaged = 0;
   private crcErrors = 0;
 
   get crcErrorCount(): number {
@@ -71,68 +63,53 @@ export class FrameDecoder {
   }
 
   feed(data: Uint8Array, onFrame: (frame: DecodedFrame) => void): void {
-    for (const b of data) {
-      this.feedByte(b, onFrame);
+    const buf = new Uint8Array(this.buf.length + data.length);
+    buf.set(this.buf);
+    buf.set(data, this.buf.length);
+    this.buf = buf;
+    this.scan(0, onFrame);
+  }
+
+  // Call once the bytes have stopped: drops a frame whose end was lost, and reads what followed it.
+  idle(onFrame: (frame: DecodedFrame) => void): void {
+    while (this.buf.length) {
+      this.dropDamaged(0, this.buf.length);
+      this.scan(1, onFrame);
     }
   }
 
-  private feedByte(b: number, onFrame: (frame: DecodedFrame) => void): void {
-    switch (this.state) {
-      case State.Sof:
-        if (b === SOF) this.state = State.Type;
+  private scan(from: number, onFrame: (frame: DecodedFrame) => void): void {
+    const buf = this.buf;
+    let at = from;
+    for (;;) {
+      at = buf.indexOf(SOF, at);
+      if (at < 0) {
+        at = buf.length;
         break;
-      case State.Type:
-        this.ty = b;
-        this.state = State.Seq;
-        break;
-      case State.Seq:
-        this.seq = b;
-        this.state = State.LenLo;
-        break;
-      case State.LenLo:
-        this.len = b;
-        this.state = State.LenHi;
-        break;
-      case State.LenHi:
-        this.len |= b << 8;
-        this.buf = [];
-        if (this.len > MAX_PAYLOAD) this.state = State.Sof;
-        else if (this.len === 0) this.state = State.CrcLo;
-        else this.state = State.Payload;
-        break;
-      case State.Payload:
-        this.buf.push(b);
-        if (this.buf.length >= this.len) this.state = State.CrcLo;
-        break;
-      case State.CrcLo:
-        this.crcRx = b;
-        this.state = State.CrcHi;
-        break;
-      case State.CrcHi:
-        this.crcRx |= b << 8;
-        this.finishFrame(onFrame);
-        this.state = State.Sof;
-        break;
+      }
+      if (buf.length - at < HEADER) break;
+      const len = buf[at + 3] | (buf[at + 4] << 8);
+      if (len > MAX_PAYLOAD) {
+        at += 1;
+        continue;
+      }
+      const crcAt = at + HEADER + len;
+      if (buf.length < crcAt + CRC) break;
+      if (crc16Ccitt(buf.subarray(at + 1, crcAt)) !== (buf[crcAt] | (buf[crcAt + 1] << 8))) {
+        this.dropDamaged(at, crcAt + CRC);
+        at += 1;
+        continue;
+      }
+      const ty = frameTypeFromU8(buf[at + 1]);
+      if (ty !== null) onFrame({ ty, seq: buf[at + 2], payload: buf.slice(at + HEADER, crcAt) });
+      at = crcAt + CRC;
     }
+    this.buf = buf.slice(at);
+    this.damaged = Math.max(0, this.damaged - at);
   }
 
-  private finishFrame(onFrame: (frame: DecodedFrame) => void): void {
-    const len = this.buf.length;
-    const crcInput = new Uint8Array(4 + len);
-    crcInput[0] = this.ty;
-    crcInput[1] = this.seq;
-    crcInput[2] = len & 0xff;
-    crcInput[3] = (len >> 8) & 0xff;
-    crcInput.set(this.buf, 4);
-
-    if (crc16Ccitt(crcInput) !== this.crcRx) {
-      this.crcErrors += 1;
-      return;
-    }
-
-    const ty = frameTypeFromU8(this.ty);
-    if (ty !== null) {
-      onFrame({ ty, seq: this.seq, payload: new Uint8Array(this.buf) });
-    }
+  private dropDamaged(start: number, end: number): void {
+    if (start >= this.damaged) this.crcErrors += 1;
+    this.damaged = Math.max(this.damaged, end);
   }
 }

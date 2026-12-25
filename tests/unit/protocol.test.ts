@@ -300,6 +300,14 @@ describe('FrameDecoder', () => {
     expect(dec.crcErrorCount).toBe(1);
   });
 
+  it('reads every frame a cut one had claimed, and counts the cut one once', () => {
+    const logs = [0, 1, 2, 3].map((i) => encode(FrameType.Log, i, new Uint8Array([2, 0x6d, 0x30 + i])));
+    const dec = new FrameDecoder();
+    const frames = decodeAll(dec, new Uint8Array([SOF, 0x08, 0, 20, 0, 2, 0x63, 0x75, 0x74, ...logs.flatMap((l) => [...l])]));
+    expect(frames.map((f) => f.seq)).toEqual([0, 1, 2, 3]);
+    expect(dec.crcErrorCount).toBe(1);
+  });
+
   it('reassembles a frame fed one byte at a time', () => {
     const dec = new FrameDecoder();
     const out: DecodedFrame[] = [];

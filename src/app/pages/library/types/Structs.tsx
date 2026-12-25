@@ -1249,7 +1249,7 @@ for t in &table.entries {
             <tbody>
               <tr><td><code>frames_tx</code></td><td><code>u64</code></td><td>Frames sent to the box.</td></tr>
               <tr><td><code>frames_rx</code></td><td><code>u64</code></td><td>Frames received from the box.</td></tr>
-              <tr><td><code>crc_drops</code></td><td><code>u64</code></td><td>Inbound frames dropped on a bad <A href="/native/frame#crc">checksum</A>.</td></tr>
+              <tr><td><code>crc_drops</code></td><td><code>u64</code></td><td>Inbound frames dropped as damaged: a failed <A href="/native/frame#crc">checksum</A>, or an end that never came.</td></tr>
               <tr><td><code>reconnects</code></td><td><code>u64</code></td><td>Times the library reopened the port.</td></tr>
               <tr><td><code>restarts</code></td><td><code>u64</code></td><td>Device-chip restarts the library <A href="/library/lifecycle#restart">recovered</A> from by re-sending the state it holds. A session release, counted in <A href="/library/types/structs#stats"><code>Stats::session</code></A>, leaves it alone.</td></tr>
             </tbody>

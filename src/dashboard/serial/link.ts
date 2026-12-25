@@ -166,6 +166,8 @@ export const ESP_ROM_VID = 0x303a;
 
 const HANDSHAKE_ATTEMPTS = 5;
 const HANDSHAKE_TIMEOUT_MS = 250;
+// How often the read loop checks for a frame whose end never came.
+const CUT_TICK_MS = 50;
 const DEFAULT_QUERY_TIMEOUT_MS = 500;
 
 export class QueryTimeoutError extends Error {
@@ -1009,6 +1011,13 @@ export class SerialLink {
 
   private async runReadLoop(): Promise<void> {
     const dec = new FrameDecoder();
+    const onFrame = (f: DecodedFrame) => this.onFrame(f);
+    // Two quiet ticks: a busy page can run one late timer before it takes the bytes already waiting.
+    let quiet = 0;
+    const cut = setInterval(() => {
+      quiet += 1;
+      if (quiet >= 2) dec.idle(onFrame);
+    }, CUT_TICK_MS);
     let dropErr: Error | undefined;
     while (!this.closing && this.port.readable) {
       const reader = this.port.readable.getReader();
@@ -1017,7 +1026,9 @@ export class SerialLink {
         for (;;) {
           const { value, done } = await reader.read();
           if (done) break;
-          if (value && value.length) dec.feed(value, (f) => this.onFrame(f));
+          if (!value?.length) continue;
+          quiet = 0;
+          dec.feed(value, onFrame);
         }
       } catch (e) {
         dropErr = e as Error;
@@ -1032,6 +1043,7 @@ export class SerialLink {
         this.reader = null;
       }
     }
+    clearInterval(cut);
     if (!this.closing) {
       this.failAll(dropErr ?? new Error('serial link closed'));
       this.events.onClose?.(dropErr);
