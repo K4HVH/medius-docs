@@ -7,6 +7,7 @@ const settle = () => new Promise((r) => setTimeout(r, 20));
 const mock = vi.hoisted(() => ({
   setHealth: (_v: unknown) => {},
   setStats: (_v: unknown) => {},
+  clearAll: () => {},
   sent: [] as { kind: string; args: number[] }[],
   refuse: false,
 }));
@@ -19,6 +20,8 @@ vi.mock('../../src/app/pages/dashboard/context', async () => {
   mock.setHealth = setHealth;
   const [stats, setStats] = createSignal<unknown>(null);
   mock.setStats = setStats;
+  const [clears, setClears] = createSignal(0);
+  mock.clearAll = () => setClears((n) => n + 1);
   const link = {
     inject: async (cls: number, id: number, action: number) => {
       mock.sent.push({ kind: 'inject', args: [cls, id, action] });
@@ -55,6 +58,7 @@ vi.mock('../../src/app/pages/dashboard/context', async () => {
       status: () => 'connected',
       updateOnly: () => false,
       health: () => health(),
+      clears,
       link: () => link,
       poll: (key: string) => (key === 'stats' ? stats : () => null),
     }),
@@ -306,6 +310,27 @@ describe('DeviceInject', () => {
       [INJ_BTN, 1, Action.Press],
       [INJ_BTN, 0, Action.SoftRelease],
     ]);
+  });
+
+  it('empties the held list on Clear everything, and calls neither read after it a drop', async () => {
+    mock.setStats({ session: 4 });
+    mock.setHealth(health());
+    const { findByText, queryByText, container } = render(() => <DeviceInject />);
+    const held = () => [...container.querySelectorAll('#inject-held .chip__label')].map((e) => e.textContent);
+    fireEvent.pointerDown(await findByText('Left'));
+    mock.setHealth(health({ injectionActive: true }));
+    mock.clearAll();
+    expect(held()).toEqual([]);
+    fireEvent.pointerDown(await findByText('Right'));
+    mock.setStats({ session: 5 });
+    mock.setHealth(health({ injectionActive: true }));
+    expect(held()).toEqual(['Right']);
+    expect(queryByText(/The box let go of everything this page held/)).toBeNull();
+
+    // A release after it is still seen.
+    mock.setStats({ session: 6 });
+    mock.setHealth(health({ injectionActive: true }));
+    await findByText(/The box let go of everything this page held/);
   });
 
   it('does not mistake the gap before the box confirms a press for a drop', async () => {

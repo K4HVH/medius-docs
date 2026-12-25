@@ -266,6 +266,17 @@ describe('box session', () => {
     expect(api.status()).toBe('disconnected');
   });
 
+  it('counts a Clear everything once the box has its RESET', async () => {
+    const box = new FakeBox();
+    const { api } = open(box);
+    await api.connect();
+    await api.clearAll();
+    expect([box.resets, api.clears()]).toEqual([1, 1]);
+    box.active!.close();
+    await expect(api.clearAll()).rejects.toThrow('link closed');
+    expect([box.resets, api.clears()]).toEqual([1, 1]);
+  });
+
   it('identify on a held box blinks both chips, then returns the LED to auto', async () => {
     const box = new FakeBox();
     const { api } = open(box);

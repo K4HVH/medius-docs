@@ -81,7 +81,6 @@ const stub = (over: Partial<Record<string, unknown>> = {}): DashboardContextValu
       inject: async () => {},
       moveRel: async () => {},
       wheel: async () => {},
-      reset: async () => {},
       led: async () => {},
       catch: async () => {},
       uncatch: async () => {},
@@ -105,6 +104,8 @@ const stub = (over: Partial<Record<string, unknown>> = {}): DashboardContextValu
     poll: (key: string) => () => ({ ...VALUES, ...over })[key] ?? null,
     pollUnreadable: () => () => false,
     refreshPoll: () => {},
+    clearAll: async () => {},
+    clears: () => 0,
     ...over,
   }) as unknown as DashboardContextValue;
 
@@ -211,16 +212,11 @@ describe('Control page', () => {
   });
 
   it('says what Clear everything did on the line under it, so the header never grows', async () => {
-    const base = stub();
     let refuse = true;
-    const link = (base.link as unknown as () => Record<string, unknown>)();
     const value = stub({
-      link: () => ({
-        ...link,
-        reset: async () => {
-          if (refuse) throw new Error('The box refused that.');
-        },
-      }),
+      clearAll: async () => {
+        if (refuse) throw new Error('The box refused that.');
+      },
     });
     const { findByText, container } = mount(value);
     const aside = () => container.querySelector('.page-header__aside')!;

@@ -84,6 +84,9 @@ export interface BoxSession {
   pollUnreadable: Poller['unreadable'];
   // Re-read now; call after a write.
   refreshPoll: Poller['refresh'];
+  // RESET: the box lets go of everything but patches. `clears` counts them, so a card can tell one from a lapse.
+  clearAll: () => Promise<void>;
+  clears: Accessor<number>;
   updateProgress: Accessor<FlashProgress | null>;
   update: Accessor<UpdateRun | null>;
   clearUpdate: () => void;
@@ -535,6 +538,11 @@ export function createBoxSession(
 
     const clearDeviceLog = () => setDeviceLog([]);
     const clearInputEvents = () => setInputEvents([]);
+    const [clears, setClears] = createSignal(0);
+    const clearAll = async () => {
+      await link()!.reset();
+      setClears((n) => n + 1);
+    };
     const subscribeEvents = (fn: (ev: CatchEvent, seq: number) => void) => {
       eventTaps.add(fn);
       return () => eventTaps.delete(fn);
@@ -782,6 +790,8 @@ export function createBoxSession(
       poll: poller.subscribe,
       pollUnreadable: poller.unreadable,
       refreshPoll: poller.refresh,
+      clearAll,
+      clears,
       updateProgress,
       update,
       clearUpdate: () => setUpdate(null),

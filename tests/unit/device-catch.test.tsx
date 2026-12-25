@@ -24,6 +24,8 @@ const mock = vi.hoisted(() => ({
   // Refuses every entry after this many.
   refuseAfter: -1,
   uncatches: 0,
+  setCatchOn: (_on: boolean) => {},
+  clearAll: () => {},
 }));
 
 vi.mock('../../src/app/pages/dashboard/context', async () => {
@@ -31,6 +33,10 @@ vi.mock('../../src/app/pages/dashboard/context', async () => {
   const [events, setEvents] = createSignal<{ list: unknown[]; added: number }>({ list: [], added: 0 });
   mock.push = (evs) => setEvents((e) => ({ list: [...e.list, ...evs].slice(-200), added: e.added + evs.length }));
   mock.clear = () => setEvents((e) => ({ list: [], added: e.added }));
+  const [catchOn, setCatchOn] = createSignal(true);
+  mock.setCatchOn = setCatchOn;
+  const [clears, setClears] = createSignal(0);
+  mock.clearAll = () => setClears((n) => n + 1);
   const state = () => ({
     tableFull: false,
     dropped: 0,
@@ -51,7 +57,8 @@ vi.mock('../../src/app/pages/dashboard/context', async () => {
   return {
     useDashboard: () => ({
       status: () => 'connected',
-      health: () => ({ catchOn: true }),
+      health: () => ({ catchOn: catchOn() }),
+      clears,
       link: () => link,
       poll: () => state,
       refreshPoll: () => {},
@@ -70,6 +77,7 @@ afterEach(() => {
   mock.unknown = false;
   mock.refuseAfter = -1;
   mock.uncatches = 0;
+  mock.setCatchOn(true);
   mock.caught = [];
   mock.clear();
 });
@@ -355,6 +363,22 @@ describe('DeviceEventCatch whole-number fields', () => {
 });
 
 describe('DeviceEventCatch refused', () => {
+  it('goes back to Watch when the box drops the subscription, and gives a reason only when Clear everything did not', async () => {
+    const { container } = await watching();
+    mock.clearAll();
+    mock.setCatchOn(false);
+    expect(button(container, 'Watch')).toBeTruthy();
+    expect(container.textContent).not.toContain('sent nothing for 1 s');
+
+    mock.setCatchOn(true);
+    fireEvent.click(button(container, 'Watch'));
+    await settle();
+    expect(button(container, 'Stop')).toBeTruthy();
+    mock.setCatchOn(false);
+    expect(button(container, 'Watch')).toBeTruthy();
+    expect(container.textContent).toContain('sent nothing for 1 s');
+  });
+
   it('a refused subscription says so and goes back to Watch, not to a log waiting on nothing', async () => {
     mock.refuse = true;
     const { container, getByRole } = await watching();

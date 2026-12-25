@@ -444,8 +444,19 @@ const DeviceEventCatch = () => {
     return active().filter((f) => !table.some((e) => sameFilter(e, f)));
   });
 
-  // The box clears the table after 1 s without a control frame.
+  // The box clears the table after 1 s without a control frame, and on Clear everything.
   let sawOn = false;
+  createEffect(
+    on(
+      dash.clears,
+      () => {
+        generation++;
+        sawOn = false;
+        ended();
+      },
+      { defer: true },
+    ),
+  );
   createEffect(() => {
     const on = dash.health()?.catchOn;
     if (on === true) {

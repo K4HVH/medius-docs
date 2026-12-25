@@ -45,7 +45,7 @@ const Control = () => {
   const safetyClear = () => {
     setCleared(false);
     cmd.run(async () => {
-      await dash.link()!.reset();
+      await dash.clearAll();
       setCleared(true);
       setTimeout(() => setCleared(false), 3000);
     });

@@ -59,6 +59,7 @@ export class FakeBox {
   leds: [number, number, number][] = [];
   // Refuses every LED command.
   ledRefused = false;
+  resets = 0;
   healthQueries = 0;
   versionQueries = 0;
   locksQueries = 0;
@@ -259,6 +260,11 @@ export class FakeLink {
 
   async abortUpdate(): Promise<void> {
     this.box.staged = [];
+  }
+
+  async reset(): Promise<void> {
+    if (!this.open_) throw new Error('link closed');
+    this.box.resets++;
   }
 
   async led(target: number, mode: number, level: number): Promise<void> {

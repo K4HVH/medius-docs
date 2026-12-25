@@ -183,6 +183,20 @@ const DeviceInject = () => {
     session = now;
   });
   createEffect(
+    on(
+      dash.clears,
+      () => {
+        setHolds([]);
+        values.forget(() => true);
+        setDropped(null);
+        sawActive = false;
+        suspects = null;
+        session = undefined;
+      },
+      { defer: true },
+    ),
+  );
+  createEffect(
     on(health, (h) => {
       if (!h) return;
       if (!h.padAttached && padOn()) {

@@ -88,6 +88,8 @@ vi.mock('../../src/app/pages/dashboard/context', async () => {
       poll: (key: string) => () => VALUES[key]?.() ?? null,
       pollUnreadable: () => () => false,
       refreshPoll: () => mock.poll(),
+      clearAll: async () => {},
+      clears: () => 0,
       inputEvents: events,
       inputEventsAdded: () => events().length,
       clearInputEvents: () => setEvents([]),
