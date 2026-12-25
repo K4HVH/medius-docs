@@ -48,7 +48,7 @@ try:
             elif event.usage is not None:
                 print(f"{event.kind.name.lower()}  {event.usage!r}")
             else:
-                print(f"event  {event.kind.name}")      # a game pad's sticks, motion or touch
+                print(f"event  {event.kind.name}")      # a controller's sticks, motion or touch
         # stream and link close on block exit
 except NotFoundError:
     raise SystemExit("no medius box found: check the control-port cable")`}</code></pre>
@@ -118,9 +118,8 @@ except NotFoundError:
 # firmware 3.6.0, proto 12
 # motion  dx=8 dy=-3 wheel=0`}</code></pre>
         <p>
-          The last line needs a move, a click or a key on the real device within 5 s; a game pad's
-          sticks print without one, since the stream starts with their values.{' '}
-          <code>CatchFilter.watch_axes()</code> narrows the subscription to a mouse's motion.
+          The last line needs some input on the real device within 5 s. For a mouse's motion alone, use{' '}
+          <code>CatchFilter.watch_axes()</code>.
         </p>
       </DocSection>
 
@@ -149,7 +148,7 @@ except NotFoundError:
         </p>
         <p>
           <A href="/bindings/python/streams#subscribe"><code>dev.catch_events()</code></A> also
-          yields held-usage snapshots, USB traffic and what the game sends a pad, each as a{' '}
+          yields held-usage snapshots, game output and USB traffic, each as a{' '}
           <A href="/bindings/python/types#catchevent"><code>CatchEvent</code></A>.
         </p>
       </DocSection>

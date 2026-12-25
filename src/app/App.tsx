@@ -60,7 +60,6 @@ const App: Component = () => {
           <Route path="/native/connection/:place?" component={AtPage} />
           <Route path="/native/frame/:place?" component={AtPage} />
           <Route path="/native/injection/:place?" component={AtPage} />
-          <Route path="/native/gamepads/:place?" component={AtPage} />
           <Route path="/native/commands/inject/:place?" component={AtPage} />
           <Route path="/native/commands/move/:place?" component={AtPage} />
           <Route path="/native/commands/output/:place?" component={AtPage} />

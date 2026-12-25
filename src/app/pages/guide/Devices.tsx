@@ -94,7 +94,7 @@ const Devices: Component = () => {
         </Show>
       </div>
       <p class="src">
-        Owners' reports from Discord, and every mouse, keyboard and game pad the usage stats recorded on ≥2
+        Owners' reports from Discord, and every mouse, keyboard and controller the usage stats recorded on ≥2
         boxes. Reported is the latest release on the day of the report.
       </p>
 
@@ -120,13 +120,36 @@ const Devices: Component = () => {
                 <td class="v">Relayed where it <A href="/native/commands/option#audio">fits the box</A></td>
                 <td>A device whose audio doesn't fit needs Imperfect clone, and its audio is silent</td>
               </tr>
-              <tr>
-                <td>Game pads</td>
-                <td class="v">DualSense, DualShock 4, Xbox, Switch Pro, Steam and other USB pads</td>
-                <td><A href="/native/gamepads">Game pads</A> lists each kind's limits</td>
-              </tr>
-              <tr><td>Devices</td><td class="v">1 per box</td><td>A receiver carrying a mouse and a keyboard counts as 1</td></tr>
+              <tr><td>Devices</td><td class="v">1 per box</td><td>A receiver carrying a mouse and a keyboard counts as 1. With several controllers on one dongle, the box injects into the first to connect</td></tr>
               <tr><td>USB speed</td><td class="v">Full speed (12 Mbit/s)</td><td>High-speed devices run at full speed through the box</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+
+      <DocSection id="controllers" title="Controllers">
+        <p>
+          Tested on a real DualSense and a real PowerA Xbox controller. The rest were tested on simulations: to
+          help test an Xbox Elite or a Steam Controller, get in touch on{' '}
+          <a class="ln-a" href={LINKS.discord} target="_blank" rel="noreferrer">Discord</a>.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params names fixed">
+            <colgroup>
+              <col style={{ width: '50%' }} />
+              <col />
+            </colgroup>
+            <thead><tr><th>Controller</th><th>Note</th></tr></thead>
+            <tbody>
+              <tr><td>DualSense</td><td></td></tr>
+              <tr><td>DualSense Edge</td><td>250 Hz through the box, 1000 Hz plugged into the PC</td></tr>
+              <tr><td>DualShock 4</td><td></td></tr>
+              <tr><td>Xbox One, Xbox Series and licensed Xbox controllers</td><td>Needs Imperfect clone if its audio doesn't fit the box</td></tr>
+              <tr><td>Xbox Elite</td><td></td></tr>
+              <tr><td>Xbox 360, and controllers in XInput mode</td><td></td></tr>
+              <tr><td>Switch Pro Controller</td><td></td></tr>
+              <tr><td>Steam Controller, 2015 and 2026</td><td>Its dongle or puck needs Imperfect clone. The puck is untested</td></tr>
+              <tr><td>Other USB controllers and joysticks</td><td></td></tr>
             </tbody>
           </table>
         </div>

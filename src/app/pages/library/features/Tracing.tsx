@@ -28,14 +28,15 @@ const Tracing: Component = () => {
             <tbody>
               <tr>
                 <td><code>medius::device</code></td>
-                <td><code>INFO</code>, <code>DEBUG</code>, <code>WARN</code>. Box logs: any</td>
+                <td><code>INFO</code>, <code>DEBUG</code>, <code>WARN</code></td>
                 <td>
                   The <code>connect</code> span and <code>connected</code> event (<code>INFO</code>),
                   handshake retries (<code>DEBUG</code>) and failures (<code>WARN</code>), query resolved
                   (<code>DEBUG</code>) and timed out (<code>WARN</code>), a blocking{' '}
                   <code>transfer</code> resolved (<code>DEBUG</code>) and timed out (<code>WARN</code>)
                   with <code>ep</code> and <code>seq</code>, the <code>reconnected</code> and session
-                  recovery events (<code>INFO</code>), plus box logs re-emitted at each line's level.
+                  recovery events (<code>INFO</code>), plus box logs re-emitted at their level with{' '}
+                  <code>device_log=true</code>.
                 </td>
               </tr>
               <tr>
@@ -64,7 +65,7 @@ const Tracing: Component = () => {
         <pre><code class="language-rust">{`// With "medius=debug" and a box that replies on the second probe, the
 // fmt subscriber prints the span name on each nested event:
 //   DEBUG connect: medius::device: handshake: version probe timed out, retrying
-//   INFO  connect: medius::device: connected proto_ver=12 fw_major=3 fw_minor=5 fw_patch=1
+//   INFO  connect: medius::device: connected proto_ver=12 fw_major=3 fw_minor=6 fw_patch=0
 // "connect:" is the span; the rest is the event with its fields.`}</code></pre>
       </DocSection>
 
@@ -132,7 +133,7 @@ tracing_subscriber::fmt::init();
 let device = Device::find()?;
 device.move_rel(10, 0)?;
 // stderr carries the connect span and an INFO event, e.g.:
-//   INFO  connect: medius::device: connected proto_ver=12 fw_major=3 fw_minor=5 fw_patch=1`}</code></pre>
+//   INFO  connect: medius::device: connected proto_ver=12 fw_major=3 fw_minor=6 fw_patch=0`}</code></pre>
       </DocSection>
 
       <DocSection id="filtering" title="Filtering" caption="EnvFilter and RUST_LOG">

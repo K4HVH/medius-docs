@@ -27,7 +27,7 @@ const Troubleshooting: Component = () => {
             Port not opened at <code>6,000,000</code> baud. The box speaks{' '}
             <A href="/native/frame">framed binary</A> from the first byte, with no slower startup speed.
           </li>
-          <li>Another process holds the port. Open it exclusively (<code>TIOCEXCL</code> on Linux), because two readers split the box's frames between them.</li>
+          <li>Another process holds the port. Two readers split the box's frames between them, so open it exclusively (<code>TIOCEXCL</code> on Linux).</li>
           <li>Not a Medius box, or the wrong port.</li>
         </ul>
         <p>
@@ -45,19 +45,12 @@ const Troubleshooting: Component = () => {
           <A href="/native/commands/requests#health"><code>QUERY(HEALTH)</code></A> and read the{' '}
           <code>flags</code> word (<code>u16</code>, little-endian).
         </p>
-        <p>The box merges injection only while every row here is set:</p>
-        <div class="table-scroll">
-          <table class="api-params">
-            <thead>
-              <tr><th>Flag</th><th>Means</th></tr>
-            </thead>
-            <tbody>
-              <tr><td><code>LINK_UP</code></td><td>The link between the box's two chips is up.</td></tr>
-              <tr><td><code>MOUSE_ATTACHED</code>, <code>KBD_ATT</code> or <code>PAD_ATT</code></td><td>A mouse, a keyboard or a game pad is on <A href="/native/hardware"><code>USB3</code></A>.</td></tr>
-              <tr><td><code>CLONE_CONFIGURED</code></td><td>The game PC has enumerated the clone.</td></tr>
-            </tbody>
-          </table>
-        </div>
+        <p>
+          The box merges injection only once <code>LINK_UP</code>, <code>CLONE_CONFIGURED</code> (the PC
+          enumerated the clone), and the bit for the device on{' '}
+          <A href="/native/hardware"><code>USB3</code></A> (<code>MOUSE_ATTACHED</code>,{' '}
+          <code>KBD_ATT</code>, or <code>PAD_ATT</code>) are all set.
+        </p>
       </DocSection>
 
       <DocSection id="button-stuck-release" title="Held button releases" caption="Silence auto-clear">
@@ -67,7 +60,7 @@ const Troubleshooting: Component = () => {
               <tr><th>Event</th><th>Effect</th></tr>
             </thead>
             <tbody>
-              <tr><td><A href="/native/injection#safety">Silence timeout</A> (<code>1000 ms</code> with no valid inbound frame)</td><td>Drops every held button, pad value, output and pending move, and returns to passthrough.</td></tr>
+              <tr><td><A href="/native/injection#safety">Silence timeout</A> (<code>1000 ms</code> with no valid inbound frame)</td><td>Drops all injected input and outputs, and returns to passthrough.</td></tr>
               <tr><td>Any frame passing its <A href="/native/frame#crc">checksum</A> (including a <A href="/native/commands/requests#requests"><code>QUERY</code></A>)</td><td>Resets the timer.</td></tr>
             </tbody>
           </table>

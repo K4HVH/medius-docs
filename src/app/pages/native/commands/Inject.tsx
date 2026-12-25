@@ -13,14 +13,14 @@ const Inject: Component = () => {
           top of native input: a mouse <A href="/native/commands/inject#button">button</A>, a
           keyboard <A href="/native/commands/inject#key">key</A> or modifier, a{' '}
           <A href="/native/commands/inject#media">media</A> key, a{' '}
-          <A href="/native/commands/inject#pad-button">pad button</A>, or a{' '}
-          <A href="/native/commands/inject#pad-finger">finger</A> on a pad's touchpad, tagged by a{' '}
+          <A href="/native/commands/inject#pad-button">controller button</A>, or a{' '}
+          <A href="/native/commands/inject#pad-finger">finger</A> on a touchpad, tagged by a{' '}
           <code>class</code> byte.
         </p>
         <p>
-          The cursor, wheel and pan, and a pad's sticks, triggers, motion and finger positions use{' '}
-          <A href="/native/commands/move#move"><code>MOVE</code></A>. A pad's motors and lights, and a
-          keyboard's lights, use <A href="/native/commands/output#output"><code>OUTPUT</code></A>.
+          The continuous controls (cursor, wheel, sticks, triggers, motion sensors) use{' '}
+          <A href="/native/commands/move#move"><code>MOVE</code></A>. Motors and lights use{' '}
+          <A href="/native/commands/output#output"><code>OUTPUT</code></A>.
         </p>
       </PageHeader>
 
@@ -39,7 +39,7 @@ const Inject: Component = () => {
               <tr><th>Offset</th><th>Field</th><th>Type</th><th>Notes</th></tr>
             </thead>
             <tbody>
-              <tr><td>0</td><td><code>class</code></td><td><code>u8</code></td><td>0=button 1=key 2=media 12=pad button 15=pad finger (the input kind)</td></tr>
+              <tr><td>0</td><td><code>class</code></td><td><code>u8</code></td><td>0=button 1=key 2=media 12=pad button 15=pad touch (the input kind)</td></tr>
               <tr><td>1</td><td><code>id</code></td><td><code>u16</code></td><td>usage within the class, little-endian (see below)</td></tr>
               <tr><td>3</td><td><code>action</code></td><td><code>u8</code></td><td>0=soft-release 1=press 2=force-release</td></tr>
             </tbody>
@@ -56,7 +56,7 @@ const Inject: Component = () => {
               <tr><td><A href="/native/commands/inject#key">key</A></td><td><code>1</code></td><td>a <A href="/native/commands/usage#keycodes">HID keyboard usage</A> (0xE0-0xE7 = modifier)</td></tr>
               <tr><td><A href="/native/commands/inject#media">media</A></td><td><code>2</code></td><td>a 16-bit <A href="/native/commands/usage#consumer">Consumer usage</A></td></tr>
               <tr><td><A href="/native/commands/inject#pad-button">pad button</A></td><td><code>12</code></td><td>a <A href="/native/commands/usage#pad-buttons">pad button id</A></td></tr>
-              <tr><td><A href="/native/commands/inject#pad-finger">pad finger</A></td><td><code>15</code></td><td>a <A href="/native/commands/usage#pad-touch">pad finger id</A> (0=first, 1=second)</td></tr>
+              <tr><td><A href="/native/commands/inject#pad-finger">pad touch</A></td><td><code>15</code></td><td>a <A href="/native/commands/usage#pad-touch">pad finger id</A> (0=first, 1=second)</td></tr>
             </tbody>
           </table>
         </div>
@@ -96,12 +96,6 @@ RESET      releases every override at once`}</pre>
           <p>
             If the cloned device can't report a usage, injecting it changes no report field. Check{' '}
             <A href="/native/commands/requests#caps"><code>CAPS</code></A> first.
-          </p>
-          <p>
-            While a dongle or puck has no pad connected (<A href="/native/commands/requests#health"><code>HEALTH</code></A>{' '}
-            <code>PAD_ATT</code> clear), a pad button or finger is discarded and not counted. When a pad
-            next connects, the <A href="/native/commands/requests#stats"><code>session</code></A> count
-            moves: send what you hold again.
           </p>
         </div>
         <p>Library binding: <A href="/library/inject#inject"><code>inject</code></A>.</p>
@@ -198,14 +192,11 @@ RESET      releases every override at once`}</pre>
         />
       </DocSection>
 
-      <DocSection id="pad-button" title="class = pad button" caption="Game pad button override">
+      <DocSection id="pad-button" title="class = pad button" caption="Controller button override">
         <p>
           With <code>class = 12</code>, <code>id</code> is a{' '}
-          <A href="/native/commands/usage#pad-buttons">pad button id</A>, the same on every kind of{' '}
-          <A href="/native/gamepads">game pad</A>.
-        </p>
-        <p>
-          A press and the release after it reach the PC in separate reports. Library bindings:{' '}
+          <A href="/native/commands/usage#pad-buttons">pad button id</A>, the same on every kind of
+          controller. Library bindings:{' '}
           <A href="/library/inject#inject"><code>inject</code> / <code>press</code> / <code>release</code> / <code>force_release</code></A>.
         </p>
         <div class="api-response-label">EXAMPLE</div>
@@ -224,27 +215,12 @@ RESET      releases every override at once`}</pre>
         />
       </DocSection>
 
-      <DocSection id="pad-finger" title="class = pad finger" caption="Finger on the touchpad">
+      <DocSection id="pad-finger" title="class = pad touch" caption="Touchpad finger override">
         <p>
           With <code>class = 15</code>, <code>id</code> is a{' '}
-          <A href="/native/commands/usage#pad-touch">pad finger id</A>.{' '}
-          <A href="/native/commands/move#finger"><code>MOVE</code></A> sets where the finger is and
-          moves it while it's down.
-        </p>
-        <div class="table-scroll">
-          <table class="api-params">
-            <thead>
-              <tr><th>Action</th><th>Injected finger</th><th>Real finger in that slot</th></tr>
-            </thead>
-            <tbody>
-              <tr><td><code>press</code></td><td>Goes down where <code>MOVE</code> set it (<code>0,0</code>, the top left, until one has).</td><td>Lifted first.</td></tr>
-              <tr><td><code>soft-release</code></td><td>Lifts.</td><td>Comes back as a new contact.</td></tr>
-              <tr><td><code>force-release</code></td><td>Lifts.</td><td>Lifted as well.</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p>
-          Library bindings:{' '}
+          <A href="/native/commands/usage#pad-touch">pad finger id</A>. The finger goes down where{' '}
+          <A href="/native/commands/move#finger"><code>MOVE</code></A> last placed it, or at the
+          touchpad's centre if it hasn't. Library bindings:{' '}
           <A href="/library/inject#inject"><code>inject</code> / <code>press</code> / <code>release</code> / <code>force_release</code></A>.
         </p>
         <div class="api-response-label">EXAMPLE</div>

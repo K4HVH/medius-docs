@@ -22,7 +22,7 @@ const Frame: Component = () => {
               <tr><td><code>TYPE</code></td><td>1</td><td>opcode</td></tr>
               <tr><td><code>SEQ</code></td><td>1</td><td>per-frame sequence number</td></tr>
               <tr><td><code>LEN</code></td><td>2</td><td>payload byte count, little-endian</td></tr>
-              <tr><td><code>PAYLOAD</code></td><td>0-512</td><td>command or reply data; every command carries ≥1 byte</td></tr>
+              <tr><td><code>PAYLOAD</code></td><td>0-512</td><td>command or reply data</td></tr>
               <tr><td><code>CRC16</code></td><td>2</td><td>checksum over the frame body</td></tr>
             </tbody>
           </table>
@@ -44,9 +44,9 @@ const Frame: Component = () => {
               <tr><th>Command</th><th>Role</th></tr>
             </thead>
             <tbody>
-              <tr><td>Ordinary commands</td><td>Ignored by the box.</td></tr>
-              <tr><td><A href="/native/commands/clip#append"><code>CLIP_APPEND</code></A></td><td>The append number: the last append's plus one. The box faults the clip on a gap.</td></tr>
-              <tr><td><A href="/native/commands/requests#requests"><code>QUERY</code></A></td><td>Copied onto the <A href="/native/commands/requests#resp"><code>RESP</code></A>, pairing each reply with its request when several are outstanding. Number them from 1 to 255: the box's unasked <A href="/native/connection#hello">hello</A> is a <code>RESP</code> with <code>SEQ</code> 0.</td></tr>
+              <tr><td>Ordinary commands</td><td>Dropped-frame detection only.</td></tr>
+              <tr><td><A href="/native/commands/clip#append"><code>CLIP_APPEND</code></A></td><td>One more than the last append's. A gap faults the clip.</td></tr>
+              <tr><td><A href="/native/commands/requests#requests"><code>QUERY</code></A></td><td>Copied onto the <A href="/native/commands/requests#resp"><code>RESP</code></A>, pairing each reply with its request when several are outstanding. The <A href="/native/connection#hello">hello</A> uses 0, so number queries from 1.</td></tr>
               <tr><td><A href="/native/commands/transfer#transfer"><code>TRANSFER</code></A></td><td>Copied onto every chunk of the <A href="/native/commands/transfer#transfer-resp"><code>TRANSFER_RESP</code></A>.</td></tr>
               <tr><td><A href="/native/commands/update#update"><code>UPDATE</code></A></td><td>An <A href="/native/commands/update#resp"><code>UPDATE_RESP</code></A> matches its request by the echoed op. <code>DATA</code> acknowledgements carry a rolling <code>SEQ</code>, since one covers a whole window of chunks.</td></tr>
             </tbody>
@@ -83,7 +83,7 @@ const Frame: Component = () => {
               <tr><td><code>0x11</code></td><td><A href="/native/commands/option#option"><code>OPTION</code></A></td><td>PC→box</td><td>varies</td><td>none</td></tr>
               <tr><td><code>0x12</code></td><td><A href="/native/commands/clip#append"><code>CLIP_APPEND</code></A></td><td>PC→box</td><td>varies</td><td>none</td></tr>
               <tr><td><code>0x13</code></td><td><A href="/native/commands/clip#ctrl"><code>CLIP_CTRL</code></A></td><td>PC→box</td><td>1 byte</td><td>none</td></tr>
-              <tr><td><code>0x14</code></td><td><A href="/native/commands/clip#set"><code>CLIP_SET</code></A></td><td>PC→box</td><td>2 bytes</td><td>none</td></tr>
+              <tr><td><code>0x14</code></td><td><A href="/native/commands/clip#set"><code>CLIP_SET</code></A></td><td>PC→box</td><td>3 bytes</td><td>none</td></tr>
               <tr><td><code>0x15</code></td><td><A href="/native/commands/clip#trigger"><code>CLIP_TRIGGER</code></A></td><td>PC→box</td><td>6-40 bytes</td><td>none</td></tr>
               <tr><td><code>0x16</code></td><td><A href="/native/commands/catch#traffic-event"><code>TRAFFIC_EVENT</code></A></td><td>box→PC</td><td>varies</td><td>none</td></tr>
               <tr><td><code>0x17</code></td><td><A href="/native/commands/update#update"><code>UPDATE</code></A></td><td>PC→box</td><td>2-508 bytes</td><td><A href="/native/commands/update#resp"><code>UPDATE_RESP</code></A></td></tr>
@@ -142,7 +142,7 @@ def encode_frame(type, seq, payload):
     return bytes([0xA5]) + body + crc.to_bytes(2, "little")`}</code></pre>
       </DocSection>
 
-      <DocSection id="example" title="Example MOVE frame" caption="Complete bytes, CRC included">
+      <DocSection id="example" title="Example MOVE frame">
         <p>
           A cursor <A href="/native/commands/move#move"><code>MOVE</code></A> of{' '}
           <code>dx = 100</code>, <code>dy = 0</code>.
@@ -166,8 +166,9 @@ def encode_frame(type, seq, payload):
           ]}
         />
         <p>
-          The CRC16 of <code>01 00 06 00 00 64 00 00 00 00</code> is <code>0x9E6D</code>. Every other
-          frame in these pages shows <code>lo hi</code> there: compute it.
+          The CRC is the little-endian <code>crc16_ccitt</code> of{' '}
+          <code>01 00 06 00 00 64 00 00 00 00</code>. The other examples show <code>lo hi</code> in
+          its place: compute it.
         </p>
       </DocSection>
     </>

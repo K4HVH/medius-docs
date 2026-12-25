@@ -109,8 +109,8 @@ const Errors: Component = () => {
               <tr>
                 <td><code>CaptureNotApplicable {'{'} class {'}'}</code></td>
                 <td>
-                  A <A href="/library/types/enums#capture"><code>Capture</code></A> on a class other than
-                  traffic, which arrives decoded and carries no packet.
+                  A <A href="/library/types/enums#capture"><code>Capture</code></A> on a class that
+                  arrives decoded and carries no packet.
                 </td>
               </tr>
               <tr>
@@ -132,17 +132,10 @@ const Errors: Component = () => {
               <tr>
                 <td><code>RelativeDirection {'{'} direction, what, takes {'}'}</code></td>
                 <td>
-                  <code>Direction::With</code> or <code>Against</code> on something with no{' '}
-                  <A href="/native/commands/lock#bearing">bearing</A>, such as a usage, a motor, a catch
-                  filter or a rewrite rule. <code>what</code> names it, and <code>takes</code> lists the
-                  directions it takes.
-                </td>
-              </tr>
-              <tr>
-                <td><code>LockDirection {'{'} direction, what {'}'}</code></td>
-                <td>
-                  <code>Direction::Negative</code> on a trigger, motor or haptic actuator, which has no
-                  negative side. Use <code>Both</code> or <code>Positive</code>.
+                  <code>Direction::With</code> or <code>Against</code> where no{' '}
+                  <A href="/native/commands/lock#bearing">bearing</A> applies: a usage's lock, a catch
+                  filter, or a raw, rewrite or packet trigger direction. <code>what</code> names it, and{' '}
+                  <code>takes</code> lists what fits.
                 </td>
               </tr>
               <tr>
@@ -155,34 +148,23 @@ const Errors: Component = () => {
               <tr>
                 <td><code>LockScaleUsage {'{'} scale, class {'}'}</code></td>
                 <td>
-                  A negative (reversing) <A href="/library/lock#scale">lock scale</A> on a usage, a
-                  trigger, a motor or a haptic actuator, which has nothing to reverse. Use{' '}
-                  <code>0</code> to block it or <code>100</code> to pass it.
+                  A negative (reversing) <A href="/library/lock#scale">lock scale</A> on a usage. One
+                  bit has nothing to reverse: use <code>0</code> to block it or <code>100</code> to
+                  pass it.
                 </td>
               </tr>
               <tr>
                 <td><code>UnsupportedControl {'{'} what, verb, instead {'}'}</code></td>
                 <td>
-                  A control the call doesn't take: a keyboard's light in an{' '}
-                  <A href="/library/inject">injection</A>, or a light or a finger's position in a{' '}
-                  <A href="/library/lock#scale"><code>scale</code></A> or <code>lock</code>.{' '}
-                  <code>instead</code> says what to use.
+                  A keyboard's light in an <A href="/library/inject">injection</A>. Set it with{' '}
+                  <A href="/library/output"><code>output</code></A>.
                 </td>
               </tr>
               <tr>
                 <td><code>OutputValue {'{'} what, takes {'}'}</code></td>
                 <td>
                   An <A href="/library/output#values"><code>output</code></A> value of the wrong type or
-                  outside the target's range. <code>takes</code> says what <code>what</code> takes. Nothing
-                  is sent.
-                </td>
-              </tr>
-              <tr>
-                <td><code>AutolockBlanket {'{'} what {'}'}</code></td>
-                <td>
-                  <code>Blanket::PadMotors</code> in a clip's{' '}
-                  <A href="/library/clip#handle"><code>set_autolock</code></A>. Lock motors with{' '}
-                  <A href="/library/lock#lock-all"><code>lock_all</code></A> instead.
+                  out of range. <code>takes</code> says what <code>what</code> takes. Nothing is sent.
                 </td>
               </tr>
               <tr>
@@ -244,10 +226,10 @@ const Errors: Component = () => {
               <tr>
                 <td><code>ClipTrigger {'{'} reason {'}'}</code></td>
                 <td>
-                  A <A href="/library/clip#input-triggers">control trigger</A> the box refuses, caught
-                  before anything is sent. <code>reason</code> says which: a level missing or on a source
-                  that takes none, an edge its source doesn't have, <code>consume</code> on a bus event,
-                  or <code>once_per_run</code> on anything but a mouse axis.
+                  A <A href="/library/clip#input-triggers">clip trigger</A> in a shape the box refuses,
+                  caught before anything is sent: a level missing, or on a source that takes none;{' '}
+                  <code>consume</code> on a bus event; <code>once_per_run</code> on anything but a mouse
+                  axis.
                 </td>
               </tr>
               <tr>
@@ -308,8 +290,8 @@ const Errors: Component = () => {
                 <td>
                   A <A href="/library/types/structs#transform">transform</A>'s{' '}
                   <A href="/library/types/enums#transform-op"><code>op</code></A> does not fit its
-                  source and destination: one control as both, a swap of two kinds, or a control no
-                  transform takes. To weigh a control in place, use{' '}
+                  source and destination: one control as both, or a haptic as anything but the source of
+                  a remap or copy. To weigh a control in place, use{' '}
                   <A href="/library/lock#scale"><code>scale</code></A>.
                 </td>
               </tr>
@@ -344,7 +326,7 @@ const Errors: Component = () => {
               <tr>
                 <td><code>UnknownId {'{'} class, id {'}'}</code></td>
                 <td>
-                  A pad button, finger or keyboard light{' '}
+                  A controller button, finger or keyboard light{' '}
                   <A href="/library/types/structs#usage"><code>Usage</code></A> with an id its class
                   doesn't have. A transform or clip trigger also refuses a mouse button past 15, a key
                   outside 0x04 to 0xFF, and media usage 0.

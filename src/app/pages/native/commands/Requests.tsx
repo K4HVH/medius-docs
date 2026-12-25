@@ -45,14 +45,14 @@ const Requests: Component = () => {
               <tr><td><code>0</code></td><td>Firmware version.</td><td><A href="/native/commands/requests#version"><code>VERSION</code></A></td></tr>
               <tr><td><code>1</code></td><td>Box health.</td><td><A href="/native/commands/requests#health"><code>HEALTH</code></A></td></tr>
               <tr><td><code>2</code></td><td>Cloned device's USB identity, kind, and product.</td><td><A href="/native/commands/requests#device-info"><code>DEVICE_INFO</code></A></td></tr>
-              <tr><td><code>3</code></td><td>Whole-device capabilities (mouse, keyboard, game pad).</td><td><A href="/native/commands/requests#caps"><code>CAPS</code></A></td></tr>
+              <tr><td><code>3</code></td><td>Whole-device capabilities (mouse, keyboard, controller).</td><td><A href="/native/commands/requests#caps"><code>CAPS</code></A></td></tr>
               <tr><td><code>4</code></td><td>Native report rate.</td><td><A href="/native/commands/requests#rate"><code>RATE</code></A></td></tr>
               <tr><td><code>5</code></td><td>Delivery and telemetry counters.</td><td><A href="/native/commands/requests#stats"><code>STATS</code></A></td></tr>
               <tr><td><code>6</code></td><td>Active input locks.</td><td><A href="/native/commands/requests#locks"><code>LOCKS</code></A></td></tr>
               <tr><td><code>7</code></td><td>Active catch subscription table, its drop counts, and the cross-chip clock estimate.</td><td><A href="/native/commands/requests#catch"><code>CATCH</code></A></td></tr>
               <tr><td><code>8</code></td><td>retired; folded into <A href="/native/commands/requests#caps"><code>CAPS</code></A></td><td>-</td></tr>
               <tr><td><code>9</code></td><td>Persistent box option, by <code>id</code>.</td><td><A href="/native/commands/requests#options"><code>OPTIONS</code></A></td></tr>
-              <tr><td><code>10</code></td><td>Buffered-clip ring depth, playback state, settings, and packet triggers.</td><td><A href="/native/commands/requests#clip"><code>CLIP</code></A></td></tr>
+              <tr><td><code>10</code></td><td>Buffered-clip ring depth, playback state, and config.</td><td><A href="/native/commands/requests#clip"><code>CLIP</code></A></td></tr>
               <tr><td><code>11</code></td><td>Both chips' firmware versions, the slot each runs, and what is staged.</td><td><A href="/native/commands/requests#firmware"><code>FIRMWARE</code></A></td></tr>
               <tr><td><code>12</code></td><td>Rewrite-rule table summary.</td><td><A href="/native/commands/requests#rewrite"><code>REWRITE</code></A></td></tr>
               <tr><td><code>13</code></td><td>One rewrite rule in full, in the <A href="/native/commands/rewrite#rewrite"><code>REWRITE</code></A> command's shape.</td><td><A href="/native/commands/requests#rewrite-entry"><code>REWRITE_ENTRY</code></A></td></tr>
@@ -216,24 +216,24 @@ const Requests: Component = () => {
               <tr><th>Bit</th><th>Mask</th><th>Set when</th></tr>
             </thead>
             <tbody>
-              <tr><td>b0</td><td><code>0x01</code></td><td><code>LINK_UP</code>: the host-chip link is up</td></tr>
-              <tr><td>b1</td><td><code>0x02</code></td><td><code>MOUSE_ATTACHED</code>: a real mouse is attached</td></tr>
-              <tr><td>b2</td><td><code>0x04</code></td><td><code>CLONE_CONFIGURED</code>: the PC has set up the clone</td></tr>
-              <tr><td>b3</td><td><code>0x08</code></td><td><code>INJECT_ON</code>: <A href="/native/injection">injection</A> is active, including a <A href="/native/commands/move#pad-values">pad value</A> other than <code>0</code>, an <A href="/native/commands/output"><code>OUTPUT</code></A>, and an injected pad button or finger. The position of a finger that's up doesn't count</td></tr>
-              <tr><td>b4</td><td><code>0x10</code></td><td><code>RATE_CONFIDENT</code>: a mouse or pad is bound and the native-rate estimator window is full, so the <A href="/native/commands/requests#rate"><code>RATE</code></A> value is trustworthy</td></tr>
+              <tr><td>b0</td><td><code>0x01</code></td><td>the host-chip link is up</td></tr>
+              <tr><td>b1</td><td><code>0x02</code></td><td>a real mouse is attached</td></tr>
+              <tr><td>b2</td><td><code>0x04</code></td><td>the PC has set up the clone</td></tr>
+              <tr><td>b3</td><td><code>0x08</code></td><td><A href="/native/injection">injection</A> is active</td></tr>
+              <tr><td>b4</td><td><code>0x10</code></td><td><code>RATE_CONFIDENT</code>: a mouse or controller is bound and the native-rate estimator window is full, so the <A href="/native/commands/requests#rate"><code>RATE</code></A> value is trustworthy</td></tr>
               <tr><td>b5</td><td><code>0x20</code></td><td><code>LOCK_ON</code>: a <A href="/native/commands/lock"><code>LOCK</code></A> scale on ≥1 input differs from a full pass (blocked or merely weighed)</td></tr>
               <tr><td>b6</td><td><code>0x40</code></td><td><code>CATCH_ON</code>: the <A href="/native/commands/catch"><code>CATCH</code></A> subscription table is non-empty, so events are streaming. <A href="/native/commands/requests#catch"><code>QUERY(CATCH)</code></A> reads <em>what</em> is subscribed</td></tr>
               <tr><td>b7</td><td><code>0x80</code></td><td><code>KBD_ATT</code>: a keyboard is attached on the host chip, cloned and injectable</td></tr>
               <tr><td>b8</td><td><code>0x0100</code></td><td><code>REWRITE_ON</code>: the <A href="/native/commands/rewrite">rewrite rule</A> table is non-empty</td></tr>
               <tr><td>b9</td><td><code>0x0200</code></td><td><code>PATCH_ON</code>: the clone is serving a <A href="/native/commands/patch">descriptor-patch</A> set, as <A href="/native/commands/requests#patches"><code>PATCHES</code></A> b0</td></tr>
-              <tr><td>b10</td><td><code>0x0400</code></td><td><code>TRANSFORM_ON</code>: a <A href="/native/commands/transform">transform</A> is active (the table is non-empty)</td></tr>
-              <tr><td>b11</td><td><code>0x0800</code></td><td><code>PAD_ATT</code>: a <A href="/native/gamepads">game pad</A> is attached; on a dongle or puck, while a pad is connected to it</td></tr>
+              <tr><td>b10</td><td><code>0x0400</code></td><td><code>TRANSFORM_ON</code>: a <A href="/native/commands/transform">field transform</A> is active (the table is non-empty)</td></tr>
+              <tr><td>b11</td><td><code>0x0800</code></td><td><code>PAD_ATT</code>: a controller is attached, or connected to its attached dongle</td></tr>
             </tbody>
           </table>
         </div>
         <div class="api-response-label">EFFECT</div>
         <p>
-          With b0, b2 and one of b1, b7 and b11 set, input reaches the PC.
+          With b0, b2 and a device's bit (b1, b7 or b11) set, input reaches the PC.
           Library binding: <A href="/library/requests#health"><code>query_health</code></A>.
         </p>
         <div class="api-response-label">EXAMPLE</div>
@@ -255,7 +255,7 @@ const Requests: Component = () => {
         <p>
           The <A href="/native/commands/requests#resp"><code>RESP</code></A> payload when{' '}
           <code>what = 2</code>: the USB identity, kind, and product string read from the real
-          device, otherwise invisible to the control PC.
+          device, otherwise invisible to the control PC. Every field is zero with nothing cloned.
         </p>
         <pre class="api-signature">QUERY  what = 2  ·  RESP 11-byte header + product</pre>
         <p><span class="api-badge api-badge--responded">Returns RESP</span></p>
@@ -272,7 +272,7 @@ const Requests: Component = () => {
               <tr><td>5</td><td><code>bcd_device</code></td><td><code>u16</code></td><td>bcdDevice, the device release</td></tr>
               <tr><td>7</td><td><code>bcd_usb</code></td><td><code>u16</code></td><td>bcdUSB, e.g. 0x0200 or 0x0201</td></tr>
               <tr><td>9</td><td><code>flags</code></td><td><code>u8</code></td><td>the bits below</td></tr>
-              <tr><td>10</td><td><code>primary_kind</code></td><td><code>u8</code></td><td>kind of the cloned device, as below</td></tr>
+              <tr><td>10</td><td><code>primary_kind</code></td><td><code>u8</code></td><td>cloned device kind (below), by the kind rules below</td></tr>
               <tr><td>11..</td><td><code>product</code></td><td><code>ASCII</code></td><td>product string, filling the rest of the payload, with <code>?</code> for each character outside ASCII. In English if the real device lists English, else in its first language. May be empty</td></tr>
             </tbody>
           </table>
@@ -296,10 +296,10 @@ const Requests: Component = () => {
               <tr><th>Value</th><th>Kind</th></tr>
             </thead>
             <tbody>
-              <tr><td><code>0</code></td><td>unknown: a device that is none of these, or nothing cloned, when every other field reads zero too</td></tr>
+              <tr><td><code>0</code></td><td>unknown: none of the kinds below, or nothing cloned</td></tr>
               <tr><td><code>1</code></td><td>keyboard</td></tr>
               <tr><td><code>2</code></td><td>mouse</td></tr>
-              <tr><td><code>3</code></td><td>game pad</td></tr>
+              <tr><td><code>3</code></td><td>controller</td></tr>
             </tbody>
           </table>
         </div>
@@ -310,22 +310,20 @@ const Requests: Component = () => {
               <tr><th>Device</th><th>Kind</th></tr>
             </thead>
             <tbody>
-              <tr><td>Only a mouse, or only a keyboard</td><td>That kind</td></tr>
+              <tr><td>Only a mouse, only a keyboard, or only a controller</td><td>That kind</td></tr>
               <tr><td>Both, with a key bitmap of ≥32 keys and not Boot for both</td><td>Keyboard</td></tr>
               <tr><td>Both, with a Boot mouse</td><td>Mouse</td></tr>
               <tr><td>Both otherwise, after 32 reports moving X or Y</td><td>Mouse</td></tr>
               <tr><td>Both otherwise, after 3 key presses</td><td>Keyboard</td></tr>
               <tr><td>Both otherwise, before either</td><td>Keyboard with a Boot keyboard, mouse without</td></tr>
-              <tr><td>DualSense, DualShock 4, Switch Pro, Steam Controller, Xbox One or Series pad</td><td>Game pad, whatever else it declares</td></tr>
-              <tr><td>Any other pad, with no mouse and no keyboard</td><td>Game pad</td></tr>
-              <tr><td>Any other pad, beside a mouse or a keyboard</td><td>Mouse or keyboard, by the rows above. The pad still takes the pad classes: read <A href="/native/commands/requests#pad-kind"><code>pad_kind</code></A> to find it</td></tr>
+              <tr><td>DualSense, DualShock 4, Switch Pro, Steam Controller, Xbox One or Xbox Series controller</td><td>Controller, whatever else it declares</td></tr>
+              <tr><td>Any other controller beside a mouse or a keyboard</td><td>Mouse or keyboard, by the rows above; <A href="/native/commands/requests#pad-kind"><code>pad_kind</code></A> still names the controller</td></tr>
             </tbody>
           </table>
         </div>
         <p>
-          The box reads both kinds from the HID report descriptors and Boot declarations. Reports and key
-          presses decide only if the keyboard's report descriptor parsed, and the box keeps their answer
-          for that VID:PID.
+          The box reads a mouse and a keyboard from the HID report descriptors and Boot declarations. Use decides only
+          where the keyboard's report descriptor parsed, and the box keeps what it settles for that VID:PID.
         </p>
         <div class="api-response-label">EFFECT</div>
         <p>
@@ -351,31 +349,13 @@ const Requests: Component = () => {
             { value: 'lo hi', name: 'CRC16' },
           ]}
         />
-        <p>A DualSense (<code>054C:0CE6</code>), USB 2.00, kind game pad:</p>
-        <ByteStrip
-          fields={[
-            { value: 'A5', name: 'SOF' },
-            { value: '06', name: 'TYPE' },
-            { value: '01', name: 'SEQ' },
-            { value: '28 00', name: 'LEN' },
-            { value: '02', name: 'what' },
-            { value: '4C 05', name: 'vid' },
-            { value: 'E6 0C', name: 'pid' },
-            { value: '00 01', name: 'bcdDev' },
-            { value: '00 02', name: 'bcdUSB' },
-            { value: '00', name: 'flags' },
-            { value: '03', name: 'kind' },
-            { value: '44 75 61 6C ... (29 bytes)', name: '"DualSense Wireless Controller"' },
-            { value: 'lo hi', name: 'CRC16' },
-          ]}
-        />
       </DocSection>
 
       <DocSection id="caps" title="CAPS" caption="RESP payload, what = 3">
         <p>
           The <A href="/native/commands/requests#resp"><code>RESP</code></A> payload when{' '}
-          <code>what = 3</code>: one summary of the whole cloned device, mouse, keyboard and game
-          pad. Counts and yes/no flags only, never raw HID field offsets.
+          <code>what = 3</code>: one summary of the whole cloned device, mouse, keyboard and
+          controller. Counts and yes/no flags only, never raw HID field offsets.
         </p>
         <p>
           An <A href="/native/commands/inject#inject"><code>INJECT</code></A> for a usage the real
@@ -393,17 +373,17 @@ const Requests: Component = () => {
               <tr><td>0</td><td><code>what</code></td><td><code>u8</code></td><td>0x03</td></tr>
               <tr><td>1</td><td><code>n_buttons</code></td><td><code>u8</code></td><td>buttons the mouse report carries; the cap on an injectable or lockable button id</td></tr>
               <tr><td>2</td><td><code>axis_flags</code></td><td><code>u8</code></td><td>mouse axes, the bits below</td></tr>
-              <tr><td>3</td><td><code>n_hid</code></td><td><code>u8</code></td><td>cloned HID interfaces. &gt;1 = composite. 0 with nothing cloned, or for a clone with no HID interface (an Xbox pad); <A href="/native/commands/requests#device-info"><code>DEVICE_INFO</code></A>'s identity tells the two apart</td></tr>
+              <tr><td>3</td><td><code>n_hid</code></td><td><code>u8</code></td><td>cloned HID interfaces. &gt;1 = composite. 0 with nothing cloned, or for a clone with no HID interface (an Xbox controller); <A href="#device-info"><code>DEVICE_INFO</code></A>'s identity tells the two apart</td></tr>
               <tr><td>4</td><td><code>n_keys</code></td><td><code>u8</code></td><td>keycode-array slots, or 0xFF for NKRO; 0 = no keyboard</td></tr>
               <tr><td>5</td><td><code>kbd_flags</code></td><td><code>u8</code></td><td>keyboard, the bits below</td></tr>
               <tr><td>6</td><td><code>change_driven</code></td><td><code>u8</code></td><td>per class: b0 mouse, always 0 since it is continuous; b1 keyboard/media, 1 when bound</td></tr>
-              <tr><td>7</td><td><code>pad_kind</code></td><td><code>u8</code></td><td>the pad's kind (below); 0 = no pad</td></tr>
-              <tr><td>8</td><td><code>pad_buttons</code></td><td><code>u64</code></td><td>one bit per <A href="/native/commands/usage#pad-buttons">pad button id</A> the pad has, little-endian: b0 <code>SOUTH</code>, b32 a generic pad's button 1</td></tr>
-              <tr><td>16</td><td><code>pad_axes</code></td><td><code>u8</code></td><td>one bit per <A href="/native/commands/usage#pad-axes">pad axis id</A></td></tr>
-              <tr><td>17</td><td><code>pad_motion</code></td><td><code>u8</code></td><td>one bit per <A href="/native/commands/usage#pad-motion">pad motion id</A></td></tr>
-              <tr><td>18</td><td><code>pad_touch</code></td><td><code>u8</code></td><td>one bit per <A href="/native/commands/usage#pad-touch">finger</A>: b0 the first, b1 the second</td></tr>
-              <tr><td>19</td><td><code>pad_out</code></td><td><code>u16</code></td><td>one bit per <A href="/native/commands/usage#pad-outputs">pad output id</A>, little-endian</td></tr>
-              <tr><td>21</td><td><code>key_lights</code></td><td><code>u64</code></td><td>one bit per <A href="/native/commands/usage#key-lights">LED usage</A> the keyboard has a light for, little-endian: b1 Num Lock, b2 Caps Lock</td></tr>
+              <tr><td>7</td><td><code>pad_kind</code></td><td><code>u8</code></td><td>the controller's kind (below); 0 = no controller</td></tr>
+              <tr><td>8</td><td><code>pad_buttons</code></td><td><code>u64</code></td><td>one bit per <A href="/native/commands/usage#pad-buttons">pad button id</A> the controller has, b0 <code>SOUTH</code>, little-endian</td></tr>
+              <tr><td>16</td><td><code>pad_axes</code></td><td><code>u8</code></td><td>one bit per <A href="/native/commands/usage#pad-axes">stick or trigger id</A></td></tr>
+              <tr><td>17</td><td><code>pad_motion</code></td><td><code>u8</code></td><td>one bit per <A href="/native/commands/usage#pad-motion">gyro or accelerometer axis</A></td></tr>
+              <tr><td>18</td><td><code>pad_touch</code></td><td><code>u8</code></td><td>one bit per <A href="/native/commands/usage#pad-touch">touchpad finger</A></td></tr>
+              <tr><td>19</td><td><code>pad_out</code></td><td><code>u16</code></td><td>one bit per <A href="/native/commands/usage#pad-outputs">motor, haptic, trigger effect or light</A>, little-endian</td></tr>
+              <tr><td>21</td><td><code>key_lights</code></td><td><code>u64</code></td><td>one bit per <A href="/native/commands/usage#key-lights">HID LED usage</A> the keyboard has a light for, b1 Num Lock, little-endian</td></tr>
             </tbody>
           </table>
         </div>
@@ -440,31 +420,27 @@ const Requests: Component = () => {
           <div class="table-scroll">
             <table class="api-params">
               <thead>
-                <tr><th>Value</th><th>Pad</th></tr>
+                <tr><th>Value</th><th>Kind</th></tr>
               </thead>
               <tbody>
-                <tr><td><code>0</code></td><td>none</td></tr>
-                <tr><td><code>1</code></td><td><code>GIP</code>: Xbox One, Xbox Series and licensed pads</td></tr>
-                <tr><td><code>2</code></td><td><code>XINPUT</code>: Xbox 360, and pads in that mode</td></tr>
+                <tr><td><code>0</code></td><td>no controller</td></tr>
+                <tr><td><code>1</code></td><td><code>GIP</code>: Xbox One, Xbox Series and licensed Xbox controllers</td></tr>
+                <tr><td><code>2</code></td><td><code>XINPUT</code>: Xbox 360, and controllers in XInput mode</td></tr>
                 <tr><td><code>3</code></td><td><code>DUALSENSE</code>: DualSense and DualSense Edge</td></tr>
                 <tr><td><code>4</code></td><td><code>DS4</code>: DualShock 4</td></tr>
                 <tr><td><code>5</code></td><td><code>SWITCH_PRO</code>: Switch Pro Controller</td></tr>
                 <tr><td><code>6</code></td><td><code>STEAM</code>: Steam Controller, 2015 and 2026</td></tr>
-                <tr><td><code>7</code></td><td><code>GENERIC</code>: any other HID joystick or game pad</td></tr>
+                <tr><td><code>7</code></td><td><code>GENERIC</code>: any other USB controller or joystick</td></tr>
               </tbody>
             </table>
           </div>
-          <p>
-            The pad fields read the same while a dongle or puck has no pad connected.{' '}
-            <A href="/native/commands/requests#health"><code>PAD_ATT</code></A> says whether one is.
-          </p>
         </Anchor>
         <div class="api-response-label">EFFECT</div>
         <p>
           Library binding: <A href="/library/requests#caps"><code>caps</code></A>.
         </p>
         <div class="api-response-label">EXAMPLE</div>
-        <p>A 5-button mouse (X, Y, wheel, pan) plus an NKRO keyboard with media keys and Num, Caps and Scroll Lock lights, on two interfaces, and no pad:</p>
+        <p>A 5-button mouse (X/Y/wheel, one interface) plus a 6-key Consumer keyboard with Num, Caps and Scroll Lock lights (<code>axis_flags = 0x07</code>, <code>kbd_flags = 0x02</code>, <code>key_lights = 0x0E</code>, keyboard change-driven):</p>
         <ByteStrip
           fields={[
             { value: 'A5', name: 'SOF' },
@@ -473,10 +449,10 @@ const Requests: Component = () => {
             { value: '1D 00', name: 'LEN' },
             { value: '03', name: 'what' },
             { value: '05', name: 'n_btn' },
-            { value: '17', name: 'axis' },
-            { value: '02', name: 'n_hid' },
-            { value: 'FF', name: 'n_keys' },
-            { value: '03', name: 'kbdfl' },
+            { value: '07', name: 'axis' },
+            { value: '01', name: 'n_hid' },
+            { value: '06', name: 'n_keys' },
+            { value: '02', name: 'kbdfl' },
             { value: '02', name: 'chgdrv' },
             { value: '00', name: 'pad_kind' },
             { value: '00 00 00 00 00 00 00 00', name: 'pad_buttons' },
@@ -485,30 +461,6 @@ const Requests: Component = () => {
             { value: '00', name: 'pad_touch' },
             { value: '00 00', name: 'pad_out' },
             { value: '0E 00 00 00 00 00 00 00', name: 'key_lights' },
-            { value: 'lo hi', name: 'CRC16' },
-          ]}
-        />
-        <p>A DualSense, with sticks, triggers, motion and two fingers:</p>
-        <ByteStrip
-          fields={[
-            { value: 'A5', name: 'SOF' },
-            { value: '06', name: 'TYPE' },
-            { value: '01', name: 'SEQ' },
-            { value: '1D 00', name: 'LEN' },
-            { value: '03', name: 'what' },
-            { value: '00', name: 'n_btn' },
-            { value: '00', name: 'axis' },
-            { value: '01', name: 'n_hid' },
-            { value: '00', name: 'n_keys' },
-            { value: '00', name: 'kbdfl' },
-            { value: '00', name: 'chgdrv' },
-            { value: '03', name: 'pad_kind' },
-            { value: 'FF FF 10 00 00 00 00 00', name: 'pad_buttons' },
-            { value: '3F', name: 'pad_axes' },
-            { value: '3F', name: 'pad_motion' },
-            { value: '03', name: 'pad_touch' },
-            { value: 'F3 07', name: 'pad_out' },
-            { value: '00 00 00 00 00 00 00 00', name: 'key_lights' },
             { value: 'lo hi', name: 'CRC16' },
           ]}
         />
@@ -524,8 +476,8 @@ const Requests: Component = () => {
           <table class="api-params">
             <thead><tr><th>Input kind</th><th><code>CHANGE_DRIVEN</code></th><th>Read</th><th>Gives</th></tr></thead>
             <tbody>
-              <tr><td>continuous (moving mouse, a pad that reports continuously)</td><td><code>0</code></td><td><code>native_period_us</code></td><td>Hz = 1e6 / period; reads 0 until learned, about 16 reports into a pad's stream</td></tr>
-              <tr><td>change-driven (keyboard, media, a pad that reports on change)</td><td><code>1</code></td><td><code>poll_period_us</code></td><td>no steady cadence, so <code>native_period_us</code> is 0</td></tr>
+              <tr><td>continuous (moving mouse, a controller that always reports)</td><td><code>0</code></td><td><code>native_period_us</code></td><td>Hz = 1e6 / period; reads 0 until learned</td></tr>
+              <tr><td>change-driven (keyboard, media, a controller that reports on change)</td><td><code>1</code></td><td><code>poll_period_us</code></td><td>no steady cadence, so <code>native_period_us</code> is 0</td></tr>
             </tbody>
           </table>
         </div>
@@ -552,8 +504,8 @@ const Requests: Component = () => {
               <tr><th>Bit</th><th>Mask</th><th>Set when</th></tr>
             </thead>
             <tbody>
-              <tr><td>b0</td><td><code>0x01</code></td><td><code>CONFIDENT</code>: the estimator window is full, the same bit as HEALTH <A href="/native/commands/requests#health"><code>RATE_CONFIDENT</code></A></td></tr>
-              <tr><td>b1</td><td><code>0x02</code></td><td><code>CHANGE_DRIVEN</code>: the active input is event-driven (keyboard, media, or a pad that reports on change), so there is no continuous cadence and <code>native_period_us</code> is 0</td></tr>
+              <tr><td>b0</td><td><code>0x01</code></td><td><code>CONFIDENT</code>: the estimator window is full, same source as HEALTH <A href="/native/commands/requests#health"><code>RATE_CONFIDENT</code></A></td></tr>
+              <tr><td>b1</td><td><code>0x02</code></td><td><code>CHANGE_DRIVEN</code>: the active input is event-driven (keyboard / media, some controllers), so there is no continuous cadence and <code>native_period_us</code> is 0</td></tr>
             </tbody>
           </table>
         </div>
@@ -583,7 +535,8 @@ const Requests: Component = () => {
         <p>
           The <A href="/native/commands/requests#resp"><code>RESP</code></A> payload when{' '}
           <code>what = 5</code>: delivery counters, the only delivery feedback for{' '}
-          <A href="/native/injection#fire-and-forget">fire-and-forget</A> commands.
+          <A href="/native/injection#fire-and-forget">fire-and-forget</A> commands. A <code>u8</code> or{' '}
+          <code>u16</code> count stops at its maximum, except <code>session</code>.
         </p>
         <pre class="api-signature">QUERY  what = 5  ·  RESP 41 bytes</pre>
         <p><span class="api-badge api-badge--responded">Returns RESP</span></p>
@@ -605,75 +558,67 @@ const Requests: Component = () => {
               <tr><td>15</td><td><code>config_count</code></td><td><code>u16</code></td><td>re-enumerations, counted by SET_CONFIGURATION</td></tr>
               <tr><td>17</td><td><code>link_rx_drops</code></td><td><code>u32</code></td><td>host-chip input frames the device chip couldn't take off the link; should stay 0</td></tr>
               <tr><td>21</td><td><code>host_rx_drops</code></td><td><code>u32</code></td><td>the same count on the host chip, relayed over the link; should stay 0</td></tr>
-              <tr><td>25</td><td><code>relay_drops</code></td><td><code>u32</code></td><td>relayed traffic and commands that went no further, none of it native input. IN: a vendor IN packet the host chip's link would not carry, or that found its endpoint's queue full of the control PC's <code>RAW</code> packets, or a native zero-length packet answering a poll the PC did not make (the one poll the box runs ahead of a suspended PC). OUT: a packet the box had no room to queue, that failed three times on the real device's bus, or that a bus reset or <code>SET_INTERFACE</code> overtook; a <code>RAW</code> OUT packet with no room to wait. Other: a relayed request, or a packet or step of one, the box could not queue (the request then ends, NAKed until the game PC gives up); a flagged <code>MOVE</code> the motion batch could not take; any frame other than native input that either chip's link receive ring dropped; a frame from the control PC its receive ring had no room for (one per frame), or an overrun of the control port's UART, counted once however many frames it cost</td></tr>
-              <tr><td>29</td><td><code>session</code></td><td><code>u16</code></td><td>releases of host-set state, and pads connecting after a discarded <code>INJECT</code>, <code>MOVE</code> or <code>OUTPUT</code> (below); wraps at 0xFFFF, so compare for inequality</td></tr>
+              <tr><td>25</td><td><code>relay_drops</code></td><td><code>u32</code></td><td><A href="/native/commands/requests#relay-drops">relayed traffic and commands</A> that went no further, none of it native input</td></tr>
+              <tr><td>29</td><td><code>session</code></td><td><code>u16</code></td><td>releases of host-set state since boot (below); wraps at 0xFFFF, so compare for inequality</td></tr>
               <tr><td>31</td><td><code>host_restarts</code></td><td><code>u16</code></td><td>restarts of the host chip since the device chip booted, each too short to drop the inter-chip link, so counted here and nowhere else; should stay 0 outside an <A href="/native/commands/update">update</A> or a <A href="/native/commands/admin#reboot"><code>REBOOT</code></A></td></tr>
-              <tr><td>33</td><td><code>audio_in_drops</code></td><td><code>u32</code></td><td>audio packets lost from the real device to the PC (a pad's microphone); should stay 0 with <A href="/native/commands/option#exact-poll"><code>EXACT_POLL</code></A> on</td></tr>
-              <tr><td>37</td><td><code>audio_out_drops</code></td><td><code>u32</code></td><td>audio packets lost from the PC to the real device (a pad's speaker, headset and haptics); should stay 0 with <code>EXACT_POLL</code> on</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="api-response-label">LOSSES</div>
-        <div class="table-scroll">
-          <table class="api-params">
-            <thead><tr><th>Counter</th><th>What was lost</th></tr></thead>
-            <tbody>
-              <tr><td><code>tx_drops</code>, <code>tx_wedges</code></td><td>native input, dropped or stalled on the way to the PC</td></tr>
-              <tr><td><code>link_rx_drops</code>, <code>host_rx_drops</code></td><td>a native report or an injected delta, between the two chips</td></tr>
-              <tr><td><code>relay_drops</code></td><td>relayed traffic or a command, never native input</td></tr>
-              <tr><td><code>audio_in_drops</code>, <code>audio_out_drops</code></td><td>audio packets, one counter each way</td></tr>
+              <tr><td>33</td><td><code>audio_in_drops</code></td><td><code>u32</code></td><td>audio packets lost from the real device to the PC; should stay 0</td></tr>
+              <tr><td>37</td><td><code>audio_out_drops</code></td><td><code>u32</code></td><td>audio packets lost from the PC to the real device; should stay 0</td></tr>
             </tbody>
           </table>
         </div>
         <div class="api-response-label">EFFECT</div>
         <p>
-          The <code>u8</code> and <code>u16</code> counters stop at their maximum, except{' '}
-          <code>session</code>, which wraps. Library binding:{' '}
+          Library binding:{' '}
           <A href="/library/requests#query-stats"><code>query_stats</code></A>.
         </p>
-        <div class="api-response-label">SESSION</div>
-        <p>
-          If <code>session</code> has changed since the last read, some or all of the state the host set
-          needs setting again. That state is <A href="/native/injection#safety">injection</A>,{' '}
-          <A href="/native/commands/lock">locks</A>,{' '}
-          <A href="/native/commands/catch"><code>CATCH</code></A> subscriptions,{' '}
-          <A href="/native/commands/rewrite#lifecycle">rewrite rules</A>,{' '}
-          <A href="/native/commands/transform#clearing">transforms</A>, the{' '}
-          <A href="/native/commands/clip">clip</A> with its settings and triggers, and an{' '}
-          <A href="/native/commands/led"><code>LED</code></A> override.
-        </p>
-        <div class="table-scroll">
-          <table class="api-params">
-            <thead><tr><th>Event</th><th>Counts</th><th>State to set again</th></tr></thead>
-            <tbody>
-              <tr><td><A href="/native/commands/admin#reset"><code>RESET</code></A></td><td>once</td><td>all of it</td></tr>
-              <tr><td>the inter-chip link drops</td><td>once per outage</td><td>all of it</td></tr>
-              <tr><td>the real device detaches</td><td>once, the clone's teardown included</td><td>all of it</td></tr>
-              <tr><td>another device attaches</td><td>once</td><td>all of it</td></tr>
-              <tr><td>a <code>PATCH</code> <code>APPLY</code> or <code>CLEAR</code>, or an <A href="/native/commands/option#imperfect"><code>OPTION(IMPERFECT)</code></A> toggle, that <A href="/native/commands/patch#presentation">presents</A> the clone again</td><td>once</td><td>all of it</td></tr>
-              <tr><td>an <A href="/native/commands/update">update</A> takes the clone down</td><td>once</td><td>all of it</td></tr>
-              <tr><td>control-PC <A href="/native/injection#safety">silence</A></td><td>once per silence, if it released anything</td><td>all of it</td></tr>
-              <tr><td><code>OPTION(IMPERFECT)</code> turned off</td><td>if it drops any of these. A re-clone it causes counts again</td><td>rewrite rules, consuming packet triggers and queued clip transfers</td></tr>
-              <tr><td>the game PC switches to a configuration without the mouse, keyboard, consumer control or pad</td><td>if a host held any of these</td><td>the locks, injected usages, pad values, outputs and owed motion of each one that's gone</td></tr>
-              <tr><td>a pad drops off its dongle or puck</td><td>if a host held any of these</td><td>the values, outputs, buttons and fingers set on it</td></tr>
-              <tr><td>a pad connects to its dongle or puck</td><td>if the box discarded a valid <A href="/native/commands/inject"><code>INJECT</code></A>, <A href="/native/commands/move#pad-values"><code>MOVE</code></A> or <A href="/native/commands/output"><code>OUTPUT</code></A> while none was connected, unless injection was cleared in between</td><td>what was discarded</td></tr>
-              <tr><td>state the box refused on arrival: a rule with the opt-in off, a patch with no device attached</td><td>not counted</td><td>none</td></tr>
-              <tr><td>a clear from the host: a whole-table <code>REWRITE</code> clear, a <code>CATCH</code> unsubscribe, <code>CLIP_CTRL</code> <code>CLEAR</code></td><td>not counted</td><td>none</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="table-scroll">
-          <table class="api-params">
-            <thead><tr><th>Case</th><th>Count</th></tr></thead>
-            <tbody>
-              <tr><td>boot</td><td>starts at 0; the <A href="/native/connection#hello">ready hello</A> announces the boot</td></tr>
-              <tr><td>one release that clears several kinds of state</td><td>moves by one</td></tr>
-              <tr><td>a release of all state</td><td>moves only if a command other than <code>QUERY</code> or <code>RESET</code> arrived since the last count</td></tr>
-            </tbody>
-          </table>
-        </div>
+        <Anchor id="relay-drops" label="RELAY DROPS">
+          <div class="table-scroll">
+            <table class="api-params">
+              <thead><tr><th>Traffic</th><th>Counts one for each</th></tr></thead>
+              <tbody>
+                <tr><td>IN</td><td>vendor packet the host chip's link couldn't carry, or that found its endpoint's queue full of the control PC's <code>RAW</code> packets; native zero-length packet answering a poll the PC didn't make (the one poll the box runs ahead of a suspended PC)</td></tr>
+                <tr><td>OUT</td><td>packet, <code>RAW</code> ones included, the box had no room to queue; packet that failed three times on the real device's bus, or that a bus reset or <code>SET_INTERFACE</code> overtook</td></tr>
+                <tr><td>control</td><td>relayed request, or packet or step of one, the box couldn't queue: the request ends, NAKed until the game PC gives up</td></tr>
+                <tr><td>inter-chip link</td><td>frame other than native input that either chip's receive ring dropped; flagged <code>MOVE</code> the motion batch couldn't take</td></tr>
+                <tr><td>control port</td><td>frame its receive ring had no room for; overrun of its UART, however many frames that cost</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </Anchor>
+        <Anchor id="session" label="SESSION">
+          <p>
+            Host-set state is <A href="/native/injection#safety">injection</A>,{' '}
+            <A href="/native/commands/lock">locks</A>,{' '}
+            <A href="/native/commands/catch"><code>CATCH</code></A> subscriptions,{' '}
+            <A href="/native/commands/rewrite#lifecycle">rewrite rules</A>,{' '}
+            <A href="/native/commands/transform#clearing">transforms</A>, the{' '}
+            <A href="/native/commands/clip">clip</A> with its settings and triggers, and an{' '}
+            <A href="/native/commands/led"><code>LED</code></A> override. A release of all of it counts only
+            if a command other than <code>QUERY</code> or <code>RESET</code> arrived since the last count.
+          </p>
+          <div class="table-scroll">
+            <table class="api-params">
+              <thead><tr><th>Event</th><th>Releases</th><th>Counts</th></tr></thead>
+              <tbody>
+                <tr><td><A href="/native/commands/admin#reset"><code>RESET</code></A></td><td>all</td><td>once</td></tr>
+                <tr><td>the inter-chip link drops</td><td>all</td><td>once per outage</td></tr>
+                <tr><td>the real device detaches</td><td>all</td><td>once, the clone's teardown included</td></tr>
+                <tr><td>another device attaches</td><td>all</td><td>once</td></tr>
+                <tr><td>a <code>PATCH</code> <code>APPLY</code> or <code>CLEAR</code>, or an <A href="/native/commands/option#imperfect"><code>OPTION(IMPERFECT)</code></A> toggle, that <A href="/native/commands/patch#presentation">presents</A> the clone again</td><td>all</td><td>once</td></tr>
+                <tr><td>an <A href="/native/commands/update">update</A> takes the clone down</td><td>all</td><td>once</td></tr>
+                <tr><td>control-PC <A href="/native/injection#safety">silence</A></td><td>all</td><td>once per silence, if it released anything</td></tr>
+                <tr><td><code>OPTION(IMPERFECT)</code> turned off</td><td>rewrite rules, consuming packet triggers, queued clip transfers</td><td>if it drops any; a re-clone it causes counts again</td></tr>
+                <tr><td>a configuration switch by the game PC that unbinds a role (mouse, keyboard, consumer control, controller)</td><td>locks, injected usages, values, outputs and owed motion on that role</td><td>if a host held any</td></tr>
+                <tr><td>a controller leaves its dongle</td><td>the same, except its locks</td><td>if a host held any</td></tr>
+                <tr><td>a controller joins its dongle</td><td>nothing</td><td>if the box had discarded an <code>INJECT</code>, <code>MOVE</code> or <code>OUTPUT</code> for it</td></tr>
+                <tr><td>state the box refused on arrival: a rule with the opt-in off, a patch with no device attached</td><td>nothing</td><td>not counted</td></tr>
+                <tr><td>a clear from the host: a whole-table <code>REWRITE</code> clear, a <code>CATCH</code> unsubscribe, <code>CLIP_CTRL</code> <code>CLEAR</code></td><td>what it names</td><td>not counted</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </Anchor>
         <div class="api-response-label">EXAMPLE</div>
-        <p>48213 emits, every drop counter at 0, <code>session</code> at 7, no host-chip restart:</p>
+        <p>4096 emits, every drop counter at 0, <code>session</code> at 2, no host-chip restart:</p>
         <ByteStrip
           fields={[
             { value: 'A5', name: 'SOF' },
@@ -681,18 +626,18 @@ const Requests: Component = () => {
             { value: '00', name: 'SEQ' },
             { value: '29 00', name: 'LEN' },
             { value: '05', name: 'what' },
-            { value: '55 BC 00 00', name: 'inject_emits' },
+            { value: '00 10 00 00', name: 'inject_emits' },
             { value: '00 00', name: 'drops' },
-            { value: '0C 00', name: 'merges' },
-            { value: '03', name: 'maxdep' },
+            { value: '00 00', name: 'merges' },
+            { value: '00', name: 'maxdep' },
             { value: '00', name: 'wedges' },
-            { value: '01 00', name: 'wakeup' },
-            { value: '04 00', name: 'resets' },
-            { value: '02 00', name: 'config' },
+            { value: '00 00', name: 'wakeup' },
+            { value: '00 00', name: 'resets' },
+            { value: '00 00', name: 'config' },
             { value: '00 00 00 00', name: 'link_rx_drops' },
             { value: '00 00 00 00', name: 'host_rx_drops' },
             { value: '00 00 00 00', name: 'relay_drops' },
-            { value: '07 00', name: 'session' },
+            { value: '02 00', name: 'session' },
             { value: '00 00', name: 'host_restarts' },
             { value: '00 00 00 00', name: 'audio_in_drops' },
             { value: '00 00 00 00', name: 'audio_out_drops' },
@@ -705,8 +650,7 @@ const Requests: Component = () => {
         <p>
           The <A href="/native/commands/requests#resp"><code>RESP</code></A> payload when{' '}
           <code>what = 6</code>: native inputs currently weighed by{' '}
-          <A href="/native/commands/lock"><code>LOCK</code></A>, one entry per non-passing
-          direction. An empty list (<code>n = 0</code>) means everything passes.
+          <A href="/native/commands/lock"><code>LOCK</code></A>. An empty list (<code>n = 0</code>) means everything passes.
         </p>
         <pre class="api-signature">QUERY  what = 6  ·  RESP 2 + 6n bytes</pre>
         <p><span class="api-badge api-badge--responded">Returns RESP</span></p>
@@ -719,8 +663,8 @@ const Requests: Component = () => {
             <tbody>
               <tr><td>0</td><td><code>what</code></td><td><code>u8</code></td><td>0x06</td></tr>
               <tr><td>1</td><td><code>n</code></td><td><code>u8</code></td><td>number of entries that follow, ≤85</td></tr>
-              <tr><td>+</td><td><code>class</code></td><td><code>u8</code></td><td>per entry: 0=button 1=key 2=media 3=axis, 12-16 the pad classes, as in <A href="/native/commands/lock"><code>LOCK</code></A></td></tr>
-              <tr><td>+</td><td><code>id</code></td><td><code>u16</code></td><td>weighed field id, or 0xFFFF for a whole-class <A href="/native/commands/lock#blanket">blanket</A>, little-endian</td></tr>
+              <tr><td>+</td><td><code>class</code></td><td><code>u8</code></td><td>per entry: 0=button 1=key 2=media 3=axis, or 12-17, as in <A href="/native/commands/lock"><code>LOCK</code></A></td></tr>
+              <tr><td>+</td><td><code>id</code></td><td><code>u16</code></td><td>weighed field id, or 0xFFFF for a whole-class blanket, little-endian</td></tr>
               <tr><td>+</td><td><code>direction</code></td><td><code>u8</code></td><td>direction, as <A href="/native/commands/lock"><code>LOCK</code></A></td></tr>
               <tr><td>+</td><td><code>scale</code></td><td><code>i16</code></td><td>percent of the native value kept, little-endian, <code>-255 to 255</code> (as <A href="/native/commands/lock#scale"><code>LOCK</code></A>); <code>0</code> = blocked, &gt;<code>100</code> amplifies, negative reverses</td></tr>
             </tbody>
@@ -737,14 +681,13 @@ const Requests: Component = () => {
               <tr><th>State</th><th>Reports as</th></tr>
             </thead>
             <tbody>
-              <tr><td>An axis or button weighed on a direction</td><td>One entry under its <code>class</code> and <code>id</code>, per direction.</td></tr>
+              <tr><td>A control with one scale on both fixed directions and a pass on the relative pair</td><td>One entry, direction <code>0</code>.</td></tr>
+              <tr><td>Any other control not passing</td><td>One entry per direction it doesn't pass.</td></tr>
               <tr><td>A target passing on every direction</td><td>Absent.</td></tr>
-              <tr><td>A playing or paused clip's <A href="/native/commands/clip#autolock">auto-lock</A></td><td>As the host's locks, with nothing to tell them apart.</td></tr>
-              <tr><td>A <A href="/native/commands/lock#blanket">blanket</A> button or axis lock</td><td>One entry per member, under the member's <code>id</code>; never <code>0xFFFF</code>.</td></tr>
-              <tr><td>A blanket key lock</td><td>One entry per blocked edge, <code>id = 0xFFFF</code>, direction <code>1</code> and/or <code>2</code>; never <code>0</code>.</td></tr>
-              <tr><td>A media lock, blanket or specific</td><td>Direction <code>0</code>, always. Media has no edges.</td></tr>
-              <tr><td>A pad lock, blanket or specific</td><td>One entry per <code>id</code> and direction, never <code>0xFFFF</code> or direction <code>0</code>. A trigger, motor or haptic actuator locked both ways reports direction <code>1</code> alone.</td></tr>
-              <tr><td>A relative direction in <A href="/native/commands/option#bearing">vector</A> mode</td><td>The effective scale, the lower of X's and Y's, on both axes, and the same for each of a pad's sticks.</td></tr>
+              <tr><td>A control a clip trigger's <A href="/native/commands/clip#trigger"><code>consume</code></A> hides</td><td>Blocked, on each direction hidden.</td></tr>
+              <tr><td>A <A href="/native/commands/lock#blanket">blanket</A> lock on any class but key and media</td><td>One entry per member, under the member's <code>id</code>; never <code>0xFFFF</code>.</td></tr>
+              <tr><td>A blanket key or media lock</td><td>One entry, <code>id = 0xFFFF</code>.</td></tr>
+              <tr><td>A relative direction in <A href="/native/commands/option#bearing">vector</A> mode</td><td>The effective scale, the lower of X's and Y's, on both axes.</td></tr>
               <tr><td>Any momentary usage</td><td><code>scale</code> of <code>0</code> or <code>100</code> only. The box stores the block or pass it renders, not the number sent, and never a negative.</td></tr>
               <tr><td>A reversed axis</td><td>Its negative scale, sign and all. A reader that takes the field as a <code>u8</code> sees <code>156</code> where the box holds <code>-100</code>, and takes a reversal for an amplification.</td></tr>
               <tr><td>A relative direction with no <A href="/native/commands/lock#bearing">bearing</A> live</td><td>Its stored scale, unchanged. A lapsed window, or an <A href="/native/commands/option#bearing"><code>OPTION(BEARING)</code></A> window of <code>0</code>, stops <code>with</code> and <code>against</code> weighing without clearing them, so an entry can report <code>40</code> while that axis passes untouched.</td></tr>
@@ -758,25 +701,24 @@ const Requests: Component = () => {
               <tr><th>Order</th><th>Source</th><th>Max entries</th></tr>
             </thead>
             <tbody>
-              <tr><td>1</td><td>Mouse axes and buttons</td><td>48: 4 axes × 4 directions, plus 16 buttons × 2 edges. A button has no relative pair, so its other two slots are out of reach.</td></tr>
-              <tr><td>2</td><td>The blanket key lock</td><td>2, one per blocked edge</td></tr>
+              <tr><td>1</td><td>Mouse axes and buttons</td><td>32: 4 axes × 4 directions, plus 16 buttons</td></tr>
+              <tr><td>2</td><td>The blanket key lock</td><td>1</td></tr>
               <tr><td>3</td><td>The blanket media lock</td><td>1</td></tr>
-              <tr><td>4</td><td>Specific media usages</td><td>8, the whole media-lock table</td></tr>
-              <tr><td>5</td><td>Pad axes, motion, fingers, then outputs</td><td>one per id and direction</td></tr>
-              <tr><td>6</td><td>Pad buttons</td><td>one per blocked edge, from what is left</td></tr>
-              <tr><td>7</td><td>Specific keys</td><td>the rest of the 85, one per blocked edge</td></tr>
+              <tr><td>4</td><td>Specific media usages</td><td>16: 8 on the press edge and 8 on the release edge</td></tr>
+              <tr><td>5</td><td>Keyboard lights, then a controller's controls</td><td>1 each when locked both ways, else 1 per direction</td></tr>
+              <tr><td>6</td><td>Specific keys</td><td>the rest of the 85</td></tr>
             </tbody>
           </table>
         </div>
         <p>
-          The frame is the cap: <code>2 + 85 x 6</code> is exactly the 512-byte payload. Rows 1-4 take
-          ≤59 combined, and a pad with every control locked both ways takes ≤84. Keyboard usages are
-          the one unbounded class: 252 of them, two edges each.
+          The frame is the cap: <code>2 + 85 x 6</code> is exactly the 512-byte payload. The box's
+          tables cap rows 1-4 at 50 combined, so they always fit. A DualSense with every control
+          locked both ways takes 44.
         </p>
         <div class="callout callout--warning">
           <p>
-            Truncation only hits rows 6 and 7: <code>n</code> stops short with nothing marking the cut.
-            Compare the edges requested with those returned.
+            Truncation only hits rows 5 and 6: <code>n</code> stops short with nothing marking the cut.
+            Compare the locks requested with those returned.
           </p>
         </div>
         <div class="api-response-label">EFFECT</div>
@@ -946,14 +888,15 @@ const Requests: Component = () => {
             </thead>
             <tbody>
               <tr><td>2</td><td><code>allowed</code></td><td>the opt-in toggle; <code>1</code> = opted in</td></tr>
-              <tr><td>3</td><td><code>over_capacity</code></td><td>the attached device has more IN endpoints live at once than the box has transmit FIFOs (four), or has &gt;6 HID interfaces; a device refused for anything else reads <code>0</code>, and the box log names the reason</td></tr>
-              <tr><td>4</td><td><code>clone_imperfect</code></td><td>the live clone is imperfect (an opted-in device the box can't clone faithfully, a forced rate, or a descriptor-patch set it serves), or the box refused the attached device because it could only clone it imperfectly</td></tr>
+              <tr><td>3</td><td><code>over_capacity</code></td><td>the attached device has more IN endpoints live at once than the box has transmit FIFOs (four), or has &gt;6 HID interfaces</td></tr>
+              <tr><td>4</td><td><code>clone_imperfect</code></td><td>the live clone is imperfect (an opted-in device the box can't clone faithfully, a forced rate, or a descriptor-patch set it serves), or the box refused a device it could only clone imperfectly</td></tr>
             </tbody>
           </table>
         </div>
         <p>
-          <code>allowed = 0</code> with <code>clone_imperfect = 1</code> means the box refused the
-          attached device: opt in to clone it. Library binding:{' '}
+          <code>clone_imperfect = 1</code> confirms an imperfect clone is live with{' '}
+          <code>allowed = 1</code>, and shows why a clone is missing with <code>allowed = 0</code>. Library
+          binding:{' '}
           <A href="/library/options#query-imperfect"><code>query_imperfect</code></A>.
         </p>
         <div class="api-response-label">MOVE_RIDE VALUE</div>
@@ -1053,8 +996,7 @@ const Requests: Component = () => {
         <div class="api-response-label">SPREAD VALUE</div>
         <p>
           The current <A href="/native/commands/option#spread"><code>SPREAD</code></A> setting (id 6),
-          and the interval an injected cursor delta is released across. The intervals learned for a pad's
-          values aren't read back.
+          and the interval injected deltas are released across.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -1117,8 +1059,8 @@ const Requests: Component = () => {
       <DocSection id="clip" title="CLIP" caption="RESP payload, what = 10">
         <p>
           The <A href="/native/commands/requests#resp"><code>RESP</code></A> payload when{' '}
-          <code>what = 10</code>: the buffered-clip ring depth, playback state, settings, and packet
-          triggers. A fixed prefix, then the clip's held-usage snapshot (the same class-tagged list a{' '}
+          <code>what = 10</code>: the buffered-clip ring depth, playback state, and config. A
+          fixed prefix, then the clip's held-usage snapshot (the same class-tagged list a{' '}
           <A href="/native/commands/catch#usage-event"><code>USAGE_EVENT</code></A> carries), then the
           config tail.
         </p>
@@ -1144,9 +1086,9 @@ const Requests: Component = () => {
               <tr><td>26</td><td><code>xfer_errs</code></td><td><code>u16</code></td><td>clip transfers that completed with another status, got no answer, found no room in the queue, or were dropped behind a slow <code>0xFE</code></td></tr>
               <tr><td>28</td><td><code>gated</code></td><td><code>u16</code></td><td>raw reports and transfers discarded because <A href="/native/commands/option#imperfect"><code>OPTION(IMPERFECT)</code></A> was off</td></tr>
               <tr><td>30</td><td><code>held_n</code></td><td><code>u8</code></td><td>number of held usages that follow</td></tr>
-              <tr><td>+</td><td><code>class</code></td><td><code>u8</code></td><td>per held usage: 0=button 1=key 2=media 12=pad button 15=pad finger</td></tr>
+              <tr><td>+</td><td><code>class</code></td><td><code>u8</code></td><td>per held usage: 0=button 1=key 2=media 12=pad button 15=finger</td></tr>
               <tr><td>+</td><td><code>id</code></td><td><code>u16</code></td><td>held usage id (button id, HID keycode, Consumer usage, pad button or finger), little-endian</td></tr>
-              <tr><td>+</td><td><code>autolock</code></td><td><code>u8</code></td><td>config: the <A href="/native/commands/clip#set"><code>CLIP_SET</code></A> autolock bitmask</td></tr>
+              <tr><td>+</td><td><code>autolock</code></td><td><code>u16</code></td><td>config: the <A href="/native/commands/clip#autolock"><code>CLIP_SET</code></A> autolock bitmask, little-endian</td></tr>
               <tr><td>+</td><td><code>flags</code></td><td><code>u8</code></td><td>config: b0 loop, b1 retain, b2 finalized, b3 ride</td></tr>
               <tr><td>+</td><td><code>n_pkt</code></td><td><code>u8</code></td><td>config: number of <A href="/native/commands/clip#packet-triggers">packet triggers</A> that follow</td></tr>
               <tr><td>+</td><td><code>class</code></td><td><code>u8</code></td><td>per packet trigger: the traffic class, 4-9</td></tr>
@@ -1170,29 +1112,21 @@ const Requests: Component = () => {
             <tbody>
               <tr><td>b0</td><td><code>0x01</code></td><td><code>LOOP</code>: playback restarts from the top on drain instead of stopping</td></tr>
               <tr><td>b1</td><td><code>0x02</code></td><td><code>RETAIN</code>: the buffered content survives a stop instead of clearing</td></tr>
-              <tr><td>b2</td><td><code>0x04</code></td><td><code>FINALIZED</code>: the clip is complete, and refuses <A href="/native/commands/clip#append"><code>CLIP_APPEND</code></A> until <code>CLEAR</code></td></tr>
+              <tr><td>b2</td><td><code>0x04</code></td><td><code>FINALIZED</code>: the clip is sealed, no more <A href="/native/commands/clip#append"><code>CLIP_APPEND</code></A> accepted</td></tr>
               <tr><td>b3</td><td><code>0x08</code></td><td><code>RIDE</code>: the clip's motion waits to ride a native report instead of emitting on the box's clock</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="api-response-label">READBACK</div>
-        <div class="table-scroll">
-          <table class="api-params">
-            <thead>
-              <tr><th>State</th><th>Reports as</th></tr>
-            </thead>
-            <tbody>
-              <tr><td>A usage the clip holds pressed</td><td>One 3-byte held entry, unless an <A href="/native/commands/inject"><code>INJECT</code></A> pressed it too.</td></tr>
-              <tr><td>A <A href="/native/commands/clip#moves">pad value</A> or <A href="/native/commands/clip#outputs">output</A> the clip set</td><td>Absent.</td></tr>
-              <tr><td>A <A href="/native/commands/clip#packet-triggers">packet trigger</A></td><td>The command that set it, with <code>hits</code> added after <code>mlen</code> and bit0 (present) clear. To replay it, take <code>hits</code> out and set bit0.</td></tr>
-              <tr><td>A trigger on a control or bus event</td><td>In <A href="/native/commands/requests#clip-triggers"><code>RESP(CLIP_TRIGGERS)</code></A> instead.</td></tr>
             </tbody>
           </table>
         </div>
         <div class="api-response-label">EFFECT</div>
         <p>
-          <code>ticks</code> and the six counters count since boot and wrap. The whole reply is ≤458
-          bytes, inside one frame.
+          The held snapshot lists the usages the clip is currently forcing down, one class-tagged
+          entry each (3 bytes). <code>ticks</code> and the six counters count since boot and wrap.
+        </p>
+        <p>
+          A packet trigger reads back as the{' '}
+          <A href="/native/commands/clip#packet-triggers">command that set it</A> with{' '}
+          <code>hits</code> spliced in after <code>mlen</code> and bit0 (present) clear. A host
+          replays it by setting bit0. The whole reply is ≤459 bytes, inside one frame.
         </p>
         <p>
           Library bindings:{' '}
@@ -1208,7 +1142,7 @@ const Requests: Component = () => {
             { value: 'A5', name: 'SOF' },
             { value: '06', name: 'TYPE' },
             { value: '00', name: 'SEQ' },
-            { value: '22 00', name: 'LEN' },
+            { value: '23 00', name: 'LEN' },
             { value: '0A', name: 'what' },
             { value: '00', name: 'state' },
             { value: '00 00 01 00', name: 'free' },
@@ -1222,7 +1156,7 @@ const Requests: Component = () => {
             { value: '00 00', name: 'xfer_err' },
             { value: '00 00', name: 'gated' },
             { value: '00', name: 'held_n' },
-            { value: '00', name: 'autolk' },
+            { value: '00 00', name: 'autolk' },
             { value: '00', name: 'flags' },
             { value: '00', name: 'n_pkt' },
             { value: 'lo hi', name: 'CRC16' },
@@ -1241,9 +1175,8 @@ const Requests: Component = () => {
       <DocSection id="clip-triggers" title="CLIP_TRIGGERS" caption="RESP payload, what = 17">
         <p>
           The <A href="/native/commands/requests#resp"><code>RESP</code></A> payload when{' '}
-          <code>what = 17</code>: the triggers{' '}
-          <A href="/native/commands/clip#trigger"><code>CLIP_TRIGGER</code></A> bound to controls and bus
-          events, a two-byte header then ten bytes per entry.
+          <code>what = 17</code>: the <A href="/native/commands/clip#trigger"><code>CLIP_TRIGGER</code></A>{' '}
+          bindings on controls and bus events, in the order they were first set.
         </p>
         <pre class="api-signature">QUERY  what = 17  ·  RESP 2 + 10n bytes</pre>
         <p><span class="api-badge api-badge--responded">Returns RESP</span></p>
@@ -1256,63 +1189,39 @@ const Requests: Component = () => {
             <tbody>
               <tr><td>0</td><td><code>what</code></td><td><code>u8</code></td><td>0x11</td></tr>
               <tr><td>1</td><td><code>n</code></td><td><code>u8</code></td><td>number of entries that follow, ≤32</td></tr>
-              <tr><td>+</td><td><code>class</code></td><td><code>u8</code></td><td>per entry: the <A href="/native/commands/clip#trigger">control class</A>, 10=bus event, 0xFF=any switch</td></tr>
-              <tr><td>+</td><td><code>id</code></td><td><code>u16</code></td><td>per entry: the control or event kind, 0xFFFF=any, little-endian</td></tr>
-              <tr><td>+</td><td><code>edge</code></td><td><code>u8</code></td><td>per entry: 0 both / 1 press or past <code>level</code> / 2 release or back</td></tr>
-              <tr><td>+</td><td><code>action</code></td><td><code>u8</code></td><td>per entry: the <A href="/native/commands/clip#ctrl"><code>CLIP_CTRL</code></A> op 0..5</td></tr>
-              <tr><td>+</td><td><code>flags</code></td><td><code>u8</code></td><td>per entry: b0 clear, b1 consume, b2 <code>RUN</code></td></tr>
-              <tr><td>+</td><td><code>level</code></td><td><code>i32</code></td><td>per entry: as set, 0 for a switch or a bus event, little-endian</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="api-response-label">READBACK</div>
-        <div class="table-scroll">
-          <table class="api-params">
-            <thead>
-              <tr><th>Trigger</th><th>Reports as</th></tr>
-            </thead>
-            <tbody>
-              <tr><td>Any</td><td>In the order they were bound, which is the order the box runs them in when one report fires several.</td></tr>
-              <tr><td>On a value, pad output or motion</td><td>The command that set it, with bit0 (present) clear. To replay it, set bit0 and send all 10 bytes.</td></tr>
-              <tr><td>On a switch or bus event</td><td>The same, then a <code>level</code> of 0. To replay it, set bit0 and send the first 6 bytes.</td></tr>
-              <tr><td>One the box refused, or had no room for</td><td>Absent.</td></tr>
-              <tr><td>On a packet</td><td>In <A href="/native/commands/requests#clip"><code>RESP(CLIP)</code></A> instead.</td></tr>
+              <tr><td>+</td><td><code>class</code></td><td><code>u8</code></td><td>per entry: as <A href="/native/commands/clip#trigger"><code>CLIP_TRIGGER</code></A>, 0xFF=any</td></tr>
+              <tr><td>+</td><td><code>id</code></td><td><code>u16</code></td><td>control or event within the class, 0xFFFF=any, little-endian</td></tr>
+              <tr><td>+</td><td><code>edge</code></td><td><code>u8</code></td><td>0 both / 1 press or past <code>level</code> / 2 release or back</td></tr>
+              <tr><td>+</td><td><code>action</code></td><td><code>u8</code></td><td>the <A href="/native/commands/clip#ctrl"><code>CLIP_CTRL</code></A> op 0..5</td></tr>
+              <tr><td>+</td><td><code>flags</code></td><td><code>u8</code></td><td>b1 consume, b2 <code>RUN</code>; b0 (present) reads 0</td></tr>
+              <tr><td>+</td><td><code>level</code></td><td><code>i32</code></td><td>as set, or 0 for a 6-byte binding, little-endian</td></tr>
             </tbody>
           </table>
         </div>
         <div class="api-response-label">EFFECT</div>
         <p>
-          The triggers go with the clip's settings on a{' '}
-          <A href="/native/commands/clip#ctrl">hard stop</A>, so an empty list can mean the box released
-          them. <A href="/native/commands/requests#stats"><code>session</code></A> counts that release.
-          Library binding:{' '}
-          <A href="/library/requests#query-clip-triggers"><code>query_clip_triggers</code></A>.
+          A host replays an entry by setting b0, and leaves <code>level</code> off where it's 0. Library
+          binding: <A href="/library/requests#query-clip-triggers"><code>query_clip_triggers</code></A>.
         </p>
         <div class="api-response-label">EXAMPLE</div>
         <p>
-          Two triggers, both <code>START</code>: the right trigger going past 32768, and a consumed press
-          of <code>SOUTH</code>:
+          One binding: the right trigger going past 32768 to <code>START</code> (<code>class = 13</code>,{' '}
+          <code>id = 5</code>, <code>edge = 1</code>):
         </p>
         <ByteStrip
           fields={[
             { value: 'A5', name: 'SOF' },
             { value: '06', name: 'TYPE' },
             { value: '00', name: 'SEQ' },
-            { value: '16 00', name: 'LEN' },
+            { value: '0C 00', name: 'LEN' },
             { value: '11', name: 'what' },
-            { value: '02', name: 'n' },
+            { value: '01', name: 'n' },
             { value: '0D', name: 'class' },
             { value: '05 00', name: 'id' },
             { value: '01', name: 'edge' },
             { value: '00', name: 'action' },
             { value: '00', name: 'flags' },
             { value: '00 80 00 00', name: 'level' },
-            { value: '0C', name: 'class' },
-            { value: '00 00', name: 'id' },
-            { value: '01', name: 'edge' },
-            { value: '00', name: 'action' },
-            { value: '02', name: 'flags' },
-            { value: '00 00 00 00', name: 'level' },
             { value: 'lo hi', name: 'CRC16' },
           ]}
         />
@@ -1706,20 +1615,20 @@ const Requests: Component = () => {
               <tr><td>1</td><td><code>flags</code></td><td><code>u8</code></td><td>b0 = the table is full and an entry was refused</td></tr>
               <tr><td>2</td><td><code>n</code></td><td><code>u8</code></td><td>number of entries that follow, ≤32</td></tr>
               <tr><td>+</td><td><code>op</code></td><td><code>u8</code></td><td>per entry: as <A href="/native/commands/transform#transform"><code>TRANSFORM</code></A>, 0 remap, 1 swap, 2 copy</td></tr>
-              <tr><td>+</td><td><code>sclass</code></td><td><code>u8</code></td><td>per entry: class of the source <A href="/native/commands/transform#kinds">control</A>, 0-3 or 12-17</td></tr>
+              <tr><td>+</td><td><code>sclass</code></td><td><code>u8</code></td><td>per entry: source class, 0=button 1=key 2=media 3=axis, or 12-17</td></tr>
               <tr><td>+</td><td><code>sid</code></td><td><code>u16</code></td><td>source id within the class, little-endian</td></tr>
               <tr><td>+</td><td><code>dclass</code></td><td><code>u8</code></td><td>destination class</td></tr>
               <tr><td>+</td><td><code>did</code></td><td><code>u16</code></td><td>destination id, little-endian</td></tr>
-              <tr><td>+</td><td><code>level</code></td><td><code>i32</code></td><td>as set, or 0 where <A href="/native/commands/transform#pairs">the pair</A> takes no level, little-endian</td></tr>
-              <tr><td>+</td><td><code>amount</code></td><td><code>i32</code></td><td>as set, or 0 where the pair takes no amount, little-endian</td></tr>
+              <tr><td>+</td><td><code>level</code></td><td><code>i32</code></td><td>as set, or 0 where the pair takes none, little-endian</td></tr>
+              <tr><td>+</td><td><code>amount</code></td><td><code>i32</code></td><td>as set, or 0 where the pair takes none, little-endian; 65536 = ×1, which the 8-byte form sets</td></tr>
             </tbody>
           </table>
         </div>
         <div class="api-response-label">READBACK</div>
         <p>
-          An entry is the 16-byte{' '}
-          <A href="/native/commands/transform#transform"><code>TRANSFORM</code></A> payload that sets it,
-          without the <code>state</code> byte, so a readback replays as commands.
+          An entry mirrors the <A href="/native/commands/transform#transform"><code>TRANSFORM</code></A>{' '}
+          frame field for field except the <code>state</code> byte, so a readback replays as
+          commands.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -1727,11 +1636,10 @@ const Requests: Component = () => {
               <tr><th>State</th><th>Reports as</th></tr>
             </thead>
             <tbody>
-              <tr><td>An installed entry</td><td>One 15-byte line for each source, destination and level's sign.</td></tr>
-              <tr><td>An entry set with the 8-byte payload</td><td><code>level</code> 0 and <code>amount</code> 65536 (×1), or <code>amount</code> 0 between two switches.</td></tr>
+              <tr><td>An installed entry</td><td>One 15-byte line, under its <code>(source, dest)</code> and the sign of its <code>level</code>.</td></tr>
               <tr><td>An entry the box refused</td><td>Absent. <code>TRANSFORM</code> is fire-and-forget, so this reply is the only confirmation an entry landed.</td></tr>
               <tr><td>An entry the 32-slot table turned away</td><td>Absent, with <code>flags</code> b0 (full) set.</td></tr>
-              <tr><td>An entry with a control this configuration doesn't declare</td><td>Present and unchanged. It is <A href="/native/commands/transform#cross">inert</A>, not removed, and works again once both controls bind.</td></tr>
+              <tr><td>An entry whose destination this configuration doesn't declare</td><td>Present and unchanged. It is <A href="/native/commands/transform#cross">inert</A>, not removed, and works again once the destination binds.</td></tr>
             </tbody>
           </table>
         </div>

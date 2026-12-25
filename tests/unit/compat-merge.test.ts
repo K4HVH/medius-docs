@@ -46,7 +46,7 @@ describe('mergeCompat', () => {
     ]);
   });
 
-  it('adds a game pad the stats saw on two boxes', () => {
+  it('adds a controller the stats saw on two boxes', () => {
     const rows = mergeCompat(entries, [top(0x054c, 0x0ce6, 2, 'DualSense Wireless Controller', 3)]);
     expect(rows[0]).toEqual({ name: 'DualSense Wireless Controller', kind: 'pad', verdict: 'works', vidpid: '054c:0ce6', boxes: 2 });
   });

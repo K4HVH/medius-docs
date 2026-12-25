@@ -211,7 +211,7 @@ uintptr_t    medius_last_error_message(char *buf, uintptr_t cap);  /* returns fu
             <tbody>
               <tr>
                 <td><code>medius_device_find</code></td>
-                <td><A href="/library/connection">Connection</A> · the <A href="/native/connection#handshake">handshake</A></td>
+                <td><A href="/library/connection">Connection</A>, the <A href="/native/connection#handshake">handshake</A></td>
               </tr>
               <tr>
                 <td><code>medius_device_query_version</code></td>
@@ -219,15 +219,15 @@ uintptr_t    medius_last_error_message(char *buf, uintptr_t cap);  /* returns fu
               </tr>
               <tr>
                 <td><code>medius_device_move_rel</code></td>
-                <td><A href="/library/move">Move</A> · <A href="/native/commands/move#move">Native move</A></td>
+                <td><A href="/library/move">Move</A>, <A href="/native/commands/move#move">Native move</A></td>
               </tr>
               <tr>
                 <td><code>medius_device_press</code> / <code>_soft_release</code></td>
-                <td><A href="/library/inject">Inject</A> · the <A href="/native/injection">injection model</A></td>
+                <td><A href="/library/inject">Inject</A>, the <A href="/native/injection">injection model</A></td>
               </tr>
               <tr>
                 <td><code>medius_device_catch_events</code> / <code>medius_event_stream_recv</code></td>
-                <td><A href="/library/catch">Catch</A> · in C, <A href="/bindings/c/streams">Streams</A></td>
+                <td><A href="/library/catch">Catch</A>, and in C <A href="/bindings/c/streams">Streams</A></td>
               </tr>
               <tr>
                 <td><code>medius_device_free</code></td>

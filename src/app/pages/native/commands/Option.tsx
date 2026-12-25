@@ -135,9 +135,9 @@ const Option: Component = () => {
                 <tr><th>Isochronous endpoints</th><th>Opt-in off</th><th>Opt-in on</th></tr>
               </thead>
               <tbody>
-                <tr><td>≤2 of them IN, with packets of ≤416 bytes, in and out together. Some larger ones fit too, such as a DualSense's (196 in, 392 out)</td><td>Cloned, every packet relayed.</td><td>The same.</td></tr>
-                <tr><td>&gt;2 of them IN, packets too large for the box (a webcam's), or &gt;6 isochronous and other IN endpoints live at once</td><td>Refused.</td><td>Cloned, with all the audio and video silent.</td></tr>
-                <tr><td>One numbered ≥7</td><td>Refused.</td><td>Cloned, with that endpoint silent.</td></tr>
+                <tr><td>≤2 of them IN, with packets of ≤511 bytes in and out together (a DualSense's 588 fit too)</td><td>Cloned, every packet relayed.</td><td>The same.</td></tr>
+                <tr><td>&gt;2 of them IN, or packets too large for the box (a webcam's)</td><td>Refused.</td><td>Cloned, with all the audio and video silent.</td></tr>
+                <tr><td>one numbered ≥7</td><td>Refused.</td><td>Cloned, with that endpoint silent.</td></tr>
               </tbody>
             </table>
           </div>
@@ -146,7 +146,7 @@ const Option: Component = () => {
           <p>
             A device the box can't clone faithfully has any of these: &gt;4 IN endpoints live at once;
             &gt;6 HID interfaces; configurations the box did not capture; a vendor bulk endpoint; audio
-            that doesn't fit; a setting carrying more endpoint descriptors than it declares (what fits is
+            or video that doesn't fit; a setting carrying more endpoint descriptors than it declares (what fits is
             cloned, the rest left undriven); a report descriptor truncated or never captured.
           </p>
           <p>
@@ -171,9 +171,9 @@ const Option: Component = () => {
           </p>
         </div>
         <p>
-          Read{' '}
+          Read it back with{' '}
           <A href="/native/commands/requests#options"><code>QUERY(OPTIONS, 0)</code></A> (opt-in plus
-          the over-capacity and imperfect-clone flags) · Library{' '}
+          the over-capacity and imperfect-clone flags). Library binding:{' '}
           <A href="/library/options#allow-imperfect-clones"><code>allow_imperfect_clones</code></A>.
         </p>
         <div class="api-response-label">EXAMPLE</div>
@@ -212,18 +212,18 @@ const Option: Component = () => {
             working: motion waits for a native motion report and is dropped if none comes.
           </p>
           <p>
-            Button, key, media and game pad injection are unaffected. A move can opt out per command with
+            Button, key, media and controller injection are unaffected. A move can opt out per command with
             the <A href="/native/commands/move#flags"><code>MOVE</code> flags</A>.
           </p>
           <p>
-            Changing the value drops any motion held for a ride and clears the standing{' '}
+            Changing the value drops any motion held for a ride and clears the mouse's standing{' '}
             <A href="/native/commands/lock#bearing">bearing</A>. Every{' '}
-            <code>with</code> / <code>against</code> scale stops applying at that instant.
+            <code>with</code> / <code>against</code> scale on it stops applying at that instant.
           </p>
         </div>
         <p>
-          Read{' '}
-          <A href="/native/commands/requests#options"><code>QUERY(OPTIONS, 1)</code></A> · Library{' '}
+          Read it back with{' '}
+          <A href="/native/commands/requests#options"><code>QUERY(OPTIONS, 1)</code></A>. Library binding:{' '}
           <A href="/library/options#set-movement-riding"><code>set_movement_riding</code></A>.
         </p>
         <div class="api-response-label">EXAMPLE</div>
@@ -293,9 +293,9 @@ const Option: Component = () => {
           <code>force_hz</code> included, with no reply.
         </p>
         <p>
-          Read{' '}
+          Read it back with{' '}
           <A href="/native/commands/requests#options"><code>QUERY(OPTIONS, 2)</code></A> (the stored
-          fields, the rate in effect, and what the clone advertises) · Library{' '}
+          fields, the rate in effect, and what the clone advertises). Library binding:{' '}
           <A href="/library/options#set-emit-pace"><code>set_emit_pace</code></A>.
         </p>
         <div class="api-response-label">EXAMPLE</div>
@@ -341,7 +341,7 @@ const Option: Component = () => {
         </div>
         <p>
           Read it back on{' '}
-          <A href="/native/commands/requests#version"><code>RESP(VERSION)</code></A> · Library{' '}
+          <A href="/native/commands/requests#version"><code>RESP(VERSION)</code></A>. Library binding:{' '}
           <A href="/library/options#set-name"><code>set_name</code></A>.
         </p>
         <div class="api-response-label">EXAMPLE</div>
@@ -366,7 +366,7 @@ const Option: Component = () => {
             <thead><tr><th>Value</th><th>Effect</th></tr></thead>
             <tbody>
               <tr><td><code>0</code></td><td>No bearing is ever held, so <code>with</code> and <code>against</code> are inert whatever their scale</td></tr>
-              <tr><td><code>N</code> ms</td><td>An axis keeps the direction of its last injected delta for <code>N</code> ms <em>(default 20)</em></td></tr>
+              <tr><td><code>N</code> ms</td><td>An axis keeps its injected direction for <code>N</code> ms after the last delta, or after a held value returns to <code>0</code> <em>(default 20)</em></td></tr>
             </tbody>
           </table>
         </div>
@@ -391,13 +391,8 @@ const Option: Component = () => {
           </p>
         </div>
         <p>
-          A <A href="/native/commands/lock#pad-bearing">game pad's bearing</A> comes from the values{' '}
-          <A href="/native/commands/move#pad-values"><code>MOVE</code></A> set, and a write here keeps
-          it.
-        </p>
-        <p>
-          Read{' '}
-          <A href="/native/commands/requests#options"><code>QUERY(OPTIONS, 4)</code></A> · Library{' '}
+          Read it back with{' '}
+          <A href="/native/commands/requests#options"><code>QUERY(OPTIONS, 4)</code></A>. Library binding:{' '}
           <A href="/library/options#set-bearing"><code>set_bearing</code></A>.
         </p>
         <div class="api-response-label">EXAMPLE</div>
@@ -497,9 +492,9 @@ const Option: Component = () => {
           <strong>whole</strong> command, with no reply.
         </p>
         <p>
-          Read{' '}
+          Read it back with{' '}
           <A href="/native/commands/requests#options"><code>QUERY(OPTIONS, 5)</code></A> (both stored
-          fields, and whether a profile has armed) · Library{' '}
+          fields, and whether a profile has armed). Library binding:{' '}
           <A href="/library/options#set-render"><code>set_render</code></A>.
         </p>
         <div class="api-response-label">EXAMPLE</div>
@@ -543,21 +538,6 @@ const Option: Component = () => {
   ms             0  1  2  3  4  5  6  7  8  9 10 11
   percent = 0    8  .  .  .  8  .  .  .  8  .  .  .    one report per command, 4× the delta
   percent = 100  2  2  2  2  2  2  2  2  2  2  2  2    a report every ms at the native magnitude`}</pre>
-        <p>
-          The box learns the interval as the most common gap between{' '}
-          <A href="/native/commands/move"><code>MOVE</code></A> arrivals. A burst doesn't move it, a
-          rate change is followed, and nothing is spread until the box has one.
-        </p>
-        <div class="table-scroll">
-          <table class="api-params">
-            <thead><tr><th>Program sends</th><th>Interval</th><th>With <code>percent = 100</code></th></tr></thead>
-            <tbody>
-              <tr><td>125 a second</td><td>8 ms</td><td>Spread. The motion arrives up to 8 ms later than with a percent of <code>0</code>.</td></tr>
-              <tr><td>30 a second</td><td>33 ms</td><td>Spread. The motion arrives up to 33 ms later, unless the <code>MOVE</code> carries <A href="/native/commands/move#flags"><code>NOW</code></A> or the percent is <code>0</code>.</td></tr>
-              <tr><td>25 a second or fewer</td><td>past the longest the box learns, 39.75 ms</td><td>Not spread. Each change is emitted whole on the next report.</td></tr>
-            </tbody>
-          </table>
-        </div>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Aspect</th><th><code>percent = 0</code></th><th><code>percent = 100</code></th></tr></thead>
@@ -566,54 +546,32 @@ const Option: Component = () => {
               <tr><td>Added latency</td><td>None</td><td>Half the interval on average (~4 ms at 125 Hz)</td></tr>
               <tr><td>Reports per command</td><td>One</td><td>Up to one per report the box emits in the interval, and never more than the delta's count</td></tr>
               <tr><td>Wheel motion</td><td>Not spread</td><td>Not spread: a detent is one unit</td></tr>
+              <tr><td>Stick, trigger, motion sensor or finger</td><td>Goes straight to the new value</td><td>Moves there in a straight line across the interval</td></tr>
             </tbody>
           </table>
         </div>
+        <div class="api-response-label">INTERVAL</div>
         <p>
-          A loop at the native report rate keeps each command whole. The command waits in a short
-          queue and is emitted alone on one report, no later than the first report after its interval
-          ends. A delta smaller than its interval's report count can't be split one count per report.
-          It is emitted once, part way through.
-        </p>
-        <div class="api-response-label">GAME PADS</div>
-        <p>
-          A <A href="/native/commands/move#pad-values"><code>MOVE</code> to a pad control</A> is
-          spread too. The control goes in a straight line from what the pad last showed, and ends on
-          the exact value.
+          The box learns the interval as the most common gap between{' '}
+          <A href="/native/commands/move"><code>MOVE</code></A> arrivals, separately for each{' '}
+          <code>motion</code>. A burst doesn't change it, and a new rate does.
         </p>
         <div class="table-scroll">
           <table class="api-params">
-            <thead><tr><th>Case</th><th>Behaviour</th></tr></thead>
+            <thead><tr><th>Case</th><th>Emitted</th></tr></thead>
             <tbody>
-              <tr><td>interval</td><td>Learnt separately for each <A href="/native/commands/move"><code>motion</code></A>, so a trigger set 30 times a second doesn't slow a stick set 125 times a second. Learning takes 16 commands. Until then each value is emitted whole.</td></tr>
-              <tr><td>a pad that reports on change</td><td>The box skips a step of &lt;64 units, except the last, and a step too small to change the pad's report.</td></tr>
-              <tr><td>a finger</td><td>Spread only while it's down.</td></tr>
-              <tr><td><A href="/native/commands/option#render"><code>RENDER</code></A></td><td>Never applies to a pad.</td></tr>
+              <tr><td>no interval learnt yet, or commands more than 39.75 ms apart</td><td>The whole change on the next report.</td></tr>
+              <tr><td>commands at the native report rate</td><td>Each one whole and alone on one report, no later than the first report after its interval ends.</td></tr>
+              <tr><td>a delta smaller than the interval's report count</td><td>Once, part way through the interval.</td></tr>
+              <tr><td>a <A href="/native/commands/move#flags">flag</A> on the command</td><td>The whole change on the next report. <code>FLUSH</code> and <code>DISCARD</code> also act on the part of an earlier delta still waiting.</td></tr>
+              <tr><td><A href="/native/commands/option#render"><code>RENDER</code></A> at <code>full</code></td><td>Injected motion spread as above, native motion as it arrives.</td></tr>
             </tbody>
           </table>
         </div>
-        <div class="callout callout--info">
-          <p>
-            A mouse <A href="/native/commands/move"><code>MOVE</code></A> carrying any flag is not
-            spread: <code>NOW</code>, <code>FLUSH</code> and <code>DISCARD</code> each fix exact
-            timing. <code>FLUSH</code> and <code>DISCARD</code> also act on any still-waiting part of
-            an earlier delta, so they mean the same at any percent.
-          </p>
-          <p>
-            A pad <code>MOVE</code> carrying <code>NOW</code> is not spread, nor is anything a{' '}
-            <A href="/native/commands/clip">clip</A> plays or an{' '}
-            <A href="/native/commands/output"><code>OUTPUT</code></A> sets.
-          </p>
-          <p>
-            <code>SPREAD</code> and <A href="/native/commands/option#render"><code>RENDER</code></A>{' '}
-            compose independently. Under <code>full</code> rendering, only injected motion is spread.
-            Native motion already arrives at the native report rate.
-          </p>
-        </div>
         <p>
-          Read{' '}
+          Read it back with{' '}
           <A href="/native/commands/requests#options"><code>QUERY(OPTIONS, 6)</code></A> (the percent,
-          and the interval in effect for the cursor) · Library{' '}
+          and the interval in effect for the cursor). Library binding:{' '}
           <A href="/library/options#set-spread"><code>set_spread</code></A>.
         </p>
         <div class="api-response-label">EXAMPLE</div>
@@ -638,7 +596,7 @@ const Option: Component = () => {
           <table class="api-params">
             <thead><tr><th>Value</th><th>Effect</th></tr></thead>
             <tbody>
-              <tr><td><code>0</code></td><td>The box polls the real device every frame without waiting for the PC, on fixed 1 ms frames. A device's audio loses or repeats a packet each time those frames drift 1 ms against the PC's (every 50 s at 20 ppm).</td></tr>
+              <tr><td><code>0</code></td><td>The box polls the real device every frame without waiting for the PC, on fixed 1 ms frames. Audio loses or repeats a packet each time those frames drift 1 ms against the PC's (every 50 s at 20 ppm).</td></tr>
               <tr><td><code>1</code> <em>(default)</em></td><td>The box polls the real device in step with the PC's reads.</td></tr>
             </tbody>
           </table>
@@ -647,8 +605,8 @@ const Option: Component = () => {
           The change applies at once, with no reboot. Turn it off if clicks arrive late.
         </p>
         <p>
-          Read{' '}
-          <A href="/native/commands/requests#options"><code>QUERY(OPTIONS, 7)</code></A> · Library{' '}
+          Read it back with{' '}
+          <A href="/native/commands/requests#options"><code>QUERY(OPTIONS, 7)</code></A>. Library binding:{' '}
           <A href="/library/options#set-exact-polling"><code>set_exact_polling</code></A>.
         </p>
         <div class="api-response-label">EXAMPLE</div>

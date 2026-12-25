@@ -105,7 +105,7 @@ const Options: Component = () => (
       <Details
         rows={[
           ['Cost', 'Injected motion does nothing while the mouse is still.'],
-          ['Unaffected', 'Injected buttons, keys, media and game pad input.'],
+          ['Unaffected', 'Injected buttons, keys, media and controller input.'],
           ['Override', 'With Rendered motion at Injected and native, riding doesn\'t apply.'],
         ]}
       />
@@ -119,7 +119,7 @@ const Options: Component = () => (
       <Values
         head="Setting"
         rows={[
-          [<>Window <em>(default 20 ms)</em></>, 'How long the last injected direction counts (1-65535 ms). On a game pad, it also counts for as long as the injected value isn\'t 0. Off: no bearing, so With and Against scales do nothing.'],
+          [<>Window <em>(default 20 ms)</em></>, 'How long the last injected direction counts (1-65535 ms). A controller\'s also counts while the injected value isn\'t 0. Off: no bearing, so With and Against scales do nothing.'],
           [<Default>Per axis</Default>, 'X and Y compared separately: native X with injected X, native Y with injected Y.'],
           ['Vector', 'Native motion along the injected direction is scaled by the lower of the X and Y scales. The rest is unscaled.'],
         ]}
@@ -127,7 +127,7 @@ const Options: Component = () => (
       <Details
         rows={[
           ['Use', 'Only with Lock\'s With injection or Against injection scales.'],
-          ['Change', 'Drops the current bearing: With and Against scales do nothing until the next injected motion. A game pad\'s bearing stays.'],
+          ['Change', 'Drops the current bearing: With and Against scales do nothing until the next injected motion. A controller\'s bearing stays.'],
         ]}
       />
     </DocSection>
@@ -181,9 +181,9 @@ const Options: Component = () => (
           ['Delay', 'Average at an 8 ms command interval. It scales with the interval: interval ÷ 4 at Half, ÷ 2 at Full.'],
           ['Interval', 'Learned from how often commands arrive.'],
           ['Total', 'Never changed.'],
-          ['Game pads', 'A stick, trigger, motion sensor or finger goes to its new value in a straight line, over the same time as a delta.'],
-          ['Not spread', 'Wheel motion, and commands more than ~40 ms apart.'],
-          ['Firmware', 'v3.3.1 or later. Game pads need v3.6.0.'],
+          ['Controllers', 'A stick, trigger, motion sensor or finger moves to its new value in a straight line over the same time.'],
+          ['Not spread', 'Wheel motion, commands more than ~40 ms apart, and motion sent with Bypass movement riding.'],
+          ['Firmware', 'v3.3.1 or later, or v3.6.0 for controllers.'],
         ]}
       />
     </DocSection>

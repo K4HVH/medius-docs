@@ -11,7 +11,7 @@ const Introduction: Component = () => {
         <p>
           The <a href="https://crates.io/crates/medius" target="_blank" rel="noreferrer"><code>medius</code></a> crate
           is the official Rust client. Over a USB-serial link, it injects input alongside a real mouse, keyboard, combo,
-          or <A href="/native/gamepads">game pad</A>.
+          or controller.
         </p>
         <div class="table-scroll">
           <table class="api-params">

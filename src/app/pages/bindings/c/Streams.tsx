@@ -9,12 +9,12 @@ const Streams: Component = () => {
       <PageHeader>
         <p>
           Three live channels from <A href="/native/hardware">the box</A>: raw catch events, the same
-          input decoded, and device log lines
+          input decoded into edges, and device log lines
           (<A href="/library/diagnostics">Logs &amp; counters</A>). Subscribe, then pull fixed-size{' '}
           <a href="https://en.cppreference.com/w/cpp/named_req/PODType" target="_blank" rel="noreferrer">POD</a> events off the handle.
         </p>
         <pre class="diagram">{`  medius_device_catch_events(dev, filters, n, &stream)  ──  raw events, every class
-  medius_device_input_events(dev, filters, n, &stream)  ──  decoded input: edges, motion, pad values
+  medius_device_input_events(dev, filters, n, &stream)  ──  decoded press/release edges
   medius_device_logs(dev, &stream)                      ──  device log lines
           │
           ▼   a background reader thread fills a host-side queue
@@ -72,12 +72,6 @@ MediusStatus medius_device_logs(struct MediusDevice *dev,
 
 MediusEventStream *events = NULL;
 medius_device_catch_events(dev, filters, 3, &events);`}</code></pre>
-        <p>
-          For a finger, watch <code>medius_usage_pad_touch(MEDIUS_PAD_TOUCH_FIRST)</code>, or{' '}
-          <code>MEDIUS_CLASS_PAD_TOUCH</code> for both. Each yields the contact as a{' '}
-          <code>MediusUsageEvent</code>, and the position as a{' '}
-          <A href="/bindings/c/types#pad-touch-event"><code>MediusPadTouchEvent</code></A>.
-        </p>
         <p>
           The box's table holds{' '}
           <A href="/bindings/c/types#capacities"><code>MEDIUS_MAX_CATCH_ENTRIES</code></A> (32)
@@ -150,19 +144,19 @@ medius_device_catch_events(dev, filters, 3, &events);`}</code></pre>
 struct MediusMotionEvent { int16_t dx, dy, dz, pan; };   // cursor, wheel and pan deltas
 
 struct MediusUsageEvent {               // one class's held usages
-    uint8_t class_;                     // MEDIUS_CLASS_*, any of the six
+    uint8_t class_;                     // MEDIUS_CLASS_*
     uint8_t direction;                  // POSITIVE = the set grew, NEGATIVE = it shrank,
                                         // BOTH = the starting state
     uint16_t n;
     MediusUsage usages[256];
 };
 
-struct MediusPadAxisEvent {             // a pad's sticks and triggers
+struct MediusPadAxisEvent {             // a controller's sticks and triggers
     int16_t  left_x, left_y, right_x, right_y;
     uint16_t left_trigger, right_trigger;
 };
 
-struct MediusPadMotionEvent {           // a pad's gyro and accelerometer
+struct MediusPadMotionEvent {           // its gyro and accelerometer
     int32_t gyro_x, gyro_y, gyro_z, accel_x, accel_y, accel_z;
 };
 
@@ -172,7 +166,7 @@ struct MediusPadTouchEvent {            // one finger on the touchpad
     uint16_t x, y;
 };
 
-struct MediusPadOutputEvent {           // what the game set on the pad
+struct MediusPadOutputEvent {           // a motor, haptic, trigger effect or light
     uint8_t  output;                    // MEDIUS_PAD_OUTPUT_*: which fields are live
     uint16_t level, duration_ms;
     uint8_t  r, g, b;
@@ -198,10 +192,10 @@ typedef struct MediusLogLine {          // from medius_log_stream_recv
             <thead><tr><th>When <code>kind</code> is</th><th>Read</th><th>Fields</th></tr></thead>
             <tbody>
               <tr><td><code>MEDIUS_CATCH_EVENT_KIND_MOTION</code></td><td><code>data.motion</code></td><td><code>dx</code>, <code>dy</code>, <code>dz</code>, <code>pan</code> (cursor, wheel and AC Pan deltas)</td></tr>
-              <tr><td><code>MEDIUS_CATCH_EVENT_KIND_USAGES</code></td><td><code>data.usages</code></td><td><code>usages[0..n]</code>, each a class-tagged <code>MediusUsage</code>, and the <code>direction</code> of the change</td></tr>
+              <tr><td><code>MEDIUS_CATCH_EVENT_KIND_USAGES</code></td><td><code>data.usages</code></td><td><code>usages[0..n]</code>, each a class-tagged <code>MediusUsage</code></td></tr>
               <tr><td><code>MEDIUS_CATCH_EVENT_KIND_TRAFFIC</code></td><td><code>data.traffic</code></td><td><code>class_</code>, <code>id</code>, <code>direction</code>, <code>flags</code>, and <code>bytes[0..len]</code> of a <code>true_len</code>-byte packet</td></tr>
-              <tr><td><code>MEDIUS_CATCH_EVENT_KIND_PAD_AXES</code></td><td><code>data.pad_axes</code></td><td><code>left_x</code> to <code>right_trigger</code>, all six whichever changed</td></tr>
-              <tr><td><code>MEDIUS_CATCH_EVENT_KIND_PAD_MOTION</code></td><td><code>data.pad_motion</code></td><td><code>gyro_x</code> to <code>accel_z</code>. See <A href="/bindings/c/types#pad-motion-event"><code>MediusPadMotionEvent</code></A>.</td></tr>
+              <tr><td><code>MEDIUS_CATCH_EVENT_KIND_PAD_AXES</code></td><td><code>data.pad_axes</code></td><td><code>left_x</code> to <code>right_trigger</code></td></tr>
+              <tr><td><code>MEDIUS_CATCH_EVENT_KIND_PAD_MOTION</code></td><td><code>data.pad_motion</code></td><td><code>gyro_x</code> to <code>accel_z</code></td></tr>
               <tr><td><code>MEDIUS_CATCH_EVENT_KIND_PAD_TOUCH</code></td><td><code>data.pad_touch</code></td><td><code>finger</code>, <code>down</code>, <code>x</code>, <code>y</code></td></tr>
               <tr><td><code>MEDIUS_CATCH_EVENT_KIND_PAD_OUTPUT</code></td><td><code>data.pad_output</code></td><td><code>output</code>, and the fields <A href="/bindings/c/types#pad-output-event"><code>MediusPadOutputEvent</code></A> lists for it</td></tr>
             </tbody>
@@ -235,26 +229,31 @@ typedef struct MediusLogLine {          // from medius_log_stream_recv
 
       <DocSection id="start" title="Starting state" caption="First events on a new stream">
         <p>
-          <code>medius_device_catch_events</code> starts with what each watched class holds now, ahead
-          of any later event of that class. A control the real device hasn't reported yet reads as
-          released, or <code>0</code>. A class the real device has no control in sends nothing.
+          <code>medius_device_catch_events</code> starts with what each watched class holds now. Check{' '}
+          <code>direction</code> before treating a <code>MediusUsageEvent</code> as an edge.
         </p>
         <div class="table-scroll">
           <table class="api-params">
-            <thead><tr><th>Watching</th><th>First event</th><th>Holds</th></tr></thead>
+            <thead><tr><th>Watching</th><th>First event</th></tr></thead>
             <tbody>
-              <tr><td>buttons, keys, media keys, pad buttons, fingers, keyboard lights</td><td>one <code>MediusUsageEvent</code> a class, with <code>direction</code> <code>MEDIUS_DIRECTION_BOTH</code></td><td>every watched usage held or lit, or <code>n</code> <code>0</code></td></tr>
-              <tr><td>pad sticks and triggers</td><td>one <A href="/bindings/c/types#pad-axis-event"><code>MediusPadAxisEvent</code></A></td><td>every axis</td></tr>
-              <tr><td>fingers</td><td>one <A href="/bindings/c/types#pad-touch-event"><code>MediusPadTouchEvent</code></A> a finger</td><td>its contact and position</td></tr>
-              <tr><td>pad outputs</td><td>one <A href="/bindings/c/types#pad-output-event"><code>MediusPadOutputEvent</code></A> an output</td><td>the last value the game wrote; none if it hasn't written one</td></tr>
-              <tr><td>mouse axes, pad motion, traffic</td><td>none</td><td>-</td></tr>
+              <tr><td>usages</td><td>one <A href="/bindings/c/types#usage-event"><code>MediusUsageEvent</code></A> a class, with <code>direction</code> <code>MEDIUS_DIRECTION_BOTH</code></td></tr>
+              <tr><td>sticks and triggers</td><td>one <A href="/bindings/c/types#pad-axis-event"><code>MediusPadAxisEvent</code></A></td></tr>
+              <tr><td>fingers</td><td>one <A href="/bindings/c/types#pad-touch-event"><code>MediusPadTouchEvent</code></A> a finger</td></tr>
+              <tr><td>controller outputs</td><td>one <A href="/bindings/c/types#pad-output-event"><code>MediusPadOutputEvent</code></A> for each the game has set; a haptic has none</td></tr>
             </tbody>
           </table>
         </div>
-        <p>
-          Check <code>direction</code> before treating a <code>MediusUsageEvent</code> as an edge. See{' '}
-          <A href="/native/commands/catch#start">Catch</A>.
-        </p>
+        <div class="api-response-label">SOURCE</div>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>When</th><th>The state is</th></tr></thead>
+            <tbody>
+              <tr><td>no other stream watches the class</td><td>Sent by the box, on <code>MEDIUS_CLOCK_DOMAIN_DEVICE_CHIP</code>.</td></tr>
+              <tr><td>another stream already watches it</td><td>The class's last event, with that event's stamp and clock.</td></tr>
+              <tr><td>after a reconnect or a session recovery</td><td>Sent again by the box, for every stream.</td></tr>
+            </tbody>
+          </table>
+        </div>
         <div class="api-response-label">EXAMPLE</div>
         <pre><code class="language-c">{`MediusCatchFilter filter = medius_catch_filter_watch(medius_usage_key_light(MEDIUS_KEY_LIGHT_CAPS_LOCK));
 
@@ -315,7 +314,7 @@ int main(void) {
                    ev.data.traffic.len, ev.data.traffic.true_len,
                    medius_traffic_event_truncated(&ev.data.traffic) ? " (cut)" : "");
             break;
-        default:                            /* the four game pad kinds */
+        default:                            /* the controller arms */
             break;
         }
     }
@@ -328,19 +327,18 @@ int main(void) {
 }`}</code></pre>
       </DocSection>
 
-      <DocSection id="input" title="Decoded input" caption="Edges, motion and pad values, not snapshots">
+      <DocSection id="input" title="Decoded input" caption="Press and release edges, not snapshots">
         <p>
           The box reports held-usage snapshots; <code>medius_device_input_events</code> diffs them
           into edges, so your code tracks nothing between reports. What's held when the stream starts
-          raises no press, but its release is reported.
+          raises a release, but no press.
         </p>
         <pre class="api-signature">{`MediusStatus medius_device_input_events(struct MediusDevice *dev,
                                         const MediusCatchFilter *filters,
                                         uintptr_t n_filters,
                                         struct MediusInputStream **out);`}</pre>
         <p>
-          Every filter must name an input class and cover both edges of a usage or both signs of an
-          axis. Build them with{' '}
+          Every filter must name an input class and cover both directions. Build them with{' '}
           <A href="/bindings/c/api#catch-filters"><code>medius_catch_filter_watch*</code></A>, or
           take all eight from <code>medius_catch_filter_all_input</code>.
         </p>
@@ -363,9 +361,9 @@ int main(void) {
           <table class="api-params">
             <thead><tr><th>Refused with</th><th>Because the filter was</th></tr></thead>
             <tbody>
-              <tr><td><code>MEDIUS_STATUS_ERR_NOT_AN_INPUT_FILTER</code></td><td>A traffic class, <code>PAD_OUTPUT</code> or <code>KEY_LIGHT</code>, which decodes into no input event.</td></tr>
+              <tr><td><code>MEDIUS_STATUS_ERR_NOT_AN_INPUT_FILTER</code></td><td>A traffic or output class, which decodes into no input event.</td></tr>
               <tr><td><code>MEDIUS_STATUS_ERR_WILDCARD_NOT_INPUT</code></td><td><code>medius_catch_filter_everything</code>, which covers traffic too.</td></tr>
-              <tr><td><code>MEDIUS_STATUS_ERR_HALF_EDGE_INPUT_FILTER</code></td><td>Narrowed to one edge of a usage or one sign of an axis, as <code>_on_press</code> and <code>_on_release</code> do.</td></tr>
+              <tr><td><code>MEDIUS_STATUS_ERR_HALF_EDGE_INPUT_FILTER</code></td><td>Narrowed with <code>_on_press</code>, <code>_on_release</code> or a <code>direction</code>: one side cannot be diffed into two.</td></tr>
               <tr><td><code>MEDIUS_STATUS_ERR_INVALID_ARG</code></td><td>Carrying a <code>class_</code> or a <code>direction</code> byte no constant names. <code>medius_device_catch_events</code> refuses the same two.</td></tr>
             </tbody>
           </table>
@@ -393,7 +391,7 @@ while (medius_input_stream_recv(input, &ev) == MEDIUS_STATUS_OK) {
     case MEDIUS_INPUT_KIND_PAD_AXES:
         printf("[%u] right stick %d, %d\\n", ev.ts_us, ev.pad_axes.right_x, ev.pad_axes.right_y);
         break;
-    default:                                   /* pad motion and fingers */
+    default:                                   /* gyro, accelerometer and fingers */
         break;
     }
 }

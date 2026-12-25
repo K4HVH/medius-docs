@@ -20,9 +20,8 @@ const Types: Component = () => {
             <a href="https://docs.python.org/3/library/enum.html" target="_blank" rel="noreferrer"><code>enum.IntEnum</code></a>. A member{' '}
             <em>is</em> its <A href="/native/frame">wire byte</A>: <code>int(Button.LEFT) == 0</code>.
             Anywhere an enum is accepted, a bare <code>int</code> works too, for a raw HID id,
-            endpoint number, or interface number with no named member. A call taking a{' '}
-            <code>Usage</code>, a <code>LockTarget</code>, a <code>ClipSource</code> or an output takes
-            the member itself, since a bare <code>int</code> names no class.
+            endpoint number, or interface number with no named member. Where any control fits, pass
+            the member: a bare <code>int</code> names no class.
           </p>
         </div>
       </PageHeader>
@@ -76,11 +75,11 @@ const Types: Component = () => {
           </p>
           <div class="table-scroll">
             <table class="api-params">
-              <thead><tr><th>Member</th><th>Value</th><th>Aliases</th><th>Axis or wheel</th><th>Button, key or finger</th><th>Traffic-class filter</th></tr></thead>
+              <thead><tr><th>Member</th><th>Value</th><th>Aliases</th><th>Axis or level</th><th>Button, key, media, finger, key light</th><th>Traffic-class filter</th></tr></thead>
               <tbody>
                 <tr><td><code>BOTH</code></td><td><code>0</code></td><td>-</td><td>both signs; a scale sets the two fixed signs and passes <code>WITH</code> / <code>AGAINST</code> in full</td><td>press and release</td><td>both directions</td></tr>
-                <tr><td><code>POSITIVE</code></td><td><code>1</code></td><td><code>PRESS</code> · <code>IN</code></td><td>+x / +y / wheel-up only</td><td>the press edge</td><td>IN, device to PC</td></tr>
-                <tr><td><code>NEGATIVE</code></td><td><code>2</code></td><td><code>RELEASE</code> · <code>OUT</code></td><td>-x / -y / wheel-down only</td><td>the release edge</td><td>OUT, PC to device</td></tr>
+                <tr><td><code>POSITIVE</code></td><td><code>1</code></td><td><code>PRESS</code>, <code>IN</code></td><td>+x / +y / wheel-up only</td><td>the press edge</td><td>IN, device to PC</td></tr>
+                <tr><td><code>NEGATIVE</code></td><td><code>2</code></td><td><code>RELEASE</code>, <code>OUT</code></td><td>-x / -y / wheel-down only</td><td>the release edge</td><td>OUT, PC to device</td></tr>
                 <tr><td><code>WITH</code></td><td><code>3</code></td><td>-</td><td>the sign the box is injecting</td><td>refused</td><td>no meaning</td></tr>
                 <tr><td><code>AGAINST</code></td><td><code>4</code></td><td>-</td><td>the sign opposing it</td><td>refused</td><td>no meaning</td></tr>
               </tbody>
@@ -89,15 +88,13 @@ const Types: Component = () => {
           <p>
             Aliases are the same values under call-site names:{' '}
             <code>Direction.PRESS is Direction.POSITIVE</code>. <code>WITH</code> and{' '}
-            <code>AGAINST</code> are measured against the{' '}
-            <A href="/native/commands/lock#bearing">bearing</A>, not a fixed sign;{' '}
+            <code>AGAINST</code> are measured against the bearing, not a fixed sign;{' '}
             <code>.is_relative</code> tells them apart.
           </p>
           <p>
-            The directions a lock refuses are on{' '}
-            <A href="/bindings/python/api#lock">Locks</A>. A media usage has no edges: an edge named on
-            one is sent as <code>BOTH</code>, and reads back that way in{' '}
-            <A href="/bindings/python/types#locks"><code>Locks</code></A>.
+            A usage has no bearing, so <code>WITH</code> or <code>AGAINST</code> on a lock of one
+            raises{' '}
+            <A href="/bindings/python/types#errors"><code>RelativeDirectionError</code></A>.
           </p>
         </Anchor>
 
@@ -137,6 +134,7 @@ const Types: Component = () => {
                 <tr><td><code>PAD_HAPTIC</code></td><td><code>8</code></td></tr>
                 <tr><td><code>PAD_TOUCH_AXIS</code></td><td><code>9</code></td></tr>
                 <tr><td><code>PAD_LIGHT</code></td><td><code>10</code></td></tr>
+                <tr><td><code>PAD_EFFECT</code></td><td><code>11</code></td></tr>
               </tbody>
             </table>
           </div>
@@ -148,16 +146,17 @@ const Types: Component = () => {
             <table class="api-params">
               <thead><tr><th>Member</th><th>Value</th><th>Class</th><th>Direction</th></tr></thead>
               <tbody>
-                <tr><td><code>AIM</code></td><td><code>0</code></td><td>the X and Y cursor axes</td><td>a sign, on each axis</td></tr>
-                <tr><td><code>WHEEL</code></td><td><code>1</code></td><td>the wheel</td><td>a sign</td></tr>
+                <tr><td><code>AIM</code></td><td><code>0</code></td><td>the X and Y cursor axes</td><td>a sign or the relative pair, on each axis</td></tr>
+                <tr><td><code>WHEEL</code></td><td><code>1</code></td><td>the wheel; a clip's auto-lock takes pan with it</td><td>a sign or the relative pair</td></tr>
                 <tr><td><code>BUTTONS</code></td><td><code>2</code></td><td>every mouse button</td><td>an edge, on each button</td></tr>
                 <tr><td><code>KEYS</code></td><td><code>3</code></td><td>every keyboard key and modifier</td><td>an edge: <code>POSITIVE</code> blocks presses, <code>NEGATIVE</code> releases, <code>BOTH</code> both</td></tr>
-                <tr><td><code>MEDIA</code></td><td><code>4</code></td><td>every media usage</td><td>nothing; media has no edges</td></tr>
-                <tr><td><code>PAD_BUTTONS</code></td><td><code>5</code></td><td>every pad button</td><td>an edge, on each button</td></tr>
-                <tr><td><code>PAD_AXES</code></td><td><code>6</code></td><td>every stick axis and trigger</td><td>a sign, on each control that takes it</td></tr>
-                <tr><td><code>PAD_MOTION</code></td><td><code>7</code></td><td>every gyro and accelerometer axis</td><td>a sign, on each axis</td></tr>
-                <tr><td><code>PAD_TOUCH</code></td><td><code>8</code></td><td>both fingers on the touchpad</td><td>an edge, on each finger</td></tr>
-                <tr><td><code>PAD_MOTORS</code></td><td><code>9</code></td><td>every motor and both haptic actuators; a clip can't auto-lock these</td><td>a sign, on each control that takes it</td></tr>
+                <tr><td><code>MEDIA</code></td><td><code>4</code></td><td>every media usage</td><td>an edge, as <code>KEYS</code></td></tr>
+                <tr><td><code>PAD_BUTTONS</code></td><td><code>5</code></td><td>every controller button</td><td>an edge, on each button</td></tr>
+                <tr><td><code>PAD_AXES</code></td><td><code>6</code></td><td>every stick axis and trigger</td><td>a sign or the relative pair, on each axis</td></tr>
+                <tr><td><code>PAD_MOTION</code></td><td><code>7</code></td><td>every gyro and accelerometer axis</td><td>a sign or the relative pair, on each axis</td></tr>
+                <tr><td><code>PAD_TOUCH</code></td><td><code>8</code></td><td>both fingers and their positions</td><td>an edge on each finger, a sign on each position</td></tr>
+                <tr><td><code>PAD_OUTPUTS</code></td><td><code>9</code></td><td>every motor, haptic, trigger effect and light the game sets</td><td>a sign, on each output</td></tr>
+                <tr><td><code>KEY_LIGHTS</code></td><td><code>10</code></td><td>every keyboard light</td><td>an edge, on each light</td></tr>
               </tbody>
             </table>
           </div>
@@ -227,36 +226,31 @@ const Types: Component = () => {
             </table>
           </div>
           <p>
-            Any other LED usage goes by its number, 6 to 63: <code>KeyLight(6)</code>.{' '}
-            <A href="/bindings/python/api#output"><code>dev.output</code></A>,{' '}
-            <code>dev.soft_release</code>, <code>CatchFilter.watch</code>, transforms and{' '}
-            <code>ClipTrigger</code> take one.
+            Any other LED usage goes by its number, 6 to 63: <code>KeyLight(6)</code>.
           </p>
         </Anchor>
       </DocSection>
 
-      <DocSection id="pad-enums" title="Game pad enums" caption="PadButton · PadAxis · PadMotion · PadTouch · PadMotor · PadHaptic · PadOutput · PadStick · PadTrigger · PadTouchAxis · PadLight · PadKind · PadEffectKind">
+      <DocSection id="pad-enums" title="Controller enums" caption="PadButton · PadAxis · PadMotion · PadTouch · PadMotor · PadHaptic · PadOutput · PadStick · PadTrigger · PadTouchAxis · PadLight · PadKind · PadEffectKind">
         <p>
           What each member names is on <A href="/library/types/enums#pad-button">Library enums</A>.
-          Members split a name at each capital: <code>PadAxis.RIGHT_X</code>,{' '}
-          <code>PadButton.DPAD_UP</code>.
         </p>
-        <Anchor id="pad-ids" label="Pad ids">
+        <Anchor id="pad-ids" label="Controller ids">
           <div class="table-scroll">
             <table class="api-params">
-              <thead><tr><th>Enum</th><th>Members</th><th>Values</th><th>Passed to</th></tr></thead>
+              <thead><tr><th>Enum</th><th>Members</th><th>Values</th></tr></thead>
               <tbody>
-                <tr><td><A href="/library/types/enums#pad-button"><code>PadButton</code></A></td><td><code>SOUTH</code> <code>EAST</code> <code>WEST</code> <code>NORTH</code> <code>BACK</code> <code>GUIDE</code> <code>START</code> <code>LEFT_STICK</code> <code>RIGHT_STICK</code> <code>LEFT_SHOULDER</code> <code>RIGHT_SHOULDER</code> <code>DPAD_UP</code> <code>DPAD_DOWN</code> <code>DPAD_LEFT</code> <code>DPAD_RIGHT</code> <code>MISC1</code> <code>RIGHT_PADDLE1</code> <code>LEFT_PADDLE1</code> <code>RIGHT_PADDLE2</code> <code>LEFT_PADDLE2</code> <code>TOUCHPAD</code> <code>MISC2</code> <code>MISC3</code> <code>MISC4</code> <code>MISC5</code> <code>MISC6</code>, then <code>N1</code> to <code>N32</code></td><td><code>0</code> to <code>25</code>, then <code>32</code> to <code>63</code></td><td>the <code>press</code> family, <code>lock</code>, <code>scale</code>, transforms, <code>CatchFilter.watch</code>, <code>ClipTrigger</code></td></tr>
-                <tr><td><A href="/library/types/enums#pad-axis"><code>PadAxis</code></A></td><td><code>LEFT_X</code> <code>LEFT_Y</code> <code>RIGHT_X</code> <code>RIGHT_Y</code> <code>LEFT_TRIGGER</code> <code>RIGHT_TRIGGER</code></td><td><code>0</code> to <code>5</code></td><td><code>lock</code>, <code>scale</code>, transforms, <code>CatchFilter.watch_pad_axis</code>, <code>ClipTrigger</code></td></tr>
-                <tr><td><A href="/library/types/enums#pad-motion"><code>PadMotion</code></A></td><td><code>GYRO_X</code> <code>GYRO_Y</code> <code>GYRO_Z</code> <code>ACCEL_X</code> <code>ACCEL_Y</code> <code>ACCEL_Z</code></td><td><code>0</code> to <code>5</code></td><td><code>lock</code>, <code>scale</code>, transforms, <code>ClipTrigger</code></td></tr>
-                <tr><td><A href="/library/types/enums#pad-touch"><code>PadTouch</code></A></td><td><code>FIRST</code> <code>SECOND</code></td><td><code class="nw">0, 1</code></td><td><code>move_finger</code>, the <code>press</code> family, <code>lock</code>, <code>scale</code>, transforms, <code>CatchFilter.watch</code>, <code>ClipTrigger</code></td></tr>
-                <tr><td><A href="/library/types/enums#pad-motor"><code>PadMotor</code></A></td><td><code>LOW</code> <code>HIGH</code> <code>LEFT_TRIGGER</code> <code>RIGHT_TRIGGER</code></td><td><code>0</code> to <code>3</code></td><td><code>output</code>, <code>soft_release</code>, <code>lock</code>, <code>scale</code>, transforms, <code>CatchFilter.watch_pad_output</code>, <code>ClipTrigger</code>, <code>PadCaps.has_output</code></td></tr>
-                <tr><td><A href="/library/types/enums#pad-haptic"><code>PadHaptic</code></A></td><td><code>LEFT</code> <code>RIGHT</code></td><td><code class="nw">4, 5</code></td><td><code>lock</code>, <code>scale</code>, <code>CatchFilter.watch_pad_output</code>, <code>ClipTrigger</code>, <code>PadCaps.has_output</code></td></tr>
-                <tr><td><A href="/library/types/enums#pad-output"><code>PadOutput</code></A></td><td><code>MOTOR_LOW</code> <code>MOTOR_HIGH</code> <code>MOTOR_LEFT_TRIGGER</code> <code>MOTOR_RIGHT_TRIGGER</code> <code>HAPTIC_LEFT</code> <code>HAPTIC_RIGHT</code> <code>EFFECT_LEFT</code> <code>EFFECT_RIGHT</code> <code>LIGHT_COLOUR</code> <code>LIGHT_PLAYER</code> <code>LIGHT_MUTE</code> <code>LIGHT_GUIDE</code></td><td><code>0</code> to <code>11</code></td><td><code>CatchFilter.watch_pad_output</code>, <code>ClipTrigger</code>, <code>PadCaps.has_output</code></td></tr>
-                <tr><td><A href="/library/types/enums#pad-stick"><code>PadStick</code></A></td><td><code>LEFT</code> <code>RIGHT</code></td><td><code class="nw">0, 1</code></td><td><code>move_stick</code></td></tr>
-                <tr><td><A href="/library/types/enums#pad-trigger"><code>PadTrigger</code></A></td><td><code>LEFT</code> <code>RIGHT</code></td><td><code class="nw">0, 1</code></td><td><code>move_trigger</code> for its pull, <code>output</code> and <code>soft_release</code> for its effect</td></tr>
-                <tr><td><A href="/library/types/enums#pad-touch-axis"><code>PadTouchAxis</code></A></td><td><code>FIRST_X</code> <code>FIRST_Y</code> <code>SECOND_X</code> <code>SECOND_Y</code></td><td><code>2</code> to <code>5</code></td><td>transforms, <code>ClipTrigger</code></td></tr>
-                <tr><td><A href="/library/types/enums#pad-light"><code>PadLight</code></A></td><td><code>COLOUR</code> <code>PLAYER</code> <code>MUTE</code> <code>GUIDE</code></td><td><code>8</code> to <code>11</code></td><td><code>output</code>, <code>soft_release</code>, <code>CatchFilter.watch_pad_output</code>, <code>PadCaps.has_output</code>, <code>ClipTrigger</code>, and transforms for <code>MUTE</code> and <code>GUIDE</code></td></tr>
+                <tr><td><A href="/library/types/enums#pad-button"><code>PadButton</code></A></td><td><code>SOUTH</code> <code>EAST</code> <code>WEST</code> <code>NORTH</code> <code>BACK</code> <code>GUIDE</code> <code>START</code> <code>LEFT_STICK</code> <code>RIGHT_STICK</code> <code>LEFT_SHOULDER</code> <code>RIGHT_SHOULDER</code> <code>DPAD_UP</code> <code>DPAD_DOWN</code> <code>DPAD_LEFT</code> <code>DPAD_RIGHT</code> <code>MISC1</code> <code>RIGHT_PADDLE1</code> <code>LEFT_PADDLE1</code> <code>RIGHT_PADDLE2</code> <code>LEFT_PADDLE2</code> <code>TOUCHPAD</code> <code>MISC2</code> <code>MISC3</code> <code>MISC4</code> <code>MISC5</code> <code>MISC6</code>, then <code>N1</code> to <code>N32</code></td><td><code>0</code> to <code>25</code>, then <code>32</code> to <code>63</code></td></tr>
+                <tr><td><A href="/library/types/enums#pad-axis"><code>PadAxis</code></A></td><td><code>LEFT_X</code> <code>LEFT_Y</code> <code>RIGHT_X</code> <code>RIGHT_Y</code> <code>LEFT_TRIGGER</code> <code>RIGHT_TRIGGER</code></td><td><code>0</code> to <code>5</code></td></tr>
+                <tr><td><A href="/library/types/enums#pad-motion"><code>PadMotion</code></A></td><td><code>GYRO_X</code> <code>GYRO_Y</code> <code>GYRO_Z</code> <code>ACCEL_X</code> <code>ACCEL_Y</code> <code>ACCEL_Z</code></td><td><code>0</code> to <code>5</code></td></tr>
+                <tr><td><A href="/library/types/enums#pad-touch"><code>PadTouch</code></A></td><td><code>FIRST</code> <code>SECOND</code></td><td><code class="nw">0, 1</code></td></tr>
+                <tr><td><A href="/library/types/enums#pad-motor"><code>PadMotor</code></A></td><td><code>LOW</code> <code>HIGH</code> <code>LEFT_TRIGGER</code> <code>RIGHT_TRIGGER</code></td><td><code>0</code> to <code>3</code></td></tr>
+                <tr><td><A href="/library/types/enums#pad-haptic"><code>PadHaptic</code></A></td><td><code>LEFT</code> <code>RIGHT</code></td><td><code class="nw">4, 5</code></td></tr>
+                <tr><td><A href="/library/types/enums#pad-output"><code>PadOutput</code></A></td><td><code>MOTOR_LOW</code> <code>MOTOR_HIGH</code> <code>MOTOR_LEFT_TRIGGER</code> <code>MOTOR_RIGHT_TRIGGER</code> <code>HAPTIC_LEFT</code> <code>HAPTIC_RIGHT</code> <code>EFFECT_LEFT</code> <code>EFFECT_RIGHT</code> <code>LIGHT_COLOUR</code> <code>LIGHT_PLAYER</code> <code>LIGHT_MUTE</code> <code>LIGHT_GUIDE</code></td><td><code>0</code> to <code>11</code></td></tr>
+                <tr><td><A href="/library/types/enums#pad-stick"><code>PadStick</code></A></td><td><code>LEFT</code> <code>RIGHT</code></td><td><code class="nw">0, 1</code></td></tr>
+                <tr><td><A href="/library/types/enums#pad-trigger"><code>PadTrigger</code></A></td><td><code>LEFT</code> <code>RIGHT</code></td><td><code class="nw">0, 1</code></td></tr>
+                <tr><td><A href="/library/types/enums#pad-touch-axis"><code>PadTouchAxis</code></A></td><td><code>FIRST_X</code> <code>FIRST_Y</code> <code>SECOND_X</code> <code>SECOND_Y</code></td><td><code>2</code> to <code>5</code></td></tr>
+                <tr><td><A href="/library/types/enums#pad-light"><code>PadLight</code></A></td><td><code>COLOUR</code> <code>PLAYER</code> <code>MUTE</code> <code>GUIDE</code></td><td><code>8</code> to <code>11</code></td></tr>
               </tbody>
             </table>
           </div>
@@ -429,13 +423,13 @@ const Types: Component = () => {
             <table class="api-params">
               <thead><tr><th>Member</th><th>Value</th><th>Fires on</th></tr></thead>
               <tbody>
-                <tr><td><code>BOTH</code></td><td><code>0</code></td><td>either edge of a usage</td></tr>
-                <tr><td><code>PRESS</code></td><td><code>1</code></td><td>a usage pressed or lit, or a number past the trigger's level</td></tr>
-                <tr><td><code>RELEASE</code></td><td><code>2</code></td><td>a usage released or dark, or a number back from the level</td></tr>
+                <tr><td><code>BOTH</code></td><td><code>0</code></td><td>either edge</td></tr>
+                <tr><td><code>PRESS</code></td><td><code>1</code></td><td>a press, or a value reaching the trigger's <code>level</code></td></tr>
+                <tr><td><code>RELEASE</code></td><td><code>2</code></td><td>a release, or a value coming back from it</td></tr>
               </tbody>
             </table>
           </div>
-          <p>Which edge of a <A href="/bindings/python/types#cliptrigger"><code>ClipTrigger</code></A> runs its action. A mouse axis takes <code>PRESS</code> alone, and a bus event fires on <code>PRESS</code> or <code>RELEASE</code>.</p>
+          <p>Which edge of a <A href="/bindings/python/types#cliptrigger"><code>ClipTrigger</code></A> runs its action. A mouse axis or bus event has one edge, which reads back as <code>PRESS</code>.</p>
         </Anchor>
         <Anchor id="clipaction" label="ClipAction">
           <div class="table-scroll">
@@ -454,51 +448,41 @@ const Types: Component = () => {
           <p>The action a bound trigger of either kind runs on the box, matching the <A href="/bindings/python/api#clip"><code>clip.start/stop/pause/resume/restart/toggle</code></A> methods.</p>
         </Anchor>
         <Anchor id="cliptrigger" label="ClipTrigger">
-          <p>A dataclass binding a control, an output the game writes or a bus event to a clip action. Passed to <A href="/bindings/python/api#clip"><code>clip.bind()</code></A> and read back by <A href="/bindings/python/api#queries"><code>dev.query_clip_triggers()</code></A>.</p>
+          <p>A dataclass binding a native control's edge or a bus event to a clip action, passed to <A href="/bindings/python/api#clip"><code>clip.bind()</code></A>. The box runs the action with no host round-trip.</p>
           <div class="table-scroll">
             <table class="api-params">
               <thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead>
               <tbody>
-                <tr><td><code>on</code></td><td><A href="/bindings/python/types#clipsource"><code>ClipSource</code></A></td><td>what fires the trigger. Takes a <code>Usage</code> or an enum member too</td></tr>
+                <tr><td><code>on</code></td><td><A href="/bindings/python/types#clipsource"><code>ClipSource</code></A></td><td>what fires the trigger; an enum member works too</td></tr>
                 <tr><td><code>edge</code></td><td><A href="/bindings/python/types#edge"><code>Edge</code></A></td><td>which edge fires the action</td></tr>
-                <tr><td><code>action</code></td><td><A href="/bindings/python/types#clipaction"><code>ClipAction</code></A></td><td>what the box runs, with no host round-trip</td></tr>
-                <tr><td><code>consume</code></td><td><code>bool</code></td><td>hide the control, or keep a pad output from the pad, until it's back; acts only on <code>Edge.PRESS</code>, and is refused on a bus event (default <code>False</code>)</td></tr>
-                <tr><td><code>level</code></td><td><code>int</code></td><td>what a number has to reach: a pad control's or output's value, or a mouse axis's counts in one report. Its sign picks the side of 0. A usage and a bus event have none (default <code>0</code>)</td></tr>
-                <tr><td><code>once_per_run</code></td><td><code>bool</code></td><td>for a mouse axis: fire on the first of several reports in a row that reach the level (default <code>False</code>)</td></tr>
+                <tr><td><code>action</code></td><td><A href="/bindings/python/types#clipaction"><code>ClipAction</code></A></td><td>what the box runs</td></tr>
+                <tr><td><code>consume</code></td><td><code>bool</code></td><td>hide the control from the press until it's back: an output or a light from the real device, anything else from the game PC (default <code>False</code>)</td></tr>
+                <tr><td><code>level</code></td><td><code>int</code></td><td>the value that fires it, or a mouse axis's counts in one report; its sign picks the side of 0 (default <code>0</code>)</td></tr>
+                <tr><td><code>once_per_run</code></td><td><code>bool</code></td><td>for a mouse axis: fire once for a run of reports that reach the level (default <code>False</code>)</td></tr>
               </tbody>
             </table>
           </div>
-          <p>The box holds one trigger for each source, edge and side of 0. What each source's number is, and the edges it takes, are on <A href="/library/clip#input-triggers">Clip</A>.</p>
+          <p>What each control's level counts is on <A href="/library/clip#input-triggers">Clip</A>.</p>
           <div class="api-response-label">EXAMPLE</div>
-          <pre><code class="language-python">{`from medius import (Axis, BusEventKind, Button, ClipAction, ClipTrigger, Edge, PadAxis)
+          <pre><code class="language-python">{`from medius import Axis, Button, ClipAction, ClipTrigger, Edge, PadAxis
 
 clip = dev.clip()
 clip.bind(ClipTrigger(Button.SIDE1, Edge.PRESS, ClipAction.TOGGLE, consume=True))
 clip.bind(ClipTrigger(PadAxis.RIGHT_TRIGGER, Edge.PRESS, ClipAction.START, level=30000))
-clip.bind(ClipTrigger(Axis.WHEEL, Edge.PRESS, ClipAction.TOGGLE, level=1, once_per_run=True))
-clip.bind(ClipTrigger(BusEventKind.RESUME, Edge.PRESS, ClipAction.RESTART))
-
-for t in dev.query_clip_triggers():
-    print(t.on.kind.name, t.on.control, t.edge.name, t.level, t.action.name)
-
-clip.unbind(PadAxis.RIGHT_TRIGGER, Edge.PRESS)`}</code></pre>
+clip.bind(ClipTrigger(Axis.WHEEL, Edge.PRESS, ClipAction.STOP, level=1, once_per_run=True))`}</code></pre>
         </Anchor>
         <Anchor id="clipsource" label="ClipSource">
-          <pre class="api-signature">{`ClipSource.usage(usage)         -> ClipSource       # any Usage; an id of 0xFFFF is its whole Class
-ClipSource.axis(axis)           -> ClipSource       # an Axis
-ClipSource.pad_axis(axis)       -> ClipSource       # a PadAxis
-ClipSource.pad_motion(axis)     -> ClipSource       # a PadMotion
-ClipSource.pad_touch_axis(axis) -> ClipSource       # a PadTouchAxis
-ClipSource.pad_output(output)   -> ClipSource       # a PadOutput
-ClipSource.bus(kind)            -> ClipSource       # a BusEventKind
+          <pre class="api-signature">{`ClipSource.usage(usage)         -> ClipSource
+ClipSource.axis(axis)           -> ClipSource
+ClipSource.pad_axis(axis)       -> ClipSource
+ClipSource.pad_motion(axis)     -> ClipSource
+ClipSource.pad_touch_axis(axis) -> ClipSource
+ClipSource.pad_output(output)   -> ClipSource
+ClipSource.bus(kind)            -> ClipSource
 
 source.kind                     -> ClipSourceKind   # read one back
 source.control                  -> the Usage, or the enum member`}</pre>
-          <p>
-            What fires a <A href="/bindings/python/types#cliptrigger"><code>ClipTrigger</code></A>. A{' '}
-            <code>PadMotor</code>, <code>PadHaptic</code> or <code>PadLight</code> member stands for the{' '}
-            <code>PadOutput</code> it names.
-          </p>
+          <p>What fires a <A href="/bindings/python/types#cliptrigger"><code>ClipTrigger</code></A>.</p>
         </Anchor>
         <Anchor id="clipsourcekind" label="ClipSourceKind">
           <div class="table-scroll">
@@ -563,7 +547,7 @@ clip.clear_triggers()             # both kinds`}</code></pre>
             <table class="api-params">
               <thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead>
               <tbody>
-                <tr><td><code>autolock</code></td><td><code>List[<A href="/bindings/python/types#blanket">Blanket</A>]</code></td><td>the input groups auto-locked while the clip plays</td></tr>
+                <tr><td><code>autolock</code></td><td><code>List[<A href="/bindings/python/types#blanket">Blanket</A>]</code></td><td>the groups auto-locked while the clip plays</td></tr>
                 <tr><td><code>loop</code></td><td><code>bool</code></td><td>playback loops at the clip end (retained mode only)</td></tr>
                 <tr><td><code>retain</code></td><td><code>bool</code></td><td>the loaded clip is retained so it can rewind and replay</td></tr>
                 <tr><td><code>finalized</code></td><td><code>bool</code></td><td>a retained clip's end is fixed, ready to replay and loop</td></tr>
@@ -586,7 +570,7 @@ clip.clear_triggers()             # both kinds`}</code></pre>
                 <tr><td><code>xfers</code></td><td><code>int</code></td><td>clip transfers the real device completed</td></tr>
                 <tr><td><code>xfer_errs</code></td><td><code>int</code></td><td>clip transfers that ended any other way: a refusal, no reply, no room in the box's queue, or dropped behind a transfer the real device did not reply to</td></tr>
                 <tr><td><code>gated</code></td><td><code>int</code></td><td>raw reports and transfers the box discarded because the imperfect-clone opt-in was off</td></tr>
-                <tr><td><code>held</code></td><td><code>List[Usage]</code></td><td>the usages the clip holds pressed and <code>dev.press</code> doesn't (one shape, like a <A href="/bindings/python/types#usagesnapshot"><code>UsageSnapshot</code></A>)</td></tr>
+                <tr><td><code>held</code></td><td><code>List[Usage]</code></td><td>the held-usage snapshot: the usages the clip is holding down (one shape, like a <A href="/bindings/python/types#usagesnapshot"><code>UsageSnapshot</code></A>)</td></tr>
                 <tr><td><code>is_held(usage)</code></td><td><code>bool</code></td><td>test one <A href="/bindings/python/types#input"><code>Usage</code></A> in <code>held</code></td></tr>
               </tbody>
             </table>
@@ -599,11 +583,11 @@ clip.clear_triggers()             # both kinds`}</code></pre>
               <tbody>
                 <tr><td><code>CLIP_EDGES_MAX</code></td><td><code>8</code></td><td>the most edges one clip frame carries</td></tr>
                 <tr><td><code>CLIP_RAW_MAX</code></td><td><code>8</code></td><td>the most raw reports one clip frame carries</td></tr>
-                <tr><td><code>CLIP_MOVES_MAX</code></td><td><code>16</code></td><td>the most pad moves one clip frame carries</td></tr>
-                <tr><td><code>CLIP_OUTPUTS_MAX</code></td><td><code>16</code></td><td>the most outputs one clip frame carries, set or released</td></tr>
+                <tr><td><code>CLIP_MOVES_MAX</code></td><td><code>16</code></td><td>the most controller moves one clip frame carries</td></tr>
+                <tr><td><code>CLIP_OUTPUTS_MAX</code></td><td><code>16</code></td><td>the most outputs one clip frame carries</td></tr>
                 <tr><td><code>CLIP_ENTRY_MAX</code></td><td><code>512</code></td><td>the most bytes one clip frame encodes to: one <code>CLIP_APPEND</code> payload</td></tr>
-                <tr><td><code>CLIP_TRIG_MAX</code></td><td><code>32</code></td><td>the most <A href="/bindings/python/types#cliptrigger"><code>ClipTrigger</code></A> bindings the box holds</td></tr>
-                <tr><td><code>CLIP_PKT_TRIG_MAX</code></td><td><code>8</code></td><td>the most packet triggers the box holds beside those</td></tr>
+                <tr><td><code>CLIP_TRIG_MAX</code></td><td><code>32</code></td><td>the most input triggers the box holds</td></tr>
+                <tr><td><code>CLIP_PKT_TRIG_MAX</code></td><td><code>8</code></td><td>the most packet triggers the box holds, beside its input triggers</td></tr>
                 <tr><td><code>CLIP_PKT_MATCH_POOL</code></td><td><code>112</code></td><td>the match bytes the box holds across every packet trigger</td></tr>
                 <tr><td><code>PKT_MATCH_MAX</code></td><td><code>16</code></td><td>the most match bytes one packet trigger compares</td></tr>
               </tbody>
@@ -618,9 +602,9 @@ clip.clear_triggers()             # both kinds`}</code></pre>
         <Anchor id="catchclass" label="CatchClass">
           <p>
             The address class a <A href="/bindings/python/types#catchfilter"><code>CatchFilter</code></A>{' '}
-            names: native input (<code>0</code> to <code>3</code>, <code>12</code> to <code>15</code>),
-            byte-oriented traffic (<code>4</code> to <code>11</code>), what the game sends a pad
-            (<code>16</code>), or a keyboard's lights (<code>17</code>). <code>id</code> is class-specific.
+            names. Members <code>4</code> to <code>11</code> are the byte-oriented traffic the box
+            carries; the rest are the <A href="/bindings/python/api#lock"><code>lock</code></A>{' '}
+            classes, unchanged. <code>id</code> is class-specific.
           </p>
           <div class="table-scroll">
             <table class="api-params">
@@ -638,19 +622,19 @@ clip.clear_triggers()             # both kinds`}</code></pre>
                 <tr><td><code>EMIT</code></td><td><code>9</code></td><td>an endpoint number</td><td>every emitting endpoint</td></tr>
                 <tr><td><code>BUS</code></td><td><code>10</code></td><td>unused</td><td>the bus lifecycle</td></tr>
                 <tr><td><code>CLIP_TRANSFER</code></td><td><code>11</code></td><td>the endpoint number (<code>0</code> = EP0) a <A href="/bindings/python/api#clip">clip</A>'s transfer ran on</td><td>every control endpoint</td></tr>
-                <tr><td><code>PAD_BUTTON</code></td><td><code>12</code></td><td>a <A href="/bindings/python/types#pad-ids"><code>PadButton</code></A></td><td>every pad button</td></tr>
-                <tr><td><code>PAD_AXIS</code></td><td><code>13</code></td><td>a <code>PadAxis</code>; an event carries all six</td><td>every stick axis and trigger</td></tr>
-                <tr><td><code>PAD_MOTION</code></td><td><code>14</code></td><td>a <code>PadMotion</code>; an event carries all six</td><td>every motion axis</td></tr>
+                <tr><td><code>PAD_BUTTON</code></td><td><code>12</code></td><td>a <A href="/bindings/python/types#pad-ids"><code>PadButton</code></A></td><td>every controller button</td></tr>
+                <tr><td><code>PAD_AXIS</code></td><td><code>13</code></td><td>a <code>PadAxis</code></td><td>every stick axis and trigger</td></tr>
+                <tr><td><code>PAD_MOTION</code></td><td><code>14</code></td><td>a <code>PadMotion</code></td><td>every gyro and accelerometer axis</td></tr>
                 <tr><td><code>PAD_TOUCH</code></td><td><code>15</code></td><td>a <code>PadTouch</code></td><td>both fingers</td></tr>
-                <tr><td><code>PAD_OUTPUT</code></td><td><code>16</code></td><td>a <code>PadOutput</code></td><td>everything the game sends the pad</td></tr>
-                <tr><td><code>KEY_LIGHT</code></td><td><code>17</code></td><td>a <A href="/bindings/python/types#keylight"><code>KeyLight</code></A></td><td>every light the keyboard has</td></tr>
+                <tr><td><code>PAD_OUTPUT</code></td><td><code>16</code></td><td>a <code>PadOutput</code></td><td>every motor, haptic, trigger effect and light the game sets</td></tr>
+                <tr><td><code>KEY_LIGHT</code></td><td><code>17</code></td><td>a <A href="/bindings/python/types#keylight"><code>KeyLight</code></A></td><td>every keyboard light</td></tr>
               </tbody>
             </table>
           </div>
           <p>
             The every-class wildcard is <code>CatchFilter.everything()</code>, whose{' '}
             <code>catch_class</code> reads <code>None</code>. <code>cls.is_input()</code> is
-            true for native input and <code>cls.is_traffic()</code> for the traffic;{' '}
+            true for native input, <code>cls.is_traffic()</code> for the traffic;{' '}
             <code>PAD_OUTPUT</code> and <code>KEY_LIGHT</code> are neither.
           </p>
           <p>
@@ -710,9 +694,10 @@ CatchFilter.watch_class(input_class)   -> CatchFilter         # every usage in o
 CatchFilter.watch_axes()               -> CatchFilter         # X, Y, the wheel and AC Pan
 CatchFilter.watch_pad_axis(axis)       -> CatchFilter         # one PadAxis
 CatchFilter.watch_pad_axes()           -> CatchFilter         # every stick axis and trigger
-CatchFilter.watch_pad_motion()         -> CatchFilter         # the gyro and accelerometer
-CatchFilter.watch_pad_output(output)   -> CatchFilter         # one PadOutput, PadMotor, PadHaptic or PadLight
-CatchFilter.watch_pad_outputs()        -> CatchFilter         # everything the game sends the pad
+CatchFilter.watch_pad_motion(axis)     -> CatchFilter         # one PadMotion
+CatchFilter.watch_pad_motions()        -> CatchFilter         # every gyro and accelerometer axis
+CatchFilter.watch_pad_output(output)   -> CatchFilter         # one PadOutput
+CatchFilter.watch_pad_outputs()        -> CatchFilter         # every motor, haptic, trigger effect and light
 CatchFilter.all_input()                -> List[CatchFilter]   # all eight input classes
 CatchFilter.traffic(traffic_class, id) -> CatchFilter         # one endpoint, interface, or EP number
 CatchFilter.traffic_class(tc)          -> CatchFilter         # every id in one TrafficClass
@@ -731,7 +716,7 @@ CatchFilter.traffic(TrafficClass.VENDOR_INTERRUPT, 3).with_capture(16)`}</pre>
               <tbody>
                 <tr><td><code>catch_class</code></td><td><code>Optional[<A href="/bindings/python/types#catchclass">CatchClass</A>]</code></td><td>the address class, or <code>None</code> for the every-class wildcard</td></tr>
                 <tr><td><code>id</code></td><td><code>Optional[int]</code></td><td>the class-specific id, or <code>None</code> for the every-id wildcard. An id of <code>0</code> is a real address, not a wildcard.</td></tr>
-                <tr><td><code>direction</code></td><td><A href="/bindings/python/types#direction"><code>Direction</code></A></td><td>for a usage or a mouse axis, the edge or sign, as for a lock (a keyboard light's press is it turning on); a pad's values arrive whatever it is; for a traffic class, the transfer flow, where <code>POSITIVE</code> is IN (device to PC) and <code>NEGATIVE</code> is OUT (PC to device).</td></tr>
+                <tr><td><code>direction</code></td><td><A href="/bindings/python/types#direction"><code>Direction</code></A></td><td>for an input class, the press/release edge or the sign, as for a lock; for a traffic class, the transfer flow, where <code>POSITIVE</code> is IN (device to PC) and <code>NEGATIVE</code> is OUT (PC to device).</td></tr>
                 <tr><td><code>capture</code></td><td><code>int</code></td><td>bytes captured per event; <code>0</code> = the whole packet</td></tr>
               </tbody>
             </table>
@@ -799,15 +784,15 @@ Capture.first(n)   # keep the first n bytes; first(0) is WHOLE`}</pre>
           <p>
             Which of the box's two <A href="/native/architecture">chips</A> stamped an event's{' '}
             <code>ts_us</code>. The two{' '}
-            <A href="/native/hardware">ESP32-S3s</A> boot independently, so nothing relates their
-            timers.
+            <A href="/native/hardware">ESP32-S3s</A> boot independently, so their timers start
+            apart.
           </p>
           <div class="table-scroll">
             <table class="api-params">
               <thead><tr><th>Member</th><th>Value</th><th>Stamped</th><th>Covers</th></tr></thead>
               <tbody>
-                <tr><td><code>HOST_CHIP</code></td><td><code>0</code></td><td>in USB interrupt context, when the real device's transfer completed</td><td>motion, usages other than <code>KEY_LIGHT</code>, a pad's input, <code>HID_IN</code>, and native IN transfers on <code>VENDOR_INTERRUPT / VENDOR_BULK</code></td></tr>
-                <tr><td><code>DEVICE_CHIP</code></td><td><code>1</code></td><td>at the tap on the clone side, or as it sends the event</td><td>every <A href="/bindings/python/streams#subscribe">starting state</A>, <code>HID_OUT</code>, <code>PAD_OUTPUT</code>, <code>KEY_LIGHT</code>, every OUT transfer, a raw packet on a vendor IN endpoint, <code>CONTROL / EMIT / BUS / CLIP_TRANSFER</code>, and the releases on a bus reset or a configuration switch</td></tr>
+                <tr><td><code>HOST_CHIP</code></td><td><code>0</code></td><td>in USB interrupt context, when the real device's transfer completed</td><td>native input, <code>HID_IN</code>, and native IN transfers on <code>VENDOR_INTERRUPT / VENDOR_BULK</code></td></tr>
+                <tr><td><code>DEVICE_CHIP</code></td><td><code>1</code></td><td>at the tap on the clone side</td><td>a <A href="/library/catch#start">starting state</A> the box sends, <code>HID_OUT</code>, <code>PAD_OUTPUT</code>, <code>KEY_LIGHT</code>, every OUT transfer, a raw packet on a vendor IN endpoint, and <code>CONTROL / EMIT / BUS / CLIP_TRANSFER</code></td></tr>
               </tbody>
             </table>
           </div>
@@ -826,8 +811,8 @@ Capture.first(n)   # keep the first n bytes; first(0) is WHOLE`}</pre>
 
         <Anchor id="busevent" label="BusEventKind">
           <p>
-            What a <code>CatchClass.BUS</code> event describes, and a bus event a{' '}
-            <A href="/bindings/python/types#cliptrigger"><code>ClipTrigger</code></A> can fire on. These also drive{' '}
+            What a <code>CatchClass.BUS</code> event describes, or a{' '}
+            <A href="/bindings/python/types#cliptrigger"><code>ClipTrigger</code></A> fires on. These also drive{' '}
             <A href="/bindings/python/types#health"><code>Health</code></A> bits and{' '}
             <A href="/bindings/python/types#stats"><code>Stats</code></A> counters; catching them
             adds a timestamped ordering.
@@ -903,10 +888,10 @@ Capture.first(n)   # keep the first n bytes; first(0) is WHOLE`}</pre>
         <Anchor id="movetiming" label="MoveTiming">
           <div class="table-scroll">
             <table class="api-params">
-              <thead><tr><th>Member</th><th>Value</th><th>A mouse axis</th><th>A pad control</th></tr></thead>
+              <thead><tr><th>Member</th><th>Value</th><th>Meaning</th></tr></thead>
               <tbody>
-                <tr><td><code>RIDE</code></td><td><code>0</code></td><td>follow movement riding: while it is on, wait for a native cursor move to carry the delta (the default)</td><td><A href="/library/options#set-spread">spread</A> the change over the command interval</td></tr>
-                <tr><td><code>NOW</code></td><td><code>1</code></td><td>emit on the next mouse report, native or not, whatever <A href="/library/options#set-movement-riding">movement riding</A> is set to</td><td>emit the whole change on the pad's next report</td></tr>
+                <tr><td><code>RIDE</code></td><td><code>0</code></td><td>follow movement riding: while it is on, wait for a native cursor move to carry the delta (the default)</td></tr>
+                <tr><td><code>NOW</code></td><td><code>1</code></td><td>emit on the next report, native or not, whatever <A href="/library/options#set-movement-riding">movement riding</A> and <A href="/library/options#set-spread">spreading</A> are set to</td></tr>
               </tbody>
             </table>
           </div>
@@ -918,12 +903,11 @@ Capture.first(n)   # keep the first n bytes; first(0) is WHOLE`}</pre>
               <thead><tr><th>Member</th><th>Value</th><th>Meaning</th></tr></thead>
               <tbody>
                 <tr><td><code>KEEP</code></td><td><code>0</code></td><td>leave motion held by riding as it is (the default)</td></tr>
-                <tr><td><code>FLUSH</code></td><td><code>1</code></td><td>emit held motion now, ignoring the ride window</td></tr>
-                <tr><td><code>DISCARD</code></td><td><code>2</code></td><td>drop held motion</td></tr>
+                <tr><td><code>FLUSH</code></td><td><code>1</code></td><td>emit held motion now, ignoring the ride window; this move skips spreading</td></tr>
+                <tr><td><code>DISCARD</code></td><td><code>2</code></td><td>drop held motion; this move skips spreading</td></tr>
               </tbody>
             </table>
           </div>
-          <p>With a pad control's move, all three do nothing: a pad value never waits for a ride.</p>
         </Anchor>
 
         <Anchor id="class" label="Class">
@@ -969,10 +953,8 @@ Capture.first(n)   # keep the first n bytes; first(0) is WHOLE`}</pre>
 
       <DocSection id="builders" title="Parameter builders" caption="Usage · Motion · Touch · LockTarget · Rgb · TriggerEffect">
         <p>
-          Build a <code>Usage</code>, <code>Motion</code> or <code>LockTarget</code> with its class
-          methods, never field by field. A call taking a <code>Usage</code> or a{' '}
-          <code>LockTarget</code> also takes the enum member: <code>dev.press(Key.A)</code>,{' '}
-          <code>dev.scale(Axis.X, Direction.POSITIVE, 40)</code>.
+          A call taking a <code>Usage</code> or a <code>LockTarget</code> also takes the enum member:{' '}
+          <code>dev.press(Key.A)</code>.
         </p>
 
         <Anchor id="input" label="Usage">
@@ -981,7 +963,7 @@ Usage.key(key)           -> Usage
 Usage.media(media)       -> Usage
 Usage.pad_button(button) -> Usage
 Usage.pad_touch(finger)  -> Usage
-Usage.key_light(light)   -> Usage   # for catch, transforms and clip triggers
+Usage.key_light(light)   -> Usage   # to lock, catch or transform
 Usage.new(kind, id)      -> Usage   # from a Class and an id
 
 usage.kind               -> Class   # read one back
@@ -990,7 +972,7 @@ usage.id                 -> int`}</pre>
             An injection target for <A href="/bindings/python/api#inject"><code>dev.inject(input, action)</code></A>, and what an{' '}
             <A href="/bindings/python/types#inputevent"><code>InputEvent</code></A> and a{' '}
             <A href="/bindings/python/types#usagesnapshot"><code>UsageSnapshot</code></A> return. It
-            compares by value, hashes, and reprs as <code>Usage(kind=BUTTON, id=0)</code>.
+            compares by value and hashes.
           </p>
           <div class="api-response-label">EXAMPLE</div>
           <pre><code class="language-python">{`from medius import Button, Class, Usage
@@ -1005,25 +987,24 @@ if ev.usage == Usage.button(Button.SIDE1):
         </Anchor>
 
         <Anchor id="motion" label="Motion">
-          <pre class="api-signature">{`Motion.cursor(dx, dy)          -> Motion   # a mouse axis, by a delta
+          <pre class="api-signature">{`Motion.cursor(dx, dy)          -> Motion   # by a delta
 Motion.wheel(delta)            -> Motion
 Motion.pan(delta)              -> Motion
-Motion.stick(stick, x, y)      -> Motion   # a pad control, to a value
+Motion.stick(stick, x, y)      -> Motion   # to a value
 Motion.trigger(trigger, value) -> Motion
 Motion.gyro(x, y, z)           -> Motion
 Motion.accel(x, y, z)          -> Motion
 Motion.finger(finger, x, y)    -> Motion`}</pre>
           <p>
-            One move for <A href="/bindings/python/api#move"><code>dev.move_axis(motion, timing, pending)</code></A>,
-            with the arguments of the <code>dev</code> call for that control. A pad control's also goes in a{' '}
-            <A href="/bindings/python/api#clip">clip frame</A>'s <code>moves</code>.
+            One <A href="/library/move">move</A> for{' '}
+            <A href="/bindings/python/api#move"><code>dev.move_axis(motion, timing, pending)</code></A>.
           </p>
         </Anchor>
 
         <Anchor id="touch" label="Touch">
           <pre class="api-signature">{`Touch(x, y)     -> Touch
 Touch.at(x, y)  -> Touch`}</pre>
-          <p>A finger's position in a <A href="/bindings/python/types#padtouchevent"><code>PadTouchEvent</code></A>. Each is 0 to 65535 from the top left of the touchpad.</p>
+          <p>A finger's position in a <A href="/bindings/python/types#padtouchevent"><code>PadTouchEvent</code></A>, 0 to 65535 from the touchpad's top left.</p>
         </Anchor>
 
         <Anchor id="locktarget" label="LockTarget">
@@ -1031,7 +1012,7 @@ Touch.at(x, y)  -> Touch`}</pre>
 LockTarget.y()                  -> LockTarget
 LockTarget.wheel()              -> LockTarget
 LockTarget.pan()                -> LockTarget
-LockTarget.axis(axis)           -> LockTarget           # the four above, from an Axis
+LockTarget.axis(axis)           -> LockTarget
 LockTarget.usage(usage)         -> LockTarget
 LockTarget.button(button)       -> LockTarget
 LockTarget.key(key)             -> LockTarget
@@ -1042,35 +1023,34 @@ LockTarget.pad_axis(axis)       -> LockTarget
 LockTarget.pad_motion(axis)     -> LockTarget
 LockTarget.pad_motor(motor)     -> LockTarget
 LockTarget.pad_haptic(haptic)   -> LockTarget
-LockTarget.pad_touch_axis(axis) -> LockTarget           # this and the next two: transforms only
+LockTarget.pad_effect(trigger)  -> LockTarget
+LockTarget.pad_touch_axis(axis) -> LockTarget
+LockTarget.pad_output(output)   -> LockTarget   # any motor, haptic, effect or light
 LockTarget.pad_light(light)     -> LockTarget
 LockTarget.key_light(light)     -> LockTarget
 
-target.kind                     -> LockTargetKind       # read one back
-target.input                    -> Usage | None         # a usage kind
-target.pad                      -> enum member | None   # a pad kind`}</pre>
+target.kind                     -> LockTargetKind   # read one back
+target.input                    -> Usage | None
+target.pad                      -> enum member | None`}</pre>
           <p>
-            The control <A href="/bindings/python/api#lock"><code>dev.lock(target, direction)</code></A>{' '}
-            weighs, or a <A href="/bindings/python/types#transform"><code>Transform</code></A> reads or
-            writes. <code>button</code> to <code>pad_touch</code>, and <code>key_light</code>, wrap{' '}
-            <code>usage()</code>.
+            A control for <A href="/bindings/python/api#lock"><code>dev.lock(target, direction)</code></A> or a{' '}
+            <A href="/bindings/python/types#transform"><code>Transform</code></A>.
           </p>
         </Anchor>
 
         <Anchor id="output-values" label="Output values">
-          <p>
-            What <A href="/bindings/python/api#output"><code>dev.output(target, value)</code></A> takes
-            for each target. Each one's range is on <A href="/library/output#values">Output</A>.
-          </p>
+          <p>What <A href="/bindings/python/api#inject"><code>dev.output(target, value)</code></A> takes for each <A href="/library/output">output</A>.</p>
           <div class="table-scroll">
             <table class="api-params">
               <thead><tr><th>Target</th><th>Value</th></tr></thead>
               <tbody>
-                <tr><td>a <code>PadMotor</code></td><td><code>int</code></td></tr>
+                <tr><td>a <code>PadMotor</code></td><td><code>int</code>, 0 to 65535</td></tr>
                 <tr><td>a <code>PadTrigger</code></td><td><A href="/bindings/python/types#triggereffect"><code>TriggerEffect</code></A></td></tr>
                 <tr><td><code>PadLight.COLOUR</code></td><td><A href="/bindings/python/types#rgb"><code>Rgb</code></A>, or a plain <code>(r, g, b)</code> tuple</td></tr>
-                <tr><td><code>PadLight.PLAYER</code>, <code>MUTE</code>, <code>GUIDE</code></td><td><code>int</code></td></tr>
-                <tr><td>a <code>KeyLight</code></td><td><code>bool</code></td></tr>
+                <tr><td><code>PadLight.PLAYER</code></td><td><code>int</code>, one bit per player light</td></tr>
+                <tr><td><code>PadLight.MUTE</code></td><td><code>int</code>: 0 off, 1 on, 2 pulsing</td></tr>
+                <tr><td><code>PadLight.GUIDE</code></td><td><code>int</code>, 0 to 255</td></tr>
+                <tr><td>a <A href="/bindings/python/types#keylight"><code>KeyLight</code></A></td><td><code>bool</code></td></tr>
               </tbody>
             </table>
           </div>
@@ -1078,10 +1058,7 @@ target.pad                      -> enum member | None   # a pad kind`}</pre>
 
         <Anchor id="rgb" label="Rgb">
           <pre class="api-signature">{`Rgb(r, g, b) -> Rgb   # 0 to 255 each`}</pre>
-          <p>
-            A <a href="https://docs.python.org/3/library/typing.html#typing.NamedTuple" target="_blank" rel="noreferrer"><code>NamedTuple</code></a>,
-            also what <A href="/bindings/python/types#padoutputevent"><code>PadOutputEvent.colour</code></A> holds.
-          </p>
+          <p>A light's colour, set or read back in a <A href="/bindings/python/types#padoutputevent"><code>PadOutputEvent</code></A>.</p>
         </Anchor>
 
         <Anchor id="triggereffect" label="TriggerEffect">
@@ -1090,11 +1067,7 @@ TriggerEffect.feedback(start, end, strength)      -> TriggerEffect
 TriggerEffect.weapon(start, end, strength)        -> TriggerEffect
 TriggerEffect.vibration(start, end, strength, hz) -> TriggerEffect
 TriggerEffect(kind, start, end, strength, hz)`}</pre>
-          <p>
-            A trigger effect to set; a <A href="/bindings/python/types#padeffect"><code>PadEffect</code></A>{' '}
-            is one the game set. What each builder does, and the zones it takes, are on{' '}
-            <A href="/library/output#trigger-effect">Output</A>.
-          </p>
+          <p>An effect to set, by <A href="/library/output#trigger-effect">zone and strength</A>.</p>
         </Anchor>
       </DocSection>
 
@@ -1189,10 +1162,10 @@ TriggerEffect(kind, start, end, strength, hz)`}</pre>
                 <tr><td><code>keyboard</code></td><td><A href="/bindings/python/types#kbdcaps"><code>KbdCaps</code></A></td><td>keyboard capabilities</td></tr>
                 <tr><td><code>mouse_change_driven</code></td><td><code>bool</code></td><td>mouse reports only on change</td></tr>
                 <tr><td><code>kbd_change_driven</code></td><td><code>bool</code></td><td>keyboard reports only on change</td></tr>
-                <tr><td><code>pad</code></td><td><A href="/bindings/python/types#padcaps"><code>PadCaps</code></A></td><td>game pad capabilities</td></tr>
+                <tr><td><code>pad</code></td><td><A href="/bindings/python/types#padcaps"><code>PadCaps</code></A></td><td>controller capabilities</td></tr>
                 <tr><td><code>has_mouse()</code></td><td><code>bool</code></td><td>a mouse interface is present</td></tr>
                 <tr><td><code>has_keyboard()</code></td><td><code>bool</code></td><td>a keyboard interface is present</td></tr>
-                <tr><td><code>has_pad()</code></td><td><code>bool</code></td><td>the clone has a game pad; true for a mouse or keyboard that also presents one</td></tr>
+                <tr><td><code>has_pad()</code></td><td><code>bool</code></td><td>a controller interface is present</td></tr>
                 <tr><td><code>is_composite()</code></td><td><code>bool</code></td><td>the clone has more than one HID interface (<code>n_hid &gt; 1</code>)</td></tr>
               </tbody>
             </table>
@@ -1226,30 +1199,25 @@ TriggerEffect(kind, start, end, strength, hz)`}</pre>
                 <tr><td><code>has_consumer</code></td><td><code>bool</code></td><td>Consumer (media) page</td></tr>
                 <tr><td><code>has_system</code></td><td><code>bool</code></td><td>System-control page</td></tr>
                 <tr><td><code>has_report_id</code></td><td><code>bool</code></td><td>reports carry a report id</td></tr>
-                <tr><td><code>lights</code></td><td><code>int</code></td><td>the lights it has, one bit for each LED usage</td></tr>
-                <tr><td><code>has_light(light)</code></td><td><code>bool</code></td><td>whether it has that <A href="/bindings/python/types#keylight"><code>KeyLight</code></A></td></tr>
+                <tr><td><code>lights</code></td><td><code>int</code></td><td>one bit per <A href="/bindings/python/types#keylight"><code>KeyLight</code></A></td></tr>
+                <tr><td><code>has_light(light)</code></td><td><code>bool</code></td><td>it has that light</td></tr>
               </tbody>
             </table>
           </div>
         </Anchor>
 
         <Anchor id="padcaps" label="PadCaps">
-          <p>
-            One bit for each control's id, all zero with no pad. The methods test a bit by enum
-            member.
-          </p>
           <div class="table-scroll">
             <table class="api-params">
               <thead><tr><th>Field / method</th><th>Type</th><th>Meaning</th></tr></thead>
               <tbody>
-                <tr><td><code>kind</code></td><td><A href="/bindings/python/types#pad-kind"><code>PadKind</code></A></td><td>which kind of pad</td></tr>
-                <tr><td><code>buttons</code></td><td><code>int</code></td><td>the buttons it has</td></tr>
-                <tr><td><code>axes</code></td><td><code>int</code></td><td>the stick axes and triggers it has</td></tr>
-                <tr><td><code>motion</code></td><td><code>int</code></td><td>the gyro and accelerometer axes it has</td></tr>
-                <tr><td><code>touch</code></td><td><code>int</code></td><td>the fingers it reports</td></tr>
-                <tr><td><code>outputs</code></td><td><code>int</code></td><td>the motors, haptic actuators, trigger effects and lights it has</td></tr>
-                <tr><td><code>has_button(button)</code> / <code>has_axis(axis)</code> / <code>has_motion(axis)</code> / <code>has_touch(finger)</code></td><td><code>bool</code></td><td>whether the pad has that control</td></tr>
-                <tr><td><code>has_output(output)</code></td><td><code>bool</code></td><td>the same for a <code>PadOutput</code>, <code>PadMotor</code>, <code>PadHaptic</code> or <code>PadLight</code></td></tr>
+                <tr><td><code>kind</code></td><td><A href="/bindings/python/types#pad-kind"><code>PadKind</code></A></td><td>the kind of controller</td></tr>
+                <tr><td><code>buttons</code></td><td><code>int</code></td><td>one bit per <A href="/bindings/python/types#pad-ids"><code>PadButton</code></A></td></tr>
+                <tr><td><code>axes</code></td><td><code>int</code></td><td>one bit per <code>PadAxis</code></td></tr>
+                <tr><td><code>motion</code></td><td><code>int</code></td><td>one bit per <code>PadMotion</code></td></tr>
+                <tr><td><code>touch</code></td><td><code>int</code></td><td>one bit per <code>PadTouch</code></td></tr>
+                <tr><td><code>outputs</code></td><td><code>int</code></td><td>one bit per <code>PadOutput</code></td></tr>
+                <tr><td><code>has_button(button)</code> / <code>has_axis(axis)</code> / <code>has_motion(axis)</code> / <code>has_touch(finger)</code> / <code>has_output(output)</code></td><td><code>bool</code></td><td>it has that control</td></tr>
               </tbody>
             </table>
           </div>
@@ -1293,7 +1261,7 @@ TriggerEffect(kind, start, end, strength, hz)`}</pre>
             <table class="api-params">
               <thead><tr><th>Field / method</th><th>Type</th><th>Meaning</th></tr></thead>
               <tbody>
-                <tr><td><code>native_period_us</code></td><td><code>int</code></td><td>the active input's report period, µs</td></tr>
+                <tr><td><code>native_period_us</code></td><td><code>int</code></td><td>native report period, µs</td></tr>
                 <tr><td><code>poll_period_us</code></td><td><code>int</code></td><td>poll period, µs</td></tr>
                 <tr><td><code>confident</code></td><td><code>bool</code></td><td>estimate is settled</td></tr>
                 <tr><td><code>change_driven</code></td><td><code>bool</code></td><td>reports only on change</td></tr>
@@ -1318,11 +1286,11 @@ TriggerEffect(kind, start, end, strength, hz)`}</pre>
                 <tr><td><code>config_count</code></td><td><code>int</code></td><td>clone configures</td></tr>
                 <tr><td><code>link_rx_drops</code></td><td><code>int</code></td><td>input frames the device chip could not take off the link from the host chip</td></tr>
                 <tr><td><code>host_rx_drops</code></td><td><code>int</code></td><td>the same count on the host chip, relayed over the link</td></tr>
-                <tr><td><code>relay_drops</code></td><td><code>int</code></td><td>relayed traffic and commands that went no further, never native input. One count each for: a vendor IN packet the host chip's link would not carry, or whose endpoint queue was full of the control PC's <code>RAW</code> packets; a native zero-length packet answering a poll the PC never made (the box runs one poll ahead of a suspended PC); an OUT packet with no room in the queue, that failed three times on the real device's bus, or that a bus reset or <code>SET_INTERFACE</code> overtook; a <code>RAW</code> OUT packet with no room to wait; a relayed request, or a packet or step of one, the box could not queue (the request then ends, NAKed until the game PC gives up); a flagged <code>MOVE</code> the motion batch could not take; a frame other than native input that either chip's link receive ring dropped; a control-PC frame its receive ring had no room for. A control-port UART overrun counts once, however many frames it cost</td></tr>
-                <tr><td><code>session</code></td><td><code>int</code></td><td>times the box released some or all of the session state a host set, or a pad connected after the box discarded input for it. 0 at boot; it wraps, so compare for inequality. The library watches it for <A href="/library/lifecycle#restart">session recovery</A></td></tr>
+                <tr><td><code>relay_drops</code></td><td><code>int</code></td><td>relayed traffic and commands that went no further, none of it native input: <A href="/native/commands/requests#relay-drops">what counts</A></td></tr>
+                <tr><td><code>session</code></td><td><code>int</code></td><td>times the box released some or all of the session state a host set. 0 at boot; it wraps, so compare for inequality. The library watches it for <A href="/library/lifecycle#restart">session recovery</A></td></tr>
                 <tr><td><code>host_restarts</code></td><td><code>int</code></td><td>restarts of the host chip since the device chip booted. A host-chip restart is too short to drop the inter-chip link, so nothing else counts it. Should stay 0 outside an <A href="/bindings/python/api#update"><code>update_firmware()</code></A> or a <A href="/bindings/python/api#led-admin-options"><code>reboot()</code></A></td></tr>
-                <tr><td><code>audio_in_drops</code></td><td><code>int</code></td><td>audio packets lost from the real device to the PC, such as a pad's microphone. Should stay 0 with <A href="/library/options#set-exact-polling">exact polling</A> on</td></tr>
-                <tr><td><code>audio_out_drops</code></td><td><code>int</code></td><td>audio packets lost from the PC to the real device, such as a pad's speaker and haptics. Should stay 0 with exact polling on</td></tr>
+                <tr><td><code>audio_in_drops</code></td><td><code>int</code></td><td>audio packets lost from the real device to the PC</td></tr>
+                <tr><td><code>audio_out_drops</code></td><td><code>int</code></td><td>audio packets lost from the PC to the real device</td></tr>
               </tbody>
             </table>
           </div>
@@ -1333,9 +1301,9 @@ TriggerEffect(kind, start, end, strength, hz)`}</pre>
             <table class="api-params">
               <thead><tr><th>Field / method</th><th>Type</th><th>Meaning</th></tr></thead>
               <tbody>
-                <tr><td><code>entries</code></td><td><code>List[LockEntry]</code></td><td>one <A href="/bindings/python/types#lockentry"><code>LockEntry</code></A> per weighed direction</td></tr>
+                <tr><td><code>entries</code></td><td><code>List[LockEntry]</code></td><td>one <A href="/bindings/python/types#lockentry"><code>LockEntry</code></A> per weighed control, or per direction where they differ</td></tr>
                 <tr><td><code>scale_of(target, direction)</code></td><td><code>int</code></td><td>percent of the native value kept on that target and direction, 100 when nothing weighs it. <code>BOTH</code> reports the scale of smallest magnitude across every direction (a negative one on a tie): a block outranks a reversal of any size, and a pass outranks a reversal past -100. A delta meets a different figure: its fixed-sign scale times its relative scale</td></tr>
-                <tr><td><code>is_locked(target, direction)</code></td><td><code>bool</code></td><td>whether that target/direction is blocked outright; a direction merely weighed is not locked. Also true when a whole-class blanket covers it. <code>BOTH</code> asks about the two fixed signs only (the positive one alone on a trigger, motor or haptic actuator), so name <code>WITH</code> or <code>AGAINST</code> to ask about one of those</td></tr>
+                <tr><td><code>is_locked(target, direction)</code></td><td><code>bool</code></td><td>whether that target/direction is blocked outright; a direction merely weighed is not locked. Also true when a whole-class blanket covers it. <code>BOTH</code> asks about the two fixed signs only, so name <code>WITH</code> or <code>AGAINST</code> to ask about one of those</td></tr>
               </tbody>
             </table>
           </div>
@@ -1343,10 +1311,10 @@ TriggerEffect(kind, start, end, strength, hz)`}</pre>
             <table class="api-params">
               <thead><tr><th>Readback case</th><th>What <code>entries</code> holds</th></tr></thead>
               <tbody>
-                <tr><td>a blanket key lock</td><td>one entry per blocked edge, never <code>BOTH</code></td></tr>
-                <tr><td>a media lock, blanket or specific</td><td><code>BOTH</code>, always</td></tr>
-                <tr><td>a pad lock, blanket or specific</td><td>one entry per control and direction, never <code>BOTH</code></td></tr>
-                <tr><td>a relative direction under <A href="/bindings/python/types#bearing-mode"><code>BearingMode.VECTOR</code></A></td><td>the effective scale, the lower of X's and Y's, on both axes, and the same for each of a pad's sticks</td></tr>
+                <tr><td>a control with one scale on both fixed directions and a pass on the relative pair</td><td>one entry, <code>BOTH</code></td></tr>
+                <tr><td>any other weighed control</td><td>one entry per weighed direction</td></tr>
+                <tr><td>a blanket key or media lock</td><td>one entry with <code>is_blanket</code> set</td></tr>
+                <tr><td>a relative direction under <A href="/bindings/python/types#bearing-mode"><code>BearingMode.VECTOR</code></A></td><td>the effective scale, the lower of X's and Y's, on both axes</td></tr>
                 <tr><td>85 entries reached</td><td>entries past 85 are left out, and nothing marks the cut; see the native <A href="/native/commands/requests#locks">LOCKS</A> budget</td></tr>
               </tbody>
             </table>
@@ -1361,7 +1329,7 @@ TriggerEffect(kind, start, end, strength, hz)`}</pre>
                 <tr><td><code>LOCK_SCALE_BLOCK</code></td><td><code>0</code></td><td>keep none of the native value</td></tr>
                 <tr><td><code>LOCK_SCALE_PASS</code></td><td><code>100</code></td><td>keep all of it, untouched</td></tr>
                 <tr><td><code>LOCK_SCALE_MAX</code></td><td><code>255</code></td><td>2.55×, the ceiling</td></tr>
-                <tr><td><code>LOCK_SCALE_MIN</code></td><td><code>-255</code></td><td>2.55× reversed, the floor; a negative reverses what it keeps (-100 inverts an axis). Mouse axes, stick axes and motion axes only</td></tr>
+                <tr><td><code>LOCK_SCALE_MIN</code></td><td><code>-255</code></td><td>2.55× reversed, the floor; a negative reverses what it keeps (-100 inverts an axis). Not on a usage</td></tr>
               </tbody>
             </table>
           </div>
@@ -1374,7 +1342,7 @@ TriggerEffect(kind, start, end, strength, hz)`}</pre>
               <tbody>
                 <tr><td><code>target</code></td><td><A href="/bindings/python/types#locktarget"><code>LockTarget</code></A></td><td>what is weighed</td></tr>
                 <tr><td><code>is_blanket</code></td><td><code>bool</code></td><td>a whole-class entry, where <code>target</code> names only the class</td></tr>
-                <tr><td><code>direction</code></td><td><A href="/bindings/python/types#direction"><code>Direction</code></A></td><td>which direction of the target this entry weighs</td></tr>
+                <tr><td><code>direction</code></td><td><A href="/bindings/python/types#direction"><code>Direction</code></A></td><td>which direction of the target this entry weighs; <code>BOTH</code> is the two fixed directions</td></tr>
                 <tr><td><code>scale</code></td><td><code>int</code></td><td>percent of the native value kept, signed: a negative one reverses what it keeps. A usage is one bit, so the box stores a block or a pass: never a value between, never negative</td></tr>
                 <tr><td><code>is_block</code></td><td><code>bool</code></td><td><code>scale == 0</code>: blocked outright rather than weighed</td></tr>
               </tbody>
@@ -1430,7 +1398,7 @@ TriggerEffect(kind, start, end, strength, hz)`}</pre>
             <table class="api-params">
               <thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead>
               <tbody>
-                <tr><td><code>filter</code></td><td><A href="/bindings/python/types#catchfilter"><code>CatchFilter</code></A></td><td>the entry as the box stored it; a class blanket stays one entry, never expanded per id, and a filter on a usage has its whole class here</td></tr>
+                <tr><td><code>filter</code></td><td><A href="/bindings/python/types#catchfilter"><code>CatchFilter</code></A></td><td>the entry as the box stored it; a class blanket stays one entry, never expanded per id</td></tr>
                 <tr><td><code>dropped</code></td><td><code>int</code></td><td>events <em>this</em> entry could not queue</td></tr>
               </tbody>
             </table>
@@ -1470,8 +1438,8 @@ TriggerEffect(kind, start, end, strength, hz)`}</pre>
               <thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead>
               <tbody>
                 <tr><td><code>allowed</code></td><td><code>bool</code></td><td>imperfect clones opted in</td></tr>
-                <tr><td><code>over_capacity</code></td><td><code>bool</code></td><td>the real device has &gt;4 IN endpoints live at once (the box has four transmit FIFOs), or &gt;6 HID interfaces. <code>False</code> for one refused for anything else, its audio included</td></tr>
-                <tr><td><code>clone_imperfect</code></td><td><code>bool</code></td><td>the live clone is imperfect: an opted-in device the box can't clone faithfully, a forced rate, or an applied patch set. Also <code>True</code> with nothing cloned, if the box refused the attached device because it could only clone it imperfectly</td></tr>
+                <tr><td><code>over_capacity</code></td><td><code>bool</code></td><td>real device exceeds clone capacity</td></tr>
+                <tr><td><code>clone_imperfect</code></td><td><code>bool</code></td><td>the live clone is imperfect</td></tr>
               </tbody>
             </table>
           </div>
@@ -1513,8 +1481,8 @@ TriggerEffect(kind, start, end, strength, hz)`}</pre>
             <table class="api-params">
               <thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead>
               <tbody>
-                <tr><td><code>percent</code></td><td><code>int</code></td><td>share of the command interval an injected change is spread over; 0 is the whole change on the next report</td></tr>
-                <tr><td><code>span_us</code></td><td><code>int</code></td><td>the interval cursor motion is spread over now, in microseconds; 0 when it isn't spread. A pad's intervals aren't read back</td></tr>
+                <tr><td><code>percent</code></td><td><code>int</code></td><td>share of the command interval a delta is released across; 0 is the whole delta on the next report</td></tr>
+                <tr><td><code>span_us</code></td><td><code>int</code></td><td>the interval in effect, in microseconds; 0 when nothing is released across an interval</td></tr>
               </tbody>
             </table>
           </div>
@@ -1592,7 +1560,7 @@ for b in medius.list_boxes():
               <tbody>
                 <tr><td><code>kind</code></td><td><A href="/bindings/python/types#catcheventkind"><code>CatchEventKind</code></A></td><td>which payload is set</td></tr>
                 <tr><td><code>payload</code></td><td><code>MotionEvent | UsageSnapshot | TrafficEvent | PadAxisEvent | PadMotionEvent | PadTouchEvent | PadOutputEvent</code></td><td>the decoded event</td></tr>
-                <tr><td><code>ts_us</code></td><td><code>int</code></td><td>When the event happened, in box microseconds: the report's arrival for input, the tap firing for traffic, the send for a starting state. Box-local and wraps every ~71.6 minutes, so compare it only with other box stamps. See <A href="/library/catch#timestamps">Catch timestamps</A>.</td></tr>
+                <tr><td><code>ts_us</code></td><td><code>int</code></td><td>When the event happened, in box microseconds: the report's arrival for input, the tap firing for traffic. Box-local and wraps every ~71.6 minutes, so compare it only with other box stamps. See <A href="/library/catch#timestamps">Catch timestamps</A>.</td></tr>
                 <tr><td><code>clock</code></td><td><A href="/bindings/python/types#clockdomain"><code>ClockDomain</code></A></td><td>which chip stamped <code>ts_us</code>. Two stamps are directly comparable only when this matches; across domains, apply <A href="/bindings/python/types#clockestimate"><code>CatchState.clock</code></A>.</td></tr>
                 <tr><td><code>motion</code></td><td><A href="/bindings/python/types#motionevent"><code>MotionEvent</code></A><code> | None</code></td><td>payload when <code>kind == MOTION</code></td></tr>
                 <tr><td><code>usages</code></td><td><A href="/bindings/python/types#usagesnapshot"><code>UsageSnapshot</code></A><code> | None</code></td><td>payload when <code>kind == USAGES</code></td></tr>
@@ -1628,14 +1596,14 @@ for b in medius.list_boxes():
               <tbody>
                 <tr><td><code>usages</code></td><td><code>List[Usage]</code></td><td>every held <A href="/bindings/python/types#input"><code>Usage</code></A> (modifiers are key usages <code>0xE0</code> to <code>0xE7</code>; a light is held while lit)</td></tr>
                 <tr><td><code>cls</code></td><td><A href="/bindings/python/types#class"><code>Class</code></A></td><td>the one class this snapshot covers, from the frame header</td></tr>
-                <tr><td><code>direction</code></td><td><A href="/bindings/python/types#direction"><code>Direction</code></A></td><td>the edge that produced it, or <code>BOTH</code> on the <A href="/bindings/python/streams#subscribe">starting state</A></td></tr>
+                <tr><td><code>direction</code></td><td><A href="/bindings/python/types#direction"><code>Direction</code></A></td><td>the edge that produced it, or <code>BOTH</code> on the <A href="/library/catch#start">starting state</A></td></tr>
                 <tr><td><code>is_held(usage)</code></td><td><code>bool</code></td><td>test a <A href="/bindings/python/types#input"><code>Usage</code></A> in the snapshot</td></tr>
               </tbody>
             </table>
           </div>
           <p>
-            Only usages your filters match appear, and a change to any other sends no event. A
-            one-button subscription stays sparse while the mouse reports at 1 kHz.
+            Only held usages matching your filters appear. Any change in the class sends one, so a
+            list can repeat.
           </p>
           <p>
             An empty snapshot still names its class: <code>cls</code> and <code>direction</code>{' '}
@@ -1648,12 +1616,12 @@ for b in medius.list_boxes():
             <table class="api-params">
               <thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead>
               <tbody>
-                <tr><td><code>left_x</code>, <code>left_y</code>, <code>right_x</code>, <code>right_y</code></td><td><code>int</code></td><td>the sticks, -32768 to 32767 (right and down positive)</td></tr>
-                <tr><td><code>left_trigger</code>, <code>right_trigger</code></td><td><code>int</code></td><td>the triggers, 0 at rest to 65535 fully pulled</td></tr>
+                <tr><td><code>left_x</code>, <code>left_y</code>, <code>right_x</code>, <code>right_y</code></td><td><code>int</code></td><td>the sticks, -32768 to 32767, right and down positive</td></tr>
+                <tr><td><code>left_trigger</code>, <code>right_trigger</code></td><td><code>int</code></td><td>the triggers, 0 at rest to 65535</td></tr>
               </tbody>
             </table>
           </div>
-          <p>It carries all six, whichever changed. An axis the pad lacks reads <code>0</code>.</p>
+          <p>It carries all six, whichever changed.</p>
         </Anchor>
 
         <Anchor id="padmotionevent" label="PadMotionEvent">
@@ -1682,21 +1650,15 @@ for b in medius.list_boxes():
         </Anchor>
 
         <Anchor id="padoutputevent" label="PadOutputEvent">
-          <p>
-            A motor, haptic, trigger effect or light the game set. <code>output</code> names it, and
-            which other field to read.
-          </p>
           <div class="table-scroll">
             <table class="api-params">
-              <thead><tr><th><code>output</code></th><th>Read</th><th>Value</th></tr></thead>
+              <thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead>
               <tbody>
-                <tr><td><code>MOTOR_LOW</code>, <code>MOTOR_HIGH</code>, <code>MOTOR_LEFT_TRIGGER</code>, <code>MOTOR_RIGHT_TRIGGER</code></td><td><code>level</code>, <code>duration_ms</code></td><td>0 to 65535; <code>None</code> lasts until the game changes it</td></tr>
-                <tr><td><code>HAPTIC_LEFT</code>, <code>HAPTIC_RIGHT</code></td><td><code>level</code></td><td>the loudest sample, 0 to 32768</td></tr>
-                <tr><td><code>EFFECT_LEFT</code>, <code>EFFECT_RIGHT</code></td><td><code>effect</code></td><td>a <A href="/bindings/python/types#padeffect"><code>PadEffect</code></A></td></tr>
-                <tr><td><code>LIGHT_COLOUR</code></td><td><code>colour</code></td><td>an <A href="/bindings/python/types#rgb"><code>Rgb</code></A></td></tr>
-                <tr><td><code>LIGHT_PLAYER</code></td><td><code>level</code></td><td>one bit for each player light</td></tr>
-                <tr><td><code>LIGHT_MUTE</code></td><td><code>level</code></td><td>0 off, 1 on, 2 pulsing</td></tr>
-                <tr><td><code>LIGHT_GUIDE</code></td><td><code>level</code></td><td>the guide light's brightness</td></tr>
+                <tr><td><code>output</code></td><td><A href="/bindings/python/types#pad-ids"><code>PadOutput</code></A></td><td>the motor, haptic, trigger effect or light the game set</td></tr>
+                <tr><td><code>level</code></td><td><code>int</code></td><td>a motor's or light's value, as <A href="/bindings/python/types#output-values"><code>dev.output</code></A> takes it, or a haptic's loudest sample, 0 to 32768</td></tr>
+                <tr><td><code>duration_ms</code></td><td><code>Optional[int]</code></td><td>how long a motor runs; <code>None</code> until the game changes it</td></tr>
+                <tr><td><code>effect</code></td><td><code>Optional[<A href="/bindings/python/types#padeffect">PadEffect</A>]</code></td><td>set for a trigger effect</td></tr>
+                <tr><td><code>colour</code></td><td><code>Optional[<A href="/bindings/python/types#rgb">Rgb</A>]</code></td><td>set for <code>LIGHT_COLOUR</code></td></tr>
               </tbody>
             </table>
           </div>
@@ -1708,9 +1670,9 @@ for b in medius.list_boxes():
               <thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead>
               <tbody>
                 <tr><td><code>kind</code></td><td><A href="/bindings/python/types#pad-effect-kind"><code>PadEffectKind</code></A></td><td>what the trigger does</td></tr>
-                <tr><td><code>start</code>, <code>end</code></td><td><code>int</code></td><td>the effect's first and last zone; a zone is a tenth of the trigger's travel, 0 at rest to 9</td></tr>
-                <tr><td><code>strength</code></td><td><code>int</code></td><td>the strongest zone's, 1 to 8; 0 when the kind has none</td></tr>
-                <tr><td><code>hz</code></td><td><code>int</code></td><td>the vibration's frequency; 0 for any other kind</td></tr>
+                <tr><td><code>start</code> / <code>end</code></td><td><code>int</code></td><td>the first and last zone, each a tenth of the trigger's travel, 0 to 9</td></tr>
+                <tr><td><code>strength</code></td><td><code>int</code></td><td>the strongest zone's, 0 to 8</td></tr>
+                <tr><td><code>hz</code></td><td><code>int</code></td><td>a vibration's frequency</td></tr>
                 <tr><td><code>raw</code></td><td><code>bytes</code></td><td>the 11 bytes the game wrote</td></tr>
               </tbody>
             </table>
@@ -1797,7 +1759,7 @@ for b in medius.list_boxes():
 
         <Anchor id="inputevent" label="InputEvent">
           <p>
-            One decoded input: a press edge, a release edge, a motion report, or a game pad's
+            One decoded input: a press edge, a release edge, a motion report, or a controller's
             values. Yielded by{' '}
             <A href="/bindings/python/streams#input"><code>dev.input_events()</code></A>.
           </p>
@@ -1808,7 +1770,7 @@ for b in medius.list_boxes():
                 <tr><td><code>kind</code></td><td><A href="/bindings/python/types#inputkind"><code>InputKind</code></A></td><td>which arm is populated</td></tr>
                 <tr><td><code>usage</code></td><td><code>Optional[<A href="/bindings/python/types#input">Usage</A>]</code></td><td>the usage that changed; <code>None</code> unless <code>kind</code> is <code>PRESS</code> or <code>RELEASE</code></td></tr>
                 <tr><td><code>dx</code> / <code>dy</code> / <code>dz</code> / <code>pan</code></td><td><code>int</code></td><td>right / down / wheel-up / pan-right deltas this report; <code>0</code> unless <code>kind</code> is <code>MOTION</code></td></tr>
-                <tr><td><code>pad_axes</code> / <code>pad_motion</code> / <code>pad_touch</code></td><td><code>Optional</code></td><td>the <A href="/bindings/python/types#padaxisevent"><code>PadAxisEvent</code></A>, <code>PadMotionEvent</code> or <code>PadTouchEvent</code>; <code>None</code> unless <code>kind</code> names that field</td></tr>
+                <tr><td><code>pad_axes</code> / <code>pad_motion</code> / <code>pad_touch</code></td><td><code>Optional</code></td><td>the <A href="/bindings/python/types#padaxisevent"><code>PadAxisEvent</code></A>, <code>PadMotionEvent</code> or <code>PadTouchEvent</code> of that <code>kind</code></td></tr>
                 <tr><td><code>ts_us</code></td><td><code>int</code></td><td>the box stamp, as on a <A href="/bindings/python/types#catchevent"><code>CatchEvent</code></A></td></tr>
                 <tr><td><code>clock</code></td><td><A href="/bindings/python/types#clockdomain"><code>ClockDomain</code></A></td><td>which chip stamped it</td></tr>
                 <tr><td><code>is_press</code> / <code>is_release</code></td><td><code>bool</code></td><td>shorthand for the <code>kind</code> test</td></tr>
@@ -1974,15 +1936,12 @@ for b in medius.list_boxes():
         </div>
       </DocSection>
 
-      <DocSection id="transform" title="Transform types" caption="Transform · TransformOp · Transforms">
-        <p>
-          For the <A href="/bindings/python/api#transforms"><code>dev.transform</code></A> calls. What each
-          pair of controls does is on <A href="/library/transform#pairs">Transform</A>.
-        </p>
+      <DocSection id="transform" title="Transform types" caption="Transform · Transforms">
+        <p>Value types for <A href="/library/transform">field transforms</A>. Build a <code>Transform</code> with a classmethod or from parts; <A href="/bindings/python/api#transforms"><code>dev.query_transforms</code></A> returns a <code>Transforms</code> table.</p>
         <div id="transforms">
-          <pre class="api-signature">{`Transform.remap(source, dest, level=0, amount=None, factor=None) -> Transform
+          <pre class="api-signature">{`Transform.swap(a, b, level=0, amount=None, factor=None)          -> Transform
+Transform.remap(source, dest, level=0, amount=None, factor=None) -> Transform
 Transform.copy(source, dest, level=0, amount=None, factor=None)  -> Transform
-Transform.swap(a, b, amount=None, factor=None)                   -> Transform
 Transform(op, source, dest, level=0, amount=None)`}</pre>
           <div class="table-scroll">
             <table class="api-params">
@@ -1990,27 +1949,20 @@ Transform(op, source, dest, level=0, amount=None)`}</pre>
               <tbody>
                 <tr><td><code>op</code></td><td><code>TransformOp</code></td><td><code>REMAP</code> 0, <code>SWAP</code> 1, <code>COPY</code> 2.</td></tr>
                 <tr><td><code>source</code></td><td><A href="/bindings/python/types#locktarget"><code>LockTarget</code></A></td><td>The control the transform reads.</td></tr>
-                <tr><td><code>dest</code></td><td><A href="/bindings/python/types#locktarget"><code>LockTarget</code></A></td><td>The control it gives that to.</td></tr>
-                <tr><td><code>level</code></td><td><code>int</code></td><td>For a switch as <code>dest</code>: how far a value goes, or how many counts a mouse axis moves for each press. Its sign picks the side of 0. <code>0</code> for any other pair.</td></tr>
-                <tr><td><code>amount</code></td><td><code>int | None</code></td><td>What a switch as <code>source</code> gives a value or a mouse axis; it has no default. For any other source, a factor in 65536ths, where <code>None</code> is ×1.</td></tr>
+                <tr><td><code>dest</code></td><td><A href="/bindings/python/types#locktarget"><code>LockTarget</code></A></td><td>The control it writes: any but a haptic, or <code>source</code> itself.</td></tr>
+                <tr><td><code>level</code></td><td><code>int</code></td><td>From a value to a <A href="/library/transform#kinds">switch</A>: how far it goes for a press, or a mouse axis's counts per press. The sign picks the side of 0.</td></tr>
+                <tr><td><code>amount</code></td><td><code>int | None</code></td><td>From a switch: the value it gives while down, or a mouse axis's counts a second. Otherwise a factor in 65536ths, <code>None</code> for ×1.</td></tr>
               </tbody>
             </table>
           </div>
-          <p>
-            <code>factor</code> is the amount as a <code>float</code>, for a source that isn't a switch:{' '}
-            <code>0.5</code> halves, <code>-1</code> reverses. A transform without a level or
-            amount its pair needs, or with one its pair doesn't use, raises <A href="/bindings/python/types#subclasses"><code>TransformValueError</code></A>.
-          </p>
+          <p><code>factor</code> is the amount as a <code>float</code>: <code>0.5</code> halves, <code>-1</code> reverses. A level or amount the <A href="/library/transform#pairs">pair</A> lacks, or doesn't use, raises <code>TransformValueError</code>.</p>
           <div class="api-response-label">EXAMPLE</div>
           <pre><code class="language-python">{`from medius import PadAxis, PadButton, PadMotor, Transform
 
 dev.transform(Transform.copy(PadAxis.RIGHT_TRIGGER, PadMotor.LOW, factor=0.5))
 dev.transform(Transform.remap(PadAxis.LEFT_X, PadButton.DPAD_LEFT, level=-16000))
-dev.transform(Transform.remap(PadButton.DPAD_UP, PadAxis.LEFT_Y, amount=-32768))   # full tilt up
-
-for t in dev.query_transforms().entries:
-    print(t.op.name, t.source, t.dest, t.level, t.amount)`}</code></pre>
-          <p><code>Transforms</code> carries <code>table_full</code> (bool) and <code>entries</code> (a list of <code>Transform</code>, up to 32).</p>
+dev.transform(Transform.remap(PadButton.DPAD_UP, PadAxis.LEFT_Y, amount=-32768))   # full tilt up`}</code></pre>
+          <p><code>Transforms</code> carries <code>table_full</code> (bool) and <code>entries</code> (a list of <code>Transform</code>).</p>
         </div>
       </DocSection>
 
@@ -2085,8 +2037,6 @@ except MediusError as e:     # any other failure
                 <tr><td><code>TransferReplyIncompleteError</code></td><td><code>ERR_TRANSFER_REPLY_INCOMPLETE</code></td></tr>
                 <tr><td><code>PortBusyError</code></td><td><code>ERR_PORT_BUSY</code></td></tr>
                 <tr><td><code>TransformValueError</code></td><td><code>ERR_TRANSFORM_VALUE</code></td></tr>
-                <tr><td><code>LockDirectionError</code></td><td><code>ERR_LOCK_DIRECTION</code></td></tr>
-                <tr><td><code>AutolockBlanketError</code></td><td><code>ERR_AUTOLOCK_BLANKET</code></td></tr>
                 <tr><td><code>ClipTriggerError</code></td><td><code>ERR_CLIP_TRIGGER</code></td></tr>
               </tbody>
             </table>
@@ -2098,22 +2048,22 @@ except MediusError as e:     # any other failure
             <table class="api-params">
               <thead><tr><th>Refusal</th><th>Raised on</th></tr></thead>
               <tbody>
-                <tr><td><code>InvalidArgError</code></td><td>an <A href="/bindings/python/types#output-values">output value</A> of the wrong kind or out of its target's range; a keyboard light in <code>press</code>, <code>force_release</code> or <code>inject</code>, or as a <code>Usage</code> in <code>soft_release</code>; a keyboard light, pad light or finger axis in <code>lock</code> or <code>scale</code>; a <code>Usage</code> no device has in a transform or clip trigger</td></tr>
+                <tr><td><code>InvalidArgError</code></td><td>an <A href="/bindings/python/types#output-values">output value</A> of the wrong kind or out of range; a keyboard light in <code>press</code>, <code>force_release</code> or <code>inject</code>; a <code>Usage</code> no device has in a transform or clip trigger</td></tr>
                 <tr><td><code>CatchTableFullError</code></td><td>this process's subscriptions together need more than the box's 32 entries</td></tr>
                 <tr><td><code>EmptySubscriptionError</code></td><td>a subscription with no filters, which would never yield an event</td></tr>
                 <tr><td><code>CaptureNotApplicableError</code></td><td>a <A href="/bindings/python/types#capture"><code>Capture</code></A> on an input class, which carries no packet</td></tr>
                 <tr><td><code>NotAnInputFilterError</code></td><td>a traffic class, <code>PAD_OUTPUT</code> or <code>KEY_LIGHT</code> passed to <code>input_events</code>, which cannot decode one</td></tr>
                 <tr><td><code>WildcardNotInputError</code></td><td><code>CatchFilter.everything()</code> passed to <code>input_events</code>; it covers traffic too</td></tr>
-                <tr><td><code>HalfEdgeInputFilterError</code></td><td>an input filter narrowed to one edge of a usage or one sign of an axis; it must cover both</td></tr>
+                <tr><td><code>HalfEdgeInputFilterError</code></td><td>an input filter narrowed to one edge or one sign; it must cover both</td></tr>
                 <tr><td><code>ReservedIdError</code></td><td>an exact id equal to the blanket sentinel, which would address the whole class instead</td></tr>
-                <tr><td><code>RelativeDirectionError</code></td><td><code>Direction.WITH</code> or <code>AGAINST</code> where only a fixed sign or edge can be addressed; they resolve against the <A href="/native/commands/lock#bearing">bearing</A> at emit time, after the call. A usage, motor or haptic actuator has no bearing</td></tr>
+                <tr><td><code>RelativeDirectionError</code></td><td><code>Direction.WITH</code> or <code>AGAINST</code> where only a fixed sign or edge can be addressed; they resolve against the <A href="/native/commands/lock#bearing">bearing</A> at emit time, after the call</td></tr>
                 <tr><td><code>LockScaleRangeError</code></td><td>a lock scale outside <code>LOCK_SCALE_MIN</code> to <code>LOCK_SCALE_MAX</code></td></tr>
-                <tr><td><code>LockScaleUsageError</code></td><td>a negative (reversing) lock scale on a usage, trigger, motor or haptic actuator, which has nothing to reverse</td></tr>
+                <tr><td><code>LockScaleUsageError</code></td><td>a negative (reversing) lock scale on a usage, which carries one bit and has nothing to reverse</td></tr>
                 <tr><td><code>ImperfectRequiredError</code></td><td><code>set_rewrite</code> or <code>apply_patch</code> with the imperfect-clone opt-in off</td></tr>
                 <tr><td><code>RewriteMaskLengthError</code></td><td>a rewrite rule whose <code>match</code> and <code>mask</code> are different lengths</td></tr>
                 <tr><td><code>RewriteActionClassError</code></td><td>a rewrite action that its rule's class does not accept</td></tr>
                 <tr><td><code>RewritePayloadTooLargeError</code></td><td>a rewrite payload larger than the head the box holds for its class</td></tr>
-                <tr><td><code>TransformOpFieldsError</code></td><td>a transform with one control as both ends, a swap of two <A href="/library/transform#kinds">kinds</A>, or a control a transform can't take</td></tr>
+                <tr><td><code>TransformOpFieldsError</code></td><td>a transform with one control as both ends, or one that writes a haptic</td></tr>
                 <tr><td><code>RewriteTableFullError</code></td><td>a rewrite rule past the table's capacity</td></tr>
                 <tr><td><code>TransformTableFullError</code></td><td>a transform past the table's capacity</td></tr>
                 <tr><td><code>RawDirectionError</code></td><td>a raw injection direction other than <code>Direction.IN</code> or <code>Direction.OUT</code></td></tr>
@@ -2125,9 +2075,7 @@ except MediusError as e:     # any other failure
                 <tr><td><code>RewritePoolFullError</code></td><td>a rewrite payload larger than the room the held rules leave in the box's 2048-byte payload pool; an overwrite counts the bytes it replaces as free</td></tr>
                 <tr><td><code>TransferTimeoutRangeError</code></td><td>a <code>timeout_ms</code> outside 1-65535 passed to <code>dev.transfer</code> (a negative one, or one past 32 bits, raises <code>ValueError</code> first)</td></tr>
                 <tr><td><code>TransformValueError</code></td><td>a <A href="/bindings/python/types#transform"><code>Transform</code></A> without a level or amount its pair needs, or with one its pair doesn't use</td></tr>
-                <tr><td><code>LockDirectionError</code></td><td><code>Direction.NEGATIVE</code> on a trigger, motor or haptic actuator, which has no negative side</td></tr>
-                <tr><td><code>AutolockBlanketError</code></td><td><code>Blanket.PAD_MOTORS</code> passed to <code>set_autolock</code></td></tr>
-                <tr><td><code>ClipTriggerError</code></td><td>a <A href="/bindings/python/types#cliptrigger"><code>ClipTrigger</code></A> without a level its source needs, or with one its source doesn't use; an edge other than <code>PRESS</code> on a mouse axis; <code>BOTH</code> on anything but a usage; <code>consume</code> on a bus event; <code>once_per_run</code> on anything but a mouse axis</td></tr>
+                <tr><td><code>ClipTriggerError</code></td><td>a <A href="/bindings/python/types#cliptrigger"><code>ClipTrigger</code></A> without a level its source needs, or with one it doesn't use; <code>consume</code> on a bus event; <code>once_per_run</code> on anything but a mouse axis</td></tr>
               </tbody>
             </table>
           </div>
@@ -2180,8 +2128,7 @@ except MediusError as e:     # any other failure
                 <tr><td><code>ERR_REWRITE_MATCH_TOO_LONG</code></td><td><code>34</code></td><td><code>ERR_REWRITE_POOL_FULL</code></td><td><code>35</code></td></tr>
                 <tr><td><code>ERR_TRANSFER_TIMEOUT_RANGE</code></td><td><code>36</code></td><td><code>ERR_TRANSFER_REPLY_INCOMPLETE</code></td><td><code>37</code></td></tr>
                 <tr><td><code>ERR_PORT_BUSY</code></td><td><code>38</code></td><td><code>ERR_TRANSFORM_VALUE</code></td><td><code>39</code></td></tr>
-                <tr><td><code>ERR_LOCK_DIRECTION</code></td><td><code>40</code></td><td><code>ERR_AUTOLOCK_BLANKET</code></td><td><code>41</code></td></tr>
-                <tr><td><code>ERR_CLIP_TRIGGER</code></td><td><code>42</code></td><td></td><td></td></tr>
+                <tr><td><code>ERR_CLIP_TRIGGER</code></td><td><code>40</code></td><td></td><td></td></tr>
               </tbody>
             </table>
           </div>

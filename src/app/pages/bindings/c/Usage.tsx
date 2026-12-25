@@ -122,7 +122,7 @@ if (medius_device_find(&dev) != MEDIUS_STATUS_OK) {
             <tbody>
               <tr>
                 <td><A href="/library/connection"><code>MediusDevice</code></A></td>
-                <td><code>medius_device_open</code> · <code>_find</code> · <code>_with_mock</code></td>
+                <td><code>medius_device_open</code>, <code>_find</code>, <code>_with_mock</code></td>
                 <td><code>medius_device_clone</code></td>
                 <td><code>medius_device_free</code></td>
               </tr>
@@ -212,7 +212,7 @@ medius_device_free(dev);      /* last owner -> joins the background threads */`}
         </div>
       </DocSection>
 
-      <DocSection id="builders" title="Building targets" caption="Structs the generic verbs take, and their helpers">
+      <DocSection id="builders" title="Building targets" caption="Usage, Motion, OutputTarget, LockTarget, CatchFilter for the generic verbs">
         <p>
           Rust's generic <A href="/library/inject"><code>inject</code></A> /{' '}
           <A href="/library/move"><code>move_axis</code></A> / <A href="/library/output"><code>output</code></A> /{' '}
@@ -232,8 +232,7 @@ medius_device_free(dev);      /* last owner -> joins the background threads */`}
           <A href="/native/commands/usage#pad-buttons">pad button id</A>,{' '}
           <A href="/native/commands/usage#pad-touch">finger</A>, or{' '}
           <A href="/native/commands/usage#key-lights">keyboard light</A>; one value serves inject, lock
-          and catch. A keyboard light is set with <code>medius_device_output</code>, and can't be
-          injected or locked.
+          and catch.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -241,18 +240,17 @@ medius_device_free(dev);      /* last owner -> joins the background threads */`}
               <tr><th>Builder</th><th>Returns</th><th>For</th></tr>
             </thead>
             <tbody>
-              <tr><td><code>medius_usage_button(uint8_t)</code></td><td><code>MediusUsage</code></td><td rowspan="5"><A href="/library/inject">inject</A> / <A href="/native/injection">injection model</A></td></tr>
+              <tr><td><code>medius_usage_button(uint8_t)</code></td><td><code>MediusUsage</code></td><td rowspan="4"><A href="/library/inject">inject</A> / <A href="/native/injection">injection model</A></td></tr>
               <tr><td><code>medius_usage_key(MediusKey)</code></td><td><code>MediusUsage</code></td></tr>
               <tr><td><code>medius_usage_media(MediusMediaKey)</code></td><td><code>MediusUsage</code></td></tr>
-              <tr><td><code>medius_usage_pad_button(uint8_t)</code></td><td><code>MediusUsage</code></td></tr>
-              <tr><td><code>medius_usage_pad_touch(uint8_t)</code></td><td><code>MediusUsage</code></td></tr>
-              <tr><td><code>medius_usage_key_light(uint8_t)</code></td><td><code>MediusUsage</code></td><td><A href="/library/catch">catch</A> / <A href="/library/transform">transform</A> / <A href="/library/clip#input-triggers">clip triggers</A></td></tr>
-              <tr><td><code>medius_motion_cursor(dx, dy)</code>, <code>_wheel(delta)</code>, <code>_pan(delta)</code></td><td><code>MediusMotion</code></td><td rowspan="2"><A href="/library/move">move</A> / <A href="/native/commands/move#move">MOVE</A></td></tr>
+              <tr><td><code>medius_usage_pad_button(uint8_t)</code>, <code>_pad_touch</code></td><td><code>MediusUsage</code></td></tr>
+              <tr><td><code>medius_motion_cursor(dx, dy)</code></td><td><code>MediusMotion</code></td><td rowspan="3"><A href="/library/move">move</A> / <A href="/native/commands/move#move">MOVE</A></td></tr>
+              <tr><td><code>medius_motion_wheel(delta)</code>, <code>_pan</code></td><td><code>MediusMotion</code></td></tr>
               <tr><td><code>medius_motion_stick(stick, x, y)</code>, <code>_trigger</code>, <code>_gyro</code>, <code>_accel</code>, <code>_finger</code></td><td><code>MediusMotion</code></td></tr>
               <tr><td><code>medius_output_target_pad_motor(uint8_t)</code>, <code>_pad_trigger</code>, <code>_pad_light</code>, <code>_key_light</code></td><td><code>MediusOutputTarget</code></td><td><A href="/library/output">output</A> / <A href="/native/commands/output">OUTPUT</A></td></tr>
               <tr><td><code>medius_lock_target_axis(uint8_t)</code></td><td><code>MediusLockTarget</code></td><td rowspan="3"><A href="/library/lock">lock</A> / <A href="/native/commands/lock">LOCK</A></td></tr>
               <tr><td><code>medius_lock_target_usage(MediusUsage)</code></td><td><code>MediusLockTarget</code></td></tr>
-              <tr><td><code>medius_lock_target_pad_axis(uint8_t)</code>, <code>_pad_motion</code>, <code>_pad_motor</code>, <code>_pad_haptic</code></td><td><code>MediusLockTarget</code></td></tr>
+              <tr><td><code>medius_lock_target_pad_axis(uint8_t)</code> and the other <A href="/bindings/c/api#builders"><code>_pad_*</code></A> targets</td><td><code>MediusLockTarget</code></td></tr>
               <tr><td><code>medius_catch_filter_watch(MediusUsage)</code></td><td><code>MediusCatchFilter</code></td><td rowspan="3"><A href="/library/catch">catch</A> / <A href="/bindings/c/api#catch-filters">all helpers</A></td></tr>
               <tr><td><code>medius_catch_filter_watch_axis(uint8_t)</code></td><td><code>MediusCatchFilter</code></td></tr>
               <tr><td><code>medius_catch_filter_traffic(MediusCatchClass, uint16_t)</code></td><td><code>MediusCatchFilter</code></td></tr>
@@ -262,7 +260,7 @@ medius_device_free(dev);      /* last owner -> joins the background threads */`}
         <pre><code class="language-c">{`/* inject: build a usage, then apply an Action */
 MediusUsage lmb = medius_usage_button(MEDIUS_BUTTON_LEFT);
 medius_device_inject(dev, lmb, MEDIUS_ACTION_PRESS);
-medius_device_press(dev, medius_usage_key(MEDIUS_KEY_W));   /* keys, media and pad controls inject the same way */
+medius_device_press(dev, medius_usage_key(MEDIUS_KEY_W));   /* keys, media and controller buttons inject the same way */
 
 /* move: build a motion arm */
 MediusMotion m = medius_motion_cursor(100, -50);
@@ -275,12 +273,12 @@ medius_device_lock(dev, x, MEDIUS_DIRECTION_BOTH);
 MediusLockTarget side = medius_lock_target_usage(medius_usage_button(MEDIUS_BUTTON_SIDE1));
 medius_device_lock(dev, side, MEDIUS_DIRECTION_BOTH);
 
-/* a game pad: weigh the native stick, and add to it */
+/* a stick: weigh the native value, and add to it */
 medius_device_scale(dev, medius_lock_target_pad_axis(MEDIUS_PAD_AXIS_RIGHT_X), MEDIUS_DIRECTION_AGAINST, 40);
 medius_device_move_stick(dev, MEDIUS_PAD_STICK_RIGHT, 4200, 0);`}</code></pre>
         <div class="callout callout--info">
           <p>
-            Every usage but a keyboard light locks the same way:{' '}
+            Every usage locks the same way:{' '}
             <code>medius_lock_target_usage(medius_usage_key(...))</code> locks a key,{' '}
             <code>medius_lock_target_axis(...)</code> an axis or the wheel. Fields:{' '}
             <A href="/bindings/c/types#lock-target">Types &amp; errors</A>.

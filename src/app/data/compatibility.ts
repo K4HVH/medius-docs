@@ -13,7 +13,7 @@ export interface CompatEntry {
 export const VERDICT_LABEL: Record<Verdict, string> = { works: 'Supported', partial: 'Partial', doesnt: 'Unsupported' };
 // The status lamp's colour.
 export const VERDICT_TONE: Record<Verdict, string> = { works: 'ok', partial: 'warn', doesnt: 'bad' };
-export const KIND_LABEL: Record<CompatEntry['kind'], string> = { mouse: 'Mouse', keyboard: 'Keyboard', pad: 'Game pad', other: 'Other' };
+export const KIND_LABEL: Record<CompatEntry['kind'], string> = { mouse: 'Mouse', keyboard: 'Keyboard', pad: 'Controller', other: 'Other' };
 
 // Owners' reports from the Discord #✅-device-reports channel. Where two disagree, the newer wins, and a
 // release that names a device wins over an older report. Names follow the maker's spelling.
@@ -78,6 +78,7 @@ export const COMPAT: readonly CompatEntry[] = [
   { name: 'Nextech XC5146', kind: 'keyboard', verdict: 'works', reported: 'v2.2.0' },
   { name: 'Ninjutso Sora V2', kind: 'mouse', verdict: 'works', reported: 'v3.2.1' },
   { name: 'Nyfter Nyf25', kind: 'mouse', verdict: 'works', reported: 'v3.4.5' },
+  { name: 'PowerA Advantage Wired Controller HE', kind: 'pad', verdict: 'works', vidpid: '20d6:207b', reported: 'v3.6.0' },
   { name: 'Pulsar TenZ Signature Edition', kind: 'mouse', verdict: 'works', reported: 'v3.5.0' },
   { name: 'Pulsar X2 CrazyLight', kind: 'mouse', verdict: 'works', reported: 'v3.1.0' },
   { name: 'Pulsar X2H CrazyLight', kind: 'mouse', verdict: 'works', reported: 'v3.2.1' },
@@ -95,6 +96,7 @@ export const COMPAT: readonly CompatEntry[] = [
   { name: 'Razer Viper V3 Pro', kind: 'mouse', verdict: 'works', vidpid: '1532:00c1', reported: 'v3.4.5' },
   { name: 'Razer Viper V4 Pro', kind: 'mouse', verdict: 'works', note: 'Needs Imperfect clone and the mouse at 1000 Hz; turn Exact polling off if clicks arrive late', vidpid: '1532:00e6', reported: 'v3.5.0' },
   { name: 'Scyrox V6', kind: 'mouse', verdict: 'works', reported: 'v3.0.1' },
+  { name: 'Sony DualSense', kind: 'pad', verdict: 'works', vidpid: '054c:0ce6', reported: 'v3.6.0' },
   { name: 'SteelSeries Rival 3', kind: 'mouse', verdict: 'works', reported: 'v3.2.1' },
   { name: 'Swiftpoint Z3', kind: 'mouse', verdict: 'works', reported: 'v3.0.1' },
   { name: 'Vaxee XE Wireless', kind: 'mouse', verdict: 'works', reported: 'v3.4.5' },

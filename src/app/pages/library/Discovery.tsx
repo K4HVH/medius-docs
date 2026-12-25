@@ -102,14 +102,12 @@ let kbd_box = Device::find_keyboard_box()?;
 kbd_box.press(Key::A)?;`}</code></pre>
       </DocSection>
 
-      <DocSection id="find-pad-box" title="find_pad_box" caption="Open the first box cloning a game pad">
+      <DocSection id="find-pad-box" title="find_pad_box" caption="Open the first box cloning a controller">
         <pre class="api-signature">fn find_pad_box() -&gt; Result&lt;Device&gt;</pre>
         <p><span class="api-badge api-badge--responded">Blocks</span></p>
         <p>
-          <A href="/library/discovery#find-mouse-box"><code>find_mouse_box</code></A> for a game pad
-          clone, with the same errors. A mouse or keyboard that also presents a pad reads as a mouse
-          or keyboard, so find that one with{' '}
-          <A href="/library/discovery#find-where"><code>find_where</code></A>.
+          <A href="/library/discovery#find-mouse-box"><code>find_mouse_box</code></A> for a
+          controller clone, with the same errors.
         </p>
         <div class="api-response-label">EXAMPLE</div>
         <pre><code class="language-rust">{`use medius::{Device, PadStick};

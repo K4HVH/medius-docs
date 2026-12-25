@@ -73,7 +73,7 @@ const Connection: Component = () => {
               <tr><td>3</td><td><code>fw_minor</code></td><td><code>u8</code></td><td>firmware minor</td></tr>
               <tr><td>4</td><td><code>fw_patch</code></td><td><code>u8</code></td><td>firmware patch</td></tr>
               <tr><td>5</td><td><code>mac</code></td><td><code>u8[6]</code></td><td>box MAC, a stable per-box id</td></tr>
-              <tr><td>11..</td><td><code>name</code></td><td><code>ascii</code></td><td>the box's name, <code>Medius-XXXX</code> until one is set, delimited by the frame <code>LEN</code></td></tr>
+              <tr><td>11..</td><td><code>name</code></td><td><code>ascii</code></td><td>human-readable box name (<code>Medius-XXXX</code> until one is set), delimited by the frame <code>LEN</code></td></tr>
             </tbody>
           </table>
         </div>
@@ -114,8 +114,7 @@ const Connection: Component = () => {
           The hello carries <A href="/native/frame#seq"><code>SEQ=0</code></A> and the same payload
           as a queried reply. A hello mid-session means the device chip restarted and lost its
           session state, such as <A href="/native/commands/lock">locks</A> and{' '}
-          <A href="/native/commands/rewrite#lifecycle">rewrite rules</A>. Number queries from{' '}
-          <code>1</code> to <code>255</code>, so a queried reply never looks like a hello.
+          <A href="/native/commands/rewrite#lifecycle">rewrite rules</A>.
         </p>
         <div class="callout callout--info">
           <p>
@@ -125,44 +124,6 @@ const Connection: Component = () => {
             <A href="/native/commands/requests#version"><code>QUERY(VERSION)</code></A> up to 5 times,
             waiting 250 ms for each reply, and check <code>proto_ver == 12</code> before returning a connection.
           </p>
-        </div>
-      </DocSection>
-
-      <DocSection id="lost" title="Lost port" caption="USB2 unplugged or the box restarted">
-        <div class="table-scroll">
-          <table class="api-params">
-            <thead>
-              <tr><th>Sign</th><th>What to do</th></tr>
-            </thead>
-            <tbody>
-              <tr><td>a read or write on the port fails</td><td>Close it, and look for the box by <A href="/native/transport">USB identity</A> until it's back. Then run the <A href="/native/connection#handshake">handshake</A> and check the <code>mac</code>.</td></tr>
-              <tr><td>a hello mid-session</td><td>The port still works. Wait for <A href="/native/commands/requests#health"><code>HEALTH</code></A> <code>CLONE_CONFIGURED</code>.</td></tr>
-              <tr><td>a query unanswered after 1&nbsp;s</td><td>Send it again. The library's default timeout is also 1&nbsp;s.</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p>
-          After a failed port or a hello mid-session, send everything held again: locks, transforms,
-          subscriptions, pad values, outputs, presses and the clip.
-        </p>
-      </DocSection>
-
-      <DocSection id="disconnect" title="Disconnect" caption="Last frame before a program exits">
-        <p>
-          Send <A href="/native/commands/admin#reset"><code>RESET</code></A> with <code>flags</code>{' '}
-          <code>0x00</code>, wait for the write to finish, then close the port.
-        </p>
-        <div class="table-scroll">
-          <table class="api-params">
-            <thead>
-              <tr><th>The program</th><th>Host-set state</th></tr>
-            </thead>
-            <tbody>
-              <tr><td>sends <code>RESET</code> last</td><td>Released at once: injection, pad values, outputs, locks, transforms, the clip and everything else in <A href="/native/commands/admin#reset"><code>RESET</code>'s list</A>.</td></tr>
-              <tr><td>closes the port or crashes without it</td><td>The same release, <A href="/native/injection#safety">1000 ms after its last frame</A>.</td></tr>
-              <tr><td>either</td><td><A href="/native/commands/option">Options</A>, the box's name and stored <A href="/native/commands/patch">patches</A> stay.</td></tr>
-            </tbody>
-          </table>
         </div>
       </DocSection>
     </>

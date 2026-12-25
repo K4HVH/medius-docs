@@ -142,34 +142,29 @@ dev.close()`}</code></pre>
         </div>
       </DocSection>
 
-      <DocSection id="builders" title="Building targets" caption="Enum members, Usage, Motion, LockTarget, CatchFilter for the generic verbs">
+      <DocSection id="builders" title="Building targets" caption="Usage, Motion, LockTarget, CatchFilter for the generic verbs">
         <p>
           The <A href="/library/inject">inject</A>, <A href="/library/output">output</A>,{' '}
           <A href="/library/lock">lock</A> and <A href="/library/transform">transform</A> calls take an
-          enum member. <code>dev.move_axis</code> takes a <code>Motion</code> and the{' '}
-          <A href="/library/catch">catch</A> calls a <code>CatchFilter</code>, each built with a classmethod.
+          enum member or a target built from one. <A href="/library/move"><code>dev.move_axis</code></A>{' '}
+          takes a <code>Motion</code>, and the <A href="/library/catch">catch</A> calls a <code>CatchFilter</code>.
         </p>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Builder</th><th>Feeds</th><th>Result</th></tr></thead>
             <tbody>
-              <tr><td><A href="/bindings/python/types#button"><code>Button</code></A>, <A href="/bindings/python/types#key"><code>Key</code></A>, <A href="/bindings/python/types#mediakey"><code>MediaKey</code></A>, <A href="/bindings/python/types#pad-ids"><code>PadButton</code></A>, <code>PadTouch</code></td><td rowspan="5"><code>dev.inject(input, action)</code>, <code>dev.press(input)</code><br />see <A href="/library/inject">Inject</A></td><td>the usage that member names</td></tr>
-              <tr><td><A href="/bindings/python/types#input"><code>Usage.button(button)</code></A></td><td>a mouse button</td></tr>
+              <tr><td><A href="/bindings/python/types#input"><code>Usage.button(button)</code></A></td><td rowspan="4"><code>dev.inject(input, action)</code>, <code>dev.press(input)</code><br />see <A href="/library/inject">Inject</A></td><td>a mouse-button usage</td></tr>
               <tr><td><code>Usage.key(key)</code></td><td>a keyboard-key usage (<A href="/native/commands/usage#keycodes">keycodes</A>)</td></tr>
               <tr><td><code>Usage.media(media)</code></td><td>a consumer/media usage (<A href="/native/commands/usage#consumer">usages</A>)</td></tr>
-              <tr><td><code>Usage.pad_button(button)</code> / <code>pad_touch(finger)</code></td><td>a pad button (<A href="/native/commands/usage#pad-buttons">ids</A>) or finger</td></tr>
-              <tr><td><A href="/bindings/python/types#pad-ids"><code>PadMotor</code></A>, <code>PadTrigger</code>, <code>PadLight</code>, <A href="/bindings/python/types#keylight"><code>KeyLight</code></A></td><td><code>dev.output(target, value)</code>, <code>dev.soft_release(target)</code><br />see <A href="/library/output">Output</A></td><td>the motor, trigger effect or light to set</td></tr>
-              <tr><td><A href="/bindings/python/types#motion"><code>Motion.cursor(dx, dy)</code></A></td><td rowspan="6"><code>dev.move_axis(motion, timing, pending)</code><br />see <A href="/library/move">Move</A></td><td>a relative cursor move</td></tr>
-              <tr><td><code>Motion.wheel(delta)</code></td><td>a wheel turn</td></tr>
-              <tr><td><code>Motion.pan(delta)</code></td><td>a horizontal scroll</td></tr>
-              <tr><td><code>Motion.stick(stick, x, y)</code> / <code>trigger(trigger, value)</code></td><td>a value for a pad's stick or trigger</td></tr>
-              <tr><td><code>Motion.gyro(x, y, z)</code> / <code>accel(x, y, z)</code></td><td>a value for a pad's gyro or accelerometer</td></tr>
-              <tr><td><code>Motion.finger(finger, x, y)</code></td><td>an injected finger's position</td></tr>
-              <tr><td><A href="/bindings/python/types#locktarget"><code>LockTarget.x()</code></A> / <code>y()</code> / <code>wheel()</code> / <code>pan()</code></td><td rowspan="3"><code>dev.lock(target, direction)</code> / <code>unlock</code><br />see <A href="/library/lock">Lock</A></td><td>an axis lock target</td></tr>
-              <tr><td><code>LockTarget.usage(usage)</code> (or <code>button</code>/<code>key</code>/<code>media</code>/<code>pad_button</code>/<code>pad_touch</code>)</td><td>a usage lock target</td></tr>
-              <tr><td><code>LockTarget.pad_axis(axis)</code> / <code>pad_motion</code> / <code>pad_motor</code> / <code>pad_haptic</code></td><td>a pad control lock target</td></tr>
-              <tr><td><code>LockTarget.pad_touch_axis(axis)</code> / <code>pad_light(light)</code> / <code>key_light(light)</code></td><td><code>dev.transform_remap(source, dest)</code>, <code>transform_copy</code>, <code>transform_swap</code><br />see <A href="/library/transform">Transform</A></td><td>one end of a transform; any other lock target can be one too, except a haptic actuator</td></tr>
-              <tr><td><A href="/bindings/python/types#catchfilter"><code>CatchFilter.watch(usage)</code></A> / <code>.watch_axis(axis)</code> / <code>.watch_class(cls)</code> / <code>.watch_axes()</code> / <code>.watch_pad_axis(axis)</code> / <code>.watch_pad_axes()</code> / <code>.watch_pad_motion()</code> / <code>.watch_pad_output(output)</code> / <code>.watch_pad_outputs()</code> / <code>.all_input()</code></td><td rowspan="3"><code>dev.catch_events(filters)</code>, <code>dev.input_events(filters)</code><br />see <A href="/library/catch">Catch</A></td><td>one subscription entry on native input, or on what the game sends a pad (<code>dev.catch_events</code> alone takes that one); <code>.all_input()</code> is a list of eight</td></tr>
+              <tr><td><code>Usage.pad_button(button)</code> / <code>pad_touch(finger)</code></td><td>a controller button (<A href="/native/commands/usage#pad-buttons">ids</A>) or finger</td></tr>
+              <tr><td><A href="/bindings/python/types#pad-ids"><code>PadMotor</code></A>, <code>PadTrigger</code>, <code>PadLight</code>, <A href="/bindings/python/types#keylight"><code>KeyLight</code></A></td><td><code>dev.output(target, value)</code><br />see <A href="/library/output">Output</A></td><td>a motor, trigger effect or light</td></tr>
+              <tr><td><A href="/bindings/python/types#motion"><code>Motion.cursor(dx, dy)</code></A></td><td rowspan="3"><code>dev.move_axis(motion, timing, pending)</code><br />see <A href="/library/move">Move</A></td><td>a relative cursor move</td></tr>
+              <tr><td><code>Motion.wheel(delta)</code> / <code>pan(delta)</code></td><td>a wheel turn or horizontal scroll</td></tr>
+              <tr><td><code>Motion.stick(stick, x, y)</code> / <code>trigger</code> / <code>gyro</code> / <code>accel</code> / <code>finger</code></td><td>a value for a stick, trigger, sensor or finger</td></tr>
+              <tr><td><A href="/bindings/python/types#locktarget"><code>LockTarget.x()</code></A> / <code>y()</code> / <code>wheel()</code> / <code>pan()</code></td><td rowspan="3"><code>dev.lock(target, direction)</code> / <code>unlock</code><br />see <A href="/library/lock">Lock</A><br /><code>dev.transform_remap(source, dest)</code><br />see <A href="/library/transform">Transform</A></td><td>an axis target</td></tr>
+              <tr><td><code>LockTarget.usage(usage)</code> (or <code>button</code>/<code>key</code>/<code>media</code>/<code>pad_button</code>/<code>pad_touch</code>/<code>key_light</code>)</td><td>a usage target</td></tr>
+              <tr><td><code>LockTarget.pad_axis(axis)</code> / <code>pad_motion</code> / <code>pad_touch_axis</code> / <code>pad_output</code></td><td>a stick, trigger, sensor or output target</td></tr>
+              <tr><td><A href="/bindings/python/types#catchfilter"><code>CatchFilter.watch(usage)</code></A> / <code>.watch_axis(axis)</code> / <code>.watch_pad_axis(axis)</code> / <code>.watch_class(cls)</code> / <code>.all_input()</code></td><td rowspan="3"><code>dev.catch_events(filters)</code>, <code>dev.input_events(filters)</code><br />see <A href="/library/catch">Catch</A></td><td>one subscription entry on an input class, addressed as a lock is</td></tr>
               <tr><td><code>.traffic(tc, id)</code> / <code>.traffic_class(tc)</code> / <code>.everything()</code></td><td>one entry on a <A href="/bindings/python/types#trafficclass"><code>TrafficClass</code></A>, or the wildcard across every class</td></tr>
               <tr><td><code>.with_direction(direction)</code> / <code>.with_capture(n)</code> / <code>.on_press()</code> / <code>.inbound()</code></td><td>a narrowed copy of one</td></tr>
             </tbody>
@@ -184,8 +179,8 @@ with Device.find() as dev:
     dev.move_axis(Motion.cursor(10, -4))                       # generic move (Ride / Keep by default)
     dev.lock(Button.LEFT, Direction.BOTH)
     dev.scale(Axis.X, Direction.POSITIVE, 40)
-    dev.move_stick(PadStick.RIGHT, 12000, 0)                   # a game pad's stick
-    dev.output(PadMotor.LOW, 30000)                            # and its motor
+    dev.move_stick(PadStick.RIGHT, 12000, 0)                   # a controller's stick
+    dev.output(PadMotor.LOW, 30000)                            # its heavy motor
 
     stream = dev.catch_events([                                # generic subscribe
         CatchFilter.watch_axes(),

@@ -10,7 +10,7 @@ const Quickstart: Component = () => {
         <p>
           The box sits between a USB device and a PC. It clones the device and relays its reports. A
           program injects over a USB-serial link: cursor and buttons for a mouse, keys and media for a
-          keyboard, sticks and buttons for a <A href="/native/gamepads">game pad</A>.
+          keyboard, sticks and buttons for a controller.
         </p>
         <p>
           The box speaks in <A href="/native/frame">frames</A>, fixed-shape packets of one command
@@ -23,10 +23,10 @@ const Quickstart: Component = () => {
         <ul>
           <li><code>USB1</code> (<A href="/native/hardware">clone</A>) → game PC</li>
           <li><code>USB2</code> (control) → control PC</li>
-          <li><code>USB3</code> (mouse) → real mouse</li>
+          <li><code>USB3</code> → real device</li>
         </ul>
         <p>
-          The clone copies the mouse's USB identity, so the game PC enumerates the same device as on a
+          The clone copies the real device's USB identity, so the game PC enumerates the same device as on a
           direct connection.
         </p>
         <div class="callout callout--danger">
@@ -73,9 +73,8 @@ const Quickstart: Component = () => {
           <li>
             <A href="/native/frame#seq"><code>SEQ</code></A> is a caller-chosen number, incremented
             per frame. A <A href="/native/commands/requests#requests"><code>QUERY</code></A>'s{' '}
-            <A href="/native/commands/requests#resp"><code>RESP</code></A> echoes it. The{' '}
-            <A href="/native/connection#hello">hello</A> uses <code>0</code>, so number queries from{' '}
-            <code>1</code>. This <code>MOVE</code> gets no reply, so it can use <code>0</code>.
+            <A href="/native/commands/requests#resp"><code>RESP</code></A> echoes it. This example uses{' '}
+            <code>0</code>.
           </li>
           <li>
             <code>CRC16</code> lets the box reject a corrupted frame: <a href="https://en.wikipedia.org/wiki/Cyclic_redundancy_check" target="_blank" rel="noreferrer">CRC16-CCITT</a> (polynomial{' '}
@@ -129,14 +128,12 @@ port.write(frame)`}</code></pre>
             <tbody>
               <tr><td><code>LINK_UP</code></td><td><code>0x01</code></td><td>Host-chip link is up.</td></tr>
               <tr><td><code>MOUSE_ATTACHED</code></td><td><code>0x02</code></td><td>A mouse is on <code>USB3</code>.</td></tr>
-              <tr><td><code>PAD_ATT</code></td><td><code>0x0800</code></td><td>A game pad is on <code>USB3</code>.</td></tr>
               <tr><td><code>CLONE_CONFIGURED</code></td><td><code>0x04</code></td><td>The game PC has enumerated the clone.</td></tr>
             </tbody>
           </table>
         </div>
         <p>
-          A flag is set when <code>(flags &amp; mask)</code> is non-zero. With <code>LINK_UP</code>,{' '}
-          <code>MOUSE_ATTACHED</code> and <code>CLONE_CONFIGURED</code> set, a{' '}
+          A flag is set when <code>(flags &amp; mask)</code> is non-zero. With all three set, a{' '}
           <A href="/native/commands/move#move"><code>MOVE</code></A> reaches the game PC.
         </p>
       </DocSection>

@@ -69,16 +69,12 @@ const Options: Component = () => {
         </div>
         <div class="callout callout--info">
           <p>
-            The box can't clone a real device faithfully if it has any of these:
+            The box can't clone a real device faithfully if it: has &gt;4 IN endpoints live at once or
+            &gt;6 HID interfaces; has configurations the box didn't capture; has a vendor bulk endpoint;
+            has <A href="/native/commands/option#audio">audio or video that doesn't fit the box</A> (it's
+            cloned silent); has a setting carrying more endpoint descriptors than it declares (what fits
+            is cloned, the rest left undriven); or has a report descriptor truncated or never captured.
           </p>
-          <ul>
-            <li>&gt;4 IN endpoints live at once, or &gt;6 HID interfaces</li>
-            <li>configurations the box didn't capture</li>
-            <li>a vendor bulk endpoint</li>
-            <li><A href="/native/commands/option#audio">audio that doesn't fit the box</A> (cloned with that audio silent)</li>
-            <li>a setting carrying more endpoint descriptors than it declares (what fits is cloned, the rest left undriven)</li>
-            <li>a report descriptor truncated or never captured</li>
-          </ul>
         </div>
         <div class="callout callout--warning">
           <p>
@@ -109,14 +105,14 @@ device.allow_imperfect_clones(true)?;   // re-clones if the attached device need
         </p>
         <p>
           While riding is on, idle injection (motion while the mouse is still) needs{' '}
-          <A href="/library/move#move-rel-now"><code>move_rel_now</code></A>. Buttons, keys, media, game
-          pads and <A href="/library/output">outputs</A> are unaffected.
+          <A href="/library/move#move-rel-now"><code>move_rel_now</code></A>. Every other
+          control is unaffected.
         </p>
         <div class="callout callout--warning">
           <p>
-            A change drops motion held for a ride and clears the standing{' '}
-            <A href="/native/commands/lock#bearing">bearing</A>, so every <code>With</code> /{' '}
-            <code>Against</code> scale stops applying at once.
+            A change drops motion held for a ride and clears every mouse axis's{' '}
+            <A href="/native/commands/lock#bearing">bearing</A>, so a <code>With</code> /{' '}
+            <code>Against</code> scale on one stops applying at once.
           </p>
         </div>
         <div class="table-scroll">
@@ -163,7 +159,7 @@ device.set_movement_riding(None)?;                             // back to gaples
               <tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
             </thead>
             <tbody>
-              <tr><td><code>pace</code></td><td><A href="/library/types/enums#emit-pace"><code>EmitPace</code></A></td><td>Rate ceiling for injected motion.</td></tr>
+              <tr><td><code>pace</code></td><td><A href="/library/types/enums#emit-pace"><code>EmitPace</code></A></td><td>Rate ceiling for injected motion. A fixed one goes up to 1000 Hz (<code>EMIT_MAX_HZ</code>).</td></tr>
               <tr><td><code>force_hz</code></td><td><code>Option&lt;u16&gt;</code></td><td>The rate the clone advertises and the box polls the real device at. <code>None</code> keeps the native <code>bInterval</code>.</td></tr>
             </tbody>
           </table>
@@ -182,7 +178,7 @@ device.set_emit_pace(EmitPace::Learned, None)?;       // back to the default`}</
         <p>
           Sets the box's name, the readable partner to its{' '}
           <A href="/library/discovery#identity">MAC</A>. The firmware keeps the leading printable-ASCII
-          run, capped at 32 bytes. An empty string clears the name. It reads back on{' '}
+          run, capped at 32 bytes (<code>NAME_MAX</code>). An empty string clears the name. It reads back on{' '}
           <A href="/library/types/structs#version"><code>Version::name</code></A>.
         </p>
         <div class="table-scroll">
@@ -222,9 +218,12 @@ device.clear_name()?;                  // back to "Medius-XXXX"`}</code></pre>
         <p><span class="api-badge api-badge--executed">Fire-and-forget</span></p>
         <p>
           Sets the <A href="/native/commands/lock#bearing">bearing</A>: the direction the box is
-          injecting, which <code>Direction::With</code> and <code>Direction::Against</code> in{' '}
-          <A href="/library/lock#scale"><code>scale</code></A> weigh against. A control with no bearing
-          ignores both.
+          injecting. <code>Direction::With</code> and <code>Direction::Against</code> in{' '}
+          <A href="/library/lock#scale"><code>scale</code></A> weigh against it. Each mouse axis holds the
+          direction of its last injected delta until <code>window</code> passes with no injected
+          motion still owed. A stick, trigger or sensor holds the sign of its injected value until{' '}
+          <code>window</code> after that value goes to <code>0</code>. Then the control has no bearing,
+          and both relative directions stop applying.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -241,16 +240,6 @@ device.clear_name()?;                  // back to "Medius-XXXX"`}</code></pre>
           <code>BEARING_WINDOW_DEFAULT</code> (20 ms) in <code>PerAxis</code> is the factory
           setting.
         </p>
-        <div class="api-response-label">BEARING</div>
-        <div class="table-scroll">
-          <table class="api-params">
-            <thead><tr><th>Control</th><th>Bearing</th><th>Ends</th></tr></thead>
-            <tbody>
-              <tr><td>mouse axis</td><td>The direction of its last injected delta.</td><td>Once <code>window</code> passes with no injected motion still owed.</td></tr>
-              <tr><td>stick, trigger or motion axis</td><td>The sign of the value a <A href="/library/move#move-stick">pad move</A> set.</td><td>Once <code>window</code> passes after that value goes to <code>0</code>.</td></tr>
-            </tbody>
-          </table>
-        </div>
         <div class="callout callout--warning">
           <p>
             <A href="/library/types/enums#bearing-mode"><code>Vector</code></A> weighs a report
@@ -329,8 +318,10 @@ device.set_render(RenderMode::Off, false)?;        // renderer out of the path, 
         <pre class="api-signature">fn set_spread(&self, percent: u16) -&gt; Result&lt;()&gt;</pre>
         <p><span class="api-badge api-badge--executed">Fire-and-forget</span></p>
         <p>
-          A command loop slower than the native report rate sends moves worth several native reports. The
-          box spreads each one over <code>percent</code> of the command interval.
+          A command loop slower than the native report rate sends moves worth several native
+          reports. <code>percent</code> is the share of the command interval that the box spreads each
+          move across. <code>0</code> emits the whole move on the next report. <code>100</code>{' '}
+          spreads it evenly over one interval. Above <code>100</code> carries a standing backlog.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -338,27 +329,21 @@ device.set_render(RenderMode::Off, false)?;        // renderer out of the path, 
               <tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
             </thead>
             <tbody>
-              <tr><td><code>percent</code></td><td><code>u16</code></td><td>Share of the command interval, in percent. <code>0</code> emits each move whole on the next report. <code>100</code>, the default, takes one interval. More carries a standing backlog.</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="api-response-label">EFFECT</div>
-        <div class="table-scroll">
-          <table class="api-params">
-            <thead><tr><th>Move</th><th>Spread</th></tr></thead>
-            <tbody>
-              <tr><td>cursor (<A href="/library/move#move-rel"><code>move_rel</code></A>)</td><td>Evenly over the interval. The total never changes.</td></tr>
-              <tr><td>pad control (<A href="/library/move#move-stick"><code>move_stick</code></A> and the other pad moves)</td><td>In a straight line from the value the pad last showed to the new one. A finger only while it's down. The box learns each control's interval separately.</td></tr>
-              <tr><td>any, from a loop at the native report rate</td><td>Never. Each one stays whole, alone on one report.</td></tr>
-              <tr><td>any, &gt;39.75 ms after the one before</td><td>Never. A 30 Hz loop (33.3 ms) is spread.</td></tr>
-              <tr><td>the <code>_now</code> calls, <A href="/library/move#flush-motion"><code>flush_motion</code></A>, <A href="/library/move#discard-motion"><code>discard_motion</code></A>, wheel, pan, <A href="/library/clip">clips</A> and <A href="/library/output">outputs</A></td><td>Never.</td></tr>
+              <tr><td><code>percent</code></td><td><code>u16</code></td><td>Share of the command interval, in percent. The box boots at <code>100</code>.</td></tr>
             </tbody>
           </table>
         </div>
         <div class="callout callout--warning">
           <p>
-            On average, spreading adds half the command interval of latency: ~4 ms on a 125 Hz loop, ~17 ms
-            on a 30 Hz one.
+            On average, spreading adds half the command interval of latency (~4 ms on a 125 Hz loop).
+            The delivered total never changes. A loop at the native report rate keeps each command
+            whole, alone on one report.
+          </p>
+          <p>
+            <A href="/library/move#move-rel-now"><code>move_rel_now</code></A> and the other{' '}
+            <code>_now</code> calls, <A href="/library/move#flush-motion"><code>flush_motion</code></A>,{' '}
+            <A href="/library/move#discard-motion"><code>discard_motion</code></A>, wheel motion and{' '}
+            <A href="/library/clip">clips</A> are never spread.
           </p>
         </div>
         <div class="api-response-label">EXAMPLE</div>
@@ -374,9 +359,8 @@ device.set_spread(0)?;     // off: the whole delta on the next report`}</code></
         <pre class="api-signature">fn set_exact_polling(&self, on: bool) -&gt; Result&lt;()&gt;</pre>
         <p><span class="api-badge api-badge--executed">Fire-and-forget</span></p>
         <p>
-          Applies at once, with no reboot. Turn it off if clicks arrive late. While it's off, a device's
-          audio loses or repeats a packet each time the box's frames drift 1 ms against the PC's (every
-          50 s at 20 ppm).
+          Applies at once, with no reboot. Turn it off if clicks arrive late. A device's audio then loses or
+          repeats a packet now and then.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -496,19 +480,12 @@ if !status.ready {
         <pre class="api-signature">fn query_spread(&self) -&gt; Result&lt;SpreadStatus&gt;</pre>
         <p><span class="api-badge api-badge--responded">Blocks</span></p>
         <p>
-          Returns a <A href="/library/types/structs#spread-status"><code>SpreadStatus</code></A> for
-          cursor motion. No query gives a pad control's interval.
+          Returns a <A href="/library/types/structs#spread-status"><code>SpreadStatus</code></A> for cursor
+          motion. <code>span_us</code> is <code>0</code> in three cases: while <code>percent</code> is{' '}
+          <code>0</code>, until the box has learned the command interval, and while the box's two
+          chips haven't yet agreed which one holds the motion. In each case the whole delta is emitted
+          on the next report.
         </p>
-        <div class="api-response-label">INTERVAL</div>
-        <div class="table-scroll">
-          <table class="api-params">
-            <thead><tr><th><code>span_us</code></th><th>When</th></tr></thead>
-            <tbody>
-              <tr><td>the interval a delta is spread over</td><td>The box has learned the command interval.</td></tr>
-              <tr><td><code>0</code>: the whole delta is emitted on the next report</td><td><code>percent</code> is <code>0</code>, the interval isn't learned yet, or the box's two chips haven't agreed which one holds the motion.</td></tr>
-            </tbody>
-          </table>
-        </div>
         <div class="api-response-label">EXAMPLE</div>
         <pre><code class="language-rust">{`use medius::Device;
 

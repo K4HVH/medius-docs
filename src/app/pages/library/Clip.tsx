@@ -17,13 +17,10 @@ const Clip: Component = () => {
           <A href="/library/output"><code>output</code></A> feed.
         </p>
         <p>
-          Playback is box-clocked, so it carries no host scheduling jitter. One frame is one native report
-          of the mouse, or of the pad when the pad is the primary device (4&nbsp;ms on a 250&nbsp;Hz pad).
-          The <A href="/native/commands/clip#tick">tick</A> table covers the other devices.
-        </p>
-        <p>
-          One clip covers mouse, keyboard, media, game pad, outputs, raw reports, and control transfers.
-          It's sent as the <A href="/native/commands/clip"><code>CLIP</code></A> commands.
+          Playback is box-clocked, one entry a <A href="/native/commands/clip#tick">tick</A>, so it carries
+          no host scheduling jitter. One clip covers mouse, keyboard, media, controller, outputs, raw
+          reports, and control transfers. Backs the{' '}
+          <A href="/native/commands/clip"><code>CLIP</code></A> commands.
         </p>
         <pre class="diagram">{`  1. build a clip with ClipBuilder
        clip.move_by(10, 0)
@@ -38,7 +35,7 @@ const Clip: Component = () => {
        handle.query_status()    <--  ring depth + progress + playback state
        handle.stop()            -->  stop (retained: rewind; streaming: flush)
 
-  or let the box play it on a native control, a bus event or a matched packet, no host round-trip:
+  or let the box play it on a control, a bus event or a matched packet, no host round-trip:
        handle.bind(ClipTrigger::new(Key::F1, Edge::Press, ClipAction::Start))
        handle.bind_packet(&ClipPacketTrigger::new(
            TrafficClass::HidIn, 2, Direction::IN, ClipAction::Start))`}</pre>
@@ -48,9 +45,9 @@ const Clip: Component = () => {
         <pre class="api-signature">fn clip(&self) -&gt; ClipHandle</pre>
         <p><span class="api-badge api-badge--executed">No round-trip</span></p>
         <p>
-          Returns a <A href="/library/clip#handle"><code>ClipHandle</code></A> bound to this box. Each{' '}
-          <code>clip()</code> call starts a new append count at 0, which only that handle's clones share,
-          so <code>clear</code> before appending through a new handle.
+          Returns a <A href="/library/clip#handle"><code>ClipHandle</code></A> bound to this box. Keep one
+          per clip session: a new handle starts a new append count, so <code>clear</code> before appending
+          through it.
         </p>
         <div class="callout callout--info">
           <p>
@@ -82,8 +79,7 @@ const Clip: Component = () => {
         <p><span class="api-badge api-badge--executed">No round-trip</span></p>
         <p>
           Each method appends one per-frame entry. Cursor, wheel and pan motion is a relative delta. An
-          edge, a pad value and an output each stay until a later frame or a live command changes them,
-          or the clip <A href="/library/clip#handle">stops</A>.
+          edge, a controller value or an output stays until a later frame changes it.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -91,15 +87,15 @@ const Clip: Component = () => {
               <tr><th>Method</th><th>Appends</th></tr>
             </thead>
             <tbody>
-              <tr><td><code>gap(frames)</code></td><td>N frames in which the clip adds nothing (0 is a no-op). What it holds stays held, and native input carries on.</td></tr>
+              <tr><td><code>gap(frames)</code></td><td>N idle frames (0 is a no-op).</td></tr>
               <tr><td><code>move_by(dx, dy)</code></td><td>a cursor-motion frame.</td></tr>
               <tr><td><code>wheel(dz)</code></td><td>a wheel frame.</td></tr>
               <tr><td><code>pan(dpan)</code></td><td>a pan (horizontal scroll) frame.</td></tr>
-              <tr><td><code>press / force_release(usage)</code></td><td>a one-frame press or force-release of any <A href="/library/types/structs#usage"><code>Usage</code></A> (button, key, media, pad button or finger), like <A href="/library/inject#press"><code>Device::press</code></A>.</td></tr>
-              <tr><td><code>release(target)</code></td><td>a frame that clears a press or ends an output, like <A href="/library/inject#press"><code>Device::release</code></A>.</td></tr>
+              <tr><td><code>press / force_release(usage)</code></td><td>a one-frame press or force-release of any <A href="/library/types/structs#usage"><code>Usage</code></A>, like <A href="/library/inject#inject"><code>Device::press</code></A>.</td></tr>
+              <tr><td><code>release(target)</code></td><td>a one-frame soft-release, or the end of an output, like <A href="/library/inject#press"><code>Device::release</code></A>.</td></tr>
               <tr><td><code>edge(usage, action)</code></td><td>a one-edge frame for any <A href="/library/types/structs#usage"><code>Usage</code></A> with an explicit <A href="/library/types/enums#action"><code>Action</code></A>.</td></tr>
-              <tr><td><code>move_stick / move_trigger / move_gyro / move_accel / move_finger</code></td><td>a frame with one pad move, with the arguments of the <A href="/library/move#move-stick"><code>Device</code> call</A> of that name.</td></tr>
-              <tr><td><code>output(target, value)</code></td><td>a frame that sets one output, like <A href="/library/output#output"><code>Device::output</code></A>.</td></tr>
+              <tr><td><code>move_stick / move_trigger / move_gyro / move_accel / move_finger</code></td><td>a frame carrying one controller value, with the arguments of the <A href="/library/move#move-stick"><code>Device</code> call</A> of that name.</td></tr>
+              <tr><td><code>output(target, value)</code></td><td>a frame carrying one output, like <A href="/library/output#output"><code>Device::output</code></A>.</td></tr>
               <tr><td><code>raw(ep, direction, bytes)</code></td><td>a frame carrying one raw report.</td></tr>
               <tr><td><code>transfer(ep, setup, out)</code></td><td>a frame carrying one control transfer.</td></tr>
               <tr><td><code>frame(frame)</code></td><td>one frame carrying whatever a <A href="/library/clip#frame"><code>ClipFrame</code></A> holds.</td></tr>
@@ -127,7 +123,7 @@ clip.press(Key::A)                         // then type 'a'
           emitted report.
         </p>
         <div class="api-response-label">EXAMPLE</div>
-        <pre><code class="language-rust">{`use medius::{Button, ClipBuilder, ClipFrame};
+        <pre><code class="language-rust">{`use medius::{Button, ClipBuilder, ClipFrame, PadButton, PadMotor, PadStick};
 
 let mut clip = ClipBuilder::new();
 
@@ -137,15 +133,23 @@ clip.frame(ClipFrame::new().move_by(10, -4).press(Button::LEFT));
 // press once, keep moving while held, then release
 clip.frame(ClipFrame::new().move_by(8, -2).press(Button::LEFT));
 for _ in 0..60 { clip.move_by(8, -2); }   // Left stays down (edges are sticky)
-clip.release(Button::LEFT);`}</code></pre>
+clip.release(Button::LEFT);
+
+// push the right stick, press a button and rumble on the same frame
+clip.frame(
+    ClipFrame::new()
+        .move_stick(PadStick::Right, 4200, -900)
+        .press(PadButton::RightShoulder)
+        .output(PadMotor::Low, 40000),
+);`}</code></pre>
       </DocSection>
 
       <DocSection id="frame" title="ClipFrame" caption="Build one multi-field frame">
         <pre class="api-signature">fn new() -&gt; ClipFrame</pre>
         <p><span class="api-badge api-badge--executed">No round-trip</span></p>
         <p>
-          One frame carries any mix of motion, edges, pad moves, outputs, raw reports, and control
-          transfers, ≤512 encoded bytes (<code>CLIP_ENTRY_MAX</code>). Each method takes{' '}
+          One frame carries any mix of motion, edges, controller values, outputs, raw reports, and
+          control transfers, ≤512 encoded bytes (<code>CLIP_ENTRY_MAX</code>). Each method takes{' '}
           <code>self</code> and returns the frame.
         </p>
         <div class="table-scroll">
@@ -157,10 +161,10 @@ clip.release(Button::LEFT);`}</code></pre>
               <tr><td><code>move_by(dx, dy)</code></td><td>Set the cursor motion, a relative delta.</td></tr>
               <tr><td><code>wheel(dz)</code> / <code>pan(dpan)</code></td><td>Set the wheel or the pan (horizontal scroll) motion.</td></tr>
               <tr><td><code>press / force_release(usage)</code></td><td>Add a press or force-release edge of any <A href="/library/types/structs#usage"><code>Usage</code></A>.</td></tr>
-              <tr><td><code>release(target)</code></td><td>Add a soft-release edge of a <code>Usage</code>, or end an output.</td></tr>
+              <tr><td><code>release(target)</code></td><td>Add a soft-release edge, or end an output.</td></tr>
               <tr><td><code>edge(usage, action)</code></td><td>Add an edge with an explicit <A href="/library/types/enums#action"><code>Action</code></A>. A frame holds ≤8 (<code>CLIP_EDGES_MAX</code>).</td></tr>
-              <tr><td><code>move_stick(stick, x, y)</code> / <code>move_trigger(trigger, value)</code> / <code>move_gyro(x, y, z)</code> / <code>move_accel(x, y, z)</code> / <code>move_finger(finger, x, y)</code></td><td>Add a pad move, as the <A href="/library/move#move-stick"><code>Device</code> call</A> of that name makes one, but never spread. A frame holds ≤16 (<code>CLIP_MOVES_MAX</code>). They reach the PC in one report, with the frame's edges.</td></tr>
-              <tr><td><code>output(target, value)</code></td><td>Set an output, as <A href="/library/output#output"><code>Device::output</code></A> does. A frame sets and ends ≤16 (<code>CLIP_OUTPUTS_MAX</code>).</td></tr>
+              <tr><td><code>move_stick / move_trigger / move_gyro / move_accel / move_finger</code></td><td>Set a controller value, as the <A href="/library/move#move-stick"><code>Device</code> call</A> of that name does. A frame holds ≤16 (<code>CLIP_MOVES_MAX</code>).</td></tr>
+              <tr><td><code>output(target, value)</code></td><td>Set an output, as <A href="/library/output#output"><code>Device::output</code></A> does. A frame holds ≤16 (<code>CLIP_OUTPUTS_MAX</code>), ended ones included.</td></tr>
               <tr><td><code>raw(ep, direction, bytes)</code></td><td>Add a raw report, as <A href="/library/advanced/raw#raw"><code>Device::raw</code></A> sends one. A frame holds ≤8 (<code>CLIP_RAW_MAX</code>), sent in order ahead of the frame's report.</td></tr>
               <tr><td><code>transfer(ep, setup, out)</code></td><td>Add a control transfer, as <A href="/library/advanced/transfer#transfer"><code>Device::transfer</code></A> runs one: <code>out</code> is <code>setup.length</code> bytes for an OUT request, empty for an IN one. The real device has 4 s to answer. Each reply is a <A href="/library/types/enums#traffic-class"><code>TrafficClass::ClipTransfer</code></A> catch event.</td></tr>
               <tr><td><code>byte_len()</code></td><td>The ring bytes the frame takes: ≤512 for a frame <code>append</code> accepts.</td></tr>
@@ -187,43 +191,18 @@ clip.frame(
         .transfer(0, Setup::new(0x21, 0x09, 0x0300, 0, 2), [0x04, 0x01]),
 );
 device.clip().append(&clip)?;`}</code></pre>
-        <div class="api-response-label">EXAMPLE</div>
-        <pre><code class="language-rust">{`use medius::{ClipBuilder, ClipFrame, PadButton, PadMotor, PadStick};
-
-// a game pad: push the right stick, press RightShoulder and rumble, then let all three go
-let mut clip = ClipBuilder::new();
-clip.frame(
-    ClipFrame::new()
-        .move_stick(PadStick::Right, 4200, -900)
-        .press(PadButton::RightShoulder)
-        .output(PadMotor::Low, 40000),
-)
-.gap(20)
-.frame(
-    ClipFrame::new()
-        .move_stick(PadStick::Right, 0, 0)
-        .release(PadButton::RightShoulder)
-        .release(PadMotor::Low),
-);`}</code></pre>
       </DocSection>
 
       <DocSection id="handle" title="ClipHandle" caption="Fill the ring, configure, and drive playback">
         <p>
           From <A href="/library/clip#clip"><code>Device::clip()</code></A>. Every method below is{' '}
-          <A href="/native/injection#fire-and-forget">fire-and-forget</A>.
+          <A href="/native/injection#fire-and-forget">fire-and-forget</A>.{' '}
+          <A href="/library/requests#clip-status"><code>query_status</code></A> reads ring depth and
+          playback state. <A href="/library/requests#clip-config"><code>query_config</code></A> reads
+          the config back, and{' '}
+          <A href="/library/requests#query-clip-triggers"><code>query_clip_triggers</code></A> the
+          control triggers.
         </p>
-        <div class="table-scroll">
-          <table class="api-params">
-            <thead>
-              <tr><th>Query</th><th>Reads</th></tr>
-            </thead>
-            <tbody>
-              <tr><td><A href="/library/requests#clip-status"><code>query_status()</code></A></td><td>ring depth and playback state</td></tr>
-              <tr><td><A href="/library/requests#clip-config"><code>query_config()</code></A></td><td>the settings and the packet triggers</td></tr>
-              <tr><td><A href="/library/requests#query-clip-triggers"><code>Device::query_clip_triggers()</code></A></td><td>the control triggers</td></tr>
-            </tbody>
-          </table>
-        </div>
         <div class="api-response-label">LOAD AND SETTINGS</div>
         <div class="table-scroll">
         <table class="api-params">
@@ -232,11 +211,11 @@ clip.frame(
           </thead>
           <tbody>
             <tr><td><code>append(clip: &amp;ClipBuilder)</code></td><td>Send a <A href="/library/clip#builder"><code>ClipBuilder</code></A>'s entries to the ring. A large clip is split into whole-entry frames with contiguous append seqs. Every entry is checked first, so a <A href="/library/types/errors#errors">refusal</A> sends nothing.</td></tr>
-            <tr><td><code>set_autolock(scope: &amp;[Blanket])</code></td><td>Which <A href="/library/lock">input groups</A> to lock while the clip plays: any <A href="/library/types/enums#blanket"><code>Blanket</code></A> except <code>PadMotors</code>, which returns <A href="/library/types/errors#errors"><code>Error::AutolockBlanket</code></A>. <code>PadMotion</code> and <code>PadTouch</code> lock together. The box reads the scope as playback starts, so set it first.</td></tr>
+            <tr><td><code>set_autolock(scope: &amp;[Blanket])</code></td><td>Which <A href="/library/lock#lock-all">groups</A> to lock while playing (clip-owned, released on stop).</td></tr>
             <tr><td><code>set_loop(on: bool)</code></td><td>Loop playback at the clip end (retained mode only).</td></tr>
-            <tr><td><code>set_retain(on: bool)</code></td><td>Retain the clip so it can rewind and replay (<code>false</code> = streaming, the default). Ignored while the ring holds entries, so set it before the first <code>append</code>.</td></tr>
+            <tr><td><code>set_retain(on: bool)</code></td><td>Retain the clip so it can rewind and replay (<code>false</code> = streaming, the default). Set before the first <code>append</code>.</td></tr>
             <tr><td><code>set_ride(on: bool)</code></td><td>Make the clip's motion wait for native motion under <A href="/library/options#set-movement-riding">movement riding</A> (<code>false</code> = the box's clock, the default). Changeable mid-playback. With rendering on and a profile armed, it applies to wheel and pan only.</td></tr>
-            <tr><td><code>finalize()</code></td><td>Close a retained clip: fix its end so it can replay and loop. It takes no more appends until <code>clear</code>.</td></tr>
+            <tr><td><code>finalize()</code></td><td>Close a retained clip: fix its end so it can replay and loop.</td></tr>
           </tbody>
         </table>
         </div>
@@ -247,9 +226,9 @@ clip.frame(
             <tr><th>Method</th><th>Does</th></tr>
           </thead>
           <tbody>
-            <tr><td><code>bind(trigger: <A href="/library/types/structs#clip-trigger">ClipTrigger</A>)</code></td><td>Add or overwrite a <A href="/library/clip#input-triggers">control trigger</A>: a native control, an output the game sets or a bus event drives an action on the box, no host round-trip.</td></tr>
-            <tr><td><code>unbind(on: impl Into&lt;<A href="/library/types/enums#clip-source">ClipSource</A>&gt;, edge: <A href="/library/types/enums#edge">Edge</A>)</code></td><td>Remove the control triggers on that source and edge, whatever their level.</td></tr>
-            <tr><td><code>unbind_past(on, edge, level: i32)</code></td><td>Remove the control trigger on that source and edge whose level has the sign of <code>level</code>.</td></tr>
+            <tr><td><code>bind(trigger: <A href="/library/types/structs#clip-trigger">ClipTrigger</A>)</code></td><td>Add or overwrite a <A href="/library/clip#input-triggers">control trigger</A>: a control or a bus event drives an action on the box, no host round-trip.</td></tr>
+            <tr><td><code>unbind(on: impl Into&lt;<A href="/library/types/enums#clip-source">ClipSource</A>&gt;, edge: <A href="/library/types/enums#edge">Edge</A>)</code></td><td>Remove the control triggers on that source and edge.</td></tr>
+            <tr><td><code>unbind_past(on, edge, level: i32)</code></td><td>Remove only the one whose level has the sign of <code>level</code>.</td></tr>
             <tr><td><code>bind_packet(trigger: &amp;<A href="/library/types/structs#clip-packet-trigger">ClipPacketTrigger</A>)</code></td><td>Add or overwrite a <A href="/library/clip#packet-triggers">packet trigger</A>: a matched packet drives an action on the frame clock's next tick.</td></tr>
             <tr><td><code>unbind_packet(trigger: &amp;ClipPacketTrigger)</code></td><td>Remove the packet trigger with that trigger's key, ignoring its action, <code>consume</code>, <code>once_per_run</code> and <code>selector_len</code>. A key the box can't hold is refused, as <code>bind_packet</code> refuses it.</td></tr>
             <tr><td><code>clear_triggers()</code></td><td>Remove every trigger of both kinds.</td></tr>
@@ -263,25 +242,12 @@ clip.frame(
               <tr><th>Method</th><th>Does</th></tr>
             </thead>
             <tbody>
-              <tr><td><code>start()</code></td><td>Rewind to the clip start and play (resume from a pause). Does nothing while the clip plays, with the ring empty, or after a fault.</td></tr>
-              <tr><td><code>stop()</code></td><td>Stop, end the clip lock, and let go of each control the clip changed. A streaming clip flushes; a retained clip rewinds and is kept.</td></tr>
-              <tr><td><code>pause()</code> / <code>resume()</code></td><td>Halt mid-clip keeping the cursor, held input, pad values and outputs / continue from the paused cursor.</td></tr>
+              <tr><td><code>start()</code></td><td>Rewind to the clip start and play (resume from a pause).</td></tr>
+              <tr><td><code>stop()</code></td><td>Stop, end the clip lock, and return each control the clip changed to its last live call, or to native. A streaming clip flushes; a retained clip rewinds and is kept.</td></tr>
+              <tr><td><code>pause()</code> / <code>resume()</code></td><td>Halt mid-clip keeping the cursor and what the clip holds / continue from the paused cursor.</td></tr>
               <tr><td><code>restart()</code></td><td>Force a rewind and play, even mid-playback.</td></tr>
               <tr><td><code>toggle()</code></td><td>Play if idle/paused, stop if playing.</td></tr>
-              <tr><td><code>clear()</code></td><td>Discard the loaded clip, free the ring, clear a fault, and undo <code>finalize</code>. The settings and triggers stay.</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="api-response-label">AFTER A CLIP STOPS OR ENDS</div>
-        <div class="table-scroll">
-          <table class="api-params">
-            <thead>
-              <tr><th>Control the clip changed</th><th>Goes back to</th></tr>
-            </thead>
-            <tbody>
-              <tr><td>usage</td><td>its last live <A href="/library/inject#inject"><code>inject</code></A>, or its native state without one</td></tr>
-              <tr><td>pad value</td><td>its last live <A href="/library/move">move</A>, or <code>0</code> without one</td></tr>
-              <tr><td>output</td><td>its last live <A href="/library/output"><code>output</code></A>, or what the game writes without one</td></tr>
+              <tr><td><code>clear()</code></td><td>Discard the loaded clip, free the ring, clear a fault.</td></tr>
             </tbody>
           </table>
         </div>
@@ -337,9 +303,9 @@ if handle.lost() {
               <tr><td>Ring</td><td>each entry freed as it plays; unbounded</td><td>entries kept after playing, up to the ring size</td></tr>
               <tr><td>Top up mid-play</td><td>yes, appends to the tail in real time</td><td>until <code>finalize</code>, then sealed</td></tr>
               <tr><td>Replay</td><td>no, plays once</td><td>yes, rewinds and replays</td></tr>
+              <tr><td>After the last entry</td><td>stays <code>Playing</code>, with <code>total</code> at <code>0</code></td><td><code>Idle</code> once <code>finalize</code>d, unless looping</td></tr>
               <tr><td><code>loop</code></td><td>not available</td><td>available once <code>finalize</code>d</td></tr>
               <tr><td><code>stop</code></td><td>flushes the buffer</td><td>rewinds and keeps the clip</td></tr>
-              <tr><td>After the last entry</td><td>stays <code>Playing</code>, waiting for more, until <code>stop</code></td><td>returns to <code>Idle</code> once <code>finalize</code>d, unless looping</td></tr>
               <tr><td>Best for</td><td>open-ended or generated input</td><td>a fixed macro replayed on a trigger</td></tr>
             </tbody>
           </table>
@@ -358,79 +324,42 @@ retained (keep-and-replay, up to the ring size)
             <A href="/library/clip#handle"><code>clear</code></A> it and build again.
           </p>
         </div>
-        <div class="api-response-label">WAITING FOR THE END</div>
-        <p>
-          There is no wait call, so poll{' '}
-          <A href="/library/requests#clip-status"><code>query_status</code></A>. A query sent after{' '}
-          <code>start</code> finds the clip playing, so <code>Idle</code> then means it has ended.
-        </p>
-        <div class="table-scroll">
-          <table class="api-params">
-            <thead>
-              <tr><th>Clip</th><th>Played out when</th></tr>
-            </thead>
-            <tbody>
-              <tr><td>streaming</td><td><code>total</code> reads <code>0</code>: the last entry has started. A trailing <code>gap</code> still has its frames to run.</td></tr>
-              <tr><td>retained, <code>finalize</code>d</td><td><code>state</code> reads <code>Idle</code></td></tr>
-              <tr><td>looping</td><td>never: <code>stop</code> it</td></tr>
-            </tbody>
-          </table>
-        </div>
         <div class="api-response-label">EXAMPLE</div>
-        <pre><code class="language-rust">{`// Streaming: preload, play with auto-lock, top up while there's room, stop once played out.
+        <pre><code class="language-rust">{`// Streaming: preload, play with auto-lock, then top up in real time, pacing against free.
 use medius::{Blanket, ClipState};
 use std::time::Duration;
 
 let handle = device.clip();              // device: an open Device
-handle.clear()?;
 handle.set_autolock(&[Blanket::Aim])?;   // lock only X and Y while playing
-handle.append(&chunks[0])?;              // preload (chunks: a Vec<ClipBuilder>)
+handle.append(&clip)?;                   // preload (clip: a ClipBuilder; chunks: more of them, an iterator)
 handle.start()?;
 
-let mut next = 1;
+let mut next = chunks.next();
 loop {
     let s = handle.query_status()?;
     if s.state != ClipState::Playing { break; }        // stopped, paused or faulted
-    if next < chunks.len() {
-        if s.free as usize >= chunks[next].byte_len() {
-            handle.append(&chunks[next])?;             // stream more while there's room
-            next += 1;
+    match &next {
+        Some(c) if s.free as usize > c.byte_len() => {
+            handle.append(c)?;                         // stream more while there's room
+            next = chunks.next();
         }
-    } else if s.total == 0 {
-        break;                                         // every entry has played
+        None if s.total == 0 => break,                 // every entry has played
+        _ => {}
     }
     std::thread::sleep(Duration::from_millis(5));
 }
-handle.stop()?;                          // ends the auto-lock and lets go of what the clip held`}</code></pre>
-        <div class="api-response-label">EXAMPLE</div>
-        <pre><code class="language-rust">{`// Retained: play once, wait for the end, play again.
-use medius::ClipState;
-use std::time::Duration;
-
-let handle = device.clip();
-handle.clear()?;
-handle.set_retain(true)?;                // before the first append
-handle.append(&clip)?;
-handle.finalize()?;
-
-for _ in 0..2 {
-    handle.start()?;
-    while handle.query_status()?.state == ClipState::Playing {
-        std::thread::sleep(Duration::from_millis(5));
-    }
-}`}</code></pre>
+handle.stop()?;`}</code></pre>
       </DocSection>
 
       <DocSection id="triggers" title="Triggers" caption="Run a clip action on a control, a bus event or a packet">
         <p>
           A trigger runs one{' '}
           <A href="/library/types/enums#clip-action"><code>ClipAction</code></A> on the box, with no
-          host round-trip.
+          host round-trip. One set holds both kinds.
         </p>
-        <pre class="diagram">{`  a native control, the           a packet at a traffic surface
-  game's output, or               HidIn, HidOut, VendorInterrupt,
-  a bus event                     VendorBulk, Control, Emit
-        |                               |
+        <pre class="diagram">{`  a control or a bus event        a packet at a traffic surface
+        |                         HidIn, HidOut, VendorInterrupt,
+        |                         VendorBulk, Control, Emit
         v                               |
   [ control triggers ]  32              v
     bind, unbind                  [ packet triggers ]  8
@@ -450,12 +379,12 @@ for _ in 0..2 {
             </thead>
             <tbody>
               <tr><td>Type</td><td><A href="/library/types/structs#clip-trigger"><code>ClipTrigger</code></A></td><td><A href="/library/types/structs#clip-packet-trigger"><code>ClipPacketTrigger</code></A></td></tr>
-              <tr><td>Fires on</td><td>a usage's edge, a value going past a level, or a bus event. <code>Usage::new(class, 0xFFFF)</code> is any usage of its class.</td><td>a packet on a traffic surface, by a masked head compare</td></tr>
+              <tr><td>Fires on</td><td>a press or a release, a number going past a level or back, or a bus event</td><td>a packet on a traffic surface, by a masked head compare</td></tr>
               <tr><td>Key</td><td>source, edge and the level's sign</td><td>class, id, direction, match and mask</td></tr>
               <tr><td>Box capacity</td><td>32 (<code>CLIP_TRIG_MAX</code>)</td><td>8, with 112 match bytes between them</td></tr>
-              <tr><td><code>.consume()</code></td><td>hides the control from its receiver: the PC for input, the real device for an output or a light</td><td>drops every packet the trigger matches as the top-ranked trigger. Needs the imperfect-clone opt-in.</td></tr>
+              <tr><td><code>.consume()</code></td><td>hides the control until it's back</td><td>drops every packet the trigger matches as the top-ranked trigger. Needs the imperfect-clone opt-in.</td></tr>
               <tr><td>Calls</td><td><code>bind</code>, <code>unbind</code>, <code>unbind_past</code></td><td><code>bind_packet</code>, <code>unbind_packet</code></td></tr>
-              <tr><td>Reads back in</td><td><A href="/library/requests#query-clip-triggers"><code>query_clip_triggers</code></A></td><td><A href="/library/requests#clip-config"><code>query_config</code></A>, each with its <code>hits</code></td></tr>
+              <tr><td>Reads back in</td><td><A href="/library/requests#query-clip-triggers"><code>query_clip_triggers</code></A></td><td><A href="/library/types/structs#clip-settings"><code>packet_triggers</code></A>, each with its <code>hits</code></td></tr>
             </tbody>
           </table>
         </div>
@@ -471,85 +400,22 @@ for _ in 0..2 {
           <div class="table-scroll">
             <table class="api-params">
               <thead>
-                <tr><th>Source</th><th><code>Edge::Press</code></th><th><code>Edge::Release</code></th><th><code>.past(level)</code></th></tr>
+                <tr><th>Part</th><th>Meaning</th><th>Example</th></tr>
               </thead>
               <tbody>
-                <tr><td>any <A href="/library/types/structs#usage"><code>Usage</code></A>, a keyboard light included</td><td>pressed, lit</td><td>released, dark</td><td>refused</td></tr>
-                <tr><td><A href="/library/types/enums#pad-axis"><code>PadAxis</code></A>, <A href="/library/types/enums#pad-motion"><code>PadMotion</code></A>, <A href="/library/types/enums#pad-touch-axis"><code>PadTouchAxis</code></A></td><td>the native value goes past the level</td><td>it comes back</td><td>needed</td></tr>
-                <tr><td><A href="/library/types/enums#pad-output"><code>PadOutput</code></A></td><td>what the game writes goes past the level</td><td>it comes back</td><td>needed</td></tr>
-                <tr><td><A href="/library/types/enums#axis"><code>Axis</code></A></td><td>a native report moves that many counts or more, in the level's direction</td><td>refused</td><td>needed</td></tr>
-                <tr><td><A href="/library/types/enums#bus-event-kind"><code>BusEventKind</code></A></td><td>the event</td><td>the event</td><td>refused</td></tr>
+                <tr><td>source</td><td>the <A href="/library/types/enums#clip-source">control or bus event</A>. The id <code>0xFFFF</code> is any usage of a class.</td><td><code>Key::F1</code></td></tr>
+                <tr><td>edge</td><td>which transition fires it: press or past the level, release or back from it, or both. <A href="/library/types/enums#axis"><code>Axis</code></A> and bus events have one.</td><td><code>Edge::Press</code></td></tr>
+                <tr><td>action</td><td>the engine verb to run</td><td><code>ClipAction::Start</code></td></tr>
+                <tr><td>level</td><td>the <A href="/library/transform#kinds">number</A> to go past: <code>-16000</code> is <code>-16000</code> and down. Every source but a usage or a bus event needs one, or <code>bind</code> returns <A href="/library/types/errors#errors"><code>Error::ClipTrigger</code></A>.</td><td><code>.past(16000)</code></td></tr>
+                <tr><td>consume</td><td>hides the control from the press until it's back: an output or a light from the real device, anything else from the PC</td><td><code>.consume()</code></td></tr>
+                <tr><td>once per run</td><td>on an <A href="/library/types/enums#axis"><code>Axis</code></A>, fires once for native reports in a row that reach the level</td><td><code>.once_per_run()</code></td></tr>
               </tbody>
             </table>
           </div>
           <p>
-            A trigger bound while its control is already down, or past the level, fires the next time the
-            control goes down or past.
+            A native edge runs only the most specific match: <code>Key::F1</code> before an any-key
+            trigger. The box drops a new trigger past 32 with no reply.
           </p>
-          <div class="api-response-label">LEVEL</div>
-          <p>The sign picks the side, so a level of <code>0</code> is refused.</p>
-          <div class="table-scroll">
-            <table class="api-params">
-              <thead>
-                <tr><th>Call</th><th>Past</th><th>Back</th></tr>
-              </thead>
-              <tbody>
-                <tr><td><code>.past(16000)</code></td><td><code>16000</code> and up</td><td>under <code>15000</code>, 15/16 of the level</td></tr>
-                <tr><td><code>.past(-16000)</code></td><td><code>-16000</code> and down</td><td>above <code>-15000</code></td></tr>
-              </tbody>
-            </table>
-          </div>
-          <div class="api-response-label">PAD OUTPUTS</div>
-          <div class="table-scroll">
-            <table class="api-params">
-              <thead>
-                <tr><th>Output</th><th>Value compared with the level</th></tr>
-              </thead>
-              <tbody>
-                <tr><td>motor</td><td>its level</td></tr>
-                <tr><td>haptic actuator</td><td>the loudest audio sample</td></tr>
-                <tr><td>trigger effect</td><td>its strength</td></tr>
-                <tr><td>colour light</td><td>the brightest of red, green and blue</td></tr>
-                <tr><td>player lights</td><td>the mask</td></tr>
-                <tr><td>mute light</td><td>the mode</td></tr>
-                <tr><td>guide light</td><td>the brightness</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <div class="api-response-label">CONSUME</div>
-          <p>
-            <code>.consume()</code> acts on an <code>Edge::Press</code> trigger alone, and is refused on a bus
-            event. A usage with either edge already locked is left to that lock.
-          </p>
-          <div class="table-scroll">
-            <table class="api-params">
-              <thead>
-                <tr><th>Source</th><th>Hidden from</th><th>Until</th></tr>
-              </thead>
-              <tbody>
-                <tr><td>button, key, media, pad button, finger</td><td>the PC</td><td>it's released</td></tr>
-                <tr><td>keyboard light</td><td>the real keyboard, which keeps it dark</td><td>the PC turns it off</td></tr>
-                <tr><td><code>PadAxis</code>, <code>PadMotion</code>, <code>PadTouchAxis</code></td><td>the PC</td><td>it comes back from the level</td></tr>
-                <tr><td><code>PadOutput</code></td><td>the real pad, which gets <code>0</code> or off</td><td>it comes back from the level</td></tr>
-                <tr><td><code>Axis</code></td><td>the PC, on that axis</td><td>a native report that doesn't reach the level</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <div class="api-response-label">REPEATS AND RANK</div>
-          <div class="table-scroll">
-            <table class="api-params">
-              <thead>
-                <tr><th>Case</th><th>Runs</th></tr>
-              </thead>
-              <tbody>
-                <tr><td>an <code>Axis</code> trigger with <code>.once_per_run()</code></td><td>once for native reports in a row that reach the level. Only an <code>Axis</code> takes it.</td></tr>
-                <tr><td>an <code>Axis</code> trigger without it</td><td>on every native report that reaches the level</td></tr>
-                <tr><td><code>Edge::Both</code></td><td>on each edge. Only a usage takes it.</td></tr>
-                <tr><td>several triggers on one usage's edge</td><td>one of them: an exact id over <code>0xFFFF</code>, then an exact edge over <code>Both</code></td></tr>
-              </tbody>
-            </table>
-          </div>
-          <div class="api-response-label">COMBINATIONS</div>
           <div class="table-scroll">
             <table class="api-params">
               <thead>
@@ -559,23 +425,13 @@ for _ in 0..2 {
                 <tr><td>Hold to play</td><td><code>F1 Press -&gt; Start</code> and <code>F1 Release -&gt; Stop</code></td></tr>
                 <tr><td>Toggle play/stop on one key</td><td><code>Side1 Press -&gt; Toggle</code></td></tr>
                 <tr><td>Separate play and stop keys</td><td><code>F1 Press -&gt; Start</code> and <code>F2 Press -&gt; Stop</code></td></tr>
-                <tr><td>Pause, then resume</td><td><code>F3 Press -&gt; Pause</code> and <code>F4 Press -&gt; Resume</code></td></tr>
                 <tr><td>Play while a trigger is pulled</td><td><code>RightTrigger Press past 30000 -&gt; Start</code> and <code>RightTrigger Release past 30000 -&gt; Stop</code></td></tr>
-                <tr><td>Play when the game rumbles the pad</td><td><code>MotorLow Press past 1 -&gt; Start</code></td></tr>
+                <tr><td>Pause, then resume</td><td><code>F3 Press -&gt; Pause</code> and <code>F4 Press -&gt; Resume</code></td></tr>
               </tbody>
             </table>
           </div>
-          <div class="api-response-label">REFUSED</div>
-          <p>
-            <code>bind</code> returns{' '}
-            <A href="/library/types/errors#errors"><code>Error::ClipTrigger</code></A> for anything the
-            tables refuse, or <code>Error::UnknownId</code> for a usage no device has, before anything is
-            sent. The box drops a new trigger past 32 with no reply, so compare{' '}
-            <A href="/library/requests#query-clip-triggers"><code>query_clip_triggers</code></A> with what
-            was bound.
-          </p>
           <div class="api-response-label">EXAMPLE</div>
-          <pre><code class="language-rust">{`use medius::{Axis, BusEventKind, Button, ClipAction, ClipTrigger, Edge, Key, PadAxis};
+          <pre><code class="language-rust">{`use medius::{Axis, Button, ClipAction, ClipTrigger, Edge, Key, PadAxis};
 
 let clip = device.clip();
 clip.set_retain(true)?;      // set the mode before loading
@@ -590,13 +446,9 @@ clip.bind(ClipTrigger::new(Key::F1, Edge::Release, ClipAction::Stop))?;
 // Or one side-button that toggles play/stop:
 clip.bind(ClipTrigger::new(Button::SIDE1, Edge::Press, ClipAction::Toggle))?;
 
-// Or a trigger pulled past 30000 of 65535, the wheel turned up, or the PC waking up:
+// Or the right trigger pulled past 30000 of 65535, or a notch up on the wheel:
 clip.bind(ClipTrigger::new(PadAxis::RightTrigger, Edge::Press, ClipAction::Start).past(30000))?;
-clip.bind(ClipTrigger::new(Axis::Wheel, Edge::Press, ClipAction::Toggle).past(1).once_per_run())?;
-clip.bind(ClipTrigger::new(BusEventKind::Resume, Edge::Press, ClipAction::Restart))?;
-
-// Take one off again:
-clip.unbind(PadAxis::RightTrigger, Edge::Press)?;`}</code></pre>
+clip.bind(ClipTrigger::new(Axis::Wheel, Edge::Press, ClipAction::Toggle).past(1))?;`}</code></pre>
         </Anchor>
 
         <Anchor id="packet-triggers" label="PACKET TRIGGERS">
@@ -621,7 +473,7 @@ clip.unbind(PadAxis::RightTrigger, Edge::Press)?;`}</code></pre>
               </thead>
               <tbody>
                 <tr><td>address</td><td>the <A href="/library/types/enums#traffic-class"><code>TrafficClass</code></A>, the id within it (the interface number for <code>HidIn</code>, the endpoint number for the rest, or <code>ANY_ID</code>), and the <A href="/library/types/enums#direction"><code>Direction</code></A></td></tr>
-                <tr><td>action</td><td>the engine verb to run, on the frame clock's next tick: within one frame of the matching packet</td></tr>
+                <tr><td>action</td><td>the engine verb to run, on the frame clock's next tick: within one frame of the matching packet, 1&nbsp;ms at the default pace</td></tr>
                 <tr><td><code>.matching()</code></td><td>head bytes and their mask, of one length, ≤16 bytes. Without it, every packet on the address matches.</td></tr>
                 <tr><td><code>.consume()</code></td><td>drop every packet the trigger matches as the top-ranked trigger, whether or not the action runs on it. A consumed <code>HidIn</code> report is dropped whole, motion and buttons included. A release edge in it is emitted with the next report.</td></tr>
                 <tr><td><code>.once_per_run()</code></td><td>run the action on the first packet of a run of matching ones. The first <code>selector_len</code> match bytes select the stream (a report ID, say), and the rest are the condition.</td></tr>

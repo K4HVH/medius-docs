@@ -42,24 +42,19 @@ const Admin: Component = () => {
         </p>
         <div class="api-response-label">EFFECT</div>
         <p>
-          Releases all PC-owned state in one frame:
+          Releases all PC-owned state in one frame: both{' '}
+          <A href="/native/injection#state">accumulators</A>, every{' '}
+          <A href="/native/commands/inject"><code>INJECT</code></A> override, every value{' '}
+          <A href="/native/commands/move"><code>MOVE</code></A> or{' '}
+          <A href="/native/commands/output"><code>OUTPUT</code></A> holds, every{' '}
+          <A href="/native/commands/lock"><code>LOCK</code></A> scale and the{' '}
+          <A href="/native/commands/lock#bearing">bearing</A>, the{' '}
+          <A href="/native/commands/catch"><code>CATCH</code></A> subscription table, the{' '}
+          <A href="/native/commands/rewrite#lifecycle">rewrite rules</A>, the{' '}
+          <A href="/native/commands/transform#clearing">transforms</A>, the loaded{' '}
+          <A href="/native/commands/clip"><code>clip</code></A>, and any{' '}
+          <A href="/native/commands/led"><code>LED</code></A> override.
         </p>
-        <div class="table-scroll">
-          <table class="api-params">
-            <thead><tr><th>Set by</th><th>Released</th></tr></thead>
-            <tbody>
-              <tr><td><A href="/native/commands/move"><code>MOVE</code></A></td><td>both <A href="/native/injection#state">accumulators</A>, every <A href="/native/commands/move#pad-values">pad value</A></td></tr>
-              <tr><td><A href="/native/commands/inject"><code>INJECT</code></A></td><td>every override</td></tr>
-              <tr><td><A href="/native/commands/output"><code>OUTPUT</code></A></td><td>every output</td></tr>
-              <tr><td><A href="/native/commands/lock"><code>LOCK</code></A></td><td>every scale, and the <A href="/native/commands/lock#bearing">bearing</A></td></tr>
-              <tr><td><A href="/native/commands/catch"><code>CATCH</code></A></td><td>the subscription table</td></tr>
-              <tr><td><A href="/native/commands/rewrite#lifecycle"><code>REWRITE</code></A></td><td>every rule</td></tr>
-              <tr><td><A href="/native/commands/transform#clearing"><code>TRANSFORM</code></A></td><td>every entry</td></tr>
-              <tr><td><A href="/native/commands/clip">clip commands</A></td><td>the loaded clip, its settings and its triggers</td></tr>
-              <tr><td><A href="/native/commands/led"><code>LED</code></A></td><td>every override</td></tr>
-            </tbody>
-          </table>
-        </div>
         <p>
           The emitted report is then byte-identical to passthrough. A second <code>RESET</code> is a no-op.
           The <A href="/native/injection#safety">safety auto-clear</A> performs the same release.
@@ -140,10 +135,6 @@ const Admin: Component = () => {
           Reboot-to-run (<code>2</code> or <code>3</code>) is the board's only software cold-reboot:{' '}
           <A href="/native/transport#usb-identity">DTR and RTS</A> don't reset it. No reply. Library binding:{' '}
           <A href="/library/admin#reboot"><code>reboot</code></A>.
-        </p>
-        <p>
-          Before every <code>REBOOT</code>, the box stops a game pad's motors for 1 s, whatever the game
-          writes.
         </p>
         <div class="api-response-label">EXAMPLE</div>
         <p><code>target = 2</code> (device chip to run):</p>

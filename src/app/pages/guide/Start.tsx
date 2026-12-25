@@ -32,7 +32,7 @@ const Start: Component = () => (
     <nav class="index" aria-label="Guide">
       <IndexRow href="/dashboard/setup" title="Install" tag="Flash a box from the browser" />
       <IndexRow href="/dashboard/update" title="Update" tag="Latest firmware" />
-      <IndexRow href="/guide/compatibility" title="Devices" tag="Mice, keyboards and game pads" />
+      <IndexRow href="/guide/compatibility" title="Devices" tag="Mice, keyboards and controllers" />
       <IndexRow href="/guide/help" title="Help" tag="Troubleshooting and FAQ" />
     </nav>
   </>

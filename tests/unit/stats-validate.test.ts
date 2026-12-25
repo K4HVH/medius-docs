@@ -80,7 +80,7 @@ describe('parseEvent', () => {
     refused({ ...flash, result: 'ok' });
   });
 
-  it('refuses a device with VID and PID both zero, or a kind past game pad', () => {
+  it('refuses a device with VID and PID both zero, or a kind past controller', () => {
     refused({ ...device, vid: 0, pid: 0 });
     refused({ ...device, vid: 0x10000 });
     refused({ ...device, kind: 4 });

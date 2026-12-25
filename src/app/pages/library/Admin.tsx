@@ -43,39 +43,11 @@ device.reset()?;                // back to passthrough`}</code></pre>
               </tr>
               <tr>
                 <td>Box overrides</td>
-                <td>All released. An <A href="/library/inject">override</A> holds one usage down or up.</td>
+                <td>All released: every held <A href="/library/inject">usage</A>, <A href="/library/move#move-stick">controller value</A> and <A href="/library/output">output</A>.</td>
               </tr>
               <tr>
-                <td>Game pad values</td>
-                <td>All back to <code>0</code>, so every control reads its native value. The <A href="/library/move#move-stick">pad moves</A> set them.</td>
-              </tr>
-              <tr>
-                <td>Outputs</td>
-                <td>Every motor, trigger effect and light back to the value the game PC last wrote. <A href="/library/output"><code>output</code></A> sets them.</td>
-              </tr>
-              <tr>
-                <td>Locks</td>
-                <td>Every <A href="/library/lock#scale">scale</A> back to <code>100</code>, so all native input passes. The <A href="/native/commands/lock#bearing">bearing</A> is dropped.</td>
-              </tr>
-              <tr>
-                <td>Rules</td>
-                <td>Every <A href="/library/advanced/rewrite">rewrite rule</A> and <A href="/library/transform">transform</A> removed.</td>
-              </tr>
-              <tr>
-                <td>Clip</td>
-                <td>Stopped and emptied, its <A href="/library/clip#handle">settings</A> at their defaults, its triggers removed.</td>
-              </tr>
-              <tr>
-                <td>Catch subscriptions</td>
-                <td>Ended. An open <A href="/library/catch#input-stream"><code>InputStream</code></A> or <A href="/library/catch#event-stream"><code>EventStream</code></A> closes.</td>
-              </tr>
-              <tr>
-                <td>LED overrides</td>
-                <td>Both LEDs show the box's status again. <A href="/library/led"><code>led</code></A> sets them.</td>
-              </tr>
-              <tr>
-                <td>Stored settings</td>
-                <td>Kept: the name, the <A href="/library/options">options</A> and <A href="/library/advanced/patch">patches</A>. <A href="/library/admin#factory-reset"><code>factory_reset</code></A> erases them.</td>
+                <td>Session state</td>
+                <td>Cleared: <A href="/library/lock">locks</A>, <A href="/library/transform">transforms</A>, <A href="/library/advanced/rewrite">rewrite rules</A>, the <A href="/library/clip">clip</A>, <A href="/library/catch">catch streams</A> and <A href="/library/led">LED</A> overrides.</td>
               </tr>
               <tr>
                 <td>Library held-state</td>

@@ -14,9 +14,9 @@ const NativeIntroduction: Component = () => {
         </p>
         <p>
           The box sits between a USB device and a PC. Native reports from the real device (mouse,
-          keyboard, combo or game pad) are relayed unchanged. A program injects over a separate
-          USB-serial link: cursor and buttons for a mouse; keys and media for a keyboard; buttons, sticks
-          and triggers for a game pad.
+          keyboard, controller, or combo) are relayed unchanged. A program injects over a separate
+          USB-serial link: cursor and buttons for a mouse, keys and media for a keyboard, sticks and
+          buttons for a controller.
         </p>
         <p>
           Drive it from any language. The Rust <A href="/library">library</A> is the official client.
@@ -116,12 +116,11 @@ const NativeIntroduction: Component = () => {
         <IndexRow href="/native/connection" title="Connection" tag="Handshake and hello" />
         <IndexRow href="/native/frame" title="Frame format" tag="SOF, type, CRC16" />
         <IndexRow href="/native/injection" title="Injection model" tag="Accumulator and emission" />
-        <IndexRow href="/native/gamepads" title="Game pads" tag="Supported pads, commands and limits" />
       </DocSection>
 
       <DocSection id="commands" title="Commands">
-        <IndexRow href="/native/commands/inject" title="Inject" tag="Press buttons, keys, media, pad buttons, fingers" />
-        <IndexRow href="/native/commands/move" title="Move" tag="Cursor, wheel, pad sticks, triggers, motion" />
+        <IndexRow href="/native/commands/inject" title="Inject" tag="Press buttons, keys, media" />
+        <IndexRow href="/native/commands/move" title="Move" tag="Cursor, wheel, sticks, triggers" />
         <IndexRow href="/native/commands/output" title="Output" tag="Set motors, trigger effects and lights" />
         <IndexRow href="/native/commands/lock" title="Lock" tag="Weigh a native input" />
         <IndexRow href="/native/commands/catch" title="Catch" tag="Stream input and raw traffic" />
@@ -132,7 +131,7 @@ const NativeIntroduction: Component = () => {
         <IndexRow href="/native/commands/admin" title="Admin" tag="RESET, REBOOT, LOG" />
         <IndexRow href="/native/commands/option" title="Option" tag="Name, imperfect clones, movement riding, bearing, emit rate" />
         <IndexRow href="/native/commands/update" title="Update" tag="Replace either chip's firmware" />
-        <IndexRow href="/native/commands/usage" title="Usage IDs" tag="Button, key, media, pad, light numbers" />
+        <IndexRow href="/native/commands/usage" title="Usage IDs" tag="Button, key, stick, light numbers" />
       </DocSection>
 
       <DocSection id="advanced" title="Advanced control">

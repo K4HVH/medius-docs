@@ -74,7 +74,6 @@ export const PAGES: Record<string, LazyPage> = {
   '/native/connection': page(() => import('./pages/native/Connection')),
   '/native/frame': codePage(() => import('./pages/native/Frame')),
   '/native/injection': page(() => import('./pages/native/Injection')),
-  '/native/gamepads': page(() => import('./pages/native/Gamepads')),
   '/native/commands/inject': page(() => import('./pages/native/commands/Inject')),
   '/native/commands/move': page(() => import('./pages/native/commands/Move')),
   '/native/commands/output': page(() => import('./pages/native/commands/Output')),

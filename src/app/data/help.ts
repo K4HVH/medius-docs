@@ -133,6 +133,36 @@ export const HELP: readonly HelpGroup[] = [
     ],
   },
   {
+    id: 'q-controller',
+    title: 'Controller',
+    items: [
+      {
+        id: 'controller',
+        q: 'Does Medius support controllers?',
+        a: 'Yes, from v3.6.0: DualSense, DualShock 4, Xbox, Switch Pro, Steam and other USB controllers.',
+        links: [{ label: 'Controllers', href: '/guide/compatibility#controllers' }],
+      },
+      {
+        id: 'controller-still',
+        q: "My controller doesn't do anything",
+        a: 'Connect the box on the dashboard: Overview offers Allow imperfect when the controller needs it.',
+        links: [OPTIONS],
+      },
+      {
+        id: 'controller-bluetooth',
+        q: 'Can I use my controller over Bluetooth?',
+        a: 'No. Plug the controller, or its USB dongle, into USB3. A controller paired to the PC bypasses the box.',
+      },
+      {
+        id: 'controller-audio',
+        q: "My controller's headset jack is silent",
+        a: "Its audio doesn't fit through the box. Everything else on the controller works.",
+        links: [{ label: 'Controllers', href: '/guide/compatibility#controllers' }],
+      },
+      { id: 'controller-console', q: 'Does the box work on a console?', a: 'No. It works with a PC only.' },
+    ],
+  },
+  {
     id: 'q-software',
     title: 'Software',
     items: [
@@ -223,7 +253,7 @@ export const HELP: readonly HelpGroup[] = [
       {
         id: 'why',
         q: 'Why use Medius?',
-        a: 'It clones your mouse, keyboard or game pad byte for byte, media keys included. Developers get an open protocol with tools stock firmware lacks, such as clips: input stored on the box and timed by it.',
+        a: 'It clones your mouse, keyboard or controller byte for byte, media keys included. Developers get an open protocol with tools stock firmware lacks, such as clips: input stored on the box and timed by it.',
         links: [{ label: 'Native API', href: '/native' }],
       },
       { id: 'free', q: 'Is Medius free?', a: 'Yes, and it stays free, updates included.' },
@@ -247,12 +277,6 @@ export const HELP: readonly HelpGroup[] = [
         id: 'systems',
         q: 'Which operating systems work?',
         a: 'The dashboard runs wherever Chrome or Edge runs on a computer. The libraries support Windows, Linux and macOS.',
-      },
-      {
-        id: 'controller',
-        q: 'Does Medius support controllers?',
-        a: "Yes, from v3.6.0: DualSense, DualShock 4, Xbox, Switch Pro and Steam controllers, and other USB game pads. Plug the pad, or its USB dongle, into USB3. A pad on Bluetooth doesn't go through the box. If the pad does nothing, connect the box on the dashboard: Overview offers Allow imperfect when the pad needs it. A pad that needs it because of its audio works with its headset jack silent. A Steam Controller on its dongle or puck needs it too.",
-        links: [{ label: 'Game pads', href: '/native/gamepads' }, OPTIONS],
       },
       { id: 'open-source', q: 'Is Medius open source?', a: "The libraries, this site and the dashboard are. The firmware isn't." },
     ],

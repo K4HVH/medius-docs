@@ -112,16 +112,14 @@ if d.vid == 0 {
 
         <p>
           Returns a <A href="/library/types/structs#caps"><code>Caps</code></A>: a{' '}
-          <A href="/library/types/structs#mouse-caps"><code>mouse</code></A> part, a{' '}
-          <A href="/library/types/structs#kbd-caps"><code>keyboard</code></A> part, a{' '}
-          <A href="/library/types/structs#pad-caps"><code>pad</code></A> part, and change-driven flags
-          for the first two. An absent part reads all-zero, and <code>has_mouse()</code>,{' '}
+          <A href="/library/types/structs#mouse-caps"><code>mouse</code></A>, a{' '}
+          <A href="/library/types/structs#kbd-caps"><code>keyboard</code></A> and a{' '}
+          <A href="/library/types/structs#pad-caps"><code>pad</code></A> part, and the per-class
+          change-driven flags. An absent class reads all-zero. <code>has_mouse()</code>,{' '}
           <code>has_keyboard()</code> and <code>has_pad()</code> say which are bound.
         </p>
         <p>
-          An <A href="/library/inject#inject"><code>inject</code></A>,{' '}
-          <A href="/library/move">move</A> or <A href="/library/output"><code>output</code></A> for a
-          control the clone lacks is dropped with no error, so check here first.
+          A command for a control the clone lacks is dropped with no error, so check here first.
         </p>
 
         <div class="api-response-label">EXAMPLE</div>
@@ -135,9 +133,6 @@ if caps.mouse.has_wheel {
 }
 if caps.has_keyboard() && caps.keyboard.has_consumer {
     device.press(medius::MediaKey::MUTE)?;
-}
-if caps.keyboard.has_light(medius::KeyLight::CapsLock) {
-    device.output(medius::KeyLight::CapsLock, true)?;
 }
 if caps.has_pad() && caps.pad.has_axis(medius::PadAxis::RightX) {
     device.move_stick(medius::PadStick::Right, 4200, 0)?;
@@ -172,23 +167,18 @@ match r.native_hz() {
         <p><span class="api-badge api-badge--responded">Blocks</span></p>
 
         <p>
-          Returns a <A href="/library/types/structs#stats"><code>Stats</code></A>. The library watches its{' '}
-          <code>session</code> counter for <A href="/library/lifecycle#restart">session recovery</A>.
+          Returns a <A href="/library/types/structs#stats"><code>Stats</code></A>. Nonzero{' '}
+          <code>tx_drops</code> or <code>tx_wedges</code> means native input was lost on the way to the
+          PC. Nonzero <code>link_rx_drops</code> or <code>host_rx_drops</code> means it was lost between
+          the box's two chips. <code>audio_in_drops</code> and <code>audio_out_drops</code> count audio
+          packets lost from and to the real device.
         </p>
-
-        <div class="api-response-label">LOSSES</div>
-        <div class="table-scroll">
-          <table class="api-params">
-            <thead><tr><th>Counter above 0</th><th>Lost or held up</th></tr></thead>
-            <tbody>
-              <tr><td><code>tx_drops</code>, <code>tx_wedges</code></td><td>Native input, dropped or stalled on the way to the game PC</td></tr>
-              <tr><td><code>link_rx_drops</code>, <code>host_rx_drops</code></td><td>Native input or injected motion, between the box's two chips</td></tr>
-              <tr><td><code>relay_drops</code></td><td>Relayed traffic or a command, never native input</td></tr>
-              <tr><td><code>audio_in_drops</code></td><td>Audio packets from the real device, such as a pad's microphone</td></tr>
-              <tr><td><code>audio_out_drops</code></td><td>Audio packets to the real device, such as a pad's speaker</td></tr>
-            </tbody>
-          </table>
-        </div>
+        <p>
+          <code>relay_drops</code> counts relayed traffic and commands that went no further (none of it
+          native input). The narrowed counters saturate instead of wrapping. <code>link_rx_drops</code>,{' '}
+          <code>host_rx_drops</code>, <code>relay_drops</code> and the audio pair are full width. <code>session</code>{' '}
+          moves each time the box releases some or all of what a host set. The library watches it for <A href="/library/lifecycle#restart">session recovery</A>.
+        </p>
 
         <div class="api-response-label">EXAMPLE</div>
         <pre><code class="language-rust">{`use medius::Device;
@@ -217,8 +207,8 @@ if s.relay_drops > 0 {
           <A href="/library/lock#scale"><code>scale</code></A> currently weighs.{' '}
           <code>scale_of(target, direction)</code> reads the percentage in effect, and{' '}
           <code>is_locked(target, direction)</code> reports a full block.{' '}
-          <A href="/library/types/structs#locks">Locks</A> lists what a blanket, a media usage, and a
-          vector-mode relative direction report.
+          <A href="/library/types/structs#locks">Locks</A> lists what a blanket and a vector-mode
+          relative direction report.
         </p>
 
         <div class="api-response-label">EXAMPLE</div>
@@ -248,8 +238,8 @@ println!("opposing the injection at {}%", locks.scale_of(Axis::X, Direction::Aga
           <A href="/library/catch#catch-events"><code>catch_events</code></A> gets no reply. To confirm
           each filter was accepted, compare the entries (the{' '}
           <code>class / id / direction / capture</code> the box accepted) with the{' '}
-          <A href="/library/types/structs#catch-filter">filters</A> sent. A filter on
-          one usage reads back as its whole class.
+          <A href="/library/types/structs#catch-filter">filters</A> sent. A filter on one usage
+          reads back as its whole class.
         </p>
         <p>
           A missing filter was refused. <code>table_full</code> says whether the cause was a full
@@ -337,11 +327,10 @@ println!("{} packet triggers, loop={}", cfg.packet_triggers.len(), cfg.loop_);`}
         <p><span class="api-badge api-badge--responded">Blocks</span></p>
 
         <p>
-          On <code>Device</code>, not <code>ClipHandle</code>. Returns each{' '}
-          <A href="/library/types/structs#clip-trigger"><code>ClipTrigger</code></A> the box holds, as{' '}
-          <A href="/library/clip#input-triggers"><code>bind</code></A> takes it, in the order they were
-          bound. Backs{' '}
-          <A href="/native/commands/requests#clip-triggers"><code>QUERY(CLIP_TRIGGERS)</code></A>.
+          Returns each <A href="/library/types/structs#clip-trigger"><code>ClipTrigger</code></A> the box
+          holds, in the order they were bound (backs{' '}
+          <A href="/native/commands/requests#clip-triggers"><code>QUERY(CLIP_TRIGGERS)</code></A>).{' '}
+          It's on <code>Device</code>.
         </p>
 
         <div class="api-response-label">EXAMPLE</div>

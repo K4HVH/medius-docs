@@ -38,7 +38,7 @@ const Hardware: Component = () => {
               <tr>
                 <td><code>USB3</code></td>
                 <td>Real device</td>
-                <td>Mouse, keyboard or game pad (<A href="/native/architecture">host chip</A>)</td>
+                <td>Mouse, keyboard or controller (<A href="/native/architecture">host chip</A>)</td>
               </tr>
             </tbody>
           </table>
