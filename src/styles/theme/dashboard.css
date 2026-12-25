@@ -437,7 +437,7 @@
 .doc .pb > p.sublabel { margin: 0 0 -8px; }
 .pb > .sublabel + .vals tr:first-child td { border-top: 0; }
 
-/* Control: Clear everything at the title's right, with what it clears under it. */
+/* Control: Clear everything at the title's right, with what it did under it. */
 .page-header__aside p { margin: 0; }
 .safety { display: grid; justify-items: end; gap: 6px; }
 .safety-row { display: inline-flex; align-items: center; }

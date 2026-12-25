@@ -59,14 +59,19 @@ const Control = () => {
             <div class="safety" id="safety-clear" data-search-target data-search-title="Clear everything">
               <span class="safety-row">
                 <CopyLink id="safety-clear" label="Clear everything" />
-                <Button variant="danger" disabled={cmd.busy()} onClick={safetyClear}>
+                <Button
+                  variant="danger"
+                  title="Resets every control here except patches"
+                  disabled={cmd.busy()}
+                  onClick={safetyClear}
+                >
                   Clear everything
                 </Button>
               </span>
-              {/* One line: what it clears, what it did, or why it didn't, so the header never changes height. */}
+              {/* Holds one line for what it did or why it didn't, so the header never changes height. */}
               <Switch
                 fallback={
-                  <p class="sub2">Resets every control here except patches</p>
+                  <p class="sub2" aria-hidden="true">&nbsp;</p>
                 }
               >
                 <Match when={cmd.error()}>

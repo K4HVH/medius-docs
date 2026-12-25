@@ -203,12 +203,12 @@ describe('Control page', () => {
     expect(go.disabled).toBe(false);
   });
 
-  it('says in one short line what the safety clear resets, and the one thing it keeps', async () => {
+  it('says on the button what the safety clear resets, and the one thing it keeps', async () => {
     // It is the box-wide clear: locks, the catch table and the loaded clip go with it, so a button
     // labelled "release the keys" would be a trap next to a live event stream. RESET keeps the stored
     // descriptor patches, which sit on this page too.
-    const { findByText } = mount();
-    expect(await findByText('Resets every control here except patches')).toBeTruthy();
+    const { findByRole } = mount();
+    expect((await findByRole('button', { name: 'Clear everything' })).title).toBe('Resets every control here except patches');
   });
 
   it('says what Clear everything did on the line under it, so the header never grows', async () => {
