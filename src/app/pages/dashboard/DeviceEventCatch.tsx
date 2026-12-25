@@ -50,8 +50,9 @@ import {
 import type { InputEventEntry } from './context';
 import { useDashboard } from './context';
 import { createCommand } from './action';
+import { edgeNames } from './controls';
 import { LitLights, PadOutput, PadValues, createPadLive } from './PadLive';
-import { colourText } from './outputs';
+import { colourText, lightText } from './outputs';
 import { createPad } from './pads';
 import { offered } from './UsagePicker';
 import { LogBox, logText } from '../../shell/LogBox';
@@ -102,11 +103,11 @@ const CLASS_NAMES: Record<number, string> = {
   [CatchClass.Emit]: 'emit',
   [CatchClass.Bus]: 'bus',
   [CatchClass.ClipTransfer]: 'clip-transfer',
-  [CatchClass.PadButton]: 'pad-buttons',
-  [CatchClass.PadAxis]: 'pad-sticks-triggers',
-  [CatchClass.PadMotion]: 'pad-motion',
-  [CatchClass.PadTouch]: 'pad-touch',
-  [CatchClass.PadOut]: 'pad-output',
+  [CatchClass.PadButton]: 'controller-buttons',
+  [CatchClass.PadAxis]: 'sticks-triggers',
+  [CatchClass.PadMotion]: 'motion-sensors',
+  [CatchClass.PadTouch]: 'touch',
+  [CatchClass.PadOut]: 'controller-output',
   [CatchClass.KeyLight]: 'key-lights',
   [CatchClass.Any]: 'everything',
 };
@@ -115,9 +116,10 @@ const CLASS_NAMES: Record<number, string> = {
 const isNamedClass = (cls: number) => isPadClass(cls) || cls === KEY_LIGHT;
 // These and classes 0-3 carry decoded events, not bytes, so they take no capture length.
 const isInputClass = (cls: number) => cls <= CatchClass.Axis || isNamedClass(cls);
-// A pad's sticks, triggers, motion and output come as values, with no edge to pick.
-const isValueClass = (cls: number) =>
-  cls === CatchClass.PadAxis || cls === CatchClass.PadMotion || cls === CatchClass.PadOut;
+// On these a direction is the number's sign; on the other inputs, an edge; on traffic, the way it goes.
+const SIGNED = [CatchClass.Axis, CatchClass.PadAxis, CatchClass.PadMotion, CatchClass.PadOut] as number[];
+const dirNames = (cls: number): [string, string] =>
+  SIGNED.includes(cls) ? ['Positive', 'Negative'] : isInputClass(cls) ? edgeNames(cls) : ['In', 'Out'];
 
 // A bare "id" invites an endpoint number where an interface number belongs.
 const ID_MEANING: Record<number, string> = {
@@ -208,7 +210,7 @@ const padBody = (ev: PadEvent, pad: PadKind): string => {
     case 'colour':
       return `${what} ${colourText(v)}`;
     case 'light':
-      return `${what} ${v.level}`;
+      return `${what} ${lightText(ev.id, v.level)}`;
   }
 };
 
@@ -272,9 +274,9 @@ const kindOf = ({ ev }: InputEventEntry): string => {
   if (cls === INJ_BTN) return 'Buttons';
   if (cls === INJ_KEY) return 'Keys';
   if (cls === INJ_MEDIA) return 'Media';
-  if (cls === PAD_OUT) return 'Game output';
+  if (cls === PAD_OUT) return 'Controller output';
   if (cls === KEY_LIGHT) return 'Keyboard lights';
-  return cls === PAD_BTN ? 'Pad buttons' : 'Pad values';
+  return cls === PAD_BTN ? 'Controller buttons' : 'Controller values';
 };
 
 const DeviceEventCatch = () => {
@@ -282,24 +284,22 @@ const DeviceEventCatch = () => {
   const [mode, setMode] = createSignal('preset');
   const [preset, setPreset] = createSignal('input');
   const pad = createPad(dash.poll('caps'), dash.health);
-  const padPreset = () =>
-    [
-      ...(pad.ids(PAD_BTN).length ? ['buttons'] : []),
-      ...pad.axes().map((a) => `${a}s`),
-      ...(pad.ids(PAD_TOUCH).length ? ['fingers'] : []),
-    ].join(', ');
   const presets = () => [
     ...(pad.offersMouse() || pad.offersKeyboard()
       ? [
           { value: 'input', label: 'All input' },
-          { value: 'buttons', label: 'Buttons' },
-          { value: 'motion', label: 'Cursor, wheel, pan' },
-          { value: 'keys', label: 'Keyboard + media' },
+          ...(pad.offersMouse()
+            ? [
+                { value: 'buttons', label: 'Buttons' },
+                { value: 'motion', label: 'Cursor, wheel, pan' },
+              ]
+            : []),
+          ...(pad.offersKeyboard() ? [{ value: 'keys', label: 'Keyboard + media' }] : []),
         ]
       : []),
-    ...(pad.cloned() ? [{ value: 'pad', label: `Pad ${padPreset()}` }] : []),
-    ...(pad.ids(PAD_MOTION).length ? [{ value: 'pad-motion', label: 'Pad motion' }] : []),
-    ...(pad.ids(PAD_OUT).length ? [{ value: 'pad-output', label: 'Game output' }] : []),
+    ...(pad.cloned() ? [{ value: 'pad', label: 'Controller input' }] : []),
+    ...(pad.ids(PAD_MOTION).length ? [{ value: 'pad-motion', label: 'Motion sensors' }] : []),
+    ...(pad.ids(PAD_OUT).length ? [{ value: 'pad-output', label: 'Controller output' }] : []),
     ...(pad.ids(KEY_LIGHT).length ? [{ value: 'key-lights', label: 'Keyboard lights' }] : []),
     { value: 'traffic', label: 'Raw endpoints' },
     { value: 'bus', label: 'Bus events' },
@@ -398,7 +398,7 @@ const DeviceEventCatch = () => {
   const addCustom = () => {
     const c = cls();
     const wildcard = anyId() === 'any' || c === CatchClass.Bus || c === CatchClass.Any;
-    const d = isValueClass(c) ? Direction.Both : (Number(dir()) as Direction);
+    const d = Number(dir()) as Direction;
     const f: CatchFilter = isInputClass(c)
       ? wildcard
         ? { ...filterWatchClass(c as CatchClass), dir: d }
@@ -414,10 +414,8 @@ const DeviceEventCatch = () => {
     const named = isNamedClass(f.cls);
     const one = named ? pad.name(f.cls, f.id) : `0x${f.id.toString(16)}`;
     const where = f.id === CATCH_ID_ANY ? 'any' : one;
-    const press = f.dir === Direction.Positive;
-    const [up, down] = f.cls === KEY_LIGHT ? [' on', ' off'] : named ? [' press', ' release'] : [' in/press', ' out/release'];
-    const edge = press ? up : down;
-    const d = f.dir === Direction.Both ? '' : edge;
+    const [up, down] = dirNames(f.cls);
+    const d = f.dir === Direction.Both ? '' : ` ${(f.dir === Direction.Positive ? up : down).toLowerCase()}`;
     const cap = isInputClass(f.cls) || f.capture === 0 ? '' : ` first ${f.capture}B`;
     return `${name} ${where}${d}${cap}`;
   };
@@ -545,9 +543,9 @@ const DeviceEventCatch = () => {
     const kinds = [
       ...(pad.offersMouse() ? ['Motion', 'Buttons'] : []),
       ...(pad.offersKeyboard() ? ['Keys', 'Media'] : []),
-      ...(pad.ids(PAD_BTN).length ? ['Pad buttons'] : []),
-      ...(pad.cloned() ? ['Pad values'] : []),
-      ...(pad.ids(PAD_OUT).length ? ['Game output'] : []),
+      ...(pad.ids(PAD_BTN).length ? ['Controller buttons'] : []),
+      ...(pad.cloned() ? ['Controller values'] : []),
+      ...(pad.ids(PAD_OUT).length ? ['Controller output'] : []),
       ...(pad.ids(KEY_LIGHT).length ? ['Keyboard lights'] : []),
       'Traffic',
     ];
@@ -639,22 +637,20 @@ const DeviceEventCatch = () => {
                   </Show>
                 </div>
               </Show>
-              <Show when={!isValueClass(cls())}>
-                <div class="labelled">
-                  <span class="field-l">Direction</span>
-                  <Segmented
-                    name="catch-dir"
-                    label="Direction"
-                    value={dir()}
-                    onChange={setDir}
-                    options={[
-                      { value: String(Direction.Both), label: 'Both' },
-                      { value: String(Direction.Positive), label: cls() === KEY_LIGHT ? 'On' : isInputClass(cls()) ? 'Press' : 'In' },
-                      { value: String(Direction.Negative), label: cls() === KEY_LIGHT ? 'Off' : isInputClass(cls()) ? 'Release' : 'Out' },
-                    ]}
-                  />
-                </div>
-              </Show>
+              <div class="labelled">
+                <span class="field-l">Direction</span>
+                <Segmented
+                  name="catch-dir"
+                  label="Direction"
+                  value={dir()}
+                  onChange={setDir}
+                  options={[
+                    { value: String(Direction.Both), label: 'Both' },
+                    { value: String(Direction.Positive), label: dirNames(cls())[0] },
+                    { value: String(Direction.Negative), label: dirNames(cls())[1] },
+                  ]}
+                />
+              </div>
               <Show when={!isInputClass(cls())}>
                 <div class="labelled">
                   <span class="field-l">Capture</span>
@@ -750,7 +746,7 @@ const DeviceEventCatch = () => {
           </Panel>
 
           <Show when={streaming() && pad.cloned()}>
-            <PadValues pad={pad} values={live.values()} watches={(c, i) => covers(active(), c, i)} />
+            <PadValues pad={pad} values={live.values()} watches={(c, i, d) => covers(active(), c, i, d)} />
           </Show>
 
           <Show when={streaming() && held()}>
@@ -764,7 +760,7 @@ const DeviceEventCatch = () => {
           </Show>
 
           <Show when={streaming() && pad.cloned()}>
-            <PadOutput pad={pad} values={live.values()} watches={(c, i) => covers(active(), c, i)} />
+            <PadOutput pad={pad} values={live.values()} watches={(c, i, d) => covers(active(), c, i, d)} />
           </Show>
           <Show when={streaming()}>
             <LitLights pad={pad} values={live.values()} watches={(c, i, d) => covers(active(), c, i, d)} />

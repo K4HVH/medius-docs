@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import file from '../fixtures/pad_v12.json';
 import {
   type ClipEntry,
@@ -21,7 +21,6 @@ import {
   injectPayload,
   lockClassFromU8,
   lockPayload,
-  lockRule,
   macHex,
   outputKind,
   outputPayload,
@@ -34,6 +33,7 @@ import {
   transformFault,
   transformPayload,
 } from '../../src/dashboard/protocol';
+import { SerialLink } from '../../src/dashboard/serial';
 
 // The sample messages the firmware, the crate and this page are all held to.
 interface Vector {
@@ -264,9 +264,9 @@ describe('frames the box refuses', () => {
     ]);
     expect(faults).toEqual([
       ['transform_itself', 'same'],
-      ['transform_swap_two_kinds', 'swap'],
-      ['transform_from_colour', 'control'],
-      ['transform_to_haptic', 'control'],
+      ['transform_to_haptic', 'haptic'],
+      ['transform_swap_haptic', 'haptic'],
+      ['transform_swap_two_kinds_without_level', 'level'],
       ['transform_value_to_switch_without_level', 'level'],
       ['transform_level_0', 'level'],
       ['transform_level_unused', 'level'],
@@ -275,31 +275,27 @@ describe('frames the box refuses', () => {
       ['transform_amount_unused', 'amount'],
     ]);
     const taken = vectors.filter((v) => v.opcode === FrameType.Transform && v.fields.state === 1);
-    expect(taken.length).toBe(16);
+    expect(taken.length).toBe(21);
     expect(taken.filter((v) => transformFault(v.fields) !== null)).toEqual([]);
   });
 
-  it('never leave this page as a LOCK', () => {
-    const allowed = refused
-      .filter((r) => r.opcode === FrameType.Lock)
-      .filter((r) => {
+  it('are the LOCKs this page never sends, and no other', async () => {
+    const link = new SerialLink({} as ConstructorParameters<typeof SerialLink>[0]);
+    vi.spyOn(link as unknown as { send: () => Promise<void> }, 'send').mockResolvedValue();
+    const turnedAway = async (rows: { name: string; opcode: number; payload: string }[]) => {
+      const names: string[] = [];
+      for (const r of rows.filter((x) => x.opcode === FrameType.Lock)) {
         const d = new DataView(fromHex(r.payload).buffer);
-        const cls = lockClassFromU8(d.getUint8(0));
-        const rule = cls === null ? null : lockRule({ cls, id: d.getUint16(1, true) });
-        const scale = d.getInt16(4, true);
-        return !!rule && rule.directions.includes(d.getUint8(3)) && scale >= rule.min && scale <= 255;
-      });
-    expect(allowed).toEqual([]);
-  });
-
-  it('are the only LOCKs the rule turns away', () => {
-    const locks = vectors.filter((v) => v.opcode === FrameType.Lock);
-    expect(locks.length).toBe(24);
-    for (const { name, fields: f } of locks) {
-      const rule = lockRule({ cls: f.class, id: f.id });
-      expect([name, rule?.directions.includes(f.direction)]).toEqual([name, true]);
-      expect([name, f.scale >= rule!.min]).toEqual([name, true]);
-    }
+        const target = { cls: lockClassFromU8(d.getUint8(0))!, id: d.getUint16(1, true) };
+        await link.scale(target, d.getUint8(3), d.getInt16(4, true)).catch(() => names.push(r.name));
+      }
+      return names;
+    };
+    // The other two can't be asked for: the scale stops at 255, and the page offers the lights a keyboard has.
+    expect(await turnedAway(refused)).toEqual([
+      'lock_button_against', 'lock_button_negative_scale', 'lock_key_light_with', 'lock_key_light_negative_scale',
+    ]);
+    expect(await turnedAway(vectors)).toEqual([]);
   });
 });
 

@@ -1,4 +1,4 @@
-// A tick is one native frame with a mouse, the report interval with a pad, else the OPTION(EMIT) fixed rate or 1 ms.
+// A tick is one native frame with a mouse, the report interval with a controller, else the OPTION(EMIT) fixed rate or 1 ms.
 // The engine is soft state on a 1 s dead-man switch; the clip status poll is its keepalive.
 
 import { For, Index, Show, createEffect, createMemo, createSignal } from 'solid-js';
@@ -28,10 +28,13 @@ import {
   CLIP_LOCK_ALL,
   CLIP_LOCK_BUTTONS,
   CLIP_LOCK_KEYS,
+  CLIP_LOCK_KEY_LIGHTS,
   CLIP_LOCK_MEDIA,
+  CLIP_LOCK_PAD_AXES,
   CLIP_LOCK_PAD_BUTTONS,
   CLIP_LOCK_PAD_MOTION,
-  CLIP_LOCK_PAD_STICKS,
+  CLIP_LOCK_PAD_OUTPUTS,
+  CLIP_LOCK_PAD_TOUCH,
   CLIP_LOCK_WHEEL,
   CLIP_PKT_MATCH_MAX,
   CLIP_PKT_MATCH_POOL,
@@ -51,12 +54,12 @@ import {
   INJ_BTN,
   INJ_KEY,
   INJ_MEDIA,
-  KEYS,
   KEY_LIGHT,
-  MEDIA,
+  LockAxis,
   PAD_AXIS,
   PAD_BTN,
   PAD_MOTION,
+  PAD_OUT,
   PAD_TOUCH,
   RenderMode,
   clipEntryFault,
@@ -75,10 +78,10 @@ import {
 } from '../../../dashboard/protocol';
 import { useDashboard } from './context';
 import { createCommand } from './action';
-import { BUS_EVENTS, controlName } from './controls';
+import { BUS_EVENTS, controlName, edgeNames } from './controls';
 import { ClipValueFields, createClipValueDraft } from './ClipValueFields';
 import { isMove, settingText } from './padValues';
-import { type Pad, createPad, spanDigits, unitLabel, valueSpan, valueText } from './pads';
+import { type Pad, createPad, firstLevel, lowest, pastText, spanDigits, unitLabel, valueSpan, valueText } from './pads';
 import { createRefused } from './refused';
 import { UsagePicker, offered, type PickerClass } from './UsagePicker';
 import { Panel, Panels } from '../../shell/Panel';
@@ -101,35 +104,25 @@ import {
   trafficIdLabel,
 } from './hex';
 
-const edgeClasses = (pad: Pad): PickerClass[] => [
-  ...(pad.offersMouse() ? [{ value: INJ_BTN, label: 'Button', table: pad.buttons() }] : []),
-  ...(pad.offersKeyboard()
-    ? [
-        { value: INJ_KEY, label: 'Key', table: KEYS },
-        { value: INJ_MEDIA, label: 'Media', table: MEDIA },
-      ]
-    : []),
-  ...pad.classes([PAD_BTN, PAD_TOUCH]),
-];
+const edgeClasses = (pad: Pad): PickerClass[] => pad.classes([INJ_BTN, INJ_KEY, INJ_MEDIA, PAD_BTN, PAD_TOUCH]);
+const isKeys = (c: PickerClass) => c.value === INJ_KEY || c.value === INJ_MEDIA;
+const edgeKind = (pad: Pad): string => {
+  const keys = edgeClasses(pad).filter(isKeys).length;
+  return !keys ? 'Button' : keys === edgeClasses(pad).length ? 'Key' : 'Button or key';
+};
 
 const ANY: Record<number, string> = {
   [INJ_BTN]: 'Any button',
   [INJ_KEY]: 'Any key',
   [INJ_MEDIA]: 'Any media key',
-  [PAD_BTN]: 'Any pad button',
+  [PAD_BTN]: 'Any controller button',
   [PAD_TOUCH]: 'Any finger',
   [KEY_LIGHT]: 'Any keyboard light',
 };
 
 // Switches also take a whole-class binding, and any-input covers every switch.
 const triggerClasses = (pad: Pad): PickerClass[] => [
-  ...[
-    { value: INJ_BTN, label: 'Button', table: pad.declared(INJ_BTN) },
-    { value: INJ_AXIS, label: 'Axis', table: pad.declared(INJ_AXIS), hideId: true },
-    { value: INJ_KEY, label: 'Key', table: pad.declared(INJ_KEY) },
-    { value: INJ_MEDIA, label: 'Media', table: pad.declared(INJ_MEDIA) },
-    ...pad.controls((cls, id) => clipTriggerKind(cls, id) !== null),
-  ].filter((c) => c.table.length > 0).map((c) => (c.value in ANY ? { ...c, blanket: CLIP_COND_ANY_ID, blanketLabel: ANY[c.value] } : c)),
+  ...pad.controls('buttons').map((c) => (c.value in ANY ? { ...c, blanket: CLIP_COND_ANY_ID, blanketLabel: ANY[c.value] } : c)),
   { value: CatchClass.Bus, label: 'Bus event', table: BUS_EVENTS, hideId: true },
   {
     value: CLIP_COND_ANY_CLASS,
@@ -141,29 +134,17 @@ const triggerClasses = (pad: Pad): PickerClass[] => [
 ];
 
 const scopes = (pad: Pad): { bit: number; name: string }[] => [
-  ...(pad.offersMouse()
-    ? [
-        { bit: CLIP_LOCK_AIM, name: 'Aim (X and Y)' },
-        { bit: CLIP_LOCK_WHEEL, name: 'Wheel and pan' },
-        { bit: CLIP_LOCK_BUTTONS, name: 'Buttons' },
-      ]
-    : []),
-  ...(pad.offersKeyboard()
-    ? [
-        { bit: CLIP_LOCK_KEYS, name: 'Keys' },
-        { bit: CLIP_LOCK_MEDIA, name: 'Media' },
-      ]
-    : []),
-  ...(pad.ids(PAD_BTN).length ? [{ bit: CLIP_LOCK_PAD_BUTTONS, name: 'Pad buttons' }] : []),
-  ...(pad.ids(PAD_AXIS).length ? [{ bit: CLIP_LOCK_PAD_STICKS, name: displayName(pad.axes().map((a) => `${a}s`).join(' and ')) }] : []),
-  ...(pad.ids(PAD_MOTION).length + pad.ids(PAD_TOUCH).length
-    ? [
-        {
-          bit: CLIP_LOCK_PAD_MOTION,
-          name: displayName([...(pad.ids(PAD_MOTION).length ? ['pad motion'] : []), ...(pad.ids(PAD_TOUCH).length ? ['fingers'] : [])].join(' and ')),
-        },
-      ]
-    : []),
+  ...(pad.table(INJ_AXIS).some((a) => a.id < LockAxis.Wheel) ? [{ bit: CLIP_LOCK_AIM, name: 'Aim (X and Y)' }] : []),
+  ...(pad.table(INJ_AXIS).some((a) => a.id >= LockAxis.Wheel) ? [{ bit: CLIP_LOCK_WHEEL, name: 'Wheel and pan' }] : []),
+  ...(pad.table(INJ_BTN).length ? [{ bit: CLIP_LOCK_BUTTONS, name: 'Buttons' }] : []),
+  ...(pad.table(INJ_KEY).length ? [{ bit: CLIP_LOCK_KEYS, name: 'Keys' }] : []),
+  ...(pad.table(INJ_MEDIA).length ? [{ bit: CLIP_LOCK_MEDIA, name: 'Media' }] : []),
+  ...(pad.table(PAD_BTN).length ? [{ bit: CLIP_LOCK_PAD_BUTTONS, name: 'Controller buttons' }] : []),
+  ...(pad.table(PAD_AXIS).length ? [{ bit: CLIP_LOCK_PAD_AXES, name: displayName(pad.axes().map((a) => `${a}s`).join(' and ')) }] : []),
+  ...(pad.table(PAD_MOTION).length ? [{ bit: CLIP_LOCK_PAD_MOTION, name: 'Motion sensors' }] : []),
+  ...(pad.table(PAD_TOUCH).length ? [{ bit: CLIP_LOCK_PAD_TOUCH, name: 'Fingers' }] : []),
+  ...(pad.table(PAD_OUT).length ? [{ bit: CLIP_LOCK_PAD_OUTPUTS, name: 'Controller outputs' }] : []),
+  ...(pad.table(KEY_LIGHT).length ? [{ bit: CLIP_LOCK_KEY_LIGHTS, name: 'Keyboard lights' }] : []),
 ];
 
 const OPS: { op: ClipOp; name: string }[] = CLIP_VERBS.map((op) => ({
@@ -185,11 +166,11 @@ const RAW_DIRS = [
 // Codec refusals, in this card's field names.
 const FAULT_TEXT: Record<ClipEntryFault, string> = {
   gap: 'A wait must be 1-65535 ticks.',
-  edges: `A tick must carry ≤${CLIP_EDGES_MAX} buttons or keys.`,
+  edges: `A tick must carry ≤${CLIP_EDGES_MAX} buttons, keys or fingers.`,
   'raw-count': `A tick must carry ≤${CLIP_RAW_MAX} raw reports.`,
   empty: 'A tick must carry at least one field.',
   'raw-direction': 'Direction must be In or Out.',
-  moves: `A tick must carry ≤${CLIP_ITEMS_MAX} pad values.`,
+  moves: `A tick must carry ≤${CLIP_ITEMS_MAX} controller values.`,
   outputs: `A tick must carry ≤${CLIP_ITEMS_MAX} outputs.`,
   'transfer-data': 'Out data must be wLength bytes, and blank for a request that reads.',
   'too-long': `A tick must encode to ≤${CLIP_ENTRY_MAX} bytes.`,
@@ -222,18 +203,18 @@ const triggerName = (t: ClipTrigger, pad: Pad): string => {
   return controlName(t.cls, t.id, pad.kind());
 };
 const triggerEdge = (t: ClipTrigger): string => {
-  const at = () => valueText(t.cls, t.id, t.level);
+  const past = () => ` ${pastText(t.cls, t.id, t.level)}`;
   switch (clipTriggerKind(t.cls, t.id)) {
     case 'event':
       return '';
     case 'motion':
-      return ` past ${at()}${t.oncePerRun ? ', once per run' : ''}`;
+      return `${past()}${t.oncePerRun ? ', once per run' : ''}`;
     case 'value':
-      return t.edge === Direction.Negative ? ` back from ${at()}` : ` past ${at()}`;
+      if (t.edge === Direction.Both) return `${past()} and back`;
+      return t.edge === Direction.Negative ? ` back from ${valueText(t.cls, t.id, t.level)}` : past();
     default:
       if (t.edge === Direction.Both) return ' both edges';
-      if (t.cls === KEY_LIGHT) return t.edge === Direction.Positive ? ' on' : ' off';
-      return t.edge === Direction.Positive ? ' press' : ' release';
+      return ` ${edgeNames(t.cls)[t.edge === Direction.Positive ? 0 : 1].toLowerCase()}`;
   }
 };
 const triggerText = (t: ClipTrigger, pad: Pad): string => {
@@ -352,17 +333,14 @@ const DeviceClip = () => {
   // A picked kind can stop being offered (opt-in off, another clone); kindNow then falls back to the first.
   const pad = createPad(dash.poll('caps'), health);
   const value = createClipValueDraft(pad);
+  const moves = (...axes: number[]) => pad.table(INJ_AXIS).some((a) => axes.includes(a.id));
   const kinds = () => [
-    ...(pad.offersMouse()
-      ? [
-          { value: 'move', label: 'Move' },
-          { value: 'wheel', label: 'Wheel' },
-          { value: 'pan', label: 'Pan' },
-        ]
-      : []),
-    ...(value.controls().length ? [{ value: 'value', label: pad.cloned() ? 'Pad value' : 'Keyboard light' }] : []),
+    ...(moves(LockAxis.X, LockAxis.Y) ? [{ value: 'move', label: 'Move' }] : []),
+    ...(moves(LockAxis.Wheel) ? [{ value: 'wheel', label: 'Wheel' }] : []),
+    ...(moves(LockAxis.Pan) ? [{ value: 'pan', label: 'Pan' }] : []),
+    ...(value.controls().length ? [{ value: 'value', label: pad.cloned() ? 'Controller value' : 'Keyboard light' }] : []),
     { value: 'gap', label: 'Wait' },
-    ...(edgeClasses(pad).length ? [{ value: 'edge', label: pad.offersKeyboard() ? 'Button or key' : 'Button' }] : []),
+    ...(edgeClasses(pad).length ? [{ value: 'edge', label: edgeKind(pad) }] : []),
     ...(allowed()
       ? [
           { value: 'raw', label: 'Raw report' },
@@ -379,23 +357,22 @@ const DeviceClip = () => {
   const [trigOp, setTrigOp] = createSignal(String(ClipOp.Toggle));
   const [trigConsume, setTrigConsume] = createSignal(false);
   const [trigOnce, setTrigOnce] = createSignal(true);
-  // Typed levels by control; an untouched control reads half its span, or 10 counts.
+  // Typed levels by control; an untouched control keeps its starting one.
   const [levels, setLevels] = createSignal<Record<string, number>>({});
   const trigAt = () => `${trigUsage().cls}:${trigUsage().id}`;
   const trigFires = () => clipTriggerKind(trigUsage().cls, trigUsage().id);
   const trigSpan = () => valueSpan(trigUsage().cls, trigUsage().id);
-  const trigLevel = () => levels()[trigAt()] ?? (trigFires() === 'motion' ? 10 : Math.max(1, Math.round(trigSpan().max / 2)));
+  const trigLevel = () => levels()[trigAt()] ?? (trigFires() === 'motion' ? 10 : firstLevel(trigUsage().cls, trigUsage().id));
   const edgeOptions = () => {
-    const [up, down] =
-      trigFires() === 'value' ? ['Past level', 'Back from level'] : trigUsage().cls === KEY_LIGHT ? ['On', 'Off'] : ['Press', 'Release'];
+    const [up, down] = trigFires() === 'value' ? ['Past level', 'Back from level'] : edgeNames(trigUsage().cls);
     return [
       { value: String(Direction.Positive), label: up },
       { value: String(Direction.Negative), label: down },
-      ...(trigFires() === 'switch' ? [{ value: String(Direction.Both), label: 'Both' }] : []),
+      { value: String(Direction.Both), label: 'Both' },
     ];
   };
   const hasEdge = () => trigFires() === 'switch' || trigFires() === 'value';
-  const edgeNow = () => (hasEdge() && edgeOptions().some((o) => o.value === trigEdge()) ? Number(trigEdge()) : Direction.Positive) as Direction;
+  const edgeNow = () => (hasEdge() ? Number(trigEdge()) : Direction.Positive) as Direction;
   // The box hides a control from the edge its trigger starts on, so a release or a fall has nothing to hide.
   const takesConsume = () => trigFires() !== 'event' && edgeNow() !== Direction.Negative;
   const pickedBinding = (): ClipTrigger => {
@@ -1132,7 +1109,7 @@ const DeviceClip = () => {
                           name="clip-trig-level"
                           label={unitLabel('Level', trigSpan())}
                           value={trigLevel()}
-                          min={trigSpan().min < 0 ? -trigSpan().typed : 1}
+                          min={lowest(trigSpan())}
                           max={trigSpan().typed}
                           precision={spanDigits(trigSpan())}
                           onChange={(v) => setLevels((was) => ({ ...was, [trigAt()]: v ?? 1 }))}
@@ -1218,7 +1195,7 @@ const DeviceClip = () => {
                       <div class="checks col">
                         <Checkbox label="Consume the trigger" checked={trigConsume()} onChange={setTrigConsume} />
                         <Show when={trigFires() === 'motion'}>
-                          <Checkbox label="Once per run" title="Runs on the first of several reports in a row past the level." checked={trigOnce()} onChange={setTrigOnce} />
+                          <Checkbox label="Once per run" checked={trigOnce()} onChange={setTrigOnce} />
                         </Show>
                       </div>
                     </Show>

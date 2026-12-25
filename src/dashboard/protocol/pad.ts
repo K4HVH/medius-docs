@@ -1,12 +1,12 @@
-// Game pads (§3.16): the controls a pad has, their names on that kind of pad, and the values they carry.
+// Controllers (§3.16): the controls one has, their names on that kind of controller, and the values they carry.
 
 import { PAD_AXIS, PAD_BTN, PAD_MOTION, PAD_OUT, PAD_TOUCH } from './opcode';
 
 // RESP(CAPS) pad_kind (§4.4).
 export enum PadKind {
   None = 0,
-  Gip = 1, // Xbox One, Xbox Series and licensed pads
-  XInput = 2, // Xbox 360, and pads in that mode
+  Gip = 1, // Xbox One, Xbox Series and licensed controllers
+  XInput = 2, // Xbox 360, and controllers in that mode
   DualSense = 3, // DualSense and DualSense Edge
   Ds4 = 4,
   SwitchPro = 5,
@@ -59,7 +59,7 @@ export enum PadButton {
   Misc5 = 24,
   Misc6 = 25,
 }
-// Ids 32-63 are a generic pad's buttons 1-32.
+// Ids 32-63 are a generic controller's buttons 1-32.
 const PAD_GENERIC_BASE = 32;
 const PAD_BUTTON_END = 64;
 
@@ -84,7 +84,7 @@ export enum PadMotion {
 export enum PadTouch {
   First = 0,
   Second = 1,
-  // A finger's position for TRANSFORM and CLIP_TRIGGER: its offset from the touchpad's centre, 0 while it's up.
+  // A finger's position: its offset from the touchpad's centre, 0 while it's up.
   FirstX = 2,
   FirstY = 3,
   SecondX = 4,
@@ -121,7 +121,7 @@ export const isPadMotor = (cls: number, id: number): boolean => cls === PAD_OUT 
 export const isPadHaptic = (cls: number, id: number): boolean =>
   cls === PAD_OUT && (id === PadOut.HapticLeft || id === PadOut.HapticRight);
 
-// The game pad part of RESP(CAPS) (§4.4), one bit per id, where a finger's bit covers its position ids too.
+// The controller part of RESP(CAPS) (§4.4), one bit per id, where a finger's bit covers its position ids too.
 // `buttons` is 64 bits wide, past what a number's bitwise operators reach.
 export interface PadCaps {
   kind: PadKind;
@@ -141,7 +141,7 @@ export function padHas(p: PadCaps, cls: number, id: number): boolean {
   return id < 16 && ((mask >> id) & 1) === 1;
 }
 
-// The ids of one class the pad has. PAD_TOUCH lists the fingers alone, not their position ids.
+// The ids of one class the controller has. PAD_TOUCH lists the fingers alone, not their position ids.
 export function padIds(p: PadCaps, cls: number): number[] {
   const length = cls === PAD_TOUCH ? PadTouch.FirstX : PAD_BUTTON_END;
   return Array.from({ length }, (_, id) => id).filter((id) => padHas(p, cls, id));
@@ -155,8 +155,8 @@ const BUTTON_NAMES: Record<PadButton, string> = {
   [PadButton.Back]: 'Back',
   [PadButton.Guide]: 'Guide',
   [PadButton.Start]: 'Start',
-  [PadButton.LeftStick]: 'Left stick',
-  [PadButton.RightStick]: 'Right stick',
+  [PadButton.LeftStick]: 'Left stick click',
+  [PadButton.RightStick]: 'Right stick click',
   [PadButton.LeftShoulder]: 'Left shoulder',
   [PadButton.RightShoulder]: 'Right shoulder',
   [PadButton.DpadUp]: 'D-pad up',
@@ -176,7 +176,7 @@ const BUTTON_NAMES: Record<PadButton, string> = {
   [PadButton.Misc6]: 'Misc 6',
 };
 
-// What each pad prints on its buttons, where that differs from BUTTON_NAMES.
+// What each controller prints on its buttons, where that differs from BUTTON_NAMES.
 const face = (south: string, east: string, west: string, north: string) => ({
   [PadButton.South]: south,
   [PadButton.East]: east,
@@ -199,7 +199,7 @@ const PRINTED: Partial<Record<PadKind, Partial<Record<PadButton, string>>>> = {
   [PadKind.XInput]: XBOX,
   [PadKind.DualSense]: { ...SONY, [PadButton.Back]: 'Create', [PadButton.Misc1]: 'Mute' },
   [PadKind.Ds4]: { ...SONY, [PadButton.Back]: 'Share' },
-  // Ids name positions, and a Switch pad prints B at the bottom and A on the right.
+  // Ids name positions, and a Switch controller prints B at the bottom and A on the right.
   [PadKind.SwitchPro]: {
     ...face('B', 'A', 'Y', 'X'),
     ...shoulders('L', 'R'),
@@ -213,7 +213,7 @@ const PRINTED: Partial<Record<PadKind, Partial<Record<PadButton, string>>>> = {
 
 export function padButtonName(kind: PadKind, id: number): string {
   if (id >= PAD_GENERIC_BASE && id < PAD_BUTTON_END) return `Button ${id - PAD_GENERIC_BASE + 1}`;
-  return PRINTED[kind]?.[id as PadButton] ?? BUTTON_NAMES[id as PadButton] ?? `Pad button ${id}`;
+  return PRINTED[kind]?.[id as PadButton] ?? BUTTON_NAMES[id as PadButton] ?? `Controller button ${id}`;
 }
 
 const AXIS_NAMES = ['Left stick X', 'Left stick Y', 'Right stick X', 'Right stick Y', 'Left trigger', 'Right trigger'];
@@ -223,8 +223,8 @@ const OUT_NAMES = [
   'Light motor',
   'Left trigger motor',
   'Right trigger motor',
-  'Left haptic actuator',
-  'Right haptic actuator',
+  'Left haptic',
+  'Right haptic',
   'Left trigger effect',
   'Right trigger effect',
   'Light colour',
@@ -238,7 +238,7 @@ function padFingerName(kind: PadKind, id: number): string {
   return id === 0 ? 'First finger' : 'Second finger';
 }
 
-// The name of one pad control, or its number for an id its class doesn't define.
+// The name of one control, or its number for an id its class doesn't define.
 export function padControlName(kind: PadKind, cls: number, id: number): string {
   if (cls === PAD_BTN) return padButtonName(kind, id);
   if (cls === PAD_TOUCH && id <= PadTouch.Second) return padFingerName(kind, id);

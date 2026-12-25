@@ -379,11 +379,11 @@ describe('clip command payloads (§3.11)', () => {
   });
 
   it('CLIP_SET carries id then value', () => {
-    // Not LOOP alone: its id is 1, so a payload with the two bytes swapped reads the same and the
+    // Not LOOP alone: its id is 1, so a payload with the id and value swapped reads the same and the
     // test cannot fail.
-    expect(Array.from(clipSetPayload(CLIP_SET_AUTOLOCK, 0x1f))).toEqual([0x00, 0x1f]);
-    expect(Array.from(clipSetPayload(CLIP_SET_RETAIN, 1))).toEqual([0x02, 0x01]);
-    expect(Array.from(clipSetPayload(CLIP_SET_LOOP, 1))).toEqual([1, 1]);
+    expect(Array.from(clipSetPayload(CLIP_SET_AUTOLOCK, 0x07ff))).toEqual([0x00, 0xff, 0x07]);
+    expect(Array.from(clipSetPayload(CLIP_SET_RETAIN, 1))).toEqual([0x02, 0x01, 0x00]);
+    expect(Array.from(clipSetPayload(CLIP_SET_LOOP, 1))).toEqual([1, 1, 0]);
   });
 
   it('CLIP_TRIGGER sets PRESENT to add and clears it to remove', () => {
@@ -668,7 +668,7 @@ describe('RESP(CLIP) decoding (§4.15)', () => {
   it('decodes the scalar prefix and config with no held usages', () => {
     const payload = new Uint8Array([
       ...header(ClipState.Playing, 0),
-      0x1f, // autolock: every class
+      0xff, 0x07, // autolock: every group
       0x0b, // loop + retain + ride
       0, // no packet triggers
     ]);
@@ -687,7 +687,7 @@ describe('RESP(CLIP) decoding (§4.15)', () => {
       xferErrs: 5,
       gated: 6,
       held: [],
-      autolock: 0x1f,
+      autolock: 0x07ff,
       loop: true,
       retain: true,
       finalized: false,
@@ -703,7 +703,7 @@ describe('RESP(CLIP) decoding (§4.15)', () => {
       ...header(ClipState.Playing, 2),
       0, 0x01, 0x00,
       2, 0xe9, 0x00,
-      0x02, 0x01,
+      0x02, 0x00, 0x01,
       0,
     ]);
     const r = parseResp(payload);
@@ -724,7 +724,7 @@ describe('RESP(CLIP) decoding (§4.15)', () => {
       ...header(ClipState.Paused, 2),
       0, 0x01, 0x00, // held: button 1
       1, 0x04, 0x00, // held: key 0x04
-      0x04, // autolock: buttons
+      0x04, 0x00, // autolock: buttons
       0x04, // finalized
       0,
     ]);
@@ -740,20 +740,20 @@ describe('RESP(CLIP) decoding (§4.15)', () => {
   });
 
   it('rejects a reply truncated inside the config section', () => {
-    expect(parseResp(new Uint8Array([...header(ClipState.Idle, 0), 0x00, 0x00]))).toBeNull();
+    expect(parseResp(new Uint8Array([...header(ClipState.Idle, 0), 0x00, 0x00, 0x00]))).toBeNull();
   });
 
   it('rejects counts the box cannot have produced', () => {
     // Each reply is exactly as long as its count implies, so the length checks pass and the bound
     // is what rejects it.
-    const overHeld = [...header(ClipState.Idle, 41), ...new Array(3 * 41).fill(0), 0, 0, 0];
+    const overHeld = [...header(ClipState.Idle, 41), ...new Array(3 * 41).fill(0), 0, 0, 0, 0];
     expect(parseResp(new Uint8Array(overHeld))).toBeNull();
 
     expect(parseResp(new Uint8Array([17, 33, ...new Array(10 * 33).fill(0)]))).toBeNull();
     expect(parseResp(new Uint8Array([17, 2, ...new Array(10 + 9).fill(0)]))).toBeNull();
 
     // The limits themselves are legal.
-    const atHeld = [...header(ClipState.Idle, 40), ...new Array(3 * 40).fill(0), 0, 0, 0];
+    const atHeld = [...header(ClipState.Idle, 40), ...new Array(3 * 40).fill(0), 0, 0, 0, 0];
     expect(parseResp(new Uint8Array(atHeld))?.kind).toBe('clip');
     expect(parseResp(new Uint8Array([17, 32, ...new Array(10 * 32).fill(0)]))?.kind).toBe('clipTriggers');
   });
@@ -774,7 +774,7 @@ describe('RESP(CLIP) decoding (§4.15)', () => {
     ...header(ClipState.Playing, 2),
     0, 0x01, 0x00,
     1, 0x04, 0x00,
-    0x04, 0x02,
+    0x04, 0x00, 0x02,
   ];
   const packetTriggersOf = (payload: number[]) => {
     const r = parseResp(new Uint8Array(payload));
@@ -866,7 +866,7 @@ describe('RESP(CLIP) decoding (§4.15)', () => {
 
   it('reads an unknown state as faulted, not as idle', () => {
     // Idle is the one state a UI offers Start on, so an unrecognised state must not land there.
-    const r = parseResp(new Uint8Array([...header(9, 0), 0, 0, 0]));
+    const r = parseResp(new Uint8Array([...header(9, 0), 0, 0, 0, 0]));
     expect(r!.kind === 'clip' && r.clip.state).toBe(ClipState.Faulted);
   });
 });
@@ -881,8 +881,8 @@ describe('clipAppend on the link', () => {
           encode(
             FrameType.Resp,
             f.seq,
-            // The 31-byte prefix with nothing held, the two config bytes, and the packet trigger count.
-            new Uint8Array([Q_CLIP, 0, 0, 0, 1, 0, ...new Array(25).fill(0), 0, 0, 0]),
+            // The 31-byte prefix with nothing held, the three config bytes, and the packet trigger count.
+            new Uint8Array([Q_CLIP, 0, 0, 0, 1, 0, ...new Array(25).fill(0), 0, 0, 0, 0]),
           ),
         );
       }
@@ -1079,7 +1079,7 @@ describe('a clip status in the 3.4.0 layout', () => {
       await vi.waitFor(() => expect(unreadable()).toBe(true));
       expect(clip()).toBeNull();
 
-      payload = new Uint8Array([Q_CLIP, 0, 0, 0, 1, 0, ...new Array(25).fill(0), 0, 0, 0]);
+      payload = new Uint8Array([Q_CLIP, 0, 0, 0, 1, 0, ...new Array(25).fill(0), 0, 0, 0, 0]);
       poller.refresh('clip');
       await vi.waitFor(() => expect(unreadable()).toBe(false));
       expect(clip()?.freeBytes).toBe(65536);

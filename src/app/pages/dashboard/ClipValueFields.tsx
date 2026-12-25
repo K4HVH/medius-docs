@@ -1,4 +1,4 @@
-// One control's value for a clip's tick: a pad's stick, trigger, sensor or finger, or an output.
+// One control's value for a clip's tick: a controller's stick, trigger, sensor or finger, or an output.
 
 import { type Accessor, Index, Show, createSignal } from 'solid-js';
 import { NumberInput } from '../../../components/inputs/NumberInput';
@@ -114,7 +114,6 @@ export function createClipValueDraft(pad: Pad): ClipValueDraft {
 
 export function ClipValueFields(props: { draft: ClipValueDraft }) {
   const d = () => props.draft;
-  const touch = () => d().control().cls === PAD_TOUCH;
   const span = () => valueSpan(d().control().cls, d().control().id);
   return (
     <>
@@ -162,10 +161,10 @@ export function ClipValueFields(props: { draft: ClipValueDraft }) {
               <div class="fw-s">
                 <NumberInput
                   name={`clip-value-${p().field}`}
-                  label={`${p().name} (${touch() ? '%' : span().unit.trim()})`}
+                  label={`${p().name} (${span().unit.trim()})`}
                   value={d().numbers()[p().field]}
-                  min={touch() || span().min === 0 ? 0 : -span().typed}
-                  max={touch() ? 100 : span().typed}
+                  min={span().min < 0 ? -span().typed : 0}
+                  max={span().typed}
                   precision={spanDigits(span())}
                   onChange={(v) => d().setNumber(p().field, v ?? 0)}
                 />

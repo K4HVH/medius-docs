@@ -26,16 +26,16 @@ const EFFECTS = [PadEffect.Off, PadEffect.Feedback, PadEffect.Weapon, PadEffect.
 export function EffectFields(props: { name: string; value: Effect; onChange: (v: Effect) => void }) {
   const set = (part: Partial<Effect>) => props.onChange(fitEffect({ ...props.value, ...part }));
   const weapon = () => props.value.type === PadEffect.Weapon;
-  const number = (label: string, part: 'start' | 'end' | 'strength' | 'hz', min: number, max: number) => (
+  const Field = (p: { label: string; part: 'start' | 'end' | 'strength' | 'hz'; min: number; max: number }) => (
     <div class="fw-s">
       <NumberInput
-        name={`${props.name}-${part}`}
-        label={label}
-        value={props.value[part]}
-        min={min}
-        max={max}
+        name={`${props.name}-${p.part}`}
+        label={p.label}
+        value={props.value[p.part]}
+        min={p.min}
+        max={p.max}
         precision={0}
-        onChange={(v) => set({ [part]: v ?? min })}
+        onChange={(v) => set({ [p.part]: v ?? p.min })}
       />
     </div>
   );
@@ -53,10 +53,12 @@ export function EffectFields(props: { name: string; value: Effect; onChange: (v:
       </div>
       <Show when={props.value.type !== PadEffect.Off}>
         <div class="fields">
-          {number('First zone', 'start', weapon() ? WEAPON_ZONE_MIN : 0, weapon() ? WEAPON_ZONE_MAX - 1 : EFFECT_ZONE_MAX)}
-          {number('Last zone', 'end', props.value.start + (weapon() ? 1 : 0), weapon() ? WEAPON_ZONE_MAX : EFFECT_ZONE_MAX)}
-          {number('Strength', 'strength', 1, EFFECT_STRENGTH_MAX)}
-          <Show when={props.value.type === PadEffect.Vibration}>{number('Frequency (Hz)', 'hz', 1, 255)}</Show>
+          <Field label="First zone" part="start" min={weapon() ? WEAPON_ZONE_MIN : 0} max={weapon() ? WEAPON_ZONE_MAX - 1 : EFFECT_ZONE_MAX} />
+          <Field label="Last zone" part="end" min={props.value.start + (weapon() ? 1 : 0)} max={weapon() ? WEAPON_ZONE_MAX : EFFECT_ZONE_MAX} />
+          <Field label="Strength" part="strength" min={1} max={EFFECT_STRENGTH_MAX} />
+          <Show when={props.value.type === PadEffect.Vibration}>
+            <Field label="Frequency (Hz)" part="hz" min={1} max={255} />
+          </Show>
         </div>
       </Show>
     </>
@@ -76,13 +78,13 @@ export function OutputField(props: {
   const field = () => `out-${props.cls}-${props.id}`;
   const level = () => (props.value?.kind === 'light' ? props.value.level : 0);
   const light = (n: number) => props.onChange({ kind: 'light', level: n });
-  const choice = (options: string[], at: number | null, pick: (n: number) => void) => (
+  const Choice = (p: { options: string[]; at: number | null; pick: (n: number) => void }) => (
     <Segmented
       name={field()}
       label={name()}
-      value={at === null ? undefined : String(at)}
-      onChange={(v) => pick(Number(v))}
-      options={options.map((label, i) => ({ value: String(i), label }))}
+      value={p.at === null ? undefined : String(p.at)}
+      onChange={(v) => p.pick(Number(v))}
+      options={p.options.map((label, i) => ({ value: String(i), label }))}
     />
   );
   const colour = () => (props.value?.kind === 'colour' ? props.value : null);
@@ -118,11 +120,15 @@ export function OutputField(props: {
           </label>
         );
       case 'key':
-        return choice(['Off', 'On'], props.value?.kind === 'key' ? Number(props.value.on) : null, (n) =>
-          props.onChange({ kind: 'key', on: n === 1 }),
+        return (
+          <Choice
+            options={['Off', 'On']}
+            at={props.value?.kind === 'key' ? Number(props.value.on) : null}
+            pick={(n) => props.onChange({ kind: 'key', on: n === 1 })}
+          />
         );
       case 'light':
-        if (props.id === PadOut.LightMute) return choice(MUTE_NAMES, props.value ? level() : null, light);
+        if (props.id === PadOut.LightMute) return <Choice options={MUTE_NAMES} at={props.value ? level() : null} pick={light} />;
         if (props.id === PadOut.LightGuide) return <Range label={name()} min={0} max={255} value={level()} onChange={light} />;
         return (
           <div class="checks">

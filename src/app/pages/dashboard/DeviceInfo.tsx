@@ -62,7 +62,7 @@ const padParts = (pad: PadCaps): Parts => {
     [touchName(pad.kind), any(PAD_TOUCH, 0, 1)],
     ['Motors', any(PAD_OUT, PadOut.MotorLow, PadOut.MotorHigh)],
     ['Trigger motors', any(PAD_OUT, PadOut.MotorLeftTrigger, PadOut.MotorRightTrigger)],
-    ['Haptic actuators', any(PAD_OUT, PadOut.HapticLeft, PadOut.HapticRight)],
+    ['Haptics', any(PAD_OUT, PadOut.HapticLeft, PadOut.HapticRight)],
     ['Trigger effects', any(PAD_OUT, PadOut.EffectLeft, PadOut.EffectRight)],
     ['Lights', any(PAD_OUT, PadOut.LightColour, PadOut.LightGuide)],
   ];
@@ -167,7 +167,7 @@ export const CapabilitiesPanel = () => {
             </Show>
 
             <Show when={hasPad(c())}>
-              <p class="sublabel">Game pad</p>
+              <p class="sublabel">Controller</p>
               <table class="vals">
                 <tbody>
                   <Row label="Type">{padKindLabel(c().pad.kind)}</Row>
@@ -209,7 +209,7 @@ const plural = (n: number) => `${n} ${n === 1 ? 'packet' : 'packets'}`;
 
 export const PerformancePanel = () => {
   const dash = useDashboard();
-  // RATE describes the pad on a pad's clone, else the mouse or keyboard.
+  // RATE describes the controller on a controller's clone, else the mouse or keyboard.
   const device = dash.poll('deviceInfo');
   const isPad = () => device()?.kind === DeviceKind.Pad;
   const attached = () => (isPad() ? dash.health()?.padAttached : dash.health()?.mouseAttached) === true;
@@ -227,7 +227,7 @@ export const PerformancePanel = () => {
                   when={!r().changeDriven}
                   fallback={<span class="mut">{isPad() ? 'On change' : 'On key change'} (~{Math.round(1_000_000 / r().pollPeriodUs)} Hz polled)</span>}
                 >
-                  <Show when={attached()} fallback={<span class="mut">{isPad() ? 'No pad connected' : 'No mouse'}</span>}>
+                  <Show when={attached()} fallback={<span class="mut">{isPad() ? 'No controller connected' : 'No mouse'}</span>}>
                     <Show when={nativeHz(r()) !== null} fallback={<span class="mut">Waiting...</span>}>
                       {nativeHz(r())} Hz
                     </Show>
@@ -258,7 +258,7 @@ export const PerformancePanel = () => {
                   <Row label="Audio to PC">
                     <Drops lost={s().audioInDrops > 0}>{plural(s().audioInDrops)} dropped</Drops>
                   </Row>
-                  <Row label="Audio to pad">
+                  <Row label="Audio to controller">
                     <Drops lost={s().audioOutDrops > 0}>{plural(s().audioOutDrops)} dropped</Drops>
                   </Row>
                 </Show>

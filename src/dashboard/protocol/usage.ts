@@ -192,7 +192,7 @@ for (const cls of [INJ_BTN, INJ_KEY, INJ_MEDIA]) {
   for (const u of usageTable(cls)) index.set(`${cls}:${u.id}`, u.name);
 }
 
-// Falls back to the hex id, the normal case for an unnamed Consumer usage. `pad` is the cloned pad's kind,
+// Falls back to the hex id, the normal case for an unnamed Consumer usage. `pad` is the cloned controller's kind,
 // which names its buttons.
 export function usageName(cls: number, id: number, pad: PadKind = PadKind.None): string {
   if (isPadClass(cls)) return padControlName(pad, cls, id);

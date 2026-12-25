@@ -27,7 +27,7 @@ const healthItems = (h: Health) => [
   { label: 'Locks active', value: h.lockOn },
   { label: 'Events streaming', value: h.catchOn },
   { label: 'Keyboard attached', value: h.kbdAttached },
-  { label: 'Game pad attached', value: h.padAttached },
+  { label: 'Controller attached', value: h.padAttached },
   { label: 'Rewrite rules', value: h.rewriteOn },
   { label: 'Descriptor patches', value: h.patchOn },
   { label: 'Field transforms', value: h.transformOn },

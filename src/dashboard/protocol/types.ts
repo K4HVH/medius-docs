@@ -56,7 +56,7 @@ import {
   TRAFFIC_F_RULE,
   TRAFFIC_F_ZLP,
 } from './opcode';
-import { type PadCaps, type PadValue, PadKind, PadOut, PadTouch, isPadHaptic, isPadMotor, isPadStick } from './pad';
+import { type PadCaps, type PadValue, PadKind } from './pad';
 import { type Output, type PadMove, controlKind, outputPayload, outputFits, padMoveFits, padMoveLen, putPadMove } from './control';
 
 export interface Version {
@@ -90,7 +90,7 @@ export interface Health {
   rewriteOn: boolean;
   patchOn: boolean;
   transformOn: boolean;
-  // Reads false while a dongle or puck has no pad connected.
+  // Reads false while a dongle or puck has no controller connected.
   padAttached: boolean;
 }
 
@@ -141,7 +141,7 @@ export function deviceKindLabel(kind: DeviceKind): string {
     case DeviceKind.Mouse:
       return 'Mouse';
     case DeviceKind.Pad:
-      return 'Game pad';
+      return 'Controller';
     default:
       return 'Unknown';
   }
@@ -206,7 +206,7 @@ export function kbdCapsFromBytes(nKeys: number, flags: number): KbdCaps {
   };
 }
 
-// Cloned device capabilities (§4.4): mouse, keyboard, per-class change_driven, game pad, and the keyboard's
+// Cloned device capabilities (§4.4): mouse, keyboard, per-class change_driven, controller, and the keyboard's
 // lights, a bit for each LED usage. An absent class reads all-zero.
 export interface Caps {
   mouse: MouseCaps;
@@ -266,8 +266,8 @@ export interface Stats {
   session: number;
   // Restarts of the host chip since the device chip booted. Saturates; should stay 0 outside an update or a REBOOT.
   hostRestarts: number;
-  // Audio packets lost from the real device to the PC (a pad's microphone), and from the PC to it (a pad's
-  // speaker, headset and haptic actuators).
+  // Audio packets lost from the real device to the PC (a controller's microphone), and from the PC to it (its
+  // speaker, headset and haptics).
   audioInDrops: number;
   audioOutDrops: number;
 }
@@ -313,9 +313,10 @@ export enum LockClass {
   PadMotion = PAD_MOTION,
   PadTouch = PAD_TOUCH,
   PadOut = PAD_OUT,
+  KeyLight = KEY_LIGHT,
 }
 
-// An unnamed class byte is dropped: typed as a LockClass it would reach scaleOf and match nothing, or
+// An unnamed class byte is dropped: typed as a LockClass it would name no control, or
 // the wrong thing.
 export function lockClassFromU8(v: number): LockClass | null {
   switch (v) {
@@ -328,6 +329,7 @@ export function lockClassFromU8(v: number): LockClass | null {
     case LockClass.PadMotion:
     case LockClass.PadTouch:
     case LockClass.PadOut:
+    case LockClass.KeyLight:
       return v;
     default:
       return null;
@@ -385,29 +387,10 @@ export const LOCK_SCALE_PASS = 100;
 export const LOCK_SCALE_MAX = 255;
 export const LOCK_SCALE_MIN = -255;
 
-// Every direction LOCK takes on a control, and the lowest scale (§3.8). Null where it takes none. Media
-// takes the press and release bytes and ignores them. A whole-class id takes what any id in the class does.
-export function lockRule(target: LockTarget): { directions: Direction[]; min: number } | null {
-  const { cls, id } = target;
-  const all = id === LOCK_ID_ALL;
-  const edges = [Direction.Both, Direction.Positive, Direction.Negative];
-  const signed = { directions: [...edges, Direction.With, Direction.Against], min: LOCK_SCALE_MIN };
-  switch (cls) {
-    case LockClass.Axis:
-    case LockClass.PadMotion:
-      return signed;
-    case LockClass.PadAxis:
-      if (all || isPadStick(cls, id)) return signed;
-      return { directions: [Direction.Both, Direction.Positive, Direction.With, Direction.Against], min: LOCK_SCALE_BLOCK };
-    case LockClass.PadOut:
-      if (!all && !isPadMotor(cls, id) && !isPadHaptic(cls, id)) return null;
-      return { directions: [Direction.Both, Direction.Positive], min: LOCK_SCALE_BLOCK };
-    case LockClass.PadTouch:
-      return all || id <= PadTouch.Second ? { directions: edges, min: LOCK_SCALE_BLOCK } : null;
-    default:
-      return { directions: edges, min: LOCK_SCALE_BLOCK };
-  }
-}
+// Whether LOCK weighs a control in every direction (§3.8), or holds back a switch's edges. A whole class weighs if
+// any id in it does, and in PAD_TOUCH a finger's position does.
+export const isWeighed = ({ cls, id }: LockTarget): boolean =>
+  (cls === LockClass.PadTouch && id === LOCK_ID_ALL) || controlKind(cls, id) !== 'switch';
 
 // OPTION(BEARING) geometry (§3.12): how the box compares native motion against its injection.
 export enum BearingMode {
@@ -443,14 +426,8 @@ export interface LockTarget {
   id: number;
 }
 
-export const lockAxis = (axis: LockAxis): LockTarget => ({ cls: LockClass.Axis, id: axis });
-export const lockButton = (id: number): LockTarget => ({ cls: LockClass.Button, id });
-export const lockKey = (usage: number): LockTarget => ({ cls: LockClass.Key, id: usage });
-export const lockMedia = (usage: number): LockTarget => ({ cls: LockClass.Media, id: usage });
-export const lockBlanket = (cls: LockClass): LockTarget => ({ cls, id: LOCK_ID_ALL });
-
-// One weighed direction (§4.8): a target, which direction of it, and how much of the native value
-// survives.
+// One entry of RESP(LOCKS) (§4.8): a target, which direction of it, and how much of the native value
+// survives. Both is the two fixed directions at one scale.
 export interface LockEntry {
   cls: LockClass;
   id: number;
@@ -458,43 +435,9 @@ export interface LockEntry {
   scale: number;
 }
 
-// The active input-scale set (§4.8): every direction not passing untouched, across every class.
+// The active input-scale set (§4.8), across every class.
 export interface Locks {
   entries: LockEntry[];
-}
-
-// The percent of the native value kept on a target and direction; LOCK_SCALE_PASS when nothing
-// weighs it.
-export function scaleOf(locks: Locks, target: LockTarget, direction: Direction): number {
-  // A whole-class blanket covers every usage of its class, so an entry at LOCK_ID_ALL counts for a
-  // target it never names.
-  const covers = (x: LockEntry) =>
-    x.cls === target.cls && (x.id === target.id || x.id === LOCK_ID_ALL);
-  const covering = locks.entries.filter(
-    (x) =>
-      covers(x) &&
-      (direction === Direction.Both ||
-        x.direction === Direction.Both ||
-        x.direction === direction),
-  );
-  // By magnitude, not by value: a signed minimum ranks -50 below 0 and would report a reversal over a
-  // block, when the block is what the delta actually meets.
-  if (!covering.length) return LOCK_SCALE_PASS;
-  return covering
-    .map((x) => x.scale)
-    .reduce((a, b) => (Math.abs(b) < Math.abs(a) || (Math.abs(b) === Math.abs(a) && b < a) ? b : a));
-}
-
-// True when the target is blocked outright on that direction. A direction merely weighed is not
-// locked.
-export function isLocked(locks: Locks, target: LockTarget, direction: Direction): boolean {
-  if (direction === Direction.Both) {
-    return (
-      scaleOf(locks, target, Direction.Positive) === LOCK_SCALE_BLOCK &&
-      scaleOf(locks, target, Direction.Negative) === LOCK_SCALE_BLOCK
-    );
-  }
-  return scaleOf(locks, target, direction) === LOCK_SCALE_BLOCK;
 }
 
 // CATCH address classes (§3.9): what a subscription entry points at.
@@ -546,7 +489,7 @@ export const filterEverything = (): CatchFilter => ({
   capture: 0,
 });
 
-// Input classes 0-3, the game pad classes 12-16 and the keyboard lights carry no bytes, so no capture length:
+// Input classes 0-3, the controller classes 12-16 and the keyboard lights carry no bytes, so no capture length:
 // an event is a value or the held-usage snapshot.
 
 // One momentary usage: a button, a key, or a media usage.
@@ -753,11 +696,11 @@ export function trafficTransferStatus(ev: TrafficEvent): TransferStatus | null {
   return ev.cls === CatchClass.ClipTransfer ? (ev.flags as TransferStatus) : null;
 }
 
-// One caught game pad value (PAD_EVENT, §4.19). Axes and motion always carry id 0 and every axis.
+// One caught controller value (PAD_EVENT, §4.19). Axes and motion always carry id 0 and every axis.
 export interface PadEvent {
   // See MotionEvent.tsUs.
   tsUs: number;
-  // Device for what the game sends the pad and the starting state, Host for the rest.
+  // Device for what the game sends the controller and the starting state, Host for the rest.
   clk: ClockDomain;
   cls: number;
   id: number;
@@ -851,7 +794,7 @@ export interface ClipTick {
   // it in ClipStatus.gated.
   raw?: ClipRawItem[];
   transfers?: ClipTransferItem[];
-  // Game pad values and outputs, which stay until a later tick changes them or the clip lets go.
+  // Controller values and outputs, which stay until a later tick changes them or the clip lets go.
   moves?: PadMove[];
   outputs?: Output[];
 }
@@ -866,7 +809,7 @@ export type ClipEntryFault =
   | 'empty' // a content tick with no fields
   | 'raw-direction' // a raw report going neither In nor Out
   | 'transfer-data' // OUT data that is not wLength bytes, or any data on an IN request
-  | 'moves' // more than CLIP_ITEMS_MAX pad moves
+  | 'moves' // more than CLIP_ITEMS_MAX controller moves
   | 'outputs' // more than CLIP_ITEMS_MAX outputs, or one the box would refuse
   | 'too-long'; // past CLIP_ENTRY_MAX bytes
 
@@ -1054,14 +997,12 @@ export interface ClipTrigger {
   level: number;
 }
 
-// What a trigger on this control fires on; null for one CLIP_TRIGGER doesn't take. A pad output counts as a
-// value whatever it carries: a colour's brightest part, an effect's strength.
+// What a trigger on this control fires on; null for one CLIP_TRIGGER doesn't take.
 export type ClipTriggerKind = 'switch' | 'value' | 'motion' | 'event';
 
 export function clipTriggerKind(cls: number, id: number): ClipTriggerKind | null {
   if (cls === CLIP_COND_ANY_CLASS) return id === CATCH_ID_ANY ? 'switch' : null;
   if (cls === CatchClass.Bus) return id <= BusEventKind.CloneDown ? 'event' : null;
-  if (cls === CatchClass.PadOut) return id <= PadOut.LightGuide ? 'value' : null;
   return controlKind(cls, id);
 }
 

@@ -60,7 +60,7 @@ vi.mock('../../src/app/pages/dashboard/context', async () => {
       health: () => ({ catchOn: catchOn() }),
       clears,
       link: () => link,
-      poll: () => state,
+      poll: (key: string) => (key === 'catch' ? state : () => null),
       refreshPoll: () => {},
       inputEvents: () => events().list,
       inputEventsAdded: () => events().added,

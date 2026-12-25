@@ -1,4 +1,4 @@
-// What this page has set that stays until it's changed: a pad's values and outputs, and a keyboard's lights.
+// What this page has set that stays until it's changed: a controller's values and outputs, and a keyboard's lights.
 
 import { type Accessor, createSignal } from 'solid-js';
 import {
@@ -9,6 +9,7 @@ import {
   PAD_AXIS,
   PAD_MOTION,
   PAD_TOUCH,
+  PAD_FULL,
   type PadMove,
   PadMotion,
   type Usage,
@@ -99,7 +100,8 @@ export function createPadValues(send: (s: Setting) => Promise<boolean>): PadValu
 
   const fields = (motion: number): number[] => {
     const at = kept().find((s) => isMove(s) && s.motion === motion) as PadMove | undefined;
-    return at?.values ?? Array.from({ length: padMoveFields(motion) }, () => 0);
+    // The box puts a finger no MOVE has placed at the touchpad's centre.
+    return at?.values ?? Array.from({ length: padMoveFields(motion) }, () => (isFingerMotion(motion) ? Math.ceil(PAD_FULL / 2) : 0));
   };
   const output = (cls: number, id: number): OutputValue | null => {
     const at = kept().find((s) => !isMove(s) && s.cls === cls && s.id === id) as Output | undefined;
@@ -155,7 +157,7 @@ export function createPadValues(send: (s: Setting) => Promise<boolean>): PadValu
   };
 }
 
-// One setting in words; a stick names only the axes the pad has.
+// One setting in words; a stick names only the axes the controller has.
 export function settingText(s: Setting, pad: Pad): string {
   if (!isMove(s)) return `${pad.name(s.cls, s.id)} ${s.value ? outputText(s.id, s.value) : 'released'}`;
   const [{ cls, id }] = controlsOf(s);

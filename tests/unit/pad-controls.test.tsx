@@ -5,6 +5,7 @@ import { MemoryRouter, Route } from '@solidjs/router';
 import type { Component, JSX } from 'solid-js';
 import {
   Action,
+  CATCH_ID_ANY,
   type Caps,
   ClipOp,
   ClockDomain,
@@ -231,8 +232,8 @@ describe('pad injection', () => {
     mock.poll();
     await settle();
     expect(panel(container, 'pad-sticks')).toBeNull();
-    expect(panel(container, 'pad-off').textContent).toContain('No pad connected.');
-    expect(panel(container, 'inject-held').textContent).toContain('The pad disconnected');
+    expect(panel(container, 'pad-off').textContent).toContain('No controller connected.');
+    expect(panel(container, 'inject-held').textContent).toContain('because it disconnected');
     expect(chips(panel(container, 'inject-held'))).toEqual([]);
   });
 
@@ -240,8 +241,8 @@ describe('pad injection', () => {
     clone(DUALSENSE, 5);
     const { container } = render(() => <DeviceInject />);
     const classes = () => within(within(panel(container, 'any-input')).getByRole('radiogroup', { name: 'Class' })).getAllByRole('radio').map((r) => r.textContent);
-    expect(classes()).toEqual(['Button', 'Pad button', 'Finger']);
-    fireEvent.click(within(panel(container, 'any-input')).getByRole('radio', { name: 'Pad button' }));
+    expect(classes()).toEqual(['Button', 'Controller button', 'Finger']);
+    fireEvent.click(within(panel(container, 'any-input')).getByRole('radio', { name: 'Controller button' }));
     await click(panel(container, 'any-input'), 'Press');
     expect(chips(panel(container, 'inject-held'))).toEqual(['Cross']);
     box().disconnectPad();
@@ -355,15 +356,16 @@ describe('the touchpad', () => {
     fireEvent.click(within(any).getByText('Finger'));
     await click(any, 'Press');
     expect(box().usages()).toEqual([{ cls: PAD_TOUCH, id: 0 }]);
-    expect(dot()).toEqual(['-50cqw', '-50cqh']);
+    const middle = `${(32768 / 65535 - 0.5) * 100}cqh`;
+    expect(dot()).toEqual([middle.replace('cqh', 'cqw'), middle]);
     const [x] = within(touch).getAllByRole<HTMLInputElement>('spinbutton');
-    expect(x.value).toBe('0');
+    expect(x.value).toBe('50');
     fireEvent.focus(x);
     fireEvent.input(x, { target: { value: '100' } });
     fireEvent.blur(x);
     await settle();
-    expect(moved()).toEqual([[MOTION_FIRST_FINGER, [65535, 0]]]);
-    expect(dot()).toEqual(['50cqw', '-50cqh']);
+    expect(moved()).toEqual([[MOTION_FIRST_FINGER, [65535, 32768]]]);
+    expect(dot()).toEqual(['50cqw', middle]);
   });
 
   it('puts a finger down where the page shows it, after the box forgot its position', async () => {
@@ -377,7 +379,23 @@ describe('the touchpad', () => {
     box().apply(FrameType.Reset, new Uint8Array([0]));
     fireEvent.click(within(any).getByText('Finger'));
     await click(any, 'Press');
-    expect(moved()).toEqual([[MOTION_FIRST_FINGER, [52428, 0]]]);
+    expect(moved()).toEqual([[MOTION_FIRST_FINGER, [52428, 32768]]]);
+  });
+
+  it('takes each step of a field in place, so a press on it ends with the pointer', async () => {
+    const { container } = render(() => <DeviceInject />);
+    const touch = panel(container, 'pad-touch');
+    const [x] = within(touch).getAllByRole<HTMLInputElement>('spinbutton');
+    for (const at of [51, 52]) {
+      fireEvent.keyDown(x, { key: 'ArrowUp' });
+      await settle();
+      expect(moved()).toEqual([[MOTION_FIRST_FINGER, [Math.round((at / 100) * 65535), 32768]]]);
+    }
+    expect(x.isConnected).toBe(true);
+    const zone = within(panel(container, 'pad-effects')).getByRole<HTMLInputElement>('spinbutton', { name: /First zone/ });
+    fireEvent.keyDown(zone, { key: 'ArrowUp' });
+    await settle();
+    expect([zone.isConnected, zone.value]).toEqual([true, '4']);
   });
 
   it('leaves a finger where it is when its fields are only tabbed through', async () => {
@@ -398,25 +416,41 @@ describe('the touchpad', () => {
 });
 
 describe('pad locks', () => {
-  it.each([
-    [DUALSENSE, 'Motor or haptic actuator', 'Every motor and haptic actuator'],
-    [XBOX, 'Motor', 'Every motor'],
-    [STEAM, 'Haptic actuator', 'Every haptic actuator'],
-  ])('names what the game drives on pad %#', async (pad, one, every) => {
-    clone(pad);
+  it('offers every control of the device, a finger\'s position and a light among them', async () => {
     const { container } = render(() => <DeviceLock />);
-    fireEvent.click(within(container).queryByRole('radio', { name: one }) ?? (await list(container, 'Class')).find((o) => o.textContent === one)!);
-    await settle();
-    expect(names(await list(container, 'Input'))[0]).toBe(every);
+    const classes = await list(container, 'Class');
+    expect(names(classes)).toEqual(['Stick or trigger', 'Controller button', 'Motion sensor', 'Finger', 'Controller output']);
+    fireEvent.click(classes[3]);
+    expect(names(await list(container, 'Input'))).toEqual([
+      'Every finger', 'First finger', 'Second finger', 'First finger X', 'First finger Y', 'Second finger X', 'Second finger Y',
+    ]);
+    await pick(container, 'Class', 'Controller output');
+    expect(names(await list(container, 'Input'))).toEqual([
+      'Every controller output', 'Heavy motor', 'Light motor', 'Left haptic', 'Right haptic', 'Left trigger effect', 'Right trigger effect',
+      'Light colour', 'Player lights', 'Mute light',
+    ]);
+    // Each control's directions that act: a finger's position and an output have no bearing, and a motor only goes up.
+    const directions = async (cls: string, input: string) => {
+      await pick(container, 'Class', cls);
+      await pick(container, 'Input', input);
+      return within(container).queryByRole('button', { name: /^Direction/ }) ? names(await list(container, 'Direction')) : [];
+    };
+    expect(await directions('Controller output', 'Heavy motor')).toEqual([]);
+    const least = () => within(container).getByRole<HTMLInputElement>('slider', { name: 'Keep' }).min;
+    expect(least()).toBe('0');
+    expect(await directions('Finger', 'First finger X')).toEqual(['Both', 'Positive', 'Negative']);
+    expect(least()).toBe('-255');
+    expect(await directions('Finger', 'First finger')).toEqual(['Both', 'Press', 'Release']);
+    expect(await directions('Stick or trigger', 'Left trigger')).toEqual(['Both', 'With injection', 'Against injection']);
+    expect(await directions('Stick or trigger', 'Left stick X')).toEqual(['Both', 'Positive', 'Negative', 'With injection', 'Against injection']);
   });
 
-  it('scales a stick, and lists its two sides as one entry', async () => {
+  it('scales a stick, and lists it once', async () => {
     const { container } = render(() => <DeviceLock />);
     fireEvent.input(container.querySelector('input[type=range]')!, { target: { value: '40' } });
     await click(container, /^Apply/);
     expect(box().locks().entries).toEqual([
-      { cls: LockClass.PadAxis, id: PadAxis.LeftX, direction: Direction.Positive, scale: 40 },
-      { cls: LockClass.PadAxis, id: PadAxis.LeftX, direction: Direction.Negative, scale: 40 },
+      { cls: LockClass.PadAxis, id: PadAxis.LeftX, direction: Direction.Both, scale: 40 },
     ]);
     expect(chips(container)).toEqual(['Left stick X at 40%']);
   });
@@ -433,6 +467,18 @@ describe('pad transforms', () => {
   };
   const fields = (c: HTMLElement) => within(c).queryAllByRole('spinbutton').map((f) => f.closest('.fw-s')!.querySelector('label')!.textContent);
 
+  it('says so with nothing cloned, as Locks does', () => {
+    clone(NO_PAD);
+    const at = (Tab: Component) => {
+      const { container } = render(() => <Tab />);
+      const text = container.textContent;
+      cleanup();
+      return text;
+    };
+    expect(at(DeviceTransform)).toContain('Nothing cloned to transform.');
+    expect(at(DeviceLock)).toContain('Nothing cloned to lock.');
+  });
+
   it('offers a keyboard its keys and lights alone, and installs what it offers', async () => {
     clone(NO_PAD, 0, 0b1110n);
     const { container } = render(() => <DeviceTransform />);
@@ -443,7 +489,7 @@ describe('pad transforms', () => {
     expect(box().transforms().entries).toHaveLength(1);
   });
 
-  it('swaps a control with any other of its kind', async () => {
+  it('swaps a control with any other', async () => {
     const { container } = render(() => <DeviceTransform />);
     await pick(container, 'From class', 'Stick or trigger');
     await pick(container, 'From control', 'Left trigger');
@@ -453,13 +499,22 @@ describe('pad transforms', () => {
       { op: TransformOp.Swap, sclass: PAD_AXIS, sid: PadAxis.LeftTrigger, dclass: PAD_AXIS, did: PadAxis.RightTrigger, level: 0, amount: TF_UNIT },
     ]);
     expect(chips(container)).toEqual(['Swap Left trigger and Right trigger']);
+    await pick(container, 'With class', 'Controller button');
+    await pick(container, 'With control', 'L1');
+    expect(fields(container)).toEqual(['Level (%)', 'Value (%)']);
+    await click(container, 'Apply');
+    expect(box().transforms().entries[1]).toEqual({
+      op: TransformOp.Swap, sclass: PAD_AXIS, sid: PadAxis.LeftTrigger, dclass: PAD_BTN, did: 9, level: 32768, amount: 65535,
+    });
   });
 
   it.each([
-    [['Pad button', 'Cross'], ['Pad button', 'Circle'], [], [PAD_BTN, 0, PAD_BTN, 1, 0, 0], 'Cross to Circle'],
-    [['Stick or trigger', 'Left stick X'], ['Pad button', 'D-pad left'], ['Level (%)'], [PAD_AXIS, 0, PAD_BTN, 13, 16384, 0], 'Left stick X past 50% to D-pad left'],
-    [['Pad button', 'Cross'], ['Stick or trigger', 'Right trigger'], ['Value (%)'], [PAD_BTN, 0, PAD_AXIS, 5, 0, 65535], 'Cross to Right trigger at 100%'],
-    [['Stick or trigger', 'Right trigger'], ['Game output', 'Heavy motor'], ['Factor'], [PAD_AXIS, 5, PAD_OUT, 0, 0, TF_UNIT], 'Right trigger to Heavy motor'],
+    [['Controller button', 'Cross'], ['Controller button', 'Circle'], [], [PAD_BTN, 0, PAD_BTN, 1, 0, 0], 'Cross to Circle'],
+    [['Stick or trigger', 'Left stick X'], ['Controller button', 'D-pad left'], ['Level (%)'], [PAD_AXIS, 0, PAD_BTN, 13, 16384, 0], 'Left stick X past 50% to D-pad left'],
+    [['Controller button', 'Cross'], ['Stick or trigger', 'Right trigger'], ['Value (%)'], [PAD_BTN, 0, PAD_AXIS, 5, 0, 65535], 'Cross to Right trigger at 100%'],
+    [['Stick or trigger', 'Right trigger'], ['Controller output', 'Heavy motor'], ['Factor'], [PAD_AXIS, 5, PAD_OUT, 0, 0, TF_UNIT], 'Right trigger to Heavy motor'],
+    [['Stick or trigger', 'Right trigger'], ['Controller output', 'Right trigger effect'], ['Factor'], [PAD_AXIS, 5, PAD_OUT, 7, 0, 8], 'Right trigger to Right trigger effect ×0.00012'],
+    [['Finger', 'First finger X'], ['Controller button', 'Cross'], ['Level (%)'], [PAD_TOUCH, 2, PAD_BTN, 0, 16383, 0], 'First finger X over 75% to Cross'],
   ] as const)('remap %j to %j asks for %j', async (from, to, asks, [sclass, sid, dclass, did, level, amount], chip) => {
     const { container } = render(() => <DeviceTransform />);
     await pair(container, 'Remap', [...from], [...to]);
@@ -509,24 +564,26 @@ describe('pad clips', () => {
     const { container } = render(() => <DeviceClip />);
     const settings = panel(container, 'clip-settings');
     const scopes = within(settings).getAllByRole('checkbox').map((c) => c.closest('label')?.textContent);
-    expect(scopes).toEqual(['Replayable (kept after playing)', 'Loop', 'Pad buttons', 'Sticks and triggers', 'Pad motion and fingers']);
-    fireEvent.click(within(settings).getByRole('checkbox', { name: 'Sticks and triggers' }));
+    expect(scopes).toEqual([
+      'Replayable (kept after playing)', 'Loop', 'Controller buttons', 'Sticks and triggers', 'Motion sensors', 'Fingers', 'Controller outputs',
+    ]);
+    fireEvent.click(within(settings).getByRole('checkbox', { name: 'Controller outputs' }));
     await settle();
-    expect(box().clip().autolock).toBe(0x40);
+    expect(box().clip().autolock).toBe(0x200);
   });
 
   it('names a scope by what the pad has of it', () => {
     clone(NUMBERED);
     const { container } = render(() => <DeviceClip />);
     const scopes = within(panel(container, 'clip-settings')).getAllByRole('checkbox').map((c) => c.closest('label')?.textContent);
-    expect(scopes.slice(2)).toEqual(['Pad buttons', 'Sticks']);
+    expect(scopes.slice(2)).toEqual(['Controller buttons', 'Sticks']);
   });
 });
 
 describe('pad catch', () => {
   it('shows the newest value of each control, and what the game sends the pad', async () => {
     const { container } = render(() => <DeviceCatch />);
-    await pick(container, 'Preset', 'Game output');
+    await pick(container, 'Preset', 'Controller output');
     await click(container, 'Watch');
     const at = { tsUs: 1000, clk: ClockDomain.Device };
     const colour = { cls: PAD_OUT, id: PadOut.LightColour, value: { kind: 'colour', r: 0, g: 128, b: 255 } };
@@ -552,9 +609,23 @@ describe('pad catch', () => {
     expect(container.textContent).toContain('key-lights [Caps Lock light] at start');
   });
 
+  it('watches one side of a class, and shows only the values that side follows', async () => {
+    const { container } = render(() => <DeviceCatch />);
+    fireEvent.click(within(container).getByRole('radio', { name: 'Custom' }));
+    await pick(container, 'Class', `sticks-triggers (${PAD_AXIS})`);
+    fireEvent.click(within(container).getByRole('radio', { name: 'Positive' }));
+    await click(container, 'Add');
+    expect(chips(container)).toEqual(['sticks-triggers any positive']);
+    await click(container, 'Watch');
+    expect(box().catchState({ offsetUs: 0, ratePpb: 0, delayUs: 0, ageMs: 0 }).entries).toEqual([
+      { cls: PAD_AXIS, id: CATCH_ID_ANY, dir: Direction.Positive, capture: 0, dropped: 0 },
+    ]);
+    expect([...panel(container, 'catch-pad').querySelectorAll('tr')].map((r) => r.firstElementChild!.textContent)).toEqual(['Left trigger', 'Right trigger']);
+  });
+
   it('shows no value for a pad that has left', async () => {
     const { container } = render(() => <DeviceCatch />);
-    await pick(container, 'Preset', 'Game output');
+    await pick(container, 'Preset', 'Controller output');
     await click(container, 'Watch');
     const mute = { tsUs: 1000, clk: ClockDomain.Device, cls: PAD_OUT, id: PadOut.LightMute, value: { kind: 'light', level: 1 } };
     mock.events([{ id: 0, seq: 0, ev: { kind: 'pad', pad: mute } }]);
@@ -606,9 +677,9 @@ describe('a pad with few controls, on every tab', () => {
     expect(chips(panel(c, 'inject-held'))).toEqual(['Right stick X 100%']);
     expect(names(await list(tab(c, 'locks'), 'Input'))).toEqual(['Every stick', 'Left stick X', 'Left stick Y', 'Right stick X']);
     expect(names(await list(tab(c, 'transforms'), 'From control'))).toEqual(['Left stick X', 'Left stick Y', 'Right stick X']);
-    expect(names(await list(tab(c, 'catch'), 'Preset'))).toEqual(['Pad sticks', 'Raw endpoints', 'Bus events']);
+    expect(names(await list(tab(c, 'catch'), 'Preset'))).toEqual(['Controller input', 'Raw endpoints', 'Bus events']);
     const build = panel(tab(c, 'clips'), 'clip-build');
-    expect(names(await list(build, 'Tick'))).toEqual(['Pad value', 'Wait', 'Raw report', 'Control transfer']);
+    expect(names(await list(build, 'Tick'))).toEqual(['Controller value', 'Wait', 'Raw report', 'Control transfer']);
     expect(names(await list(build, 'Control'))).toEqual(['Left stick', 'Right stick X']);
     expect(scopes(c)).toEqual(['Sticks']);
     expect(panels(tab(c, 'light'))).toEqual(['status-light']);
@@ -620,15 +691,16 @@ describe('a pad with few controls, on every tab', () => {
     const inject = tab(c, 'injection');
     expect(panels(inject)).toEqual(['pad-sticks', 'pad-buttons', 'inject-held', 'any-input']);
     expect(arrows(inject)).toEqual(['Push left stick left', 'Push left stick right']);
-    expect(within(tab(c, 'locks')).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Stick', 'Pad button']);
-    expect(within(within(tab(c, 'transforms')).getByRole('radiogroup', { name: 'Operation' })).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Remap', 'Copy']);
-    expect(names(await list(tab(c, 'catch'), 'Preset'))).toEqual(['Pad buttons, sticks', 'Raw endpoints', 'Bus events']);
+    expect(within(tab(c, 'locks')).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Stick', 'Controller button']);
+    expect(names(await list(tab(c, 'transforms'), 'From control'))).toEqual(['Left stick X']);
+    expect(names(await list(tab(c, 'transforms'), 'With control'))).toEqual(['Button 1']);
+    expect(names(await list(tab(c, 'catch'), 'Preset'))).toEqual(['Controller input', 'Raw endpoints', 'Bus events']);
     const build = panel(tab(c, 'clips'), 'clip-build');
-    expect(names(await list(build, 'Tick'))).toEqual(['Pad value', 'Wait', 'Button', 'Raw report', 'Control transfer']);
+    expect(names(await list(build, 'Tick'))).toEqual(['Controller value', 'Wait', 'Button', 'Raw report', 'Control transfer']);
     expect(names(await list(build, 'Control'))).toEqual(['Left stick X']);
     await click(build, 'Add');
     expect(chips(build)).toEqual(['Left stick X 50%']);
-    expect(scopes(c)).toEqual(['Pad buttons', 'Sticks']);
+    expect(scopes(c)).toEqual(['Controller buttons', 'Sticks']);
     expect(panels(tab(c, 'light'))).toEqual(['status-light']);
     expect(panels(tab(c, 'advanced'))).toEqual(['rewrite-rules', 'descriptor-patches', 'raw-report', 'control-transfer']);
   });

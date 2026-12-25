@@ -23,6 +23,8 @@ import {
   KEY_LIGHT,
   LOCK_ID_ALL,
   LOCK_SCALE_BLOCK,
+  LOCK_SCALE_MAX,
+  LOCK_SCALE_MIN,
   LOCK_SCALE_PASS,
   MOTION_ACCEL,
   MOTION_FIRST_FINGER,
@@ -67,6 +69,7 @@ import {
   clipPacketTriggerFault,
   controlKind,
   hasKeyboard,
+  isWeighed,
   padHas,
   padMotionOf,
   samePacketTrigger,
@@ -90,7 +93,7 @@ const idleClip = (): ClipStatus => ({
   finalized: false, ride: false, packetTriggers: [],
 });
 
-// The bytes of a pad MOVE's motion and fields, and of an OUTPUT's data; 0 and -1 for one the box doesn't take.
+// The bytes of a controller MOVE's motion and fields, and of an OUTPUT's data; 0 and -1 for one the box doesn't take.
 const moveLen = (motion: number): number => {
   if (motion < MOTION_LEFT_STICK || motion > MOTION_SECOND_FINGER) return 0;
   if (motion >= MOTION_FIRST_FINGER) return 5;
@@ -116,7 +119,7 @@ export class BoxState {
   attached: boolean;
   // Counts each release of what a host set.
   session = 0;
-  // The fields each pad motion was last moved to, and the bytes of each output in force.
+  // The fields each controller motion was last moved to, and the bytes of each output in force.
   readonly moved = new Map<number, number[]>();
   readonly outputs = new Map<string, number[]>();
   private readonly injected = new Map<string, Usage & { action: Action }>();
@@ -141,7 +144,7 @@ export class BoxState {
     this.attached = caps.pad.kind !== 0;
     this.playing = init.clip ?? idleClip();
     this.bindings = init.triggers ?? [];
-    for (const e of init.locks ?? []) this.weights.set(`${e.cls}:${e.id}:${e.direction}`, e);
+    for (const e of init.locks ?? []) this.weigh(e.cls, e.id, e.direction, e.scale);
     this.moves = init.transforms ?? [];
     this.catches = init.catches ?? [];
   }
@@ -153,7 +156,7 @@ export class BoxState {
   }
 
   health(): { injectionActive: boolean; lockOn: boolean; catchOn: boolean; transformOn: boolean; padAttached: boolean } {
-    // A finger's position puts nothing on the pad by itself.
+    // A finger's position puts nothing on the touchpad by itself.
     const moving = [...this.moved].some(([motion, v]) => motion < MOTION_FIRST_FINGER && v.some((x) => x !== 0));
     return {
       injectionActive: moving || this.injected.size + this.outputs.size > 0,
@@ -165,7 +168,12 @@ export class BoxState {
   }
 
   locks(): Locks {
-    return { entries: [...this.weights.values()] };
+    const controls = Map.groupBy(this.weights.values(), (e) => `${e.cls}:${e.id}`);
+    const entries = [...controls.values()].flatMap((held) => {
+      const both = held.length === 2 && held[0].scale === held[1].scale && held.every((e) => e.direction <= Negative);
+      return both ? [{ ...held[0], direction: Both }] : held;
+    });
+    return { entries };
   }
 
   transforms(): TransformTable {
@@ -184,15 +192,21 @@ export class BoxState {
     return this.bindings.map((t) => ({ ...t }));
   }
 
-  watches(cls: number, id: number): boolean {
-    return this.catches.some((e) => (e.cls === cls || e.cls === CatchClass.Any) && (e.id === id || e.id === CATCH_ID_ANY));
+  // With `sides`, an entry for one direction needs one of them on that side of 0.
+  watches(cls: number, id: number, sides?: number[]): boolean {
+    return this.catches.some(
+      (e) =>
+        (e.cls === cls || e.cls === CatchClass.Any) &&
+        (e.id === id || e.id === CATCH_ID_ANY) &&
+        (!sides || e.dir === Both || sides.some((n) => (e.dir === Positive ? n > 0 : n < 0))),
+    );
   }
 
   usages(): Usage[] {
     return [...this.injected.values()].map(({ cls, id }) => ({ cls, id }));
   }
 
-  // The pad leaves its dongle: what was set on it goes, and the locks and tables stay.
+  // The controller leaves its dongle: what was set on it goes, and the locks and tables stay.
   disconnectPad(): void {
     const held = this.moved.size + this.outputs.size > 0 || [...this.injected.values()].some((u) => u.cls === PAD_BTN || u.cls === PAD_TOUCH);
     this.attached = false;
@@ -286,7 +300,7 @@ export class BoxState {
     else this.injected.set(key, { cls, id, action });
   }
 
-  // A pad's motions; the cursor's pass and leave nothing.
+  // A controller's motions; the cursor's pass and leave nothing.
   private move(p: Uint8Array): void {
     const n = moveLen(p[0]);
     const flags = p[n] ?? 0;
@@ -322,38 +336,27 @@ export class BoxState {
     else this.outputs.delete(`${cls}:${id}`);
   }
 
-  private takesLock(cls: number, id: number, dir: Direction, scale: number): boolean {
-    if (scale < -255 || scale > 255) return false;
-    const relative = dir === With || dir === Against;
-    if (cls <= LockClass.Media) return !relative && scale >= 0;
-    if (cls === LockClass.Axis || cls === PAD_MOTION || (cls === PAD_AXIS && id <= 3)) return dir <= Against;
-    if (scale < 0) return false;
-    if (cls === PAD_BTN || (cls === PAD_TOUCH && id <= 1)) return !relative;
-    if (cls === PAD_AXIS) return dir !== Negative && dir <= Against;
-    return cls === PAD_OUT && id <= 5 && (dir === Both || dir === Positive);
-  }
-
   private lock(p: Uint8Array): void {
     if (p.length < 6) return;
     const [cls, id, dir, asked] = [p[0], u16(p, 1), p[3] as Direction, i16(p, 4)];
-    const momentary = cls <= LockClass.Media || cls === PAD_BTN || cls === PAD_TOUCH;
-    const scale = !momentary || asked < 0 ? asked : asked < LOCK_SCALE_PASS ? LOCK_SCALE_BLOCK : LOCK_SCALE_PASS;
+    if (dir > Against || asked < LOCK_SCALE_MIN || asked > LOCK_SCALE_MAX) return;
     const blanketKeys = cls === LockClass.Key || cls === LockClass.Media;
     const ids = id === LOCK_ID_ALL && !blanketKeys ? Array.from({ length: 64 }, (_, i) => i) : [id];
     for (const one of ids) {
-      if (!this.takesLock(cls, one, dir, asked) || !this.has(cls, one)) continue;
-      if (cls === LockClass.Media) this.weigh(cls, one, Both, scale);
-      else if (dir !== Both) this.weigh(cls, one, dir, scale);
-      else {
-        this.weigh(cls, one, Positive, scale);
-        if (this.takesLock(cls, one, Negative, scale)) this.weigh(cls, one, Negative, scale);
-        this.weigh(cls, one, With, LOCK_SCALE_PASS);
-        this.weigh(cls, one, Against, LOCK_SCALE_PASS);
-      }
+      if (!this.has(cls, one)) continue;
+      const weighed = isWeighed({ cls, id: one });
+      const scale = weighed ? asked : asked < LOCK_SCALE_PASS ? LOCK_SCALE_BLOCK : LOCK_SCALE_PASS;
+      if (weighed || (asked >= 0 && dir <= Negative)) this.weigh(cls, one, dir, scale);
     }
   }
 
+  // Both writes the two fixed directions and passes the relative pair.
   private weigh(cls: number, id: number, direction: Direction, scale: number): void {
+    if (direction === Both) {
+      for (const d of [Positive, Negative]) this.weigh(cls, id, d, scale);
+      for (const d of [With, Against]) this.weigh(cls, id, d, LOCK_SCALE_PASS);
+      return;
+    }
     const key = `${cls}:${id}:${direction}`;
     if (scale === LOCK_SCALE_PASS) this.weights.delete(key);
     else this.weights.set(key, { cls, id, direction, scale });
@@ -480,12 +483,13 @@ export class BoxState {
   }
 
   private set(p: Uint8Array): void {
-    if (p.length < 2) return;
+    if (p.length !== 3) return;
     const c = this.playing;
-    if (p[0] === CLIP_SET_AUTOLOCK) c.autolock = p[1];
-    if (p[0] === CLIP_SET_LOOP) c.loop = p[1] !== 0;
-    if (p[0] === CLIP_SET_RETAIN && c.totalBytes === 0) c.retain = p[1] !== 0;
-    if (p[0] === CLIP_SET_RIDE) c.ride = p[1] !== 0;
+    const value = u16(p, 1);
+    if (p[0] === CLIP_SET_AUTOLOCK) c.autolock = value;
+    if (p[0] === CLIP_SET_LOOP) c.loop = value !== 0;
+    if (p[0] === CLIP_SET_RETAIN && c.totalBytes === 0) c.retain = value !== 0;
+    if (p[0] === CLIP_SET_RIDE) c.ride = value !== 0;
   }
 
   private trigger(p: Uint8Array): void {
@@ -511,17 +515,19 @@ export class BoxState {
     const kind = clipTriggerKind(cls, id);
     const numbered = kind === 'value' || kind === 'motion';
     if (kind === null || (p.length !== (numbered ? 10 : 6) && (present || p.length !== 6))) return;
-    if (dir > Negative || (dir === Both && kind !== 'switch') || (dir === Negative && kind === 'motion')) return;
+    if (dir > Negative) return;
+    // Motion and a bus event have one edge, whichever the frame names.
+    const edge = kind === 'motion' || kind === 'event' ? Positive : (dir as Direction);
     const level = p.length === 10 ? i32(p, 6) : 0;
     const consume = (flags & CLIP_TRIG_F_CONSUME) !== 0;
     const oncePerRun = (flags & CLIP_TRIG_F_RUN) !== 0;
     if (!present) {
-      const gone = { cls, id, edge: dir as Direction, action: ClipOp.Start as ClipTriggerAction, consume, oncePerRun, level };
+      const gone = { cls, id, edge, action: ClipOp.Start as ClipTriggerAction, consume, oncePerRun, level };
       this.bindings = this.bindings.filter((t) => !sameTrigger({ ...gone, level: level || t.level }, t));
       return;
     }
     if (action > ClipOp.Toggle || (numbered && level === 0) || (consume && kind === 'event') || (oncePerRun && kind !== 'motion')) return;
-    const t = { cls, id, edge: dir as Direction, action: action as ClipTriggerAction, consume, oncePerRun, level };
+    const t = { cls, id, edge, action: action as ClipTriggerAction, consume, oncePerRun, level };
     this.bindings = put(this.bindings, t, sameTrigger, true, CLIP_TRIG_MAX);
   }
 }

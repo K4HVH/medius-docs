@@ -28,6 +28,7 @@ const MAX_SEGMENTS = 4;
 
 // `v`, or the first usage offered when this clone lacks it (another device can replace the one it was picked on).
 export function offered(classes: PickerClass[], v: UsageValue): UsageValue {
+  if (!classes.length) return v;
   const c = classes.find((x) => x.value === v.cls);
   if (c && (!c.table.length || v.id === c.blanket || c.table.some((u) => u.id === v.id))) return v;
   const to = c ?? classes[0];

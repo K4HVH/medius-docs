@@ -83,7 +83,7 @@ export function movePanPayload(dpan: number, flags = 0): Uint8Array {
   return out;
 }
 
-// MOVE to a pad control (§3.1): [motion=3..10][fields][flags]. The value stays until the next MOVE for that motion.
+// MOVE to a controller (§3.1): [motion=3..10][fields][flags]. The value stays until the next MOVE for that motion.
 // Null when the fields aren't the motion's.
 export function padMovePayload(m: PadMove, flags = 0): Uint8Array | null {
   if (!padMoveFits(m)) return null;
@@ -199,8 +199,8 @@ export function clearNamePayload(): Uint8Array {
   return new Uint8Array([OPT_NAME]);
 }
 
-// INJECT (§3.2): [class u8][id u16 LE][action u8]. class 0 button / 1 key / 2 media / 12 pad button / 15 pad
-// finger; tri-state action.
+// INJECT (§3.2): [class u8][id u16 LE][action u8]. class 0 button / 1 key / 2 media / 12 controller
+// button / 15 finger; tri-state action.
 export function injectPayload(cls: number, id: number, action: number): Uint8Array {
   return new Uint8Array([cls, id & 0xff, (id >> 8) & 0xff, action & 0xff]);
 }
@@ -231,9 +231,9 @@ export function clipCtrlPayload(op: ClipOp): Uint8Array {
   return new Uint8Array([op & 0xff]);
 }
 
-// CLIP_SET (§3.11): [id u8][value u8], one whole-value scalar write.
+// CLIP_SET (§3.11): [id u8][value u16 LE], one whole-value scalar write.
 export function clipSetPayload(id: number, value: number): Uint8Array {
-  return new Uint8Array([id & 0xff, value & 0xff]);
+  return new Uint8Array([id & 0xff, value & 0xff, (value >> 8) & 0xff]);
 }
 
 // CLIP_TRIGGER (§3.11): [class u8][id u16 LE][edge u8][action u8][flags u8], then [level i32 LE] for a control with
@@ -383,7 +383,7 @@ export function queryEntryPayload(what: number, index: number): Uint8Array {
 }
 
 // TRANSFORM (§3.15): [op u8][sclass u8][sid u16 LE][dclass u8][did u16 LE][state u8], then [level i32 LE]
-// [amount i32 LE] unless the pair is x1. state 1 adds or overwrites; 0 removes the entry for that source,
+// [amount i32 LE] unless it's x1 between two of a kind. state 1 adds or overwrites; 0 removes the entry for that source,
 // destination and side.
 export function transformPayload(t: Transform, state: number): Uint8Array {
   const plain = state === 0 ? t.level === 0 : isPlainTransform(t);

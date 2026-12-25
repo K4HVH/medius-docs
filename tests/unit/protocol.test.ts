@@ -52,7 +52,6 @@ import {
   LOCK_SCALE_PASS,
   LockAxis,
   LockClass,
-  scaleOf,
   Direction,
   In,
   Out,
@@ -63,7 +62,6 @@ import {
   directionFromU8,
   lockClassFromU8,
   isComposite,
-  isLocked,
   clearNamePayload,
   emitPayload,
   renderPayload,
@@ -71,9 +69,6 @@ import {
   exactPollingPayload,
   imperfectPayload,
   ledPayload,
-  lockAxis,
-  lockButton,
-  lockKey,
   lockPayload,
   moveRidePayload,
   namePayload,
@@ -674,8 +669,8 @@ describe('LOCK command (§3.8)', () => {
   });
 
   it('drops a RESP(LOCKS) entry whose class or direction this build cannot name', () => {
-    // Kept, these decode into a LockEntry holding raw bytes while typed as the enums, and scaleOf
-    // then reports a pass over a direction the box is holding. The crate drops such an entry.
+    // Kept, these decode into a LockEntry holding raw bytes while typed as the enums. The crate drops
+    // such an entry.
     const resp = parseResp(
       new Uint8Array([
         6, 4,
@@ -721,86 +716,6 @@ describe('LOCK command (§3.8)', () => {
     ]);
     expect(directionFromU8(5)).toBeNull();
     expect(directionFromU8(99)).toBeNull();
-  });
-
-  it('isLocked reads a per-direction block out of the entry list', () => {
-    const locks = {
-      entries: [
-        { cls: LockClass.Axis, id: LockAxis.Wheel, direction: Direction.Negative, scale: 0 },
-        { cls: LockClass.Axis, id: LockAxis.X, direction: Direction.Positive, scale: 0 },
-        { cls: LockClass.Axis, id: LockAxis.X, direction: Direction.Negative, scale: 0 },
-      ],
-    };
-    expect(isLocked(locks, lockAxis(LockAxis.Wheel), Direction.Negative)).toBe(true);
-    expect(isLocked(locks, lockAxis(LockAxis.Wheel), Direction.Positive)).toBe(false);
-    expect(isLocked(locks, lockAxis(LockAxis.Wheel), Direction.Both)).toBe(false);
-    // X: both fixed signs blocked means Both is true.
-    expect(isLocked(locks, lockAxis(LockAxis.X), Direction.Both)).toBe(true);
-    // A button not in the list reads unlocked.
-    expect(isLocked(locks, lockButton(0), Direction.Positive)).toBe(false);
-  });
-
-  it('a weighed direction is not a locked one', () => {
-    const locks = {
-      entries: [{ cls: LockClass.Axis, id: LockAxis.X, direction: Direction.Against, scale: 40 }],
-    };
-    expect(scaleOf(locks, lockAxis(LockAxis.X), Direction.Against)).toBe(40);
-    expect(isLocked(locks, lockAxis(LockAxis.X), Direction.Against)).toBe(false);
-    // A direction nothing covers passes untouched, and so does an unweighed target.
-    expect(scaleOf(locks, lockAxis(LockAxis.X), Direction.With)).toBe(LOCK_SCALE_PASS);
-    expect(scaleOf(locks, lockAxis(LockAxis.Y), Direction.Against)).toBe(LOCK_SCALE_PASS);
-    // A relative block leaves both fixed signs passing, so Both must not read it as a lock.
-    const rel = {
-      entries: [{ cls: LockClass.Axis, id: LockAxis.X, direction: Direction.Against, scale: 0 }],
-    };
-    expect(isLocked(rel, lockAxis(LockAxis.X), Direction.Both)).toBe(false);
-    expect(isLocked(rel, lockAxis(LockAxis.X), Direction.Against)).toBe(true);
-  });
-
-  it('a whole-class blanket covers a usage it never names', () => {
-    // A blanket set by another client used to read back as nothing at all here, because matching was
-    // on the exact id and a blanket carries LOCK_ID_ALL.
-    const locks = {
-      entries: [
-        { cls: LockClass.Key, id: LOCK_ID_ALL, direction: Direction.Positive, scale: 0 },
-      ],
-    };
-    expect(scaleOf(locks, lockKey(0x04), Direction.Positive)).toBe(LOCK_SCALE_BLOCK);
-    expect(isLocked(locks, lockKey(0x04), Direction.Positive)).toBe(true);
-    // and it does not leak across classes
-    expect(scaleOf(locks, lockButton(0), Direction.Positive)).toBe(LOCK_SCALE_PASS);
-  });
-
-  it('scaleOf takes the lowest of the entries covering a direction', () => {
-    const locks = {
-      entries: [
-        { cls: LockClass.Axis, id: LockAxis.X, direction: Direction.Both, scale: 60 },
-        { cls: LockClass.Axis, id: LockAxis.X, direction: Direction.Negative, scale: 25 },
-      ],
-    };
-    expect(scaleOf(locks, lockAxis(LockAxis.X), Direction.Negative)).toBe(25);
-    expect(scaleOf(locks, lockAxis(LockAxis.X), Direction.Positive)).toBe(60);
-  });
-
-  it('scaleOf ranks a block above a reversal, since a block is what a delta meets', () => {
-    // A signed minimum calls -50 the lowest and reports a reversal over a block. Both is the least
-    // that SURVIVES, which is a magnitude.
-    const mixed = {
-      entries: [
-        { cls: LockClass.Axis, id: LockAxis.X, direction: Direction.Positive, scale: 0 },
-        { cls: LockClass.Axis, id: LockAxis.X, direction: Direction.Against, scale: -50 },
-      ],
-    };
-    expect(scaleOf(mixed, lockAxis(LockAxis.X), Direction.Both)).toBe(LOCK_SCALE_BLOCK);
-    expect(scaleOf(mixed, lockAxis(LockAxis.X), Direction.Against)).toBe(-50);
-    // and with nothing blocked, the reversal is still the least that survives against a wider pass
-    const weighed = {
-      entries: [
-        { cls: LockClass.Axis, id: LockAxis.X, direction: Direction.Positive, scale: 130 },
-        { cls: LockClass.Axis, id: LockAxis.X, direction: Direction.Against, scale: -100 },
-      ],
-    };
-    expect(scaleOf(weighed, lockAxis(LockAxis.X), Direction.Both)).toBe(-100);
   });
 
   it('returns null for a truncated RESP(LOCKS) payload', () => {

@@ -9,12 +9,12 @@ import {
   type NamedUsage,
   type Usage,
   Action,
+  INJ_AXIS,
   INJ_BTN,
   INJ_KEY,
   INJ_MEDIA,
-  KEYS,
   KEY_LIGHT,
-  MEDIA,
+  LockAxis,
   PAD_AXIS,
   PAD_BTN,
   PAD_MOTION,
@@ -57,17 +57,8 @@ const DeviceInject = () => {
   // is descriptor-faithful.
   const caps = dash.poll('caps');
   const pad = createPad(caps, health);
-  const buttons = pad.buttons;
-  const classes = (): PickerClass[] => [
-    ...(pad.offersMouse() ? [{ value: INJ_BTN, label: 'Button', table: buttons() }] : []),
-    ...(pad.offersKeyboard()
-      ? [
-          { value: INJ_KEY, label: 'Key', table: KEYS },
-          { value: INJ_MEDIA, label: 'Media', table: MEDIA },
-        ]
-      : []),
-    ...(padOn() ? pad.classes([PAD_BTN, PAD_TOUCH]) : []),
-  ];
+  const classes = (): PickerClass[] => pad.classes([INJ_BTN, INJ_KEY, INJ_MEDIA, ...(padOn() ? [PAD_BTN, PAD_TOUCH] : [])]);
+  const moves = (axis: number) => mouseReady() && pad.table(INJ_AXIS).some((a) => a.id === axis);
 
   const [step, setStep] = createSignal(20);
   const [detents, setDetents] = createSignal(1);
@@ -163,7 +154,7 @@ const DeviceInject = () => {
   ]);
   const anyHeld = () => heldItems().length > 0;
 
-  // Turned off only after the pad's holds are dropped, or its panels would release them again as they unmount.
+  // Turned off only after the controller's holds are dropped, or its panels would release them again as they unmount.
   const [padOn, setPadOn] = createSignal(health()?.padAttached === true);
   let sawActive = false;
   // A release between two health reads shows only in STATS `session`; `suspects` then waits for the next health read.
@@ -290,8 +281,8 @@ const DeviceInject = () => {
     <Show when={classes().length > 0}>
       <Panel id="any-input" title="Any input">
         <Show when={kbdReady() || mouseReady() || padReady()} fallback={<p class="mut">Nothing cloned to inject into.</p>}>
-          <Show when={!kbdReady() && pad.offersKeyboard()}>
-            <p class="mut">No keyboard attached: the box discards keys and media.</p>
+          <Show when={!kbdReady() && pad.table(INJ_KEY).length > 0}>
+            <p class="mut">No keyboard attached: the box discards key and media holds.</p>
           </Show>
           <UsagePicker name="inject-usage" classes={classes()} value={pick()} onChange={setPick} />
           <div class="acts">
@@ -320,8 +311,8 @@ const DeviceInject = () => {
         <Panels>
           <Stack>
             <Show when={pad.cloned() && !padReady()}>
-              <Panel id="pad-off" title="Game pad" transient>
-                <p class="mut">No pad connected. Turn the pad on to use its controls.</p>
+              <Panel id="pad-off" title="Controller" transient>
+                <p class="mut">No controller connected. Turn it on to use it here.</p>
               </Panel>
             </Show>
 
@@ -398,17 +389,17 @@ const DeviceInject = () => {
 
           <Stack>
             <Show when={has(PAD_BTN)}>
-              <Panel id="pad-buttons" title="Pad buttons" transient>
+              <Panel id="pad-buttons" title="Controller buttons" transient>
                 <div class="acts">
                   <Index each={pad.table(PAD_BTN)}>{(b) => <HoldButton cls={PAD_BTN} button={b()} />}</Index>
                 </div>
                 <Refused panel="pad-buttons" />
               </Panel>
             </Show>
-            <Show when={mouseReady()}>
+            <Show when={mouseReady() && pad.table(INJ_BTN).length > 0}>
               <Panel id="inject-buttons" title="Buttons">
                 <div class="acts">
-                  <Index each={buttons()}>{(b) => <HoldButton cls={INJ_BTN} button={b()} />}</Index>
+                  <Index each={pad.table(INJ_BTN)}>{(b) => <HoldButton cls={INJ_BTN} button={b()} />}</Index>
                 </div>
                 <Refused panel="inject-buttons" />
               </Panel>
@@ -431,9 +422,9 @@ const DeviceInject = () => {
                 <div class="callout callout--warning">
                   <Show
                     when={dropped() === 'pad'}
-                    fallback="The box released everything this page held. This happens when the device is unplugged, or when this page sends nothing for 1 s (a background tab can cause that). Set it again to carry on."
+                    fallback="The box cleared every injected hold because the device was unplugged, or because this page sent nothing for 1 s (a background tab can cause this)."
                   >
-                    The pad disconnected, so the box released everything held on it.
+                    The box cleared every hold on the controller because it disconnected.
                   </Show>
                 </div>
               </Show>
@@ -472,7 +463,7 @@ const DeviceInject = () => {
               <AnyInput />
             </Show>
 
-            <Show when={mouseReady()}>
+            <Show when={moves(LockAxis.Wheel)}>
               <Panel id="inject-wheel" title="Wheel">
                 <div class="acts">
                   <div class="fw-s">
@@ -494,7 +485,9 @@ const DeviceInject = () => {
                 </div>
                 <Refused panel="inject-wheel" />
               </Panel>
+            </Show>
 
+            <Show when={moves(LockAxis.Pan)}>
               <Panel id="inject-pan" title="Pan">
                 <div class="acts">
                   <div class="fw-s">

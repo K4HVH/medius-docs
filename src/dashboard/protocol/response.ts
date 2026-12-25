@@ -246,7 +246,7 @@ export function parseResp(payload: Uint8Array): Resp | null {
       };
     }
     case Q_CAPS: {
-      // 29 bytes since protocol 12: the pad's fields and the keyboard's lights follow the seven that were there.
+      // 29 bytes since protocol 12: the controller's fields and the keyboard's lights follow the seven that were there.
       if (payload.length < 29) return null;
       const axis = payload[2];
       const cd = payload[6];
@@ -316,8 +316,8 @@ export function parseResp(payload: Uint8Array): Resp | null {
       };
     }
     case Q_LOCKS: {
-      // [what][n u8] then n x [class u8][id u16 LE][dir u8][scale i16 LE], one entry per direction not
-      // passing untouched. A target absent from the list is passing on every direction.
+      // [what][n u8] then n x [class u8][id u16 LE][dir u8][scale i16 LE]. A target absent from the list
+      // is passing on every direction.
       if (payload.length < 2) return null;
       const n = payload[1];
       if (n > LOCKS_MAX) return null;
@@ -325,7 +325,7 @@ export function parseResp(payload: Uint8Array): Resp | null {
       const entries: LockEntry[] = [];
       for (let i = 0; i < n; i++) {
         const off = 2 + LOCK_ENTRY_LEN * i;
-        // Dropped, as the crate does: if kept, scaleOf would report a pass over a lock the box holds.
+        // Dropped, as the crate does.
         const cls = lockClassFromU8(payload[off]);
         const direction = directionFromU8(payload[off + 3]);
         if (cls === null || direction === null) continue;
@@ -398,20 +398,20 @@ export function parseResp(payload: Uint8Array): Resp | null {
     case Q_CLIP: {
       // [what][state][free u32][used u32][played u32][ticks u32][underruns u16][overruns u16]
       // [seq_gaps u16][xfers u16][xfer_errs u16][gated u16][n_held u8] then n_held x [class][id u16 LE],
-      // then [autolock][flags], then [n_pkt] then n_pkt x [class][id u16 LE][dir][action][flags][slen][mlen][hits u16 LE][match][mask].
+      // then [autolock u16][flags], then [n_pkt] then n_pkt x [class][id u16 LE][dir][action][flags][slen][mlen][hits u16 LE][match][mask].
       // Exactly as long as its counts say: shorter is truncated, longer is an unknown layout.
       if (payload.length < RESP_CLIP_HDR) return null;
       const nHeld = payload[RESP_CLIP_HDR - 1];
       if (nHeld > CLIP_HELD_MAX) return null;
       const cfgAt = RESP_CLIP_HDR + 3 * nHeld;
       // The config section is fixed-size and always present, so stopping inside it is truncation.
-      if (payload.length < cfgAt + 3) return null;
+      if (payload.length < cfgAt + 4) return null;
       const held: Usage[] = [];
       for (let i = 0; i < nHeld; i++) {
         const off = RESP_CLIP_HDR + 3 * i;
         held.push({ cls: payload[off], id: u16le(payload, off + 1) });
       }
-      let off = cfgAt + 2;
+      let off = cfgAt + 3;
       const nPkt = payload[off++];
       if (nPkt > CLIP_PKT_TRIG_MAX) return null;
       const packetTriggers: ClipPacketTriggerEntry[] = [];
@@ -438,7 +438,7 @@ export function parseResp(payload: Uint8Array): Resp | null {
         off = bytesAt + 2 * mlen;
       }
       if (payload.length !== off) return null;
-      const flags = payload[cfgAt + 1];
+      const flags = payload[cfgAt + 2];
       return {
         kind: 'clip',
         clip: {
@@ -454,7 +454,7 @@ export function parseResp(payload: Uint8Array): Resp | null {
           xferErrs: u16le(payload, 26),
           gated: u16le(payload, 28),
           held,
-          autolock: payload[cfgAt],
+          autolock: u16le(payload, cfgAt),
           loop: (flags & CLIP_CFG_F_LOOP) !== 0,
           retain: (flags & CLIP_CFG_F_RETAIN) !== 0,
           finalized: (flags & CLIP_CFG_F_FINALIZED) !== 0,

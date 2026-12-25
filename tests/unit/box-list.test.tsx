@@ -244,7 +244,7 @@ describe('BoxList', () => {
     const r = mount(boxes, { onPick });
     fireEvent.click(iconOf(tabs(r)[1]));
     expect(menu()).not.toBeNull();
-    expect(names()).toEqual(['Box', 'Mouse', 'Keyboard', 'Game pad', 'USB device']);
+    expect(names()).toEqual(['Box', 'Mouse', 'Keyboard', 'Controller', 'USB device']);
     expect(items().every((i) => i.childElementCount === 1 && i.firstElementChild!.tagName === 'svg')).toBe(true);
     expect(select).not.toHaveBeenCalled();
     expect(onPick).not.toHaveBeenCalled();
@@ -294,7 +294,7 @@ describe('BoxList', () => {
     const r = mount(boxes);
     tabs(r)[0].focus();
     expect(fireEvent.contextMenu(tabs(r)[0].querySelector('.tabs__tab-label')!)).toBe(false);
-    expect(document.activeElement).toBe(item('Game pad'));
+    expect(document.activeElement).toBe(item('Controller'));
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(menu()).toBeNull();
     expect(document.activeElement).toBe(tabs(r)[0]);

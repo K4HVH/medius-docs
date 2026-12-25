@@ -2,18 +2,19 @@
 // box takes it.
 
 import { TF_UNIT, TransformOp } from './opcode';
-import { controlKind } from './control';
+import { type ControlKind, controlKind } from './control';
+import { isPadHaptic } from './pad';
 
-// The shape RESP(TRANSFORMS) returns and TRANSFORM takes. `level` and `amount` are 0 where the pair doesn't use them.
+// The shape RESP(TRANSFORMS) returns and TRANSFORM takes. `level` and `amount` are 0 where no way uses them.
 export interface Transform {
   op: TransformOp;
   sclass: number;
   sid: number;
   dclass: number;
   did: number;
-  // How far the source goes to count as down; its sign picks the side.
+  // How far a number goes to count as down; its sign picks the side.
   level: number;
-  // A factor in 65536ths, or for a switch the value held while it's down.
+  // A factor in 65536ths, or what a switch gives while it's down.
   amount: number;
 }
 
@@ -24,33 +25,40 @@ export interface TransformTable {
 }
 
 export interface TransformUse {
-  // Counts of motion for one press, or the value past which the destination is down.
+  // Counts of motion for one press, or the value past which the switch is down.
   level: 'counts' | 'value' | null;
-  // A factor, a value while the source is down, or counts a second while it is.
+  // A factor, a value while the switch is down, or counts a second while it is.
   amount: 'factor' | 'value' | 'rate' | null;
 }
 
-// The numbers a pair uses; null where one end is a control TRANSFORM doesn't take.
-export function transformUse(sclass: number, sid: number, dclass: number, did: number): TransformUse | null {
-  const from = controlKind(sclass, sid);
-  const to = controlKind(dclass, did);
+const way = (from: ControlKind, to: ControlKind): TransformUse =>
+  to === 'switch'
+    ? { level: from === 'switch' ? null : from === 'motion' ? 'counts' : 'value', amount: null }
+    : { level: null, amount: from !== 'switch' ? 'factor' : to === 'value' ? 'value' : 'rate' };
+
+// The numbers an entry uses, a swap's from both of its ways; null where an end names no control.
+export function transformUse(t: Pick<Transform, 'op' | 'sclass' | 'sid' | 'dclass' | 'did'>): TransformUse | null {
+  const from = controlKind(t.sclass, t.sid);
+  const to = controlKind(t.dclass, t.did);
   if (from === null || to === null) return null;
-  if (to === 'switch') return { level: from === 'switch' ? null : from === 'motion' ? 'counts' : 'value', amount: null };
-  return { level: null, amount: from !== 'switch' ? 'factor' : to === 'value' ? 'value' : 'rate' };
+  const there = way(from, to);
+  if (t.op !== TransformOp.Swap) return there;
+  const back = way(to, from);
+  return { level: there.level ?? back.level, amount: there.amount ?? back.amount };
 }
 
 export type TransformFault =
-  | 'control' // an end TRANSFORM doesn't take
+  | 'control' // an end that names no control
   | 'same' // one control as both ends
-  | 'swap' // a swap between two kinds
+  | 'haptic' // something given to a haptic, which plays the game's audio
   | 'level' // missing, or set on a pair that doesn't use it
   | 'amount';
 
 export function transformFault(t: Transform): TransformFault | null {
-  const use = transformUse(t.sclass, t.sid, t.dclass, t.did);
+  const use = transformUse(t);
   if (!use) return 'control';
   if (t.sclass === t.dclass && t.sid === t.did) return 'same';
-  if (t.op === TransformOp.Swap && controlKind(t.sclass, t.sid) !== controlKind(t.dclass, t.did)) return 'swap';
+  if (isPadHaptic(t.dclass, t.did) || (t.op === TransformOp.Swap && isPadHaptic(t.sclass, t.sid))) return 'haptic';
   if ((t.level !== 0) !== (use.level !== null)) return 'level';
   return (t.amount !== 0) !== (use.amount !== null) ? 'amount' : null;
 }

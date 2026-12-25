@@ -1,4 +1,4 @@
-// The controls of a device (§3.16) by kind, and the two frames that set a value on one: MOVE for a game pad's
+// The controls of a device (§3.16) by kind, and the two frames that set a value on one: MOVE for a controller's
 // sticks, triggers, sensors and fingers (§3.1), OUTPUT for its motors, effects and lights and a keyboard's
 // lights (§3.17).
 
@@ -26,12 +26,13 @@ import {
   PAD_OUT,
   PAD_TOUCH,
 } from './opcode';
-import { PAD_FULL, PadAxis, PadEffect, PadMotion, PadOut, PadTouch, isPadButton, isPadMotor } from './pad';
+import { PAD_FULL, PadAxis, PadEffect, PadMotion, PadOut, PadTouch, isPadButton } from './pad';
 
 // A switch is down or up, a value stands until it changes, a motion is counts in one report.
 export type ControlKind = 'switch' | 'value' | 'motion';
 
-// Null for a control TRANSFORM doesn't take. A whole-class id has the kind of the switches it covers.
+// Null for an id that names no control. A whole-class id has the kind of the switches it covers. An output is a value
+// whatever it carries: a colour's brightest part, an effect's strength.
 export function controlKind(cls: number, id: number): ControlKind | null {
   switch (cls) {
     case INJ_BTN:
@@ -52,7 +53,7 @@ export function controlKind(cls: number, id: number): ControlKind | null {
       if (id === CONTROL_ID_ANY || id <= PadTouch.Second) return 'switch';
       return id <= PadTouch.SecondY ? 'value' : null;
     case PAD_OUT:
-      return isPadMotor(cls, id) || id === PadOut.LightMute || id === PadOut.LightGuide ? 'value' : null;
+      return id <= PadOut.LightGuide ? 'value' : null;
     case KEY_LIGHT:
       return id === CONTROL_ID_ANY || (id >= 1 && id <= KEY_LIGHT_MAX) ? 'switch' : null;
     default:
@@ -60,8 +61,8 @@ export function controlKind(cls: number, id: number): ControlKind | null {
   }
 }
 
-// One MOVE to a pad control: the motion and its fields in wire order. A finger's are its position; 0 hands any
-// other control back to the pad.
+// One MOVE to a controller: the motion and its fields in wire order. A finger's are its position; 0 hands any
+// other control back to the controller.
 export interface PadMove {
   motion: number;
   values: number[];
@@ -80,7 +81,7 @@ const FIELDS: Record<number, number> = {
 
 export const isFingerMotion = (motion: number): boolean => motion === MOTION_FIRST_FINGER || motion === MOTION_SECOND_FINGER;
 
-// The motion that moves a pad control, and which of its fields the control is; null for one MOVE doesn't take.
+// The motion that moves a control, and which of its fields the control is; null for one MOVE doesn't take.
 export function padMotionOf(cls: number, id: number): { motion: number; field: number } | null {
   if (cls === PAD_AXIS) {
     if (id <= PadAxis.RightY) return { motion: id <= PadAxis.LeftY ? MOTION_LEFT_STICK : MOTION_RIGHT_STICK, field: id & 1 };
@@ -94,7 +95,7 @@ export function padMotionOf(cls: number, id: number): { motion: number; field: n
 
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, Math.round(v || 0)));
 
-// How many fields a pad motion has, 0 for one that isn't a pad's.
+// How many fields a controller's motion has, 0 for any other.
 export const padMoveFields = (motion: number): number => FIELDS[motion] ?? 0;
 
 export const padMoveFits = (m: PadMove): boolean => m.values.length > 0 && padMoveFields(m.motion) === m.values.length;
@@ -132,7 +133,7 @@ export interface Output {
   value: OutputValue | null;
 }
 
-// The value an output takes, or null for a control that has none (the haptic actuators play audio).
+// The value an output takes, or null for a control that has none: a haptic plays the game's audio.
 export function outputKind(cls: number, id: number): OutputValue['kind'] | null {
   if (cls === KEY_LIGHT) return id >= 1 && id <= KEY_LIGHT_MAX ? 'key' : null;
   if (cls !== PAD_OUT) return null;

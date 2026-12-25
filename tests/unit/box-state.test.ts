@@ -75,12 +75,21 @@ describe('the dev box', () => {
     expect(active()).toBe(false);
   });
 
-  it('writes a whole-class lock to each control that takes it', () => {
+  it('writes a whole-class lock to each control the device has, less the switches a scale is not for', () => {
     const s = new BoxState(caps(0x7f3, 0xffffn));
-    s.apply(FrameType.Lock, lockPayload(LockClass.PadOut, LOCK_ID_ALL, Direction.Both, 25));
-    expect(s.locks().entries).toEqual(
-      [0, 1, 4, 5].map((id) => ({ cls: LockClass.PadOut, id, direction: Direction.Positive, scale: 25 })),
-    );
+    const all = (cls: LockClass, scale: number) => {
+      s.apply(FrameType.Lock, lockPayload(cls, LOCK_ID_ALL, Direction.Both, scale));
+      return s.locks().entries.filter((e) => e.cls === cls).map((e) => [e.id, e.direction, e.scale]);
+    };
+    const each = (ids: number[], scale: number) => ids.map((id) => [id, Direction.Both, scale]);
+    expect(all(LockClass.PadOut, 25)).toEqual(each([0, 1, 4, 5, 6, 7, 8, 9, 10], 25));
+    expect(all(LockClass.PadTouch, -100)).toEqual(each([2, 3, 4, 5], -100));
+    // One side changed takes the control's two sides apart.
+    s.apply(FrameType.Lock, lockPayload(LockClass.PadOut, 0, Direction.Negative, 60));
+    expect(s.locks().entries.filter((e) => e.cls === LockClass.PadOut && e.id === 0).map((e) => [e.direction, e.scale])).toEqual([
+      [Direction.Positive, 25],
+      [Direction.Negative, 60],
+    ]);
   });
 
   it('lets go of what a disconnected pad held and keeps the locks', () => {
@@ -116,7 +125,7 @@ describe('the dev box', () => {
   it('lets go of clip settings alone after 1 s with no frame, and a streaming clip on STOP', () => {
     let now = 0;
     const s = new BoxState(caps(0xfff, 1n), () => now);
-    s.apply(FrameType.ClipSet, new Uint8Array([CLIP_SET_LOOP, 1]));
+    s.apply(FrameType.ClipSet, new Uint8Array([CLIP_SET_LOOP, 1, 0]));
     now = SILENCE_MS + 1;
     s.hear();
     expect([s.clip().loop, s.session]).toEqual([false, 1]);

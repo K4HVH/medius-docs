@@ -1,4 +1,4 @@
-// The Injection tab's pad and keyboard light panels. A drag starts from the current value, so a press sets nothing.
+// The Injection tab's controller and keyboard light panels. A drag starts from the current value, so a press sets nothing.
 
 import { For, Index, Show, createSignal } from 'solid-js';
 import { Button } from '../../../components/inputs/Button';
@@ -225,7 +225,7 @@ export const PadTriggers = (props: PadPanel) => (
 );
 export const PadMotors = (props: PadPanel) => <PadBars {...props} id="pad-motors" title="Motors" cls={PAD_OUT} takes={isPadMotor} />;
 export const PadMotionBars = (props: PadPanel) => (
-  <PadBars {...props} id="pad-motion" title="Pad motion" cls={PAD_MOTION} takes={(cls) => cls === PAD_MOTION} />
+  <PadBars {...props} id="pad-motion" title="Motion sensors" cls={PAD_MOTION} takes={(cls) => cls === PAD_MOTION} />
 );
 
 const isEffect: Takes = (cls, id) => outputKind(cls, id) === 'effect';
@@ -330,16 +330,16 @@ export function PadTouchpad(props: PadPanel & { down: (id: number) => boolean; p
       if (!keep.keep()) props.lift(dragged);
     },
   });
-  const axis = (label: string, value: number, put: (v: number) => void) => (
+  const Place = (p: { label: string; at: number; put: (v: number) => void }) => (
     <div class="fw-s">
       <NumberInput
-        label={label}
-        value={percentOf(value)}
+        label={p.label}
+        value={percentOf(p.at)}
         min={0}
         max={100}
         precision={0}
         // The field rounds, so an unchanged one would still move the finger.
-        onChange={(v) => (v ?? 0) !== percentOf(value) && put(((v ?? 0) / 100) * PAD_FULL)}
+        onChange={(v) => (v ?? 0) !== percentOf(p.at) && p.put(((v ?? 0) / 100) * PAD_FULL)}
       />
     </div>
   );
@@ -366,7 +366,7 @@ export function PadTouchpad(props: PadPanel & { down: (id: number) => boolean; p
         role="application"
         aria-label={`${touchName(props.pad.kind())}. The fields and buttons below place the finger.`}
       >
-        <Show when={ids().some(props.down)} fallback={<span class="caps">Press to put the finger down</span>}>
+        <Show when={ids().some(props.down)} fallback={<span class="caps">Drag to move the finger</span>}>
           <For each={ids().filter(props.down)}>
             {(id) => (
               <i
@@ -379,15 +379,15 @@ export function PadTouchpad(props: PadPanel & { down: (id: number) => boolean; p
         </Show>
       </div>
       <div class="fields">
-        {axis('X (%)', spot(finger()).x, (x) => move(finger(), x, spot(finger()).y))}
-        {axis('Y (%)', spot(finger()).y, (y) => move(finger(), spot(finger()).x, y))}
+        <Place label="X (%)" at={spot(finger()).x} put={(x) => move(finger(), x, spot(finger()).y)} />
+        <Place label="Y (%)" at={spot(finger()).y} put={(y) => move(finger(), spot(finger()).x, y)} />
       </div>
       <div class="acts mid">
         <Button variant="secondary" disabled={props.down(finger())} onClick={() => putDown(finger(), spot(finger()).x, spot(finger()).y)}>
-          Put finger down
+          Press
         </Button>
         <Button variant="secondary" disabled={!props.down(finger())} onClick={() => props.lift(finger())}>
-          Lift finger
+          Release
         </Button>
         <Checkbox label="Keep held" checked={keep.keep()} onChange={keep.choose} />
       </div>

@@ -1,4 +1,4 @@
-// The latest value of each pad control and output the box streams, and what is held in each class.
+// The latest value of each controller input and output the box streams, and what is held in each class.
 
 import { type Accessor, Index, Show, createEffect, createSignal, on, onCleanup } from 'solid-js';
 import {
@@ -20,13 +20,13 @@ import { Panel } from '../../shell/Panel';
 import type { InputEventEntry } from './context';
 import { toHex } from './hex';
 import { EFFECT_NAMES, colourText, effectText, lightText } from './outputs';
-import { type Pad, stickLabel, valueText } from './pads';
+import { type Pad, stickLabel, valueSpan, valueText } from './pads';
 
 const at = (cls: number, id: number) => `${cls}:${id}`;
 
 const heldAt = (cls: number) => `${cls}:held`;
 
-// A pad's value, or what is held in one class: for the keyboard lights, those that are on.
+// A controller's value, or what is held in one class: for the keyboard lights, those that are on.
 type LiveValue = PadValue | { kind: 'held'; ids: number[] };
 type LiveValues = ReadonlyMap<string, LiveValue>;
 
@@ -72,7 +72,7 @@ export function createPadLive(events: Accessor<InputEventEntry[]>, added: Access
       clearStops();
       setValues(new Map());
     },
-    // A pad that leaves its dongle has no values.
+    // A controller that leaves its dongle has no values.
     padGone: () => {
       clearStops();
       setValues((m) => new Map([...m].filter(([key]) => !isPadClass(parseInt(key, 10)))));
@@ -127,10 +127,16 @@ interface LiveProps {
   watches: (cls: number, id: number, dir?: Direction) => boolean;
 }
 
-// An event carries every stick and trigger, or every motion axis, whichever one is subscribed.
+const both = (props: LiveProps, cls: number, id: number) =>
+  props.watches(cls, id, Direction.Positive) && props.watches(cls, id, Direction.Negative);
+// Whether every change of a value sends an event, so that its row is never out of date.
+const followed = (props: LiveProps, cls: number, id: number) =>
+  valueSpan(cls, id).min < 0 ? both(props, cls, id) : props.watches(cls, id, Direction.Positive);
+
 export function PadValues(props: LiveProps) {
-  const has = (cls: number, id: number) => props.pad.ids(cls).includes(id);
-  const watched = (cls: number) => props.pad.ids(cls).some((id) => props.watches(cls, id));
+  const stick = (x: number) => props.pad.stick(x).filter((id) => followed(props, PAD_AXIS, id));
+  // Every native report sends a watched motion axis, and the event carries all six.
+  const motion = (first: number) => props.pad.ids(PAD_MOTION).includes(first) && props.pad.ids(PAD_MOTION).some((id) => followed(props, PAD_MOTION, id));
   const axis = (ids: number[], name: (ids: number[]) => string): Row[] => {
     if (!ids.length) return [];
     const read = (v: LiveValue): string => {
@@ -140,25 +146,22 @@ export function PadValues(props: LiveProps) {
     };
     return [{ name: name(ids), key: at(PAD_AXIS, 0), text: read }];
   };
-  const trigger = (id: number) => axis(has(PAD_AXIS, id) ? [id] : [], () => props.pad.name(PAD_AXIS, id));
+  const trigger = (id: number) =>
+    axis(props.pad.ids(PAD_AXIS).filter((i) => i === id && followed(props, PAD_AXIS, i)), () => props.pad.name(PAD_AXIS, id));
   const rows = (): Row[] => [
-    ...(watched(PAD_AXIS)
-      ? [
-          ...axis(props.pad.stick(PadAxis.LeftX), stickLabel),
-          ...axis(props.pad.stick(PadAxis.RightX), stickLabel),
-          ...trigger(PadAxis.LeftTrigger),
-          ...trigger(PadAxis.RightTrigger),
-        ]
-      : []),
-    ...(watched(PAD_MOTION) && has(PAD_MOTION, PadMotion.GyroX)
+    ...axis(stick(PadAxis.LeftX), stickLabel),
+    ...axis(stick(PadAxis.RightX), stickLabel),
+    ...trigger(PadAxis.LeftTrigger),
+    ...trigger(PadAxis.RightTrigger),
+    ...(motion(PadMotion.GyroX)
       ? [{ name: 'Gyro', key: at(PAD_MOTION, 0), text: (v: LiveValue) => (v.kind === 'motion' ? triple(v.gyro, 1000, 1, '°/s') : '') }]
       : []),
-    ...(watched(PAD_MOTION) && has(PAD_MOTION, PadMotion.AccelX)
+    ...(motion(PadMotion.AccelX)
       ? [{ name: 'Accelerometer', key: at(PAD_MOTION, 0), text: (v: LiveValue) => (v.kind === 'motion' ? triple(v.accel, 1_000_000, 2, 'g') : '') }]
       : []),
     ...props.pad
       .ids(PAD_TOUCH)
-      .filter((id) => props.watches(PAD_TOUCH, id))
+      .filter((id) => both(props, PAD_TOUCH, id))
       .map((id) => ({
         name: props.pad.name(PAD_TOUCH, id),
         key: at(PAD_TOUCH, id),
@@ -168,7 +171,7 @@ export function PadValues(props: LiveProps) {
   ];
   return (
     <Show when={rows().length > 0}>
-      <Panel id="catch-pad" title="Pad values" transient>
+      <Panel id="catch-pad" title="Controller values" transient>
         <Values rows={rows()} values={props.values} none="No report yet" />
       </Panel>
     </Show>
@@ -191,11 +194,11 @@ export function PadOutput(props: LiveProps) {
   const rows = (): Row[] =>
     props.pad
       .ids(PAD_OUT)
-      .filter((id) => props.watches(PAD_OUT, id))
+      .filter((id) => followed(props, PAD_OUT, id))
       .map((id) => ({ name: props.pad.name(PAD_OUT, id), key: at(PAD_OUT, id), text: outputText(id) }));
   return (
     <Show when={rows().length > 0}>
-      <Panel id="catch-output" title="Game output" transient>
+      <Panel id="catch-output" title="Controller output" transient>
         <Values rows={rows()} values={props.values} none="Not set yet" />
       </Panel>
     </Show>
@@ -206,8 +209,7 @@ export function LitLights(props: LiveProps) {
   const rows = (): Row[] =>
     props.pad
       .ids(KEY_LIGHT)
-      // One edge alone never says when the light changed back.
-      .filter((id) => props.watches(KEY_LIGHT, id, Direction.Positive) && props.watches(KEY_LIGHT, id, Direction.Negative))
+      .filter((id) => both(props, KEY_LIGHT, id))
       .map((id) => ({
         name: props.pad.name(KEY_LIGHT, id),
         key: heldAt(KEY_LIGHT),

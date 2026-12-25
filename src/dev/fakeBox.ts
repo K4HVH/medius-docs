@@ -16,20 +16,20 @@
 //                                  a device the box refused, a Logitech mouse declaring 125 Hz, a Razer mouse
 //                                  measured at 125 Hz, a mouse that sends clicks late: each draws its offer on
 //                                  Overview, and all but razer125 take the fix
-//   refusedaudio                   a pad the box refused for its audio alone
+//   refusedaudio                   a controller the box refused for its audio alone
 //   nomouse, keyboard              nothing cloned, or a keyboard
 //   dualsense, xboxone, genericpad, steam
-//                                  a game pad: every control but paddles; one that reports on change; 12 numbered
-//                                  buttons and two sticks; a trackpad pad that is a mouse and keyboard too
-//   pedals, handbrake              a pad of three axes and no buttons, or of one axis and one button
-//   padoff, detach                 with a pad: its dongle with no pad connected, or a pad that disconnects 3 s after
-//                                  something is held on it
+//                                  a controller: every control but paddles; one that reports on change; 12
+//                                  numbered buttons and two sticks; trackpads, and a mouse and keyboard too
+//   pedals, handbrake              a controller of three axes and no buttons, or of one axis and one button
+//   padoff, detach                 with a controller: its dongle with none connected, or one that disconnects 3 s
+//                                  after something is held on it
 //   imperfect                      imperfect clones allowed (the Advanced tab's controls)
 //   fail                           every command the box is sent is refused
 //   transfers                      each TRANSFER ends the next way in turn, then with an unknown status
 //   lost                           the box stops answering 4 s after it connects
 //   logs                           a long device log with warnings, errors and a very long line
-//   events                         the box streams catch events once subscribed; with a pad, one in use
+//   events                         the box streams catch events once subscribed; with a controller, one in use
 //   gone, reverted                 an update whose box never comes back, or comes back on the old version
 //   clip                           a clip retained and playing
 //   full                           every table holding entries and every option away from its default
@@ -57,6 +57,7 @@ import {
   NO_PAD,
   PAD_AXIS,
   PAD_BTN,
+  PAD_FULL,
   PAD_OUT,
   PAD_STICK_MAX,
   PadAxis,
@@ -75,7 +76,6 @@ import {
   type CatchEvent,
   type CatchState,
   type DeviceInfo,
-  type LockEntry,
   type PadCaps,
   type Rate,
   type Version,
@@ -215,14 +215,11 @@ const ANSWERS: Record<string, unknown> = {
   queryFirmware: { device: chip, host: chip, slotSize: 0x1f0000, deviceStaged: false, hostStaged: false },
 };
 
-// The box lists a lock on both sides as one entry a side.
-const bothSides = (e: Omit<LockEntry, 'direction'>): LockEntry[] =>
-  [Direction.Positive, Direction.Negative].map((direction) => ({ ...e, direction }));
 const FULL = {
   locks: [
-    ...bothSides({ cls: LockClass.Axis, id: 0, scale: 40 }),
+    { cls: LockClass.Axis, id: 0, direction: Direction.Both, scale: 40 },
     { cls: LockClass.Axis, id: 1, direction: Direction.Negative, scale: -100 },
-    ...bothSides({ cls: LockClass.Button, id: 1, scale: 0 }),
+    { cls: LockClass.Button, id: 1, direction: Direction.Both, scale: 0 },
     { cls: LockClass.Key, id: 0x04, direction: Direction.Positive, scale: 0 },
   ],
   transforms: [
@@ -238,22 +235,23 @@ const FULL = {
   ],
   catches: [{ cls: CatchClass.HidIn, id: 0, dir: Direction.Positive, capture: 16, dropped: 4 }],
 };
-// The same tables on a pad, which has none of the mouse's controls.
+// The same tables on a controller, which has none of the mouse's controls.
 const FULL_PAD = {
   locks: [
-    ...bothSides({ cls: LockClass.PadAxis, id: PadAxis.LeftX, scale: 40 }),
+    { cls: LockClass.PadAxis, id: PadAxis.LeftX, direction: Direction.Both, scale: 40 },
     { cls: LockClass.PadAxis, id: PadAxis.LeftY, direction: Direction.Negative, scale: -100 },
     { cls: LockClass.PadButton, id: PadButton.South, direction: Direction.Positive, scale: 0 },
-    { cls: LockClass.PadOut, id: PadOut.MotorLow, direction: Direction.Positive, scale: 50 },
+    { cls: LockClass.PadOut, id: PadOut.MotorLow, direction: Direction.Both, scale: 50 },
   ],
   transforms: [
     { op: TransformOp.Remap, sclass: PAD_AXIS, sid: PadAxis.LeftX, dclass: PAD_BTN, did: PadButton.DpadLeft, level: -16000, amount: 0 },
     { op: TransformOp.Copy, sclass: PAD_AXIS, sid: PadAxis.RightTrigger, dclass: PAD_OUT, did: PadOut.MotorLow, level: 0, amount: TF_UNIT / 2 },
     { op: TransformOp.Remap, sclass: PAD_BTN, sid: PadButton.South, dclass: PAD_AXIS, did: PadAxis.LeftY, level: 0, amount: PAD_STICK_MAX },
+    { op: TransformOp.Swap, sclass: PAD_AXIS, sid: PadAxis.LeftTrigger, dclass: PAD_BTN, did: PadButton.LeftShoulder, level: 32768, amount: PAD_FULL },
   ],
   triggers: [
     { cls: PAD_AXIS, id: PadAxis.RightTrigger, edge: Direction.Positive, action: ClipOp.Start as const, consume: true, oncePerRun: false, level: 32768 },
-    { cls: PAD_OUT, id: PadOut.MotorLow, edge: Direction.Positive, action: ClipOp.Restart as const, consume: false, oncePerRun: false, level: 13107 },
+    { cls: PAD_OUT, id: PadOut.MotorLow, edge: Direction.Both, action: ClipOp.Restart as const, consume: false, oncePerRun: false, level: 13107 },
     { cls: CatchClass.Bus, id: 1, edge: Direction.Positive, action: ClipOp.Stop as const, consume: false, oncePerRun: false, level: 0 },
   ],
 };
@@ -353,7 +351,7 @@ function begin(frame: Uint8Array, events: SerialLinkEvents) {
 function stream(events: SerialLinkEvents) {
   if (streaming || !state.health().catchOn) return;
   streaming = true;
-  const watches = (cls: number, id: number) => state.attached === !!fakePad && state.watches(cls, id);
+  const watches = (cls: number, id: number, sides?: number[]) => state.attached === !!fakePad && state.watches(cls, id, sides);
   const script = fakePad ? padScript(fakePad.pad, watches) : on.has('keyboard') ? lightScript(watches) : null;
   let step = 0;
   const tick = setInterval(() => {
@@ -446,7 +444,7 @@ function devLink(port: SerialPort, events: SerialLinkEvents): SerialLink {
       if (on.has('detach') && !leaving && state.health().injectionActive) {
         leaving = true;
         setTimeout(() => {
-          const left = on.has('events') && fakePad ? atRest(fakePad.pad, (cls, id) => state.watches(cls, id)) : [];
+          const left = on.has('events') && fakePad ? atRest(fakePad.pad, (cls, id, sides) => state.watches(cls, id, sides)) : [];
           state.disconnectPad();
           for (const ev of left) events.onEvent?.(ev, eventSeq++ & 0xff);
         }, 3000);

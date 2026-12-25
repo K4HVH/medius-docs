@@ -38,7 +38,8 @@ import {
   LOCK_SCALE_PASS,
   LockClass,
   lockPayload,
-  lockRule,
+  isRelativeDirection,
+  isWeighed,
   MAX_PAYLOAD,
   MIN_PROTO_VER,
   moveCursorPayload,
@@ -489,15 +490,12 @@ export class SerialLink {
 
   // Weigh native input on a target and direction (§3.8).
   scale(target: LockTarget, direction: Direction, scale: number): Promise<void> {
-    // A frame outside the rule writes nothing and gets no reply.
-    const rule = lockRule(target);
-    if (!rule?.directions.includes(direction)) {
-      return Promise.reject(new Error(`that input has no ${Direction[direction]} direction to lock`));
+    // The box drops these with no reply.
+    if (!isWeighed(target) && (isRelativeDirection(direction) || scale < 0)) {
+      return Promise.reject(new Error('that input is down or up, so it has no bearing and nothing to reverse'));
     }
-    if (scale < rule.min) return Promise.reject(new Error('that input cannot be reversed'));
-    const dir = target.cls === LockClass.Media ? Direction.Both : direction;
     return this.send(
-      encode(FrameType.Lock, this.nextSeq(), lockPayload(target.cls, target.id, dir, scale)),
+      encode(FrameType.Lock, this.nextSeq(), lockPayload(target.cls, target.id, direction, scale)),
     );
   }
 
@@ -558,7 +556,7 @@ export class SerialLink {
     return this.send(encode(FrameType.Inject, this.nextSeq(), injectPayload(cls, id, action)));
   }
 
-  // Move a game pad's stick, trigger, sensor or finger to a value that stays until the next move (§3.1).
+  // Move a controller's stick, trigger, sensor or finger to a value that stays until the next move (§3.1).
   movePad(move: PadMove, flags = 0): Promise<void> {
     const payload = padMovePayload(move, flags);
     if (!payload) return Promise.reject(new Error('the box would refuse that move'));
