@@ -49,7 +49,7 @@ const AXES = ['X', 'Y', 'Z'];
 
 export function createClipValueDraft(pad: Pad): ClipValueDraft {
   const [picked, setPicked] = createSignal('');
-  // What was typed for each control; its first values stand until then.
+  // Typed values by control; an untouched control keeps its starting values.
   const [typed, setTyped] = createSignal<Record<string, number[]>>({});
   const [set, setSet] = createSignal<Record<string, OutputValue>>({});
   const [releases, setReleases] = createSignal(false);
@@ -140,7 +140,7 @@ export function ClipValueFields(props: { draft: ClipValueDraft }) {
                 onChange={(v) => d().setReleases(v === 'release')}
                 options={[
                   { value: 'set', label: 'Set' },
-                  { value: 'release', label: 'Let go' },
+                  { value: 'release', label: 'Release' },
                 ]}
               />
             </div>

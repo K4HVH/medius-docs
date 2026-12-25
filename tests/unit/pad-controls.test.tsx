@@ -211,7 +211,7 @@ describe('pad injection', () => {
     expect(moved()).toEqual([[MOTION_LEFT_STICK, [0, 0]]]);
   });
 
-  it('keeps a stick held on request, until Let go', async () => {
+  it('keeps a stick held on request, until Release', async () => {
     const { container } = render(() => <DeviceInject />);
     const sticks = panel(container, 'pad-sticks');
     fireEvent.click(within(sticks).getByRole('checkbox', { name: 'Keep held' }));
@@ -219,7 +219,7 @@ describe('pad injection', () => {
     fireEvent.pointerUp(stick(container), { pointerId: 1 });
     await settle();
     expect(moved()).toEqual([[MOTION_LEFT_STICK, [32767, 0]]]);
-    await click(sticks, 'Let go');
+    await click(sticks, 'Release');
     expect(moved()).toEqual([[MOTION_LEFT_STICK, [0, 0]]]);
   });
 
@@ -274,11 +274,11 @@ describe('outputs', () => {
     await click(effects, 'Set');
     expect(outputs()).toEqual([[`${PAD_OUT}:${PadOut.EffectRight}`, [2, 3, 7, 5, 0]]]);
     expect(chips(panel(container, 'inject-held'))).toEqual(['Right trigger effect Weapon, zones 3 to 7, strength 5/8']);
-    await click(effects, 'Let go');
+    await click(effects, 'Release');
     expect(outputs()).toEqual([]);
   });
 
-  it('keeps a light off once it is set off, until Let go', async () => {
+  it('keeps a light off once it is set off, until Release', async () => {
     const { container } = render(() => <DeviceInject />);
     const lights = panel(container, 'pad-lights');
     fireEvent.click(within(lights).getByRole('checkbox', { name: '1' }));
@@ -287,7 +287,7 @@ describe('outputs', () => {
     fireEvent.click(within(lights).getByRole('radio', { name: 'Off' }));
     await settle();
     expect(outputs()).toEqual([[`${PAD_OUT}:${PadOut.LightPlayer}`, [0b101]], [`${PAD_OUT}:${PadOut.LightMute}`, [0]]]);
-    await click(lights, 'Let go');
+    await click(lights, 'Release');
     expect(outputs()).toEqual([]);
   });
 
@@ -426,10 +426,10 @@ describe('pad transforms', () => {
   const pair = async (c: HTMLElement, op: string, from: [string, string], to: [string, string]) => {
     fireEvent.click(within(c).getByRole('radio', { name: op }));
     await settle();
-    await pick(c, 'From', from[0]);
-    await pick(c, 'Source', from[1]);
-    await pick(c, 'To', to[0]);
-    await pick(c, 'Target', to[1]);
+    await pick(c, 'From class', from[0]);
+    await pick(c, 'From control', from[1]);
+    await pick(c, 'To class', to[0]);
+    await pick(c, 'To control', to[1]);
   };
   const fields = (c: HTMLElement) => within(c).queryAllByRole('spinbutton').map((f) => f.closest('.fw-s')!.querySelector('label')!.textContent);
 
@@ -437,15 +437,16 @@ describe('pad transforms', () => {
     clone(NO_PAD, 0, 0b1110n);
     const { container } = render(() => <DeviceTransform />);
     const classes = within(container).getAllByRole('radio').map((r) => r.textContent);
-    expect(classes).toEqual(['Swap', 'Remap', 'Copy', 'Key', 'Keyboard light', 'Key', 'Keyboard light']);
+    expect(classes).toEqual(['Swap', 'Remap', 'Copy']);
+    expect(names(await list(container, 'From class'))).toEqual(['Key', 'Keyboard light']);
     await click(container, 'Apply');
     expect(box().transforms().entries).toHaveLength(1);
   });
 
   it('swaps a control with any other of its kind', async () => {
     const { container } = render(() => <DeviceTransform />);
-    await pick(container, 'From', 'Stick or trigger');
-    await pick(container, 'Control', 'Left trigger');
+    await pick(container, 'From class', 'Stick or trigger');
+    await pick(container, 'From control', 'Left trigger');
     expect(names(await list(container, 'With control'))).toEqual(['Left stick X', 'Left stick Y', 'Right stick X', 'Right stick Y', 'Right trigger']);
     await click(container, 'Apply');
     expect(box().transforms().entries).toEqual([
@@ -508,7 +509,7 @@ describe('pad clips', () => {
     const { container } = render(() => <DeviceClip />);
     const settings = panel(container, 'clip-settings');
     const scopes = within(settings).getAllByRole('checkbox').map((c) => c.closest('label')?.textContent);
-    expect(scopes).toEqual(['Replayable (kept after playing)', 'Loop', 'Pad buttons', 'Sticks and triggers', 'Motion and fingers']);
+    expect(scopes).toEqual(['Replayable (kept after playing)', 'Loop', 'Pad buttons', 'Sticks and triggers', 'Pad motion and fingers']);
     fireEvent.click(within(settings).getByRole('checkbox', { name: 'Sticks and triggers' }));
     await settle();
     expect(box().clip().autolock).toBe(0x40);
@@ -604,7 +605,7 @@ describe('a pad with few controls, on every tab', () => {
     fireEvent.pointerDown(within(inject).getByRole('button', { name: 'Push right stick right' }));
     expect(chips(panel(c, 'inject-held'))).toEqual(['Right stick X 100%']);
     expect(names(await list(tab(c, 'locks'), 'Input'))).toEqual(['Every stick', 'Left stick X', 'Left stick Y', 'Right stick X']);
-    expect(names(await list(tab(c, 'transforms'), 'Control'))).toEqual(['Left stick X', 'Left stick Y', 'Right stick X']);
+    expect(names(await list(tab(c, 'transforms'), 'From control'))).toEqual(['Left stick X', 'Left stick Y', 'Right stick X']);
     expect(names(await list(tab(c, 'catch'), 'Preset'))).toEqual(['Pad sticks', 'Raw endpoints', 'Bus events']);
     const build = panel(tab(c, 'clips'), 'clip-build');
     expect(names(await list(build, 'Tick'))).toEqual(['Pad value', 'Wait', 'Raw report', 'Control transfer']);
@@ -617,7 +618,7 @@ describe('a pad with few controls, on every tab', () => {
   it.each([['plugged in first', HANDBRAKE], ['after another pad', DUALSENSE]])('a handbrake, %s', async (_, first) => {
     const c = start(first, HANDBRAKE, Control);
     const inject = tab(c, 'injection');
-    expect(panels(inject)).toEqual(['pad-sticks', 'any-input', 'pad-buttons', 'inject-held']);
+    expect(panels(inject)).toEqual(['pad-sticks', 'pad-buttons', 'inject-held', 'any-input']);
     expect(arrows(inject)).toEqual(['Push left stick left', 'Push left stick right']);
     expect(within(tab(c, 'locks')).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Stick', 'Pad button']);
     expect(within(within(tab(c, 'transforms')).getByRole('radiogroup', { name: 'Operation' })).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Remap', 'Copy']);
@@ -632,11 +633,11 @@ describe('a pad with few controls, on every tab', () => {
     expect(panels(tab(c, 'advanced'))).toEqual(['rewrite-rules', 'descriptor-patches', 'raw-report', 'control-transfer']);
   });
 
-  it.each([['pedals', PEDALS, '0'], ['a handbrake', HANDBRAKE, '1']])('%s on the Device page', (_, pad, buttons) => {
+  it.each([['pedals', PEDALS, 'Left stick, Right stick'], ['a handbrake', HANDBRAKE, 'Left stick']])('%s on the Device page', (_, pad, fields) => {
     const c = start(pad, pad, Device);
     expect(panels(tab(c, 'overview'))).toEqual(['your-box', 'status', 'performance', 'capabilities']);
-    const row = [...panel(c, 'capabilities').querySelectorAll('tr')].find((r) => r.firstElementChild!.textContent === 'Buttons');
-    expect(row?.lastElementChild!.textContent).toBe(buttons);
+    const row = [...panel(c, 'capabilities').querySelectorAll('tr')].find((r) => r.firstElementChild!.textContent === 'Fields');
+    expect(row?.lastElementChild!.textContent).toBe(fields);
     expect(panels(tab(c, 'options'))).toContain('imperfect-clone');
     expect(panels(tab(c, 'log'))).toEqual(['device-log']);
   });

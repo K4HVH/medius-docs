@@ -1,5 +1,4 @@
-// What this page has set on the device that stays until it's changed: a pad's sticks, triggers, sensors, motors,
-// effects and lights, and a keyboard's lights.
+// What this page has set that stays until it's changed: a pad's values and outputs, and a keyboard's lights.
 
 import { type Accessor, createSignal } from 'solid-js';
 import {
@@ -43,7 +42,7 @@ const isCleared = (s: Setting): boolean =>
   isMove(s) ? !isFingerMotion(s.motion) && s.values.every((v) => v === 0) : s.value === null;
 
 export interface PadValues {
-  // Everything set, a finger's position left out: it outlasts the press, and puts nothing on the pad by itself.
+  // Everything set except finger positions, which reach the PC only while a finger is down.
   list: Accessor<Setting[]>;
   any: (which: Takes) => boolean;
   // A move's number or a motor's level, 0 when not set.
@@ -59,7 +58,7 @@ export interface PadValues {
   release: (cls: number, id: number) => void;
   letGo: (which: Takes) => void;
   letGoOf: (key: string) => void;
-  // For values the box has let go of by itself.
+  // For values the box has already released.
   forget: (which: Takes) => void;
 }
 
@@ -156,9 +155,9 @@ export function createPadValues(send: (s: Setting) => Promise<boolean>): PadValu
   };
 }
 
-// One setting in words: a stick by the axes the pad has of it, a finger by its position.
+// One setting in words; a stick names only the axes the pad has.
 export function settingText(s: Setting, pad: Pad): string {
-  if (!isMove(s)) return `${pad.name(s.cls, s.id)} ${s.value ? outputText(s.id, s.value) : 'let go'}`;
+  if (!isMove(s)) return `${pad.name(s.cls, s.id)} ${s.value ? outputText(s.id, s.value) : 'released'}`;
   const [{ cls, id }] = controlsOf(s);
   if (cls === PAD_TOUCH) return `${pad.name(cls, id)} at ${s.values.map((v) => `${percentOf(v)}%`).join(', ')}`;
   if (isPadStick(cls, id)) {

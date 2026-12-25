@@ -1,5 +1,4 @@
-// One output's value: a motor's level, a trigger effect, a light. The Injection tab sets it as it changes; a clip's
-// tick keeps it as a draft.
+// The Injection tab sends each change to an output; a clip's tick keeps it as a draft.
 
 import { For, Show } from 'solid-js';
 import { Button } from '../../../components/inputs/Button';
@@ -57,18 +56,19 @@ export function EffectFields(props: { name: string; value: Effect; onChange: (v:
           {number('First zone', 'start', weapon() ? WEAPON_ZONE_MIN : 0, weapon() ? WEAPON_ZONE_MAX - 1 : EFFECT_ZONE_MAX)}
           {number('Last zone', 'end', props.value.start + (weapon() ? 1 : 0), weapon() ? WEAPON_ZONE_MAX : EFFECT_ZONE_MAX)}
           {number('Strength', 'strength', 1, EFFECT_STRENGTH_MAX)}
-          <Show when={props.value.type === PadEffect.Vibration}>{number('Hz', 'hz', 1, 255)}</Show>
+          <Show when={props.value.type === PadEffect.Vibration}>{number('Frequency (Hz)', 'hz', 1, 255)}</Show>
         </div>
       </Show>
     </>
   );
 }
 
-// `value` null while the game's stands, so nothing is picked.
+// `value` is null while the game's value is in force, and then nothing is picked.
 export function OutputField(props: {
   pad: Pad;
   cls: number;
   id: number;
+  label?: string;
   value: OutputValue | null;
   onChange: (v: OutputValue) => void;
 }) {
@@ -86,7 +86,7 @@ export function OutputField(props: {
     />
   );
   const colour = () => (props.value?.kind === 'colour' ? props.value : null);
-  // While the game's value stands, these show 0 already, so choosing 0 takes a button.
+  // While the game's value is in force these fields already show 0, so setting 0 takes a button.
   const canDarken = () => props.cls === PAD_OUT && [PadOut.LightColour, PadOut.LightPlayer, PadOut.LightGuide].includes(props.id);
   const dark = () => (colour() ? colourText(colour()!) === '#000000' : props.value !== null && level() === 0);
   const darken = () => (props.id === PadOut.LightColour ? props.onChange({ kind: 'colour', r: 0, g: 0, b: 0 }) : light(0));
@@ -147,7 +147,7 @@ export function OutputField(props: {
       fallback={<EffectFields name={field()} value={props.value as Effect} onChange={props.onChange} />}
     >
       <div class="labelled">
-        <span class="field-l">{name()}</span>
+        <span class="field-l">{props.label ?? name()}</span>
         <Show when={canDarken()} fallback={control()}>
           <div class="acts mid">
             {control()}

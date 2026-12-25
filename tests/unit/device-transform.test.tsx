@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, cleanup, fireEvent } from '@solidjs/testing-library';
+import { render, cleanup, fireEvent, within } from '@solidjs/testing-library';
 import { LockAxis, LockClass, TF_UNIT, TransformOp } from '../../src/dashboard/protocol';
 
 // The card addresses the whole space the box takes, which is the part a radio of fixed axes could
@@ -40,12 +40,16 @@ afterEach(() => {
   mock.entries = [];
 });
 
-// The usage list is read off the document, and it only exists once the dropdown is open. `which`
-// picks source or destination.
-const openOptions = async (container: HTMLElement, which: number): Promise<string[]> => {
-  fireEvent.click([...container.querySelectorAll('.dd-b')][which] as HTMLElement);
+// The usage list is read off the document, and it only exists once the dropdown is open.
+const open = async (container: HTMLElement, name: string): Promise<HTMLElement[]> => {
+  fireEvent.click(within(container).getByRole('button', { name: new RegExp(`^${name}`) }));
   await settle();
-  return [...document.querySelectorAll('[role="option"]')].map((o) => o.textContent ?? '');
+  return [...document.querySelectorAll<HTMLElement>('[role="option"]')];
+};
+const openOptions = async (container: HTMLElement, name: string) => (await open(container, name)).map((o) => o.textContent ?? '');
+const pick = async (container: HTMLElement, name: string, option: string) => {
+  fireEvent.click((await open(container, name)).find((o) => o.textContent === option)!);
+  await settle();
 };
 
 describe('DeviceTransform', () => {
@@ -67,17 +71,13 @@ describe('DeviceTransform', () => {
   });
 
   it('reaches a button to key remap, which no fixed axis list could address', async () => {
-    const { getByText, getAllByRole, container } = render(() => <DeviceTransform />);
+    const { getByText, container } = render(() => <DeviceTransform />);
     fireEvent.click(getByText('Remap'));
     await settle();
-    // The From row first, then the To row.
-    fireEvent.click(getAllByRole('radio', { name: 'Button' })[0]);
-    await settle();
-    expect(getAllByRole('radio', { name: 'Media' })).toHaveLength(2);
-    fireEvent.click(getAllByRole('radio', { name: 'Key' })[1]);
-    await settle();
+    await pick(container, 'From class', 'Button');
+    await pick(container, 'To class', 'Key');
     // The whole keyboard page, not a shortlist.
-    expect((await openOptions(container as HTMLElement, 1)).length).toBeGreaterThan(20);
+    expect((await openOptions(container, 'To control')).length).toBeGreaterThan(20);
     fireEvent.click(getByText('Apply'));
     await settle();
     expect(mock.sent).toHaveLength(1);
@@ -101,15 +101,14 @@ describe('DeviceTransform', () => {
 
   it('leaves the source out of its targets', async () => {
     const { container } = render(() => <DeviceTransform />);
-    expect(await openOptions(container as HTMLElement, 1)).toEqual(['Y (up/down)', 'Wheel', 'Pan (horizontal scroll)']);
+    expect(await openOptions(container, 'With control')).toEqual(['Y (up/down)', 'Wheel', 'Pan (horizontal scroll)']);
   });
 
   it('refuses a level or an amount of 0, which the box would drop with no reply', async () => {
-    const { getByText, getAllByRole, container, findByRole } = render(() => <DeviceTransform />);
+    const { getByText, container, findByRole } = render(() => <DeviceTransform />);
     fireEvent.click(getByText('Remap'));
     await settle();
-    fireEvent.click(getAllByRole('radio', { name: 'Button' })[1]);
-    await settle();
+    await pick(container, 'To class', 'Button');
     const level = container.querySelector<HTMLInputElement>('input[name="transform-level"]')!;
     fireEvent.input(level, { target: { value: '0' } });
     fireEvent.blur(level);
@@ -117,7 +116,7 @@ describe('DeviceTransform', () => {
     fireEvent.click(getByText('Apply'));
     await settle();
     expect(mock.sent).toHaveLength(0);
-    expect((await findByRole('alert')).textContent).toBe('The level must be more or less than 0.');
+    expect((await findByRole('alert')).textContent).toBe("The level can't be 0.");
   });
 
   it('names a read-back entry by its fields', async () => {

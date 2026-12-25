@@ -49,6 +49,10 @@ const stats = {
 
 afterEach(cleanup);
 
+// The value cell beside a row's label.
+const row = (container: HTMLElement, label: string) =>
+  [...container.querySelectorAll('tr')].find((tr) => tr.firstElementChild?.textContent === label)?.lastElementChild;
+
 describe('DeviceInfo: one Capabilities card', () => {
   it('over-capacity keyboard: keyboard caps + a "Full clone: No" row, no prose card', async () => {
     mock.health = health({ kbdAttached: true });
@@ -65,11 +69,10 @@ describe('DeviceInfo: one Capabilities card', () => {
     const { findByText, queryByText, container } = render(() => <DeviceInfo />);
     await findByText('Capabilities');                 // one unified card
     await findByText('Rollover');                      // keyboard section (rollover row is keyboard-only)
-    await findByText('Media keys');                    // a capability chip
-    await findByText('Caps Lock');                     // one of its lights
+    expect(row(container, 'Fields')?.textContent).toBe('Media keys, Report ID');
+    expect(row(container, 'Lights')?.textContent).toBe('Num Lock, Caps Lock, Scroll Lock');
     await findByText('Huntsman Mini');                  // the cloned device's product name
-    // the cloned device's kind, capitalised, shown as a chip (distinct from the section header):
-    expect([...container.querySelectorAll('.chip__label')].map((e) => e.textContent)).toContain('Keyboard');
+    expect(row(container, 'Kind')?.textContent).toBe('Keyboard');
     await findByText(/31E3:1232/);                     // the cloned device's USB id
     await findByText('Full clone');                    // over-capacity as a terse row...
     await findByText(/over box capacity/i); // ...not a prose card
@@ -96,13 +99,13 @@ describe('DeviceInfo: one Capabilities card', () => {
     const { findByText, queryByText, container } = render(() => <DeviceInfo />);
     await findByText('Capabilities');
     await findByText('Buttons');          // mouse section (buttons row is mouse-only)
-    await findByText('Wheel');            // a capability chip
+    expect(row(container, 'Fields')?.textContent).toBe('X axis, Y axis, Wheel');
     await findByText('G502 HERO');        // the cloned device's product name
-    // the cloned device's kind, capitalised, shown as a chip:
-    expect([...container.querySelectorAll('.chip__label')].map((e) => e.textContent)).toContain('Mouse');
+    expect(row(container, 'Kind')?.textContent).toBe('Mouse');
     await findByText(/046D:C08B/);
     await findByText('Full clone');
-    await findByText('Yes');              // full-clone success chip
+    await findByText('Yes');
+    expect(container.querySelector('#capabilities .chip')).toBeNull();
     expect(queryByText('Keyboard')).toBeNull();   // no keyboard section, and the kind isn't keyboard
   });
 });
@@ -206,20 +209,18 @@ describe('DeviceInfo: the Performance card', () => {
     mock.imperfect = { allowed: false, overCapacity: false, cloneImperfect: false };
   };
 
-  const chip = (container: HTMLElement, row: string) =>
-    [...container.querySelectorAll('tr')].find((tr) => tr.firstElementChild?.textContent === row)?.querySelector('.chip');
+  const chip = (container: HTMLElement, label: string) => row(container, label)?.querySelector('.chip');
 
-  it('a box losing nothing shows every counter at zero', async () => {
+  it('a box losing nothing shows every counter at zero, with no badge', async () => {
     mouse();
     mock.stats = stats;
     const { findByText, container } = render(() => <DeviceInfo />);
     await findByText('PC delivery');
-    expect(chip(container, 'PC delivery')?.textContent).toBe('0 dropped, 0 recovered');
-    expect(chip(container, 'Device link')?.textContent).toBe('0 dropped');
-    expect(chip(container, 'Host link')?.textContent).toBe('0 dropped');
-    expect(chip(container, 'Relay')?.textContent).toBe('0 dropped');
-    expect(container.querySelector('.chip--warning')).toBeNull();
-    expect(container.querySelector('.chip--info')).toBeNull();
+    expect(row(container, 'PC delivery')?.textContent).toBe('0 dropped, 0 recovered');
+    expect(row(container, 'Device link')?.textContent).toBe('0 dropped');
+    expect(row(container, 'Host link')?.textContent).toBe('0 dropped');
+    expect(row(container, 'Relay')?.textContent).toBe('0 dropped');
+    expect(container.querySelector('#performance .chip')).toBeNull();
   });
 
   it('each counter shows its count on a separate row', async () => {

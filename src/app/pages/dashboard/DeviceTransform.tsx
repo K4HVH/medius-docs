@@ -97,8 +97,7 @@ const DeviceTransform = () => {
       (cls, id) => !(cls === s.cls && id === s.id) && (!swapping() || controlKind(cls, id) === controlKind(s.cls, s.id)),
     );
   });
-  // What a control most likely trades places with: X with Y, a stick's axis with the other stick's, one trigger
-  // with the other.
+  // The first target offered: Y for X, the same axis of the other stick, or the other trigger.
   const counterpart = ({ cls, id }: UsageValue): UsageValue => {
     if (cls === INJ_AXIS) return { cls, id: id === LockAxis.X ? LockAxis.Y : LockAxis.X };
     if (cls === PAD_AXIS) return { cls, id: isPadTrigger(cls, id) ? id ^ 1 : id ^ 2 };
@@ -115,8 +114,7 @@ const DeviceTransform = () => {
   const kindOf = (u: UsageValue) => controlKind(u.cls, u.id);
   const levelSpan = () => valueSpan(source().cls, source().id);
   const valueUnit = () => valueSpan(dest().cls, dest().id);
-  // A full stick or trigger is tens of thousands and a quick mouse thousands of counts a second, so each starts
-  // near the other's size.
+  // A full stick is 32767 and a quick mouse thousands of counts/s, so the factor between them doesn't start at 1.
   const firstAmount = () => {
     if (use()?.amount === 'value') return valueUnit().max;
     if (use()?.amount === 'rate') return dest().id >= LockAxis.Wheel ? 20 : 400;
@@ -124,7 +122,7 @@ const DeviceTransform = () => {
     return kindOf(dest()) === 'motion' ? 0.05 : 10;
   };
   const firstLevel = () => (use()?.level === 'counts' ? 40 : Math.max(1, Math.round(levelSpan().max / 2)));
-  // What was typed for each pair; the first figures stand until then.
+  // Typed figures by pair; an untouched pair keeps its starting ones.
   const [typed, setTyped] = createSignal<Record<string, { level?: number; amount?: number }>>({});
   const level = () => typed()[pair()]?.level ?? firstLevel();
   const amount = () => typed()[pair()]?.amount ?? firstAmount();
@@ -135,7 +133,7 @@ const DeviceTransform = () => {
       const s = valueUnit();
       return { label: unitLabel('Value', s), min: s.min < 0 ? -s.typed : 1, max: s.typed, digits: spanDigits(s) };
     }
-    if (use()?.amount === 'rate') return { label: 'Counts a second', min: -1_000_000, max: 1_000_000, digits: 0 };
+    if (use()?.amount === 'rate') return { label: 'Counts per second', min: -1_000_000, max: 1_000_000, digits: 0 };
     return { label: 'Factor', min: -32767, max: 32767, digits: 4 };
   };
 
@@ -153,12 +151,12 @@ const DeviceTransform = () => {
     };
   };
 
-  // The box drops a transform with a 0 it can't use, with no error, so it is refused here.
+  // The box sends no reply when it drops a transform with a level or amount of 0, so refuse it here.
   const apply = () =>
     cmd.run(async () => {
       const t = build();
-      if (use()?.level && t.level === 0) throw new Error('The level must be more or less than 0.');
-      if (use()?.amount && t.amount === 0) throw new Error(`${amountField().label.replace(/ \(.*/, '')} must be more or less than 0.`);
+      if (use()?.level && t.level === 0) throw new Error("The level can't be 0.");
+      if (use()?.amount && t.amount === 0) throw new Error(`${amountField().label.replace(/ \(.*/, '')} can't be 0.`);
       await dash.link()!.setTransform(t);
     });
   const remove = (t: Transform) => cmd.run(() => dash.link()!.removeTransform(t));
@@ -172,7 +170,7 @@ const DeviceTransform = () => {
     <Show when={dash.status() === 'connected'}>
       <Panels>
         <Panel id="transform" title="Transform">
-          <Show when={ops().length > 0} fallback={<p class="mut">{total() ? 'This device has one control, so nothing to give it to.' : 'Nothing cloned to transform.'}</p>}>
+          <Show when={ops().length > 0} fallback={<p class="mut">{total() ? 'This device has one control. A transform needs two.' : 'Nothing cloned to transform.'}</p>}>
             <div class="labelled">
               <span class="field-l">Operation</span>
               <Segmented name="transform-op" label="Operation" value={String(op())} onChange={setOp} options={ops()} />
@@ -183,16 +181,18 @@ const DeviceTransform = () => {
               name="transform-source"
               value={source()}
               onChange={setPickedSource}
+              row
               classLabel="From"
-              usageLabel={swapping() ? 'Control' : 'Source'}
+              usageLabel="Control"
             />
             <UsagePicker
               classes={destClasses()}
               name="transform-dest"
               value={dest()}
               onChange={setDest}
-              classLabel="To"
-              usageLabel={swapping() ? 'With control' : 'Target'}
+              row
+              classLabel={swapping() ? 'With' : 'To'}
+              usageLabel="Control"
             />
             <Show when={use()?.level || use()?.amount}>
               <div class="fields">
@@ -200,7 +200,7 @@ const DeviceTransform = () => {
                   <div class="fw-s">
                     <NumberInput
                       name="transform-level"
-                      label={use()?.level === 'counts' ? 'Counts a press' : unitLabel('Level', levelSpan())}
+                      label={use()?.level === 'counts' ? 'Counts per press' : unitLabel('Level', levelSpan())}
                       value={level()}
                       min={levelSpan().min < 0 ? -levelSpan().typed : 1}
                       max={levelSpan().typed}
@@ -249,11 +249,11 @@ const DeviceTransform = () => {
           id="active-transforms"
           title="Active"
           aside={
-            <div class="pr">
+            <div class="pr" style={{ visibility: active().length > 0 ? 'visible' : 'hidden' }}>
               <span class="caps">
                 {active().length}/{TRANSFORM_MAX_ENTRIES}
               </span>
-              <Button variant="subtle" disabled={cmd.busy() || active().length === 0} onClick={clearAll}>
+              <Button variant="subtle" disabled={cmd.busy()} onClick={clearAll}>
                 Clear all
               </Button>
             </div>

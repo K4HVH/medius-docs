@@ -1,10 +1,8 @@
-// Controls that act only while something is pressed. Each can stop in more ways than a pointerup, and one
-// that misses its stop leaves an input down on the game PC.
+// Controls that act only while pressed. A press can end with no pointerup, and a missed end leaves an input held.
 
 import { type Accessor, createSignal, onCleanup } from 'solid-js';
 
-// For a button held by the pointer, or by Space or Enter. `stop` runs once for each `start`, also when the
-// button goes away while it is down. Call it once for each button, never inside a spread that a poll re-runs.
+// Call once per button, never inside a spread that a poll re-runs: a new `down` would miss the end of a press.
 export function whilePressed(start: () => void, stop: () => void) {
   let down = false;
   const begin = () => {

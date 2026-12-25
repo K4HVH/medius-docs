@@ -103,7 +103,7 @@ const CLASS_NAMES: Record<number, string> = {
   [CatchClass.Bus]: 'bus',
   [CatchClass.ClipTransfer]: 'clip-transfer',
   [CatchClass.PadButton]: 'pad-buttons',
-  [CatchClass.PadAxis]: 'pad-sticks',
+  [CatchClass.PadAxis]: 'pad-sticks-triggers',
   [CatchClass.PadMotion]: 'pad-motion',
   [CatchClass.PadTouch]: 'pad-touch',
   [CatchClass.PadOut]: 'pad-output',
@@ -111,7 +111,7 @@ const CLASS_NAMES: Record<number, string> = {
   [CatchClass.Any]: 'everything',
 };
 
-// The classes whose ids the clone names.
+// One control of these is picked by name; the other classes take an id.
 const isNamedClass = (cls: number) => isPadClass(cls) || cls === KEY_LIGHT;
 // These and classes 0-3 carry decoded events, not bytes, so they take no capture length.
 const isInputClass = (cls: number) => cls <= CatchClass.Axis || isNamedClass(cls);
@@ -233,7 +233,7 @@ const eventBody = (e: InputEventEntry, pad: PadKind): string => {
   }
   const snap = e.ev.snapshot;
   const ids = snap.usages.map((u) => usageName(u.cls, u.id, pad)).join(isNamedClass(snap.cls) ? ', ' : ' ') || '(none)';
-  // No edge: what was held as the subscription began.
+  // Direction Both marks the state sent as a subscription starts.
   return `${CLASS_NAMES[snap.cls] ?? 'usages'} [${ids}]${snap.dir === Direction.Both ? ' at start' : ''}`;
 };
 
@@ -265,7 +265,6 @@ const classOption = (cls: number) => ({
   label: `${CLASS_NAMES[cls]} (${cls === CatchClass.Any ? 'any' : cls})`,
 });
 
-// What each chip under Events by kind counts.
 const kindOf = ({ ev }: InputEventEntry): string => {
   if (ev.kind === 'motion') return 'Motion';
   if (ev.kind === 'traffic') return 'Traffic';
@@ -286,7 +285,7 @@ const DeviceEventCatch = () => {
   const padPreset = () =>
     [
       ...(pad.ids(PAD_BTN).length ? ['buttons'] : []),
-      ...pad.axes().slice(0, 1).map((a) => `${a}s`),
+      ...pad.axes().map((a) => `${a}s`),
       ...(pad.ids(PAD_TOUCH).length ? ['fingers'] : []),
     ].join(', ');
   const presets = () => [
@@ -533,8 +532,7 @@ const DeviceEventCatch = () => {
     });
   };
 
-  // What is held in each class watched, null until a snapshot arrives. One edge alone never says when an input
-  // changed back.
+  // Null before a snapshot arrives. An input watched on one edge is left out, as nothing says when it changes back.
   const held = createMemo((): string[] | null => {
     const both = (c: number, id: number) =>
       covers(active(), c, id, Direction.Positive) && covers(active(), c, id, Direction.Negative);
@@ -562,7 +560,7 @@ const DeviceEventCatch = () => {
 
   const clockLine = createMemo(() => {
     const c = catchState()?.clock;
-    if (!c || c.ageMs === null) return 'Cross-chip clock not measured.';
+    if (!c || c.ageMs === null) return null;
     return `The mouse-side chip's clock leads the main chip's by ${ms(c.offsetUs)} ms, +/- ${ms(c.delayUs)} ms, measured ${c.ageMs} ms ago.`;
   });
 
@@ -776,17 +774,19 @@ const DeviceEventCatch = () => {
             <LitLights pad={pad} values={live.values()} watches={(c, i, d) => covers(active(), c, i, d)} />
           </Show>
 
-          <Panel id="catch-kinds" title="Events by kind">
-            <div class="chips">
-              <Index each={kindCounts()}>
-                {(k) => (
-                  <Chip variant={k().n > 0 ? 'info' : 'neutral'}>
-                    {k().name} {k().n}
-                  </Chip>
-                )}
-              </Index>
-            </div>
-          </Panel>
+          <Show when={streaming() || events().length > 0}>
+            <Panel id="catch-kinds" title="Events by kind" transient>
+              <div class="chips">
+                <Index each={kindCounts()}>
+                  {(k) => (
+                    <Chip variant={k().n > 0 ? 'info' : 'neutral'}>
+                      {k().name} {k().n}
+                    </Chip>
+                  )}
+                </Index>
+              </div>
+            </Panel>
+          </Show>
         </Stack>
 
         <Stack>
@@ -819,9 +819,11 @@ const DeviceEventCatch = () => {
             </Show>
           </Panel>
 
-          <Panel id="catch-clock" title="Clock">
-            <p class="mut">{clockLine()}</p>
-          </Panel>
+          <Show when={clockLine()}>
+            <Panel id="catch-clock" title="Clock" transient>
+              <p class="mut">{clockLine()}</p>
+            </Panel>
+          </Show>
         </Stack>
       </Panels>
     </Show>

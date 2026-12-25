@@ -84,7 +84,7 @@ export interface BoxSession {
   pollUnreadable: Poller['unreadable'];
   // Re-read now; call after a write.
   refreshPoll: Poller['refresh'];
-  // RESET: the box lets go of everything but patches. `clears` counts them, so a card can tell one from a lapse.
+  // Sends a RESET. `clears` counts them, so a card can tell one from a release the box made unprompted.
   clearAll: () => Promise<void>;
   clears: Accessor<number>;
   updateProgress: Accessor<FlashProgress | null>;

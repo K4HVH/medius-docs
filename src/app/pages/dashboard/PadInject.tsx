@@ -1,5 +1,4 @@
-// The Injection tab's game pad and keyboard light panels. A drag starts from the value in place and counts travel
-// from where the pointer went down, so pressing alone changes nothing.
+// The Injection tab's pad and keyboard light panels. A drag starts from the current value, so a press sets nothing.
 
 import { For, Index, Show, createSignal } from 'solid-js';
 import { Button } from '../../../components/inputs/Button';
@@ -42,7 +41,7 @@ const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(ma
 
 const onPad = (v: number) => clamp(Math.round(v), 0, PAD_FULL);
 
-// The far edge of a stick, in px of travel.
+// Px of drag from a stick's centre to its edge.
 const STICK_TRAVEL = 80;
 
 // Whether a panel's values outlast the press that set them.
@@ -62,7 +61,7 @@ function KeepHeld(props: { keep: ReturnType<typeof createKeep>; held: boolean; l
     <div class="acts mid">
       <Checkbox label="Keep held" checked={props.keep.keep()} onChange={props.keep.choose} />
       <Button variant="subtle" disabled={!props.held} onClick={props.letGo}>
-        Let go
+        Release
       </Button>
     </div>
   );
@@ -142,8 +141,7 @@ export function PadSticks(props: PadPanel) {
   );
 }
 
-// One control's value on a hairline, drawn as the Range slider is. The arrow keys step it, and it lets go when it
-// loses the focus.
+// An arrow key has no pointerup to release its value, so losing the focus does.
 function ValueBar(props: { name: string; span: ValueSpan; value: number; onSet: (v: number) => void; onRelease: () => void }) {
   let track!: HTMLDivElement;
   let from = 0;
@@ -227,7 +225,7 @@ export const PadTriggers = (props: PadPanel) => (
 );
 export const PadMotors = (props: PadPanel) => <PadBars {...props} id="pad-motors" title="Motors" cls={PAD_OUT} takes={isPadMotor} />;
 export const PadMotionBars = (props: PadPanel) => (
-  <PadBars {...props} id="pad-motion" title="Motion" cls={PAD_MOTION} takes={(cls) => cls === PAD_MOTION} />
+  <PadBars {...props} id="pad-motion" title="Pad motion" cls={PAD_MOTION} takes={(cls) => cls === PAD_MOTION} />
 );
 
 const isEffect: Takes = (cls, id) => outputKind(cls, id) === 'effect';
@@ -258,7 +256,7 @@ export function PadEffects(props: PadPanel) {
           Set
         </Button>
         <Button variant="subtle" disabled={!props.values.output(PAD_OUT, id())} onClick={() => props.values.release(PAD_OUT, id())}>
-          Let go
+          Release
         </Button>
       </div>
       <props.Refused panel="pad-effects" />
@@ -266,7 +264,13 @@ export function PadEffects(props: PadPanel) {
   );
 }
 
-// A light stays as set until it's let go.
+// The panel's title says light: "Light colour" reads Colour, "Player lights" Player.
+const lightLabel = (name: string) => {
+  const short = name.replace(/^Light /, '').replace(/ lights?$/, '');
+  return short[0].toUpperCase() + short.slice(1);
+};
+
+// A light has no Keep held: it stays set until released.
 function Lights(props: PadPanel & { id: string; title: string; cls: number; takes: Takes }) {
   const ids = () => props.pad.ids(props.cls).filter((id) => props.takes(props.cls, id));
   return (
@@ -277,6 +281,7 @@ function Lights(props: PadPanel & { id: string; title: string; cls: number; take
             pad={props.pad}
             cls={props.cls}
             id={id()}
+            label={lightLabel(props.pad.name(props.cls, id()))}
             value={props.values.output(props.cls, id())}
             onChange={(value: OutputValue) => props.values.set({ cls: props.cls, id: id(), value })}
           />
@@ -284,7 +289,7 @@ function Lights(props: PadPanel & { id: string; title: string; cls: number; take
       </Index>
       <div class="acts">
         <Button variant="secondary" disabled={!props.values.any(props.takes)} onClick={() => props.values.letGo(props.takes)}>
-          Let go
+          Release
         </Button>
       </div>
       <props.Refused panel={props.id} />
@@ -296,14 +301,13 @@ export const KeyLights = (props: PadPanel) => (
   <Lights {...props} id="key-lights" title="Keyboard lights" cls={KEY_LIGHT} takes={(cls) => cls === KEY_LIGHT} />
 );
 
-// A press puts the finger down where it lands, as on the pad itself.
 export function PadTouchpad(props: PadPanel & { down: (id: number) => boolean; press: (id: number) => void; lift: (id: number) => void }) {
   const [finger, setFinger] = createSignal(0);
   const ids = () => props.pad.ids(PAD_TOUCH);
   const keep = createKeep(() => ids().filter(props.down).forEach(props.lift));
   const spot = (id: number) => props.values.finger(id);
   const place = (id: number, x: number, y: number) => fingerAt(id, { x: onPad(x), y: onPad(y) });
-  // The position goes first: a finger lands where the last one was held.
+  // The position goes first: a finger goes down where MOVE last put it.
   const putDown = (id: number, x: number, y: number) => {
     props.values.setNow(place(id, x, y));
     if (!props.down(id)) props.press(id);
@@ -360,7 +364,7 @@ export function PadTouchpad(props: PadPanel & { down: (id: number) => boolean; p
         classList={{ on: drag.dragging() }}
         {...drag.handlers}
         role="application"
-        aria-label={`${touchName(props.pad.kind())}. The fields below set the position without a drag.`}
+        aria-label={`${touchName(props.pad.kind())}. The fields and buttons below place the finger.`}
       >
         <Show when={ids().some(props.down)} fallback={<span class="caps">Press to put the finger down</span>}>
           <For each={ids().filter(props.down)}>
@@ -380,10 +384,10 @@ export function PadTouchpad(props: PadPanel & { down: (id: number) => boolean; p
       </div>
       <div class="acts mid">
         <Button variant="secondary" disabled={props.down(finger())} onClick={() => putDown(finger(), spot(finger()).x, spot(finger()).y)}>
-          Put down
+          Put finger down
         </Button>
         <Button variant="secondary" disabled={!props.down(finger())} onClick={() => props.lift(finger())}>
-          Lift
+          Lift finger
         </Button>
         <Checkbox label="Keep held" checked={keep.keep()} onChange={keep.choose} />
       </div>

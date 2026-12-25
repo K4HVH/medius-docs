@@ -1,4 +1,4 @@
-// With a mouse or a game pad cloned, a tick is one native frame; without one, the OPTION(EMIT) fixed rate, else 1 ms.
+// A tick is one native frame with a mouse, the report interval with a pad, else the OPTION(EMIT) fixed rate or 1 ms.
 // The engine is soft state on a 1 s dead-man switch; the clip status poll is its keepalive.
 
 import { For, Index, Show, createEffect, createMemo, createSignal } from 'solid-js';
@@ -121,7 +121,7 @@ const ANY: Record<number, string> = {
   [KEY_LIGHT]: 'Any keyboard light',
 };
 
-// Everything CATCH reports, with the whole-class and any-input bindings of the switches.
+// Switches also take a whole-class binding, and any-input covers every switch.
 const triggerClasses = (pad: Pad): PickerClass[] => [
   ...[
     { value: INJ_BTN, label: 'Button', table: pad.declared(INJ_BTN) },
@@ -160,7 +160,7 @@ const scopes = (pad: Pad): { bit: number; name: string }[] => [
     ? [
         {
           bit: CLIP_LOCK_PAD_MOTION,
-          name: displayName([...(pad.ids(PAD_MOTION).length ? ['motion'] : []), ...(pad.ids(PAD_TOUCH).length ? ['fingers'] : [])].join(' and ')),
+          name: displayName([...(pad.ids(PAD_MOTION).length ? ['pad motion'] : []), ...(pad.ids(PAD_TOUCH).length ? ['fingers'] : [])].join(' and ')),
         },
       ]
     : []),
@@ -238,7 +238,7 @@ const triggerEdge = (t: ClipTrigger): string => {
 };
 const triggerText = (t: ClipTrigger, pad: Pad): string => {
   const op = OPS.find((o) => o.op === t.action)?.name ?? `op ${t.action}`;
-  // The box hides a control only from the edge that starts it.
+  // CONSUME acts on edge 1 only, so an edge 2 binding's flag does nothing.
   const locks = t.consume && t.edge !== Direction.Negative;
   return displayName(`${triggerName(t, pad)}${triggerEdge(t)} -> ${op}${locks ? ' (consume)' : ''}`);
 };
@@ -349,8 +349,7 @@ const DeviceClip = () => {
   const [setup, setSetup] = createSignal<Record<string, string>>(SETUP_DEFAULT);
   const [outData, setOutData] = createSignal('');
   const setupType = () => parseNum(setup().type);
-  // Raw and transfer leave the picker when the opt-in goes off, and a clone offers only the kinds it can play;
-  // a kind picked before falls back to the first.
+  // A picked kind can stop being offered (opt-in off, another clone); kindNow then falls back to the first.
   const pad = createPad(dash.poll('caps'), health);
   const value = createClipValueDraft(pad);
   const kinds = () => [
@@ -380,7 +379,7 @@ const DeviceClip = () => {
   const [trigOp, setTrigOp] = createSignal(String(ClipOp.Toggle));
   const [trigConsume, setTrigConsume] = createSignal(false);
   const [trigOnce, setTrigOnce] = createSignal(true);
-  // The level typed for each control; half the control's span, or 10 counts, stands until then.
+  // Typed levels by control; an untouched control reads half its span, or 10 counts.
   const [levels, setLevels] = createSignal<Record<string, number>>({});
   const trigAt = () => `${trigUsage().cls}:${trigUsage().id}`;
   const trigFires = () => clipTriggerKind(trigUsage().cls, trigUsage().id);
@@ -388,7 +387,7 @@ const DeviceClip = () => {
   const trigLevel = () => levels()[trigAt()] ?? (trigFires() === 'motion' ? 10 : Math.max(1, Math.round(trigSpan().max / 2)));
   const edgeOptions = () => {
     const [up, down] =
-      trigFires() === 'value' ? ['Past the level', 'Back'] : trigUsage().cls === KEY_LIGHT ? ['On', 'Off'] : ['Press', 'Release'];
+      trigFires() === 'value' ? ['Past level', 'Back from level'] : trigUsage().cls === KEY_LIGHT ? ['On', 'Off'] : ['Press', 'Release'];
     return [
       { value: String(Direction.Positive), label: up },
       { value: String(Direction.Negative), label: down },
@@ -397,7 +396,8 @@ const DeviceClip = () => {
   };
   const hasEdge = () => trigFires() === 'switch' || trigFires() === 'value';
   const edgeNow = () => (hasEdge() && edgeOptions().some((o) => o.value === trigEdge()) ? Number(trigEdge()) : Direction.Positive) as Direction;
-  const takesConsume = () => trigFires() !== 'event';
+  // The box hides a control from the edge its trigger starts on, so a release or a fall has nothing to hide.
+  const takesConsume = () => trigFires() !== 'event' && edgeNow() !== Direction.Negative;
   const pickedBinding = (): ClipTrigger => {
     const { cls, id } = trigUsage();
     return {
@@ -598,9 +598,9 @@ const DeviceClip = () => {
     setSentPacket(null);
     cmd.run(async () => {
       const t = pickedBinding();
-      // The box discards a binding it can't take with no reply, so refuse it here.
+      // The box sends no reply when it discards a binding, so refuse a bad one here.
       if (!isTriggerAction(t.action)) throw new Error('That verb cannot be bound to an input.');
-      if (clipTriggerHasLevel(t) && t.level === 0) throw new Error('The level must be more or less than 0.');
+      if (clipTriggerHasLevel(t) && t.level === 0) throw new Error("The level can't be 0.");
       await dash.link()!.clipTrigger(t);
     });
   };
@@ -673,8 +673,7 @@ const DeviceClip = () => {
     cmd.run(() => dash.link()!.clipClearTriggers());
   };
 
-  // Bindings key on the control, the edge and the level's side, and overwrite in place, so a full table accepts a
-  // rebind.
+  // The box overwrites a binding with the same control, edge and level sign, so a full table takes a rebind.
   const replacing = createMemo(() => triggers().some((t) => sameTrigger(t, pickedBinding())));
   const trigFull = createMemo(() => triggers().length >= CLIP_TRIG_MAX && !replacing());
 
@@ -795,7 +794,7 @@ const DeviceClip = () => {
                   </Show>
 
                   <Show when={(clip()?.held.length ?? 0) > 0}>
-                    <p class="sublabel">Held down by the clip</p>
+                    <p class="sublabel">Held by the clip</p>
                     <div class="chips">
                       <Index each={clip()?.held ?? []}>
                         {(u) => <Chip variant="warning">{usageName(u().cls, u().id, pad.kind())}</Chip>}
@@ -858,7 +857,7 @@ const DeviceClip = () => {
                         : cursorRides()
                           ? "the clip's cursor motion is"
                           : "the clip's wheel and pan motion is"}{' '}
-                      only emitted alongside native motion. Button, key and media ticks still play.
+                      only emitted alongside native motion. Every other tick still plays.
                     </div>
                   </Show>
 
@@ -1219,7 +1218,7 @@ const DeviceClip = () => {
                       <div class="checks col">
                         <Checkbox label="Consume the trigger" checked={trigConsume()} onChange={setTrigConsume} />
                         <Show when={trigFires() === 'motion'}>
-                          <Checkbox label="Once per run" checked={trigOnce()} onChange={setTrigOnce} />
+                          <Checkbox label="Once per run" title="Runs on the first of several reports in a row past the level." checked={trigOnce()} onChange={setTrigOnce} />
                         </Show>
                       </div>
                     </Show>

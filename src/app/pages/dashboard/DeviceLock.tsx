@@ -62,8 +62,7 @@ const targetName = (cls: number, id: number, pad: PadKind): string => {
   return controlName(cls, id, pad);
 };
 
-// A pad's lock comes back as one entry per side. Two sides at one scale are one lock, and so is the only
-// side a trigger, a motor or a haptic actuator has.
+// A pad lock reads back one entry per side: two at one scale are one lock, as is the only side of a trigger or motor.
 function bothSides(entries: LockEntry[]): LockEntry[] {
   const side = (e: LockEntry, d: Direction) =>
     entries.find((x) => x.cls === e.cls && x.id === e.id && x.direction === d && x.scale === e.scale);
@@ -219,7 +218,7 @@ const DeviceLock = () => {
                   </>
                 }
               >
-                With and against follow the sign of the value injected on that control.
+                With and against follow the injected direction on that control.
               </Show>
             </p>
           </Show>

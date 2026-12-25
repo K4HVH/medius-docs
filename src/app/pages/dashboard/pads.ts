@@ -1,5 +1,4 @@
-// The cloned game pad and a keyboard's lights, as the Control tabs offer them: only what the device has, a pad's
-// controls named as they are printed on that pad.
+// What the Control tabs offer of the cloned pad and a keyboard's lights, named as that pad prints them.
 
 import type { Accessor } from 'solid-js';
 import type { PickerClass } from './UsagePicker';
@@ -83,9 +82,9 @@ export function createPad(caps: Accessor<Caps | null | undefined>, health: Acces
     ids,
     table,
     playerLights: (): number => (kind() === PadKind.DualSense ? 5 : 4),
-    // What the pad has of sticks and triggers, singular.
+    // Which of 'stick' and 'trigger' the pad has, for labels.
     axes,
-    // The axes the pad has of the stick an axis belongs to, X first.
+    // The axes the pad has on the same stick as `axis`, X first.
     stick: (axis: number): number[] => ids(PAD_AXIS).filter((id) => isPadStick(PAD_AXIS, id) && id >> 1 === axis >> 1),
     // The picker classes among `of` that the device has a control in.
     classes: (of: number[]): PickerClass[] =>
@@ -104,7 +103,7 @@ export function createPad(caps: Accessor<Caps | null | undefined>, health: Acces
 }
 const CLASS_LABELS: Record<number, { label: string; blanketLabel: string }> = {
   [PAD_BTN]: { label: 'Pad button', blanketLabel: 'Every pad button' },
-  [PAD_MOTION]: { label: 'Motion', blanketLabel: 'Every motion axis' },
+  [PAD_MOTION]: { label: 'Pad motion', blanketLabel: 'Every motion axis' },
   [PAD_TOUCH]: { label: 'Finger', blanketLabel: 'Every finger' },
   [KEY_LIGHT]: { label: 'Keyboard light', blanketLabel: 'Every keyboard light' },
 };
@@ -112,7 +111,7 @@ export type Pad = ReturnType<typeof createPad>;
 
 export const touchName = (kind: PadKind): string => (kind === PadKind.Steam ? 'Trackpads' : 'Touchpad');
 
-// The span a control's number covers, in the unit it reads in, and that unit in the box's units.
+// The range a control is shown in, with the conversion to and from the box's units.
 export interface ValueSpan {
   min: number;
   max: number;
@@ -150,8 +149,7 @@ const GYRO = scaled(-500, 500, 2000, 5, ' °/s', 1000);
 const ACCEL = scaled(-2, 2, 8, 0.05, ' g', 1_000_000);
 const COUNTS = scaled(-32767, 32767, 32767, 1, ' counts', 1);
 
-// A pad output's number is what CLIP_TRIGGER compares: an effect's strength, a colour's brightest part, a
-// light's byte.
+// A pad output spans what CLIP_TRIGGER compares: an effect's strength, a colour's brightest part, a light's byte.
 export function valueSpan(cls: number, id: number): ValueSpan {
   if (cls === INJ_AXIS) return COUNTS;
   if (cls === PAD_MOTION) return id < PadMotion.AccelX ? GYRO : ACCEL;
@@ -166,7 +164,7 @@ export const spanDigits = (s: ValueSpan): number => (s.step < 1 ? 2 : 0);
 
 export const percentOf = (v: number): number => Math.round((v / PAD_FULL) * 100);
 export const stickName = (axis: number): string => (axis <= PadAxis.LeftY ? 'Left stick' : 'Right stick');
-// A stick by the axes the pad has of it: a lone one is named.
+// A pad with one axis of a stick gets that axis in the name.
 export const stickLabel = (axes: number[]): string =>
   axes.length > 1 ? stickName(axes[0]) : `${stickName(axes[0])} ${axes[0] % 2 ? 'Y' : 'X'}`;
 

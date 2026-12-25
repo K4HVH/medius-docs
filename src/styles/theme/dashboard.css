@@ -559,7 +559,11 @@
 .drag-at { position: absolute; left: calc(50% + var(--x)); top: calc(50% + var(--y)); width: 12px; height: 12px; margin: -6px 0 0 -6px; background: var(--accent); }
 .drag-at.dim { background: var(--muted); }
 .sticks { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px; }
-.stick { display: grid; gap: 14px; min-width: 0; }
+.stick { display: grid; gap: 14px; min-width: 0; justify-content: start; justify-items: center; }
+.stick > .field-l { justify-self: start; }
+.stick > .drag-pad { width: 176px; aspect-ratio: 1; height: auto; min-height: 0; }
+.picker-row > .labelled { flex: 1 1 11rem; justify-items: stretch; }
+.picker-row .dd { width: 100%; min-width: 0; }
 .dpad-c > span { display: block; line-height: 1.5; }
 .nudge { display: flex; flex-wrap: wrap; gap: 20px 28px; align-items: flex-start; }
 .nudge-c { display: grid; gap: 14px; justify-items: start; }

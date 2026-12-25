@@ -30,7 +30,7 @@ const TABS = [
   { key: 'advanced', label: 'Advanced' },
 ];
 
-// STATS counts the release, which is how the Injection tab learns that its holds are gone.
+// STATS too: the Injection tab compares its release count, which this clear moves.
 const RESET_CLEARS = ['locks', 'catch', 'clip', 'clipTriggers', 'transforms', 'rewrite', 'stats'] as const;
 
 // Everything here except the Advanced tab's patches is momentary: the box drops it after 1 s of

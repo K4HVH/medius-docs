@@ -1,5 +1,4 @@
-// The latest value of each pad control the box is streaming, of each thing the PC sent the pad or keyboard, and
-// what is held in each class of button, key and light.
+// The latest value of each pad control and output the box streams, and what is held in each class.
 
 import { type Accessor, Index, Show, createEffect, createSignal, on, onCleanup } from 'solid-js';
 import {
@@ -128,7 +127,7 @@ interface LiveProps {
   watches: (cls: number, id: number, dir?: Direction) => boolean;
 }
 
-// Each subscribed control the pad has. Sticks, triggers and motion come whole, whichever part is subscribed.
+// An event carries every stick and trigger, or every motion axis, whichever one is subscribed.
 export function PadValues(props: LiveProps) {
   const has = (cls: number, id: number) => props.pad.ids(cls).includes(id);
   const watched = (cls: number) => props.pad.ids(cls).some((id) => props.watches(cls, id));

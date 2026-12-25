@@ -103,7 +103,7 @@ const DeviceInject = () => {
   };
   const send = (cls: number, id: number, action: Action) => attempt(link()?.inject(cls, id, action));
 
-  // Set by each new hold: the polled health can be older than it, so the next read says nothing about it.
+  // The next health read can be older than a new hold, so it can't show that hold released.
   let fresh = false;
   const holding = (k: string) => {
     fresh = true;
@@ -127,7 +127,7 @@ const DeviceInject = () => {
     });
   };
 
-  // A finger lands where its position was last sent, so this page's goes first.
+  // A finger goes down where MOVE last put it, so its position goes first.
   const press = (u: Usage) => {
     if (u.cls === PAD_TOUCH) values.setNow(fingerAt(u.id, values.finger(u.id)));
     hold(u, Action.Press);
@@ -163,17 +163,14 @@ const DeviceInject = () => {
   ]);
   const anyHeld = () => heldItems().length > 0;
 
-  // The box lets go of a pad that disconnects from its dongle, and of everything after 1 s of control-link
-  // silence. Only true to false counts for each.
-  // `padOn` turns off after the holds are dropped, because the panels let go of theirs as they leave.
+  // Turned off only after the pad's holds are dropped, or its panels would release them again as they unmount.
   const [padOn, setPadOn] = createSignal(health()?.padAttached === true);
   let sawActive = false;
-  // A release between two health reads shows only as STATS `session` moving. What is listed as it moves waits as
-  // `suspects` for the next health read, which tells a pad that left from a release of everything.
+  // A release between two health reads shows only in STATS `session`; `suspects` then waits for the next health read.
   const stats = dash.poll('stats');
   let session: number | undefined;
   let suspects: Set<string> | null = null;
-  // Health showed a release first, so the move that counts it says nothing about what was pressed since.
+  // Health already showed the release, so the `session` move that counts it marks no suspects.
   let noticed = false;
   createEffect(() => {
     const now = stats()?.session;
@@ -213,7 +210,7 @@ const DeviceInject = () => {
       const gone = heldItems().filter((i) => suspects?.has(i.key));
       suspects = null;
       if (gone.length) {
-        // One pressed between the box's release and the read of its count is still down there.
+        // The box still holds one pressed after its release, so release each here too.
         gone.forEach((i) => letGo(i.key));
         setDropped('all');
       }
@@ -289,6 +286,34 @@ const DeviceInject = () => {
   const has = (cls: number, takes = (_cls: number, _id: number) => true) =>
     (cls === KEY_LIGHT ? kbdReady() : padReady()) && pad.ids(cls).some((id) => takes(cls, id));
 
+  const AnyInput = () => (
+    <Show when={classes().length > 0}>
+      <Panel id="any-input" title="Any input">
+        <Show when={kbdReady() || mouseReady() || padReady()} fallback={<p class="mut">Nothing cloned to inject into.</p>}>
+          <Show when={!kbdReady() && pad.offersKeyboard()}>
+            <p class="mut">No keyboard attached: the box discards keys and media.</p>
+          </Show>
+          <UsagePicker name="inject-usage" classes={classes()} value={pick()} onChange={setPick} />
+          <div class="acts">
+            <Button variant="secondary" {...holdPicked}>
+              Hold {pickName()}
+            </Button>
+            <Button variant="primary" onClick={() => press(pick())}>
+              Press
+            </Button>
+            <Button variant="secondary" onClick={() => hold(pick(), Action.ForceRelease)}>
+              Mask
+            </Button>
+            <Button variant="secondary" onClick={() => release(pick())}>
+              Release
+            </Button>
+          </div>
+        </Show>
+        <Refused panel="any-input" />
+      </Panel>
+    </Show>
+  );
+
   return (
     <Show when={dash.status() === 'connected'}>
       <div onPointerDown={actedIn} onKeyDown={actedIn} onClick={actedIn}>
@@ -302,6 +327,20 @@ const DeviceInject = () => {
 
             <Show when={has(PAD_AXIS, (_, id) => id < PadAxis.LeftTrigger)}>
               <PadSticks {...panel} />
+            </Show>
+            <Show when={has(PAD_AXIS, isPadTrigger)}>
+              <PadTriggers {...panel} />
+            </Show>
+            <Show when={has(PAD_TOUCH)}>
+              <PadTouchpad
+                {...panel}
+                down={(id) => holds().some((h) => h.cls === PAD_TOUCH && h.id === id && h.action === Action.Press)}
+                press={(id) => hold({ cls: PAD_TOUCH, id }, Action.Press)}
+                lift={(id) => release({ cls: PAD_TOUCH, id })}
+              />
+            </Show>
+            <Show when={has(PAD_MOTION)}>
+              <PadMotionBars {...panel} />
             </Show>
 
             <Show when={pad.offersMouse()}>
@@ -351,38 +390,10 @@ const DeviceInject = () => {
               </Panel>
             </Show>
 
-            <Show when={classes().length > 0}>
-              <Panel id="any-input" title="Any input">
-                <Show when={kbdReady() || mouseReady() || padReady()} fallback={<p class="mut">Nothing cloned to inject into.</p>}>
-                  <Show when={!kbdReady() && pad.offersKeyboard()}>
-                    <p class="mut">No keyboard attached: the box discards keys and media.</p>
-                  </Show>
-                  <UsagePicker name="inject-usage" classes={classes()} value={pick()} onChange={setPick} />
-                  <div class="acts">
-                    <Button variant="secondary" {...holdPicked}>
-                      Hold {pickName()}
-                    </Button>
-                    <Button variant="primary" onClick={() => press(pick())}>
-                      Press
-                    </Button>
-                    <Button variant="secondary" onClick={() => hold(pick(), Action.ForceRelease)}>
-                      Mask
-                    </Button>
-                    <Button variant="secondary" onClick={() => release(pick())}>
-                      Release
-                    </Button>
-                  </div>
-                </Show>
-                <Refused panel="any-input" />
-              </Panel>
+            <Show when={!pad.cloned()}>
+              <AnyInput />
             </Show>
 
-            <Show when={has(PAD_MOTION)}>
-              <PadMotionBars {...panel} />
-            </Show>
-            <Show when={has(PAD_OUT, (cls, id) => outputKind(cls, id) === 'effect')}>
-              <PadEffects {...panel} />
-            </Show>
           </Stack>
 
           <Stack>
@@ -420,9 +431,9 @@ const DeviceInject = () => {
                 <div class="callout callout--warning">
                   <Show
                     when={dropped() === 'pad'}
-                    fallback="The box let go of everything this page held: the device was unplugged, or the page sent nothing for 1 s (a background tab can cause this)."
+                    fallback="The box released everything this page held. This happens when the device is unplugged, or when this page sends nothing for 1 s (a background tab can cause that). Set it again to carry on."
                   >
-                    The pad disconnected, so the box let go of everything held on it.
+                    The pad disconnected, so the box released everything held on it.
                   </Show>
                 </div>
               </Show>
@@ -445,25 +456,20 @@ const DeviceInject = () => {
               <Refused panel="inject-held" />
             </Panel>
 
-            <Show when={has(PAD_AXIS, isPadTrigger)}>
-              <PadTriggers {...panel} />
-            </Show>
-            <Show when={has(PAD_TOUCH)}>
-              <PadTouchpad
-                {...panel}
-                down={(id) => holds().some((h) => h.cls === PAD_TOUCH && h.id === id && h.action === Action.Press)}
-                press={(id) => hold({ cls: PAD_TOUCH, id }, Action.Press)}
-                lift={(id) => release({ cls: PAD_TOUCH, id })}
-              />
-            </Show>
             <Show when={has(PAD_OUT, isPadMotor)}>
               <PadMotors {...panel} />
+            </Show>
+            <Show when={has(PAD_OUT, (cls, id) => outputKind(cls, id) === 'effect')}>
+              <PadEffects {...panel} />
             </Show>
             <Show when={has(PAD_OUT, (_, id) => id >= PadOut.LightColour)}>
               <PadLights {...panel} />
             </Show>
             <Show when={has(KEY_LIGHT)}>
               <KeyLights {...panel} />
+            </Show>
+            <Show when={pad.cloned()}>
+              <AnyInput />
             </Show>
 
             <Show when={mouseReady()}>

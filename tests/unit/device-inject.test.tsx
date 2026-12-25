@@ -278,7 +278,7 @@ describe('DeviceInject', () => {
     mock.setHealth(health({ injectionActive: true }));
     expect(queryByText('Nothing held.')).toBeNull();
     mock.setHealth(health({ injectionActive: false }));
-    await findByText(/The box let go of everything this page held/);
+    await findByText(/The box released everything this page held/);
     expect(queryByText('Nothing held.')).not.toBeNull();
   });
 
@@ -290,7 +290,7 @@ describe('DeviceInject', () => {
     mock.setHealth(health());
     mock.setStats({ session: 5 });
     mock.setHealth(health());
-    await findByText(/The box let go of everything this page held/);
+    await findByText(/The box released everything this page held/);
     expect(queryByText('Nothing held.')).not.toBeNull();
   });
 
@@ -325,12 +325,12 @@ describe('DeviceInject', () => {
     mock.setStats({ session: 5 });
     mock.setHealth(health({ injectionActive: true }));
     expect(held()).toEqual(['Right']);
-    expect(queryByText(/The box let go of everything this page held/)).toBeNull();
+    expect(queryByText(/The box released everything this page held/)).toBeNull();
 
     // A release after it is still seen.
     mock.setStats({ session: 6 });
     mock.setHealth(health({ injectionActive: true }));
-    await findByText(/The box let go of everything this page held/);
+    await findByText(/The box released everything this page held/);
   });
 
   it('does not mistake the gap before the box confirms a press for a drop', async () => {
@@ -342,7 +342,7 @@ describe('DeviceInject', () => {
     mock.setHealth(health({ injectionActive: false }));
     mock.setHealth(health({ injectionActive: false }));
     expect(queryByText('Nothing held.')).toBeNull();
-    expect(queryByText(/The box let go of everything this page held/)).toBeNull();
+    expect(queryByText(/The box released everything this page held/)).toBeNull();
   });
 
   it('holds what the picker currently names, not what it named at first render', async () => {
