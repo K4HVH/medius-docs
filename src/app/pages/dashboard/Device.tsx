@@ -19,7 +19,7 @@ import { LogBox, logText } from '../../shell/LogBox';
 import { landingId } from '../../routes';
 
 const healthItems = (h: Health) => [
-  { label: 'Host link', value: h.linkUp },
+  { label: 'Chip link', value: h.linkUp },
   { label: 'Mouse attached', value: h.mouseAttached },
   { label: 'Clone configured', value: h.cloneConfigured },
   { label: 'Injection active', value: h.injectionActive },
@@ -248,7 +248,7 @@ const Device = () => {
 
         <Pane key="log">
           <Panel id="device-log">
-            <Show when={connected() || !empty()} fallback={<p class="mut">Connect to see diagnostics.</p>}>
+            <Show when={connected() || !empty()} fallback={<p class="mut">Connect your box to see its log.</p>}>
               <div class="logw">
                 <div class="acts">
                   <Button variant="secondary" disabled={empty()} class="copy" onClick={copyLog}>

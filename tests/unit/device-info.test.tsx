@@ -54,7 +54,7 @@ const row = (container: HTMLElement, label: string) =>
   [...container.querySelectorAll('tr')].find((tr) => tr.firstElementChild?.textContent === label)?.lastElementChild;
 
 describe('DeviceInfo: one Capabilities card', () => {
-  it('over-capacity keyboard: keyboard caps + a "Full clone: No" row, no prose card', async () => {
+  it('over-capacity keyboard: keyboard caps + a "Faithful: No" row, no prose card', async () => {
     mock.health = health({ kbdAttached: true });
     // kind 1 = keyboard.
     mock.mouse = { vid: 0x31e3, pid: 0x1232, bcdDevice: 0, bcdUsb: 0x0200, hasSerial: true, hasBos: false, kind: 1, product: 'Huntsman Mini' };
@@ -74,7 +74,7 @@ describe('DeviceInfo: one Capabilities card', () => {
     await findByText('Huntsman Mini');                  // the cloned device's product name
     expect(row(container, 'Kind')?.textContent).toBe('Keyboard');
     await findByText(/31E3:1232/);                     // the cloned device's USB id
-    await findByText('Full clone');                    // over-capacity as a terse row...
+    await findByText('Faithful');                    // over-capacity as a terse row...
     await findByText(/over box capacity/i); // ...not a prose card
     // the junk I'm killing must be gone:
     expect(queryByText('Not a full copy')).toBeNull();
@@ -83,7 +83,7 @@ describe('DeviceInfo: one Capabilities card', () => {
     expect(queryByText(/more separate inputs/)).toBeNull();
   });
 
-  it('plain mouse: Mouse row + "Full clone: Yes", no keyboard row', async () => {
+  it('plain mouse: Mouse row + "Faithful: Yes", no keyboard row', async () => {
     mock.health = health({ mouseAttached: true });
     // kind 2 = mouse.
     mock.mouse = { vid: 0x046d, pid: 0xc08b, bcdDevice: 0, bcdUsb: 0x0200, hasSerial: false, hasBos: false, kind: 2, product: 'G502 HERO' };
@@ -103,7 +103,7 @@ describe('DeviceInfo: one Capabilities card', () => {
     await findByText('G502 HERO');        // the cloned device's product name
     expect(row(container, 'Kind')?.textContent).toBe('Mouse');
     await findByText(/046D:C08B/);
-    await findByText('Full clone');
+    await findByText('Faithful');
     await findByText('Yes');
     expect(container.querySelector('#capabilities .chip')).toBeNull();
     expect(queryByText('Keyboard')).toBeNull();   // no keyboard section, and the kind isn't keyboard
@@ -144,7 +144,7 @@ describe('DeviceInfo: a clone with nothing to inject into', () => {
     const { findByText, queryByText } = render(() => <DeviceInfo />);
     await findByText('No device cloned yet.');
     expect(queryByText(/no input features/)).toBeNull();
-    expect(queryByText('Full clone')).toBeNull();
+    expect(queryByText('Faithful')).toBeNull();
     expect(queryByText('Serial number')).toBeNull();
   });
 
@@ -156,7 +156,7 @@ describe('DeviceInfo: a clone with nothing to inject into', () => {
     mock.imperfect = { allowed: false, overCapacity: true, cloneImperfect: false };
 
     const { findByText, queryByText } = render(() => <DeviceInfo />);
-    await findByText(/attached but not cloned/);
+    await findByText(/attached device isn't cloned/);
     await findByText(/over box capacity/i);
     expect(queryByText('No device cloned yet.')).toBeNull();
     expect(queryByText('Serial number')).toBeNull();
@@ -171,13 +171,13 @@ describe('DeviceInfo: a clone with nothing to inject into', () => {
 
     const { container } = render(() => <DeviceInfo />);
     const rows = [...container.querySelectorAll('#capabilities tr')].map((r) => [...r.children].map((c) => c.textContent));
-    expect(rows).toEqual([['Full clone', 'No'], ['Reason', 'Only clones imperfectly']]);
-    expect(container.querySelector('#capabilities p')!.textContent).toBe('A device is attached but not cloned; the box log says why.');
+    expect(rows).toEqual([['Faithful', 'No'], ['Reason', 'Only clones imperfectly']]);
+    expect(container.querySelector('#capabilities p')!.textContent).toBe("The attached device isn't cloned. The Log tab says why.");
   });
 });
 
 describe('DeviceInfo: an imperfect clone of a normal device', () => {
-  it('a patch set or forced rate reads "Full clone: No" without an over-capacity device', async () => {
+  it('a patch set or forced rate reads "Faithful: No" without an over-capacity device', async () => {
     mock.health = health({ mouseAttached: true });
     mock.mouse = { vid: 0x046d, pid: 0xc08b, bcdDevice: 0, bcdUsb: 0x0200, hasSerial: false, hasBos: false, kind: 2, product: 'G502 HERO' };
     mock.caps = {
@@ -190,7 +190,7 @@ describe('DeviceInfo: an imperfect clone of a normal device', () => {
     mock.imperfect = { allowed: true, overCapacity: false, cloneImperfect: true };
 
     const { findByText, queryByText } = render(() => <DeviceInfo />);
-    await findByText('Full clone');
+    await findByText('Faithful');
     await findByText('Imperfect clone');
     expect(queryByText('Yes')).toBeNull();
   });
@@ -217,8 +217,8 @@ describe('DeviceInfo: the Performance card', () => {
     const { findByText, container } = render(() => <DeviceInfo />);
     await findByText('PC delivery');
     expect(row(container, 'PC delivery')?.textContent).toBe('0 dropped, 0 recovered');
-    expect(row(container, 'Device link')?.textContent).toBe('0 dropped');
-    expect(row(container, 'Host link')?.textContent).toBe('0 dropped');
+    expect(row(container, 'Main link')?.textContent).toBe('0 dropped');
+    expect(row(container, 'Mouse-side link')?.textContent).toBe('0 dropped');
     expect(row(container, 'Relay')?.textContent).toBe('0 dropped');
     expect(container.querySelector('#performance .chip')).toBeNull();
   });
@@ -229,8 +229,8 @@ describe('DeviceInfo: the Performance card', () => {
     const { findByText, container } = render(() => <DeviceInfo />);
     await findByText('PC delivery');
     expect(chip(container, 'PC delivery')?.textContent).toBe('3 dropped, 1 recovered');
-    expect(chip(container, 'Device link')?.textContent).toBe('4 dropped');
-    expect(chip(container, 'Host link')?.textContent).toBe('11 dropped');
+    expect(chip(container, 'Main link')?.textContent).toBe('4 dropped');
+    expect(chip(container, 'Mouse-side link')?.textContent).toBe('11 dropped');
     expect(chip(container, 'Relay')?.textContent).toBe('202 dropped');
   });
 

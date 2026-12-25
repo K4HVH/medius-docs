@@ -288,9 +288,9 @@ export function BoardFigure(props: Parameters<typeof Board>[0]) {
   );
 }
 
-// The box wired for use: the game PC on USB1, this computer on USB2, the mouse or keyboard on USB3.
+// The box wired for use: the game PC on USB1, this computer on USB2, the real device on USB3.
 export const WIRING: Record<Port, PortSpec> = {
   USB1: { state: 'in', label: 'Game PC', tone: 'pc' },
   USB2: { state: 'in', label: 'This computer', tone: 'pc' },
-  USB3: { state: 'in', label: 'Mouse/keyboard', tone: 'dev' },
+  USB3: { state: 'in', label: 'Your device', tone: 'dev' },
 };

@@ -29,11 +29,11 @@ export function flashErrorText(e: unknown): string {
   // Web Serial's wording says nothing about what to do. Matched exactly: the box's BUSY says "already
   // open" too, about an update session.
   if (/port is already open/i.test(message)) {
-    return 'That port is still held by an earlier session. Reload the page, or replug the control cable.';
+    return 'That port is still held by an earlier session. Reload the page, or replug its cable.';
   }
   if (e instanceof Error) {
     if (/[Ff]ailed to open|Access denied|NetworkError/.test(e.message)) {
-      return 'Could not open that port. Close anything else using it, then replug the control cable.';
+      return "Couldn't open that port. Close anything else using it, then replug its cable.";
     }
     return e.message;
   }

@@ -84,7 +84,7 @@ export const CapabilitiesPanel = () => {
           <>
             <Show when={device() && !isCloned(device()!)}>
               <p class="mut">
-                {mouseAttached() || reason() ? 'A device is attached but not cloned; the box log says why.' : 'No device cloned yet.'}
+                {mouseAttached() || reason() ? "The attached device isn't cloned. The Log tab says why." : 'No device cloned yet.'}
               </p>
             </Show>
             <table class="vals">
@@ -182,7 +182,7 @@ export const CapabilitiesPanel = () => {
               <p class="sublabel">Clone</p>
               <table class="vals">
                 <tbody>
-                  <Row label="Full clone">
+                  <Row label="Faithful">
                     <Show when={reason()} fallback="Yes">
                       <Chip variant="warning">No</Chip>
                     </Show>
@@ -244,10 +244,10 @@ export const PerformancePanel = () => {
                     {s().txDrops} dropped, {s().txWedges} recovered
                   </Drops>
                 </Row>
-                <Row label="Device link">
+                <Row label="Main link">
                   <Drops lost={s().linkRxDrops > 0}>{s().linkRxDrops} dropped</Drops>
                 </Row>
-                <Row label="Host link">
+                <Row label="Mouse-side link">
                   <Drops lost={s().hostRxDrops > 0}>{s().hostRxDrops} dropped</Drops>
                 </Row>
                 {/* Relay drops are stream load, so info rather than warning. */}

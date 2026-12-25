@@ -110,7 +110,7 @@ describe('Changelog', () => {
     const onError = (e: ErrorEvent) => thrown.push(e.error);
     window.addEventListener('error', onError);
     const r = render(() => <InRoute />);
-    await waitFor(() => expect(r.container.textContent).toContain('Could not load the changelog.'));
+    await waitFor(() => expect(r.container.textContent).toContain("Couldn't load the changelog. Reload the page."));
     window.removeEventListener('error', onError);
     expect(thrown).toEqual([]);
   });
@@ -156,7 +156,7 @@ describe('Changelog', () => {
     const r = render(() => <InRoute />);
     await new Promise((res) => setTimeout(res, 30));
     expect(r.container.querySelector('section#v9\\.0\\.0')).not.toBeNull();
-    expect(r.container.textContent).not.toContain('Could not load');
+    expect(r.container.textContent).not.toContain("Couldn't load");
   });
 
   it("gives each release a link icon that copies the release's address", async () => {

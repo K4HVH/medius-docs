@@ -292,7 +292,7 @@ describe('DeviceEventCatch clip transfers', () => {
     );
     expect(option).toBeTruthy();
     fireEvent.click(option!);
-    await findByText('The id is endpoint number (0 is EP0).');
+    await findByText('The id is the endpoint number (0 is EP0).');
     fireEvent.click(getByText('Add'));
     await settle();
     expect(getByText('clip-transfer any first 16B')).toBeTruthy();

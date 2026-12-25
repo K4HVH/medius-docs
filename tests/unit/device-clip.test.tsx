@@ -668,7 +668,7 @@ describe('DeviceClip packet triggers', () => {
   });
 
   it('disables Consume the packet while imperfect clones are off, and says why', async () => {
-    const why = "Consuming a packet needs imperfect clones, on Device's Options tab. Watching one does not.";
+    const why = "Consuming a packet needs imperfect clones, on Device's Options tab.";
     const { container, queryByText } = await mount();
     expect(box(container, 'Consume the packet').disabled).toBe(true);
     expect(queryByText(why)).toBeTruthy();

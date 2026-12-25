@@ -55,7 +55,7 @@ describe('WiringPorts', () => {
     const { container } = render(() => <WiringPorts />);
     expect(labelFor(container, 'USB2')).toBe('This computer');
     expect(labelFor(container, 'USB1')).toBe('Game PC');
-    expect(labelFor(container, 'USB3')).toBe('Mouse/keyboard');
+    expect(labelFor(container, 'USB3')).toBe('Your device');
   });
 
   it('carries no install instruction, and lights the chips a step names', () => {

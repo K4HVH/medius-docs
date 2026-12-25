@@ -15,7 +15,7 @@ const UpdateOnlyCard = (props: { use: string }) => {
       when={proto() > PROTO_VER}
       fallback={
         <Panel id="update-needed" title="Update needed" wide transient>
-          <p>This box speaks an older protocol. Update it to use {props.use}.</p>
+          <p>This box's firmware is too old for this page. Update it to use {props.use}.</p>
           <div class="acts">
             <Button variant="primary" onClick={() => navigate('/dashboard/update')}>
               Update
@@ -26,7 +26,7 @@ const UpdateOnlyCard = (props: { use: string }) => {
     >
       <Panel id="newer-firmware" title="Newer firmware" wide transient>
         <p>
-          This box speaks a newer protocol than this page. Reload to check for a newer page. It can still be
+          This page is too old for the box's firmware. Reload to check for a newer page. The box can still be
           flashed by hand, on the Flash page.
         </p>
         <div class="acts">

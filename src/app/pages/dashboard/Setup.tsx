@@ -83,7 +83,7 @@ const Setup = () => {
       const port = typeof pick === 'boolean' ? await requestRomPort(pick) : pick;
       const image = await downloadAsset(asset);
       if (await native.flash(port, image, 'factory', { page: 'setup', chip, source: 'release' })) setStep(next);
-      else setErr(native.error() ?? 'That did not finish.');
+      else setErr(native.error() ?? "The install didn't finish.");
     } catch (e) {
       // A cancel and an empty chooser throw the same DOMException; the second is likelier when it was filtered.
       const none = pick === false ? 'Nothing to install to. If the box is plugged in as shown, press Show all ports.' : NO_PICK;

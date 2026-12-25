@@ -119,7 +119,7 @@ const Options: Component = () => (
       <Values
         head="Setting"
         rows={[
-          [<>Window <em>(default 20 ms)</em></>, 'How long the last injected direction counts (1-65535 ms). Off: no bearing, so With and Against scales do nothing.'],
+          [<>Window <em>(default 20 ms)</em></>, 'How long the last injected direction counts (1-65535 ms). On a game pad, it also counts for as long as the injected value isn\'t 0. Off: no bearing, so With and Against scales do nothing.'],
           [<Default>Per axis</Default>, 'X and Y compared separately: native X with injected X, native Y with injected Y.'],
           ['Vector', 'Native motion along the injected direction is scaled by the lower of the X and Y scales. The rest is unscaled.'],
         ]}
@@ -127,7 +127,7 @@ const Options: Component = () => (
       <Details
         rows={[
           ['Use', 'Only with Lock\'s With injection or Against injection scales.'],
-          ['Change', 'Drops the current bearing: With and Against scales do nothing until the next injected motion.'],
+          ['Change', 'Drops the current bearing: With and Against scales do nothing until the next injected motion. A game pad\'s bearing stays.'],
         ]}
       />
     </DocSection>
@@ -195,7 +195,7 @@ const Options: Component = () => (
           [<Default>Learned</Default>, 'The native report rate, measured as the mouse moves.'],
           ['Interval', 'The poll rate the clone declares to the PC: native, or a forced Wire rate.'],
           ['Fixed', 'A rate you pick (≤1000 Hz), rounded to 1000 ÷ a whole number: 1000, 500, 333, 250 and so on.'],
-          ['Rendered', 'v3.3.0 only: paced by the renderer. Removed after that release.'],
+          ['Rendered', 'v3.3.0 only: paced by the renderer.'],
         ]}
       />
       <Details
@@ -218,7 +218,7 @@ const Options: Component = () => (
         rows={[
           ['Use', <>A mouse that declares 125 Hz but reports faster, like Logitech's receivers. The dashboard offers a forced rate for such a mouse. <Fixes /> lists them.</>],
           ['Needs', 'Imperfect clone on. The clone\'s descriptor (what it tells the PC it is) no longer matches the native one.'],
-          ['Restart', 'On every change. The box clones the device again.'],
+          ['Restart', 'When the rate the clone declares changes: 600 to 500 Hz doesn\'t change it. The box clones the device again.'],
         ]}
       />
     </DocSection>

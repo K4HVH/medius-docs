@@ -23,7 +23,7 @@ const Start: Component = () => (
           <tbody>
             <tr><td>Browser</td><td>Chrome or Edge on a computer</td></tr>
             <tr><td>Cables</td><td>2 USB cables, for USB1 and USB2</td></tr>
-            <tr><td>Firmware</td><td>None to fetch: Set up downloads the latest release</td></tr>
+            <tr><td>Firmware</td><td>Set up downloads the latest release</td></tr>
           </tbody>
         </table>
       </div>

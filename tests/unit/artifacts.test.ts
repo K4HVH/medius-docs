@@ -46,7 +46,7 @@ const PAGES: PageRecord[] = [
     section: 'Dashboard',
     title: 'Changelog',
     description: 'Firmware releases',
-    markdown: '<!-- Source: https://s/dashboard/changelog -->\n# Changelog\n\nCould not load the changelog.',
+    markdown: '<!-- Source: https://s/dashboard/changelog -->\n# Changelog\n\nCouldn\'t load the changelog. Reload the page.',
   },
 ];
 
@@ -101,7 +101,7 @@ describe('buildLlmsFullTxt', () => {
     expect(LIVE_PATHS.has('/dashboard/changelog')).toBe(true);
     expect(LIVE_PATHS.has('/dashboard/stats')).toBe(true);
     expect(out).toContain('setup body');
-    expect(out).not.toContain('Could not load the changelog');
+    expect(out).not.toContain("Couldn't load the changelog");
   });
   it('separates pages with a horizontal rule', () => {
     expect(out).toContain('\n---\n');
@@ -154,7 +154,7 @@ describe('buildAgentIndex', () => {
     expect(out.pages).toHaveLength(5);
     const live = out.pages.find((p) => p.path === '/dashboard/changelog')!;
     expect(live.text).toBe('Firmware releases');
-    expect(live.text).not.toContain('Could not load');
+    expect(live.text).not.toContain("Couldn't load");
     const clip = out.pages.find((p) => p.path === '/library/clip')!;
     expect(clip.title).toBe('Clip');
     expect(clip.section).toBe('Rust Library');

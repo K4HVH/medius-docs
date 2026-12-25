@@ -276,7 +276,7 @@ describe('Advanced over USB2', () => {
     mock.s!.setFirmwareInfo(info('3.4.2', '3.4.5'));
     mock.assets = mock.assets.filter((a) => a.name !== 'medius_host.bin');
     const r = mount();
-    await waitFor(() => expect(r.container.textContent).toContain('No medius_host.bin in the latest release. Upload one.'));
+    await waitFor(() => expect(r.container.textContent).toContain('No medius_host.bin in the latest release. Choose File.'));
     expect(flashButton(r)).toBeDisabled();
     await chips(r, /^Main chip$/);
     await waitFor(() => expect(flashButton(r)).not.toBeDisabled());
@@ -341,7 +341,7 @@ describe('Advanced over USB2', () => {
     await chips(r, /^Main chip$/);
     await waitFor(() =>
       expect(r.container.textContent).toContain(
-        "The main chip would run v3.4.5 and the mouse-side chip v3.4.2. If they can't talk to each other, your mouse stops working and the mouse-side chip can only be flashed over USB3.",
+        "The main chip would run v3.4.5 and the mouse-side chip v3.4.2. If those versions don't work together, your device stops working and the mouse-side chip can only be flashed over USB3.",
       ),
     );
     expect(flashButton(r)).toBeDisabled();
@@ -439,7 +439,7 @@ describe('Advanced over USB2', () => {
     flashButton(r).click();
     await waitFor(() =>
       expect(r.container.textContent).toContain(
-        "This box speaks a different protocol from this page, so the page can flash it but not control it.",
+        "This page can flash the box but can't control it on this firmware.",
       ),
     );
   });
@@ -472,7 +472,7 @@ describe('Advanced over USB2', () => {
   it('a failed run whose reason went with a reconnect still says it did not finish', async () => {
     mock.s!.setUpdate({ device: true, host: false, page: 'advanced', outcome: 'failed' } satisfies Run);
     const r = mount();
-    await waitFor(() => expect(r.getByRole('alert').textContent).toBe("That flash didn't finish."));
+    await waitFor(() => expect(r.getByRole('alert').textContent).toBe("The flash didn't finish."));
   });
 
   it('Flash another goes back to the form, and Go to my box to Device', async () => {

@@ -275,7 +275,7 @@ describe('Advanced', () => {
     await openGate(r);
     r.getByRole('button', { name: /^flash$/i }).click();
     const alert = await r.findByRole('alert');
-    expect(alert.textContent).toMatch(/did not finish/i);
+    expect(alert.textContent).toMatch(/didn't finish/i);
     await choose(r, 'Chip', /mouse-side/i);
     await waitFor(() => expect(r.queryByRole('alert')).toBeNull());
   });
@@ -607,7 +607,7 @@ describe('Advanced', () => {
     // Assert the failure text itself: /BOTH/ is already on screen from the boot badge, so matching
     // it alone passed whether or not the click ever happened.
     const alert = await r.findByRole('alert');
-    expect(alert.textContent).toMatch(/did not finish/i);
+    expect(alert.textContent).toMatch(/didn't finish/i);
     // The badge already says it; repeating it in the alert is the same sentence twice on one screen.
     expect(alert.textContent).not.toMatch(/button next to/i);
     expect(r.container.textContent).toMatch(/button next to USB1/i);

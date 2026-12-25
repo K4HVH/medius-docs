@@ -37,18 +37,18 @@ export const HELP: readonly HelpGroup[] = [
       {
         id: 'nothing-to-install',
         q: 'Nothing to install to',
-        a: "Unplug every cable. Hold the button next to USB1 (USB3 for the mouse-side chip) while plugging that port into this computer, then press Install. Still not listed? Press Show all ports.",
+        a: "Unplug every cable. Hold the button next to USB1 (USB3 for the mouse-side chip) while plugging that port into this computer, then press Install. If the port isn't listed, press Show all ports.",
         links: [SET_UP],
       },
       {
         id: 'flash-stopped',
         q: 'A flash stopped partway',
-        a: "A stopped flash can't lock out a chip: download mode lives in ROM. Hold the button again, plug the port back in and press Install.",
+        a: "A stopped flash can't lock out a chip: its download mode is in ROM, which a flash can't change. Hold the button while plugging the port back in, then press Install.",
       },
       {
         id: 'which-computer',
         q: 'Which computer do I install from?',
-        a: 'Any computer with Chrome or Edge. Install the main chip over USB1, unplug it, then the mouse-side chip over USB3.',
+        a: 'Any computer with Chrome or Edge, for both chips. Plug in one cable at a time.',
       },
       {
         id: 'browsers',
@@ -69,12 +69,12 @@ export const HELP: readonly HelpGroup[] = [
       {
         id: 'not-found',
         q: "This computer can't see your box",
-        a: 'Plug USB2 into this computer. If USB2 is plugged in, press Show all ports. A box never set up needs the installer first.',
+        a: 'Plug USB2 into this computer. If USB2 is plugged in, press Show all ports. If the box has never run Medius, go through Set up first.',
         links: [SET_UP],
       },
       { id: 'not-answering', q: "The box isn't answering", a: 'Check USB1 is plugged in too.' },
       { id: 'one-more-click', q: 'The browser needs one more click before it asks', a: 'Press Retry.' },
-      { id: 'in-use', q: 'Another tab, the dashboard or a program has this box open', a: "Close it or press Disconnect. Only one program at a time can have the box open, so a cheat loader can't connect while the dashboard does." },
+      { id: 'in-use', q: 'Another tab, the dashboard or a program has this box open', a: "Close it, or press Disconnect on the dashboard. Only one program at a time can have the box open, so a cheat loader can't connect while the dashboard is connected." },
       { id: 'unreadable', q: "This computer can't read from the box", a: 'Unplug USB2 and plug it back in.' },
     ],
   },
@@ -106,13 +106,13 @@ export const HELP: readonly HelpGroup[] = [
       {
         id: 'late-clicks',
         q: 'My mouse clicks arrive late',
-        a: 'Turn Exact polling off: open Options, set Exact polling to Off and press Apply. For some mice, Overview offers it with one button.',
+        a: 'Open Options, set Exact polling to Off and press Apply. For some mice, Overview offers Turn off Exact polling.',
         links: [{ label: 'Options', href: '/dashboard#exact-polling' }],
       },
       {
         id: 'no-options',
         q: 'My box has no Options',
-        a: 'Options shows on v3.2.0 and later, with the options your firmware has. Update to get the rest. A box older than v3.2.0 needs setting up once with the installer.',
+        a: 'Options shows on v3.2.0 and later, with the options your firmware has. Update to get the rest. A box older than v3.2.0 goes through Set up once first.',
         links: [{ label: 'Update', href: '/dashboard/update' }, SET_UP],
       },
       {
@@ -128,7 +128,7 @@ export const HELP: readonly HelpGroup[] = [
       {
         id: 'keyboard-attached',
         q: "Why isn't Keyboard attached green?",
-        a: "Only a keyboard, or a mouse with keyboard keys, plugged into USB3 lights it. A keyboard plugged into the PC isn't seen by the box.",
+        a: "Only a keyboard, or a mouse with keyboard keys, plugged into USB3 lights it. The box doesn't read a keyboard plugged into the PC.",
       },
     ],
   },
@@ -139,7 +139,7 @@ export const HELP: readonly HelpGroup[] = [
       {
         id: 'software',
         q: "Why doesn't my software work with Medius?",
-        a: "Medius uses a different control protocol from stock MAKCU firmware, so stock-software developers need to add Medius support. Libraries for Rust, Python, C and C++ are in the docs, and the AI access page serves the docs to coding agents.",
+        a: "Medius uses a different control protocol from stock MAKCU firmware, so the software's developer needs to add Medius support. Libraries for Rust, Python, C and C++ are in the docs, and the AI access page serves the docs to coding agents.",
         links: [
           { label: 'Rust library', href: '/library' },
           { label: 'Bindings', href: '/bindings' },
@@ -171,36 +171,36 @@ export const HELP: readonly HelpGroup[] = [
       {
         id: 'too-old',
         q: 'Too old to update from here',
-        a: 'One-click update needs v3.2.0 or later. Set the box up once with the installer. After that it updates in one click.',
+        a: 'One-click update needs v3.2.0 or later. Go through Set up once to get it.',
         links: [SET_UP],
       },
       {
         id: 'how-update',
         q: 'How does an update work?',
-        a: "With all cables connected and USB2 in this computer, Update flashes both chips or either one. Each chip writes the new firmware beside the old one and boots it, falling back to the old one if it won't run. The mouse-side chip copies through the main chip.",
+        a: "With all cables connected and USB2 in this computer, Update flashes both chips or either one. Each chip writes the new firmware beside the old one, then boots it. If the new one won't run, the chip goes back to the old one. The main chip passes the mouse-side chip its firmware.",
       },
       {
         id: 'not-on-version',
         q: 'The box came back, but not on the version sent',
-        a: 'The chip kept its old firmware. Update again.',
+        a: 'At least one chip is still on its old firmware. Update again.',
         links: [{ label: 'Update', href: '/dashboard/update' }],
       },
       {
         id: 'newer-protocol',
         q: 'Newer firmware',
-        a: 'This box speaks a newer protocol than this page. Reload the page. The Flash page can still flash it.',
+        a: "The box's firmware is newer than the dashboard page you have open. Reload the page to check for a newer one. You can still flash the box by hand, on the Flash page.",
         links: [FLASH],
       },
       {
         id: 'older-version',
         q: 'How do I go back to an older version?',
-        a: "On Flash, pick Older release and the version. USB2 flashes both chips; with a chip's button held, flash the main chip, then the mouse-side chip. Versions before v3.2.0 aren't listed since this page can't connect to them. Image set to Factory also clears settings.",
+        a: "On Flash, pick Older release and the version. With Via at Control port, one flash covers both chips. With Via at ROM download, flash the main chip, then the mouse-side chip, each with its button held. The Factory image also clears the box's settings. Versions before v3.2.0 aren't listed, because the dashboard can't connect to them.",
         links: [FLASH],
       },
       {
         id: 'stock-firmware',
         q: 'How do I go back to the stock firmware?',
-        a: 'On the Flash page, pick MAKCU stock and flash each chip. With a Medius box selected, set Via to ROM download first.',
+        a: "On the Flash page, pick MAKCU stock and flash each chip. If MAKCU stock isn't listed, set Via to ROM download first.",
         links: [FLASH, SET_UP],
       },
     ],
@@ -212,7 +212,7 @@ export const HELP: readonly HelpGroup[] = [
       {
         id: 'bsod',
         q: 'My PC blue-screens',
-        a: "Fixed in library v3.4.2: update the software you use with the box. On an older library, uninstall the WCH CH343 driver Windows Update installs and use Windows' usbser.sys driver.",
+        a: "Update the software you use with the box: library v3.4.2 fixed this. If the software still has an older library, uninstall the WCH CH343 driver that Windows Update installs and use Windows' usbser.sys driver.",
       },
     ],
   },
@@ -223,20 +223,20 @@ export const HELP: readonly HelpGroup[] = [
       {
         id: 'why',
         q: 'Why use Medius?',
-        a: 'It clones your mouse, keyboard or game pad byte for byte, media keys included. Developers get an open protocol with tools stock firmware lacks, such as motion mirroring.',
+        a: 'It clones your mouse, keyboard or game pad byte for byte, media keys included. Developers get an open protocol with tools stock firmware lacks, such as clips: input stored on the box and timed by it.',
         links: [{ label: 'Native API', href: '/native' }],
       },
       { id: 'free', q: 'Is Medius free?', a: 'Yes, and it stays free, updates included.' },
       {
         id: 'ban-risk',
         q: 'Will I get banned for using Medius?',
-        a: "No firmware can promise your account won't be actioned. Medius uses a different protocol from stock firmware and clones devices differently; Comparison lists the measured differences.",
+        a: "No firmware can promise your account won't be banned. Medius uses a different protocol from stock firmware and clones devices differently; Comparison lists the measured differences.",
         links: [{ label: 'Comparison', href: '/comparison' }],
       },
       {
         id: 'serial-number',
         q: 'Can I change the serial number or USB descriptors?',
-        a: "Not through REWRITE: the clone answers standard descriptor requests itself. Use PATCH for device, configuration, report, string or BOS descriptors, and allow imperfect so the patched set reaches the PC.",
+        a: "Yes, with PATCH. It overwrites the device, configuration, report, string and BOS descriptors the PC reads, once Imperfect clone is on. REWRITE can't change them, because the clone answers standard descriptor requests itself.",
         links: [
           { label: 'PATCH', href: '/native/commands/patch' },
           { label: 'Allow imperfect', href: '/native/commands/option#imperfect' },
@@ -251,7 +251,7 @@ export const HELP: readonly HelpGroup[] = [
       {
         id: 'controller',
         q: 'Does Medius support controllers?',
-        a: "Yes, from v3.6.0: DualSense, DualShock 4, Xbox, Switch Pro and Steam controllers, and other USB game pads. Plug the pad into USB3 with a cable; a pad on Bluetooth doesn't go through the box. If the pad does nothing, connect the box on the dashboard: Overview offers Allow imperfect when the pad needs it. A pad that needs it because of its audio then works, with its headset jack silent. A Steam Controller on its dongle or puck needs Allow imperfect too.",
+        a: "Yes, from v3.6.0: DualSense, DualShock 4, Xbox, Switch Pro and Steam controllers, and other USB game pads. Plug the pad, or its USB dongle, into USB3. A pad on Bluetooth doesn't go through the box. If the pad does nothing, connect the box on the dashboard: Overview offers Allow imperfect when the pad needs it. A pad that needs it because of its audio works with its headset jack silent. A Steam Controller on its dongle or puck needs it too.",
         links: [{ label: 'Game pads', href: '/native/gamepads' }, OPTIONS],
       },
       { id: 'open-source', q: 'Is Medius open source?', a: "The libraries, this site and the dashboard are. The firmware isn't." },

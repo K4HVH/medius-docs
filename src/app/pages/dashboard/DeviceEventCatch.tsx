@@ -121,19 +121,19 @@ const isValueClass = (cls: number) =>
 
 // A bare "id" invites an endpoint number where an interface number belongs.
 const ID_MEANING: Record<number, string> = {
-  [CatchClass.Button]: 'button id',
-  [CatchClass.Key]: 'HID keycode',
-  [CatchClass.Media]: 'Consumer usage',
-  [CatchClass.Axis]: 'axis (0 X, 1 Y, 2 wheel, 3 pan)',
-  [CatchClass.HidIn]: 'interface number',
-  [CatchClass.HidOut]: 'endpoint number',
-  [CatchClass.VendorInterrupt]: 'endpoint number',
-  [CatchClass.VendorBulk]: 'endpoint number',
-  [CatchClass.Control]: 'endpoint number (0 is EP0)',
-  [CatchClass.Emit]: 'endpoint number',
-  [CatchClass.Bus]: 'no id',
-  [CatchClass.ClipTransfer]: 'endpoint number (0 is EP0)',
-  [CatchClass.Any]: 'no id',
+  [CatchClass.Button]: 'the button (0 left, 1 right, 2 middle, 3 and 4 side)',
+  [CatchClass.Key]: 'the HID keycode',
+  [CatchClass.Media]: 'the Consumer usage',
+  [CatchClass.Axis]: 'the axis (0 X, 1 Y, 2 wheel, 3 pan)',
+  [CatchClass.HidIn]: 'the interface number',
+  [CatchClass.HidOut]: 'the endpoint number',
+  [CatchClass.VendorInterrupt]: 'the endpoint number',
+  [CatchClass.VendorBulk]: 'the endpoint number',
+  [CatchClass.Control]: 'the endpoint number (0 is EP0)',
+  [CatchClass.Emit]: 'the endpoint number',
+  [CatchClass.Bus]: 'unused',
+  [CatchClass.ClipTransfer]: 'the endpoint number (0 is EP0)',
+  [CatchClass.Any]: 'unused',
 };
 
 const BUS_KINDS: Record<BusEventKind, string> = {
@@ -471,10 +471,6 @@ const DeviceEventCatch = () => {
     }
   });
 
-  const entryDrops = createMemo(() =>
-    (catchState()?.entries ?? []).reduce((n, e) => n + e.dropped, 0),
-  );
-
   // One baseline per clock domain: its smallest stamp since Watch, because the box drains four priority
   // queues and events arrive out of tap order. Events leaving the top of the log don't move a baseline.
   const baseline = createMemo(
@@ -561,7 +557,7 @@ const DeviceEventCatch = () => {
   const clockLine = createMemo(() => {
     const c = catchState()?.clock;
     if (!c || c.ageMs === null) return null;
-    return `The mouse-side chip's clock leads the main chip's by ${ms(c.offsetUs)} ms, +/- ${ms(c.delayUs)} ms, measured ${c.ageMs} ms ago.`;
+    return `The mouse-side chip's clock leads the main chip's by ${ms(c.offsetUs)} ms, measured ${c.ageMs} ms ago. The error is at most half the ${ms(c.delayUs)} ms round trip.`;
   });
 
   return (
@@ -808,8 +804,7 @@ const DeviceEventCatch = () => {
               />
               <Show when={streaming()}>
                 <p class="mut">
-                  {events().length} received, {catchState()?.dropped ?? 0} dropped by the box, {entryDrops()}{' '}
-                  charged to entries
+                  {events().length} shown, {catchState()?.dropped ?? 0} dropped by the box
                 </p>
               </Show>
               <p class="mut">H is the mouse-side chip's clock, D the main chip's.</p>

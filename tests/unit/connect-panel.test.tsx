@@ -135,8 +135,8 @@ describe('ConnectPanel', () => {
     expect(text({ kind: 'silent', ids: null })).toBe("The box (no USB IDs) isn't answering. Check USB1 is plugged in too.");
     expect(text({ kind: 'busy', ids: '303a:1001' })).toBe('Another tab or program has this box (303a:1001) open. Close it.');
     expect(text({ kind: 'unreadable', ids: '1a86:55d3' })).toBe("This computer can't read from the box (1a86:55d3). Unplug USB2 and plug it back in.");
-    expect(text({ kind: 'other', message: 'boom', ids: '1a86:55d3' })).toBe("That didn't work on the port (1a86:55d3). Unplug everything and plug it back in.boom");
-    expect(text({ kind: 'other', message: 'boom' })).toBe("That didn't work. Unplug everything and plug it back in.boom");
+    expect(text({ kind: 'other', message: 'boom', ids: '1a86:55d3' })).toBe("Couldn't connect on the port (1a86:55d3). Unplug the box's cables and plug them back in.boom");
+    expect(text({ kind: 'other', message: 'boom' })).toBe("Couldn't connect. Unplug the box's cables and plug them back in.boom");
   });
 
   it("Set up's reason for a silent port names the port", () => {

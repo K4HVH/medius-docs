@@ -173,7 +173,7 @@ export const Usb2Flash = (props: { onBusy?: (busy: boolean) => void }) => {
       </Show>
       <Show when={otherWire()}>
         <div class="callout callout--info">
-          This box speaks a different protocol from this page, so the page can flash it but not control it.
+          This page can flash the box but can't control it on this firmware.
         </div>
       </Show>
       <div class="acts">
@@ -269,7 +269,7 @@ export const Usb2Flash = (props: { onBusy?: (busy: boolean) => void }) => {
                       when={asset(c)}
                       fallback={
                         <div class="callout callout--warning">
-                          No <code>{ASSET[c]}</code> in {where()}. Upload one.
+                          No <code>{ASSET[c]}</code> in {where()}. Choose File.
                         </div>
                       }
                     >
@@ -317,8 +317,8 @@ export const Usb2Flash = (props: { onBusy?: (busy: boolean) => void }) => {
 
           <Show when={split()}>
             <div class="callout callout--warning">
-              The main chip would run {fmt(after('device'))} and the mouse-side chip {fmt(after('host'))}. If they
-              can't talk to each other, your mouse stops working and the mouse-side chip can only be flashed over
+              The main chip would run {fmt(after('device'))} and the mouse-side chip {fmt(after('host'))}. If those
+              versions don't work together, your device stops working and the mouse-side chip can only be flashed over
               USB3.
             </div>
             <div class="checks col">
@@ -326,7 +326,7 @@ export const Usb2Flash = (props: { onBusy?: (busy: boolean) => void }) => {
             </div>
           </Show>
 
-          <Show when={err() ?? (run()?.outcome === 'failed' ? (dash.error() ?? "That flash didn't finish.") : null)}>
+          <Show when={err() ?? (run()?.outcome === 'failed' ? (dash.error() ?? "The flash didn't finish.") : null)}>
             {(m) => (
               <div class="callout callout--danger" role="alert">
                 {m()}

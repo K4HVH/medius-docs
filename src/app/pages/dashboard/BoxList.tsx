@@ -25,7 +25,7 @@ const ICONS: Record<BoxIcon, { label: string; idle: IconTypes; connected: IconTy
   box: { label: 'Box', idle: BsBoxSeam, connected: BsBoxSeamFill },
   mouse: { label: 'Mouse', idle: BsMouse2, connected: BsMouse2Fill },
   keyboard: { label: 'Keyboard', idle: BsKeyboard, connected: BsKeyboardFill },
-  controller: { label: 'Controller', idle: BsDpad, connected: BsDpadFill },
+  controller: { label: 'Game pad', idle: BsDpad, connected: BsDpadFill },
   usb: { label: 'USB device', idle: BsUsbDrive, connected: BsUsbDriveFill },
 };
 

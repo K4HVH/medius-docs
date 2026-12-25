@@ -25,7 +25,7 @@ const DeviceRaw = () => {
   const send = () => {
     const b = parseHex(bytes());
     if (b === null || b.length === 0) {
-      cmd.run(() => Promise.reject(new Error('Enter the bytes to send.')));
+      cmd.run(() => Promise.reject(new Error('Enter the bytes to send, in hex.')));
       return;
     }
     cmd.run(() => dash.link()!.raw(ep(), Number(dir()), b));

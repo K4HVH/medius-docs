@@ -68,7 +68,7 @@ const DevicePatch = () => {
   const setPatch = () => {
     const bytes = parseHex(pBytes());
     if (bytes === null || bytes.length === 0) {
-      cmd.run(() => Promise.reject(new Error('Enter the bytes to write.')));
+      cmd.run(() => Promise.reject(new Error('Enter the bytes to write, in hex.')));
       return;
     }
     cmd.run(() => dash.link()!.setPatch(psection(), pCfg(), pIndex(), usesOffset(psection()) ? pOff() : 0, bytes));
@@ -192,7 +192,7 @@ const DevicePatch = () => {
         </Show>
         <Show when={refused()}>
           <div class="callout callout--warning">
-            This set failed a check, so the clone runs without it. The device log names the check.
+            This set failed a check, so the clone runs without it. Device's Log tab names the check.
             Change the set and apply, or clear it.
           </div>
         </Show>

@@ -437,7 +437,7 @@ const DeviceClip = () => {
   // Consuming drops traffic: it needs the opt-in and means nothing on a control request.
   const consumeWhy = (): string | null => {
     if (pktCls() === CatchClass.Control) return 'A control request always reaches the device.';
-    if (!allowed()) return "Consuming a packet needs imperfect clones, on Device's Options tab. Watching one does not.";
+    if (!allowed()) return "Consuming a packet needs imperfect clones, on Device's Options tab.";
     return null;
   };
   const consumeNow = () => pktConsume() && consumeWhy() === null;

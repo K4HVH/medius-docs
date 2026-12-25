@@ -218,7 +218,7 @@ export const Latest = () => {
       if (wantDevice && da) images.device = await downloadAsset(da);
       if (wantHost && ha) images.host = await downloadAsset(ha);
       const outcome = await dash.updateOverControl(images, 'update');
-      if (outcome === 'failed' && !dash.error()) setErr("That didn't finish. The box kept its running firmware.");
+      if (outcome === 'failed' && !dash.error()) setErr("The update didn't finish. The box kept its running firmware.");
     } catch (e) {
       setErr((e as Error).message);
     } finally {
