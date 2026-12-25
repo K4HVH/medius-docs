@@ -1,4 +1,4 @@
-"""Game pads through the box: relay, and each box's pad commands.
+"""Controllers through the box: relay, and each box's pad commands.
 
 Three pads scripted on the sim, each moving its left stick through set values:
   xinput  XInput (vendor class, no HID interface) under IDs the PC's pad driver binds to, a 20-byte report every 8 ms
@@ -279,7 +279,7 @@ def _sticks(r, sent):
 
 
 def _reaches(r):
-    return "Reaches the pad" if (r.get("pad_out_log") or {}).get("packets") else "Lost"
+    return "Reaches the controller" if (r.get("pad_out_log") or {}).get("packets") else "Lost"
 
 
 def _arrive(r):

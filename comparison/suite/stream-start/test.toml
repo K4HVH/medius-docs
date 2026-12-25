@@ -39,12 +39,12 @@ ptr = "/key/outcome"
 
 [[tables.rows]]
 id = "input-stream-start-pad-button"
-label = "Pad button"
+label = "Controller button"
 note = "Stock km.controller_buttons, Medius CATCH(PAD_BTN)"
 ptr = "/pad-button/outcome"
 
 [[tables.rows]]
 id = "input-stream-start-pad-stick"
-label = "Pad stick"
+label = "Controller stick"
 note = "Stock km.controller_axes, Medius CATCH(PAD_AXIS)"
 ptr = "/pad-stick/outcome"

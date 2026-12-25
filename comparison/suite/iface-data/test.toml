@@ -107,7 +107,7 @@ ptr = "/outcomes/devices-ep-data-high-interface"
 
 [[tables.rows]]
 id = "devices-ep-data-xinput"
-label = "XInput pad, four INs"
+label = "XInput controller, four INs"
 ptr = "/outcomes/devices-ep-data-xinput"
 
 [[tables.rows]]
@@ -210,7 +210,7 @@ ptr = "/outcomes/devices-ep-data-imp-high-interface"
 
 [[tables.rows]]
 id = "devices-ep-data-imp-xinput"
-label = "XInput pad, four INs"
+label = "XInput controller, four INs"
 ptr = "/outcomes/devices-ep-data-imp-xinput"
 
 [[tables.rows]]

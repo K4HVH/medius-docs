@@ -21,19 +21,19 @@ device = "sim:pad-gip"
 section = "pass-pad-output"
 order = 1
 kind = "outcome"
-label = "PC output reaching the pad during stick commands"
-key = "Pad"
+label = "PC output reaching the controller during stick commands"
+key = "Controller"
 commands = { stock = "km.controller_state", medius = "MOVE" }
 outcomes = ["All arrive", "Some lost"]
 
 [[tables.rows]]
 id = "pass-pad-output-xinput"
-label = "XInput pad, rumble"
+label = "XInput controller, rumble"
 ptr = "/xinput/outcome"
 
 [[tables.rows]]
 id = "pass-pad-output-gip"
-label = "GIP pad, rumble"
+label = "GIP controller, rumble"
 ptr = "/gip/outcome"
 
 [[tables.rows]]

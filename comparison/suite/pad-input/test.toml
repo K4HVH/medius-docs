@@ -30,7 +30,7 @@ key = "Command"
 unit = "reports"
 better = "higher"
 layer = "wire"
-n = "4 pads, 1.2 s each"
+n = "4 controllers, 1.2 s each"
 
 [[tables.rows]]
 id = "pass-pad-job-stick"
@@ -55,7 +55,7 @@ of_ptr = "/by_job/press/of"
 
 [[tables.rows]]
 id = "pass-pad-job-hold"
-label = "Hold a button through the player's release"
+label = "Hold a button through its native release"
 note = "Stock km.controller, Medius INJECT"
 ptr = "/by_job/hold/right"
 of_ptr = "/by_job/hold/of"
@@ -99,8 +99,8 @@ of_ptr = "/by_job/block-button/of"
 section = "pass-pad-commands"
 order = 2
 kind = "measure"
-label = "Reports carrying what was commanded, by pad"
-key = "Pad"
+label = "Reports carrying what was commanded, by controller"
+key = "Controller"
 unit = "reports"
 better = "higher"
 layer = "wire"
@@ -108,13 +108,13 @@ n = "9 commands, 1.2 s each"
 
 [[tables.rows]]
 id = "pass-pad-jobs-xinput"
-label = "XInput pad"
+label = "XInput controller"
 ptr = "/by_pad/xinput/right"
 of_ptr = "/by_pad/xinput/of"
 
 [[tables.rows]]
 id = "pass-pad-jobs-gip"
-label = "GIP pad"
+label = "GIP controller"
 ptr = "/by_pad/gip/right"
 of_ptr = "/by_pad/gip/of"
 
@@ -126,7 +126,7 @@ of_ptr = "/by_pad/dualsense/of"
 
 [[tables.rows]]
 id = "pass-pad-jobs-hid"
-label = "HID pad"
+label = "HID controller"
 ptr = "/by_pad/hid/right"
 of_ptr = "/by_pad/hid/of"
 
@@ -135,7 +135,7 @@ section = "pass-pad-native"
 order = 1
 kind = "measure"
 label = "Native reports reaching the PC whole, no commands"
-key = "Pad"
+key = "Controller"
 unit = "reports"
 better = "higher"
 layer = "wire"
@@ -143,13 +143,13 @@ n = "10 s"
 
 [[tables.rows]]
 id = "pass-pad-whole-idle-xinput"
-label = "XInput pad"
+label = "XInput controller"
 ptr = "/pads/xinput/idle/whole"
 of_ptr = "/pads/xinput/idle/native"
 
 [[tables.rows]]
 id = "pass-pad-whole-idle-gip"
-label = "GIP pad"
+label = "GIP controller"
 ptr = "/pads/gip/idle/whole"
 of_ptr = "/pads/gip/idle/native"
 
@@ -161,7 +161,7 @@ of_ptr = "/pads/dualsense/idle/native"
 
 [[tables.rows]]
 id = "pass-pad-whole-idle-hid"
-label = "HID pad"
+label = "HID controller"
 ptr = "/pads/hid/idle/whole"
 of_ptr = "/pads/hid/idle/native"
 
@@ -170,7 +170,7 @@ section = "pass-pad-native"
 order = 2
 kind = "measure"
 label = "Report gaps more than 5% off 4 ms, no commands"
-key = "Pad"
+key = "Controller"
 unit = "gaps"
 better = "lower"
 layer = "wire"
@@ -178,12 +178,12 @@ n = "10 s"
 
 [[tables.rows]]
 id = "pass-pad-uneven-idle-xinput"
-label = "XInput pad"
+label = "XInput controller"
 ptr = "/pads/xinput/idle/uneven"
 
 [[tables.rows]]
 id = "pass-pad-uneven-idle-gip"
-label = "GIP pad"
+label = "GIP controller"
 ptr = "/pads/gip/idle/uneven"
 
 [[tables.rows]]
@@ -193,7 +193,7 @@ ptr = "/pads/dualsense/idle/uneven"
 
 [[tables.rows]]
 id = "pass-pad-uneven-idle-hid"
-label = "HID pad"
+label = "HID controller"
 ptr = "/pads/hid/idle/uneven"
 
 [[tables]]
@@ -201,7 +201,7 @@ section = "pass-pad-native"
 order = 3
 kind = "measure"
 label = "Native reports reaching the PC whole, a stick command every millisecond"
-key = "Pad"
+key = "Controller"
 unit = "reports"
 better = "higher"
 layer = "wire"
@@ -210,13 +210,13 @@ commands = { stock = "km.controller_state", medius = "MOVE" }
 
 [[tables.rows]]
 id = "pass-pad-whole-load-xinput"
-label = "XInput pad"
+label = "XInput controller"
 ptr = "/pads/xinput/load/whole"
 of_ptr = "/pads/xinput/load/native"
 
 [[tables.rows]]
 id = "pass-pad-whole-load-gip"
-label = "GIP pad"
+label = "GIP controller"
 ptr = "/pads/gip/load/whole"
 of_ptr = "/pads/gip/load/native"
 
@@ -228,7 +228,7 @@ of_ptr = "/pads/dualsense/load/native"
 
 [[tables.rows]]
 id = "pass-pad-whole-load-hid"
-label = "HID pad"
+label = "HID controller"
 ptr = "/pads/hid/load/whole"
 of_ptr = "/pads/hid/load/native"
 
@@ -237,7 +237,7 @@ section = "pass-pad-native"
 order = 4
 kind = "measure"
 label = "Report gaps more than 5% off 4 ms, a stick command every millisecond"
-key = "Pad"
+key = "Controller"
 unit = "gaps"
 better = "lower"
 layer = "wire"
@@ -246,12 +246,12 @@ commands = { stock = "km.controller_state", medius = "MOVE" }
 
 [[tables.rows]]
 id = "pass-pad-uneven-load-xinput"
-label = "XInput pad"
+label = "XInput controller"
 ptr = "/pads/xinput/load/uneven"
 
 [[tables.rows]]
 id = "pass-pad-uneven-load-gip"
-label = "GIP pad"
+label = "GIP controller"
 ptr = "/pads/gip/load/uneven"
 
 [[tables.rows]]
@@ -261,5 +261,5 @@ ptr = "/pads/dualsense/load/uneven"
 
 [[tables.rows]]
 id = "pass-pad-uneven-load-hid"
-label = "HID pad"
+label = "HID controller"
 ptr = "/pads/hid/load/uneven"

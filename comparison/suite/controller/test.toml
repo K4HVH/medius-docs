@@ -34,45 +34,45 @@ section = "pass-pads"
 order = 1
 kind = "outcome"
 label = "Stick values on the PC"
-key = "Pad"
+key = "Controller"
 outcomes = ["Unchanged", "Changed"]
 
 [[tables.rows]]
 # outcome from stock: /results/0/cloned, /results/0/interfaces/0/1, /results/0/abs_x_seen; medius: /results/0/cloned, /results/0/interfaces/0/1, /results/0/abs_x_seen
 id = "pass-pad-xinput"
-label = "XInput pad"
+label = "XInput controller"
 ptr = "/outcomes/pass-pad-xinput"
 
 [[tables.rows]]
 # outcome from stock: /results/0/cloned, /results/0/interfaces/0/1, /results/0/abs_x_seen; medius: /results/2/cloned, /results/2/interfaces/0/1, /results/2/abs_x_seen
 id = "pass-pad-gip"
-label = "GIP pad"
+label = "GIP controller"
 ptr = "/outcomes/pass-pad-gip"
 
 [[tables.rows]]
 # outcome from stock: /results/1/cloned, /results/1/interfaces/0/1, /results/1/abs_x_seen; medius: /results/1/cloned, /results/1/interfaces/0/1, /results/1/abs_x_seen
 id = "pass-pad-hid"
-label = "HID pad"
+label = "HID controller"
 ptr = "/outcomes/pass-pad-hid"
 
 [[tables]]
 section = "pass-pads"
 order = 2
 kind = "outcome"
-label = "PC output reaching the pad"
-key = "Pad"
-outcomes = ["Reaches the pad", "Lost"]
+label = "PC output reaching the controller"
+key = "Controller"
+outcomes = ["Reaches the controller", "Lost"]
 
 [[tables.rows]]
 # outcome from stock: /results/0/pad_out_log/packets, /results/0/pad_out_log/crc; medius: /results/0/pad_out_log/packets, /results/0/pad_out_log/crc
 id = "pass-pad-out-xinput"
-label = "XInput pad, LED command"
+label = "XInput controller, LED command"
 ptr = "/outcomes/pass-pad-out-xinput"
 
 [[tables.rows]]
 # outcome from stock: /results/0/pad_out_log/packets, /results/0/pad_out_log/crc; medius: /results/2/pad_out_log/packets, /results/2/pad_out_log/crc
 id = "pass-pad-out-gip"
-label = "GIP pad, start-up packets"
+label = "GIP controller, start-up packets"
 ptr = "/outcomes/pass-pad-out-gip"
 
 [[tables]]
@@ -80,7 +80,7 @@ section = "pass-pads"
 order = 3
 kind = "measure"
 label = "Stick's first change after a command, p50"
-key = "Pad"
+key = "Controller"
 unit = "ms"
 better = "lower"
 stat = "p50"
@@ -91,19 +91,19 @@ resolution = 0.01
 
 [[tables.rows]]
 id = "pass-pad-moves-xinput"
-label = "XInput pad"
+label = "XInput controller"
 ptr = "/driven/0/stick_moves/p50"
 unit = "us"
 
 [[tables.rows]]
 id = "pass-pad-moves-gip"
-label = "GIP pad"
+label = "GIP controller"
 ptr = "/driven/2/stick_moves/p50"
 unit = "us"
 
 [[tables.rows]]
 id = "pass-pad-moves-hid"
-label = "HID pad"
+label = "HID controller"
 ptr = "/driven/1/stick_moves/p50"
 unit = "us"
 
@@ -112,7 +112,7 @@ section = "pass-pads"
 order = 4
 kind = "measure"
 label = "Stick at the value set, p50"
-key = "Pad"
+key = "Controller"
 unit = "ms"
 better = "lower"
 stat = "p50"
@@ -123,19 +123,19 @@ resolution = 0.01
 
 [[tables.rows]]
 id = "pass-pad-set-xinput"
-label = "XInput pad"
+label = "XInput controller"
 ptr = "/driven/0/stick_set/p50"
 unit = "us"
 
 [[tables.rows]]
 id = "pass-pad-set-gip"
-label = "GIP pad"
+label = "GIP controller"
 ptr = "/driven/2/stick_set/p50"
 unit = "us"
 
 [[tables.rows]]
 id = "pass-pad-set-hid"
-label = "HID pad"
+label = "HID controller"
 ptr = "/driven/1/stick_set/p50"
 unit = "us"
 
@@ -144,7 +144,7 @@ section = "pass-pads"
 order = 5
 kind = "measure"
 label = "Button press reaching the PC, p50"
-key = "Pad"
+key = "Controller"
 unit = "ms"
 better = "lower"
 stat = "p50"
@@ -155,19 +155,19 @@ resolution = 0.01
 
 [[tables.rows]]
 id = "pass-pad-press-xinput"
-label = "XInput pad"
+label = "XInput controller"
 ptr = "/driven/0/press/p50"
 unit = "us"
 
 [[tables.rows]]
 id = "pass-pad-press-gip"
-label = "GIP pad"
+label = "GIP controller"
 ptr = "/driven/2/press/p50"
 unit = "us"
 
 [[tables.rows]]
 id = "pass-pad-press-hid"
-label = "HID pad"
+label = "HID controller"
 ptr = "/driven/1/press/p50"
 unit = "us"
 
@@ -176,24 +176,24 @@ section = "pass-pads"
 order = 6
 kind = "outcome"
 label = "Stick and button commands reaching the PC, of 200"
-key = "Pad"
+key = "Controller"
 commands = { stock = "km.controller_state", medius = "MOVE(NOW), INJECT" }
 outcomes = ["All arrive", "Some lost"]
 
 [[tables.rows]]
 # outcome from both: /driven/0/*/missed
 id = "pass-pad-drive-xinput"
-label = "XInput pad"
+label = "XInput controller"
 ptr = "/outcomes/pass-pad-drive-xinput"
 
 [[tables.rows]]
 # outcome from both: /driven/2/*/missed
 id = "pass-pad-drive-gip"
-label = "GIP pad"
+label = "GIP controller"
 ptr = "/outcomes/pass-pad-drive-gip"
 
 [[tables.rows]]
 # outcome from both: /driven/1/*/missed
 id = "pass-pad-drive-hidpad"
-label = "HID pad"
+label = "HID controller"
 ptr = "/outcomes/pass-pad-drive-hidpad"

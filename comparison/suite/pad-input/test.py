@@ -1,4 +1,4 @@
-"""What a program can do to a game pad in play, and what it leaves of the player's input.
+"""What a program can do to a controller in play, and what it leaves of the player's input.
 
 Four scripted pads (medius_compare.pads), each reporting every 4 ms and moving its left stick, right trigger and first
 face button in a set pattern, with a number in every report. All timing and bytes come from the PC's USB bus, with the

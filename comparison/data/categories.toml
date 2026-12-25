@@ -95,33 +95,33 @@ about = "A silent vendor interrupt IN and a silent vendor-page HID interrupt IN,
 
 [[categories.sections]]
 id = "pass-pads"
-title = "Game pads"
-about = "Three emulated pads, each moving its left stick through set values for 2.6 s. Then the same pads at rest, driven by the box: the stick to a value and back and a face button down and up, 50 times each, timed from the command to the PC's input event. Stock is sent the whole pad's state each time. Medius is sent MOVE with NOW, since without it a MOVE is spread over the interval between commands."
+title = "Controllers"
+about = "Three emulated controllers moved their left stick through set values for 2.6 s. Then, with each at rest, the box moved the stick to a value and back and pressed and released a face button, 50 times each, timed from the command to the PC's input event."
 
 [[categories.sections]]
 id = "pass-pad-commands"
-title = "Pad commands in play"
-about = "Four emulated pads, each reporting every 4 ms while its left stick, right trigger and first face button move in a set pattern. Each command runs alone and is sent again every 200 ms. After 0.3 s to take effect, its reports are judged for 1.2 s. A native report counts when it reaches the PC carrying what was commanded, with every other control as the pad sent it. Stock's API reference lists km.controller with a control's number and value as test-only. Medius's MOVE is sent without NOW."
+title = "Controller commands"
+about = "Four emulated controllers reported every 4 ms with their controls moving, while each command was sent every 200 ms and judged for 1.2 s from 0.3 s after the first. A native report counts when it reaches the PC carrying what was commanded, with every other control as the controller sent it. Stock's API reference lists km.controller with a control's number and value as test-only."
 
 [[categories.sections]]
 id = "pass-pad-native"
-title = "Pad input beside commands"
-about = "The same pads with no command, then with a new left stick value every millisecond (a MOVE without NOW on Medius). Every native report carries a number, and counts as whole when it reaches the PC with every control as the pad sent it and the commanded stick within the values sent. The gaps more than 5% off 4 ms include every gap a missing report leaves."
+title = "Controller input beside commands"
+about = "The same controllers with no command, then with a new left stick value every millisecond. A native report counts as whole when it reaches the PC with every control as the controller sent it and a commanded stick within the values sent. A missing report also leaves a gap more than 5% off 4 ms."
 
 [[categories.sections]]
 id = "pass-pad-events"
-title = "Pad events to a program"
-about = "A HID pad reporting every 4.004 ms changes its stick or first button every fifth report, for 24 s. Each box streams every button and stick event to the control PC, stock through km.controller_buttons and km.controller_axes at their shortest period (1 ms), Medius through CATCH. Timed from the pad queuing the report to the last byte of the event arriving. Medius events carry the box's timestamp, and stock's carry none."
+title = "Controller events"
+about = "A HID controller reporting every 4.004 ms changed its stick or first button every fifth report for 24 s. Each box streamed the changes to the control PC: stock through km.controller_buttons and km.controller_axes at their shortest period (1 ms), Medius through CATCH. An event is timed from the controller queuing the report to the event's last byte arriving."
 
 [[categories.sections]]
 id = "pass-pad-timed"
-title = "Timed pad input"
-about = "Holds of 48 ms (12 reports) on a HID pad at rest, read off the PC's USB bus. Stock's km.controller takes a hold time, and a Medius clip plays one entry per report. In the last row the PC times the hold and sends the press and the release. A hold that never reaches the PC counts as 0 ms."
+title = "Timed controller input"
+about = "Holds of 48 ms (12 reports) on a HID controller at rest, timed by the box or by the PC and read off the PC's USB bus. A hold that never reaches the PC counts as 0 ms."
 
 [[categories.sections]]
 id = "pass-pad-output"
-title = "Pad output and audio"
-about = "The PC sent each emulated pad 100 different outputs 20 ms apart while a program moved the stick every millisecond (a MOVE without NOW on Medius). The clone had to take all 100, and the pad's record had to match the PC's bus in number, order and bytes. DualSense audio ran both ways for 5 s, every packet numbered. Stock's V4.078 release note lists pad audio as unavailable."
+title = "Controller output and audio"
+about = "The PC sent each controller 100 outputs 20 ms apart while a program moved the stick every millisecond, and all 100 had to arrive in order and byte for byte. DualSense audio ran both ways for 5 s, every packet numbered. Stock's V4.078 release note lists controller audio as unavailable."
 
 [[categories]]
 id = "injection"
@@ -301,12 +301,12 @@ about = "Keyboard keys, media keys such as volume and play, and the keyboard's l
 [[categories.sections]]
 id = "feat-locks"
 title = "Locks, scaling and remaps"
-about = "On both boxes a lock or a scale acts on native input and leaves injected input alone. The only remap in stock's V4 commands is a key to a key. Medius maps any button, key, axis, pad control or keyboard light to any other the clone has, up to 32 remaps at once."
+about = "On both boxes a lock or a scale acts on native input and leaves injected input alone. The only remap in stock's V4 commands is a key to a key. Medius remaps any control, with up to 32 remaps at once."
 
 [[categories.sections]]
 id = "feat-pads"
-title = "Game pads"
-about = "Commands that read, drive, block and remap a game pad's controls, the pad audio each box relays, and the kinds of pad it drives. Stock's side is from its API reference and release notes (makcu.com/en/api, makcu.com/api/versions) up to V4.185, and No means neither documents the feature."
+title = "Controllers"
+about = "What each box's commands do with a controller, and the controllers they drive. Stock's side is from its API reference and release notes (makcu.com/en/api, makcu.com/api/versions) up to V4.185, and No means neither documents the feature."
 
 [[categories.sections]]
 id = "feat-observe"
@@ -321,7 +321,7 @@ about = "Commands that act on the real device or its traffic. Medius's commands 
 [[categories.sections]]
 id = "feat-clips"
 title = "Clips"
-about = "A clip is a set of moves, clicks, keys, pad input and outputs stored on the box and timed by the box. Stock's API reference for V4.185 has no command that stores one, or that starts input on an event."
+about = "A clip is a set of moves, clicks, keys, controller input and outputs stored on the box and timed by the box. Stock's API reference for V4.185 has no command that stores one, or that starts input on an event."
 
 [[categories.sections]]
 id = "feat-box"
@@ -360,7 +360,7 @@ about = "What each owner tool uploads, from the MAKCU Toolkit's code and the Med
 [[categories.sections]]
 id = "software-docs"
 title = "Documentation"
-about = "Each firmware's documentation site, as of 11 October 2026."
+about = "Each firmware's documentation site, as of 25 December 2026."
 
 [[categories.sections]]
 id = "software-adoption"
