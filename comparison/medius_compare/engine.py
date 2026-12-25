@@ -1,7 +1,9 @@
 """Runs registered tests on boxes: selection, layouts, settings, the runs, and leaving the bench for the next test."""
+import contextlib
 import importlib.util
 import os
 import platform
+import struct
 import sys
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -14,6 +16,19 @@ from .power import PowerCycleFailed
 from .runfile import RunFile
 
 BOX_ORDER = ("stock", "medius", "native")
+CPU_LATENCY = "/dev/cpu_dma_latency"
+WAKE_US = 1      # deep idle takes up to 350 us to wake from, and the USB stamps are taken on waking
+
+
+@contextlib.contextmanager
+def awake():
+    """Keep the CPUs out of any idle state that takes longer than WAKE_US to leave."""
+    fd = os.open(CPU_LATENCY, os.O_WRONLY)
+    try:
+        os.write(fd, struct.pack("<i", WAKE_US))
+        yield
+    finally:
+        os.close(fd)
 
 
 class StateMismatch(Exception):
@@ -233,7 +248,7 @@ class Engine:
                 ctx = Context(box_name=box_name, _port=port, legs=[leg.id for leg in legs], run_index=k,
                               _present=present, _sim=getattr(self.devices, "sim_link", None), _unjam=unjam)
                 port.close()
-                with integrity.collecting(ctx.integrity):
+                with integrity.collecting(ctx.integrity), awake():
                     raw = module.run(ctx)
                 port.get()
                 rf.data["tests"][t.id]["devices"] = [p.record(leg if on == box_name else f"{leg}@{on}")

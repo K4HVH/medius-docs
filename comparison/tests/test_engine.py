@@ -1,5 +1,6 @@
 """Tests for medius_compare.engine, on fake boxes, devices and bench."""
 import json
+import struct
 from pathlib import Path
 
 from fakes import FakeBench, FakeBox, FakeDevices
@@ -107,6 +108,20 @@ def test_a_capture_that_lost_data_fails_the_test(tmp_path, monkeypatch):
     paths = engine(tmp_path).run(Selection(tests=["fake-test"]), runs=3)
     entry = load(paths, "medius")["tests"]["fake-test"]
     assert "usbmon_lost 2" in entry["failed"] and entry["runs"] == []
+
+
+def test_the_cpus_are_kept_out_of_deep_idle_while_a_test_runs(tmp_path, monkeypatch, cpu_latency):
+    asked = []
+
+    class Reads:
+        @staticmethod
+        def run(ctx):
+            asked.append(cpu_latency.read_bytes())
+            return {"value": 1}
+
+    monkeypatch.setattr(Engine, "_module", lambda self, t: Reads)
+    engine(tmp_path).run(Selection(tests=["fake-test"], boxes=["medius"]), runs=1)
+    assert asked == [struct.pack("<i", 1)]
 
 
 def test_each_box_runs_in_its_own_native_cabling_with_no_extra_moves(tmp_path):

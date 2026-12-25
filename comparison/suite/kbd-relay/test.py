@@ -82,7 +82,7 @@ def _leg(ctx, leg):
     p = ctx.device(leg)
     time.sleep(SETTLE_S)
     _, dev = wire.resolve(p.usb)
-    with polls.awake(), wire.Wire([p.usb]) as w:
+    with wire.Wire([p.usb]) as w:
         time.sleep(SECS)
     r = {"leg": leg, **_analyse(wire.reports(w.events, dev), iv, polls.poll_us(f"/sys/bus/usb/devices/{p.usb}"),
                                 burst=(leg == "burst"))}

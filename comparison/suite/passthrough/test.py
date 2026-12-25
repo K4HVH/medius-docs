@@ -148,7 +148,7 @@ def _leg(ctx, leg, secs):
         rc.take()
         cap.take()
         _, dev = wire.resolve(p.usb)
-        with polls.awake(), wire.Wire([p.usb]) as w:
+        with wire.Wire([p.usb]) as w:
             if leg == "inject":
                 sent = _inject(ctx.box, secs)
             else:
