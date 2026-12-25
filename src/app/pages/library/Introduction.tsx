@@ -32,7 +32,7 @@ const Introduction: Component = () => {
               </tr>
               <tr>
                 <td><a href="https://doc.rust-lang.org/cargo/reference/rust-version.html" target="_blank" rel="noreferrer">MSRV</a> (minimum supported Rust version)</td>
-                <td><code>1.85</code></td>
+                <td><code>1.88</code></td>
               </tr>
               <tr>
                 <td>Licence</td>

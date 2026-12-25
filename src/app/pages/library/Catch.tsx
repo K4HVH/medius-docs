@@ -71,23 +71,20 @@ for ev in device.input_events(filters)? {
         <div class="table-scroll">
           <table class="api-params">
             <thead>
-              <tr><th>When the stream opens</th><th>Yields</th></tr>
+              <tr><th>Case</th><th>Yields</th></tr>
             </thead>
             <tbody>
-              <tr><td>a usage is held</td><td>nothing, then <code>Input::Release</code> when it's let go</td></tr>
-              <tr><td>sticks, triggers and fingers have a value</td><td><code>Input::PadAxes</code> or <code>Input::PadTouch</code> with its current value</td></tr>
+              <tr><td>a watched usage is held as the stream opens</td><td>nothing, then <code>Input::Release</code> when it's let go</td></tr>
+              <tr><td>the stream opens on a pad's sticks, triggers or fingers</td><td><code>Input::PadAxes</code> or <code>Input::PadTouch</code> with the current value</td></tr>
+              <tr><td>the box dropped the subscription, the library sent it again, and a usage changed in between</td><td>one <code>Input::Press</code> or <code>Input::Release</code> for that usage</td></tr>
             </tbody>
           </table>
         </div>
         <p>
-          If the box drops the subscription and the library re-sends it, a usage let go in between yields
-          its <code>Input::Release</code> then.
-        </p>
-        <p>
-          Every filter must name an input class and cover both edges of a usage or both signs of an
-          axis. Anything else is <A href="/library/types/errors">refused</A>: a pad's outputs and a
-          keyboard's lights aren't input, so take those from{' '}
-          <A href="/library/catch#catch-events"><code>catch_events</code></A>.
+          Every filter must name an input class, and cover both edges of a usage or both signs of an
+          axis. Anything else is <A href="/library/types/errors">refused</A>, a pad's outputs and a
+          keyboard's lights included (<A href="/library/catch#catch-events"><code>catch_events</code></A>{' '}
+          takes those).
         </p>
       </DocSection>
 
@@ -127,7 +124,8 @@ for event in &events {
         <div class="api-response-label">STARTING STATE</div>
         <p>
           The box first sends the <A href="/native/commands/catch#start">state</A> of each class the
-          filters cover. A control with no report yet reads let go, or <code>0</code>.
+          filters cover. Until the real device reports a control, that control reads as released, or{' '}
+          <code>0</code>.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -135,10 +133,10 @@ for event in &events {
               <tr><th>Filters on</th><th>First event</th></tr>
             </thead>
             <tbody>
-              <tr><td>buttons, keys, media, pad buttons, fingers, keyboard lights</td><td>One <A href="/library/types/structs#usage-snapshot"><code>UsageSnapshot</code></A> a class, listing what's held or lit, and empty if nothing is. Its <code>direction</code> is <code>Direction::Both</code>, so it isn't an edge.</td></tr>
+              <tr><td>buttons, keys, media, pad buttons, fingers, keyboard lights</td><td>One <A href="/library/types/structs#usage-snapshot"><code>UsageSnapshot</code></A> a class, listing what's held or lit, and empty if nothing is. Its <code>direction</code> is <code>Direction::Both</code>.</td></tr>
               <tr><td>sticks and triggers</td><td>One <code>PadAxes</code> with all six.</td></tr>
               <tr><td>fingers</td><td>One <code>PadTouch</code> a finger, beside the snapshot.</td></tr>
-              <tr><td>pad outputs</td><td>One <code>PadOutput</code> for each output the game has written.</td></tr>
+              <tr><td>pad outputs</td><td>One <code>PadOutput</code> for each output the game has written. A haptic actuator sends none.</td></tr>
               <tr><td>motion, a pad's motion, traffic</td><td>None.</td></tr>
             </tbody>
           </table>
@@ -317,8 +315,8 @@ for event in &device.catch_events([filter])? {
           <table class="api-params">
             <thead><tr><th>Domain</th><th>Stamped</th><th>Covers</th></tr></thead>
             <tbody>
-              <tr><td><code>ClockDomain::HostChip</code></td><td>in USB interrupt context, the instant the real device's transfer completed</td><td>motion, usages but for <code>KeyLight</code>, <code>PadAxis</code>, <code>PadMotion</code>, <code>PadTouch</code>, <code>HidIn</code>, native vendor IN</td></tr>
-              <tr><td><code>ClockDomain::DeviceChip</code></td><td>at the tap on the device chip, or as it sends a starting state</td><td>every <A href="/library/catch#catch-events">starting state</A>, <code>HidOut</code>, every OUT direction, <code>PadOutput</code>, <code>KeyLight</code>, a <A href="/library/advanced/raw">raw</A> vendor IN packet, <code>Control</code>, <code>Emit</code>, <code>Bus</code>, <code>ClipTransfer</code></td></tr>
+              <tr><td><code>ClockDomain::HostChip</code></td><td>in USB interrupt context, the instant the real device's transfer completed</td><td>motion, usages except <code>KeyLight</code>, <code>PadAxis</code>, <code>PadMotion</code>, <code>PadTouch</code>, <code>HidIn</code>, native vendor IN</td></tr>
+              <tr><td><code>ClockDomain::DeviceChip</code></td><td>at the tap on the device chip, or as it sends a starting state</td><td>every <A href="/library/catch#catch-events">starting state</A>, <code>HidOut</code>, every OUT direction, <code>PadOutput</code>, <code>KeyLight</code>, the snapshot that empties a class on a bus reset or a configuration switch, a <A href="/library/advanced/raw">raw</A> vendor IN packet, <code>Control</code>, <code>Emit</code>, <code>Bus</code>, <code>ClipTransfer</code></td></tr>
             </tbody>
           </table>
         </div>

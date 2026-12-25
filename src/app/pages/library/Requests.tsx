@@ -172,18 +172,23 @@ match r.native_hz() {
         <p><span class="api-badge api-badge--responded">Blocks</span></p>
 
         <p>
-          Returns a <A href="/library/types/structs#stats"><code>Stats</code></A>. Nonzero{' '}
-          <code>tx_drops</code> or <code>tx_wedges</code> means native input was lost on the way to the
-          PC. Nonzero <code>link_rx_drops</code> or <code>host_rx_drops</code> means it was lost between
-          the box's two chips.
+          Returns a <A href="/library/types/structs#stats"><code>Stats</code></A>. The library watches its{' '}
+          <code>session</code> counter for <A href="/library/lifecycle#restart">session recovery</A>.
         </p>
-        <p>
-          <code>relay_drops</code> counts relayed traffic and commands that went no further (none of it
-          native input). <code>audio_in_drops</code> and <code>audio_out_drops</code> count a device's lost
-          audio packets. The narrowed counters saturate instead of wrapping. <code>session</code>{' '}
-          moves each time the box releases some or all of what a host set, or a pad connects after the
-          box discarded input for it. The library watches it for <A href="/library/lifecycle#restart">session recovery</A>.
-        </p>
+
+        <div class="api-response-label">LOSSES</div>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Counter above 0</th><th>Lost or held up</th></tr></thead>
+            <tbody>
+              <tr><td><code>tx_drops</code>, <code>tx_wedges</code></td><td>Native input, dropped or stalled on the way to the game PC</td></tr>
+              <tr><td><code>link_rx_drops</code>, <code>host_rx_drops</code></td><td>Native input or injected motion, between the box's two chips</td></tr>
+              <tr><td><code>relay_drops</code></td><td>Relayed traffic or a command, never native input</td></tr>
+              <tr><td><code>audio_in_drops</code></td><td>Audio packets from the real device, such as a pad's microphone</td></tr>
+              <tr><td><code>audio_out_drops</code></td><td>Audio packets to the real device, such as a pad's speaker</td></tr>
+            </tbody>
+          </table>
+        </div>
 
         <div class="api-response-label">EXAMPLE</div>
         <pre><code class="language-rust">{`use medius::Device;
@@ -243,8 +248,8 @@ println!("opposing the injection at {}%", locks.scale_of(Axis::X, Direction::Aga
           <A href="/library/catch#catch-events"><code>catch_events</code></A> gets no reply. To confirm
           each filter was accepted, compare the entries (the{' '}
           <code>class / id / direction / capture</code> the box accepted) with the{' '}
-          <A href="/library/types/structs#catch-filter">filters</A> sent. A filter on a usage has its
-          whole class in the table.
+          <A href="/library/types/structs#catch-filter">filters</A> sent. A filter on
+          one usage reads back as its whole class.
         </p>
         <p>
           A missing filter was refused. <code>table_full</code> says whether the cause was a full
@@ -397,7 +402,8 @@ match fw.host {
 
         <p>
           With the <code>async</code> feature, <code>Device::into_async()</code> yields an{' '}
-          <A href="/library/features/async"><code>AsyncDevice</code></A> whose queries are futures. Any executor drives them (no tokio needed), such as{' '}
+          <A href="/library/features/async"><code>AsyncDevice</code></A> whose queries are futures.
+          Any executor drives them (no tokio needed), such as{' '}
           <a
             href="https://docs.rs/futures/latest/futures/executor/fn.block_on.html"
             target="_blank"

@@ -37,7 +37,7 @@ const Frames: Component = () => {
               <tr>
                 <td><code>Reset</code></td>
                 <td><code>0x04</code></td>
-                <td>Clear all injection (PC to box).</td>
+                <td>Release the session state a host set, and with its flag erase the box's stored settings (PC to box).</td>
               </tr>
               <tr>
                 <td><code>Query</code></td>
@@ -67,7 +67,7 @@ const Frames: Component = () => {
               <tr>
                 <td><code>Lock</code></td>
                 <td><code>0x0A</code></td>
-                <td>Weigh a native input: block, pass, or amplify (PC to box).</td>
+                <td>Scale a native input, or what the game sends a pad's motor: block, pass, amplify or reverse (PC to box).</td>
               </tr>
               <tr>
                 <td><code>Catch</code></td>
@@ -107,7 +107,7 @@ const Frames: Component = () => {
               <tr>
                 <td><code>ClipTrigger</code></td>
                 <td><code>0x15</code></td>
-                <td>Bind a native control, a bus event or a matched packet to a clip engine verb (PC to box).</td>
+                <td>Bind a native control, an output, a bus event or a matched packet to a clip engine verb (PC to box).</td>
               </tr>
               <tr>
                 <td><code>TrafficEvent</code></td>

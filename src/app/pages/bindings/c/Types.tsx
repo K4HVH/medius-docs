@@ -328,17 +328,15 @@ const Types: Component = () => {
           </table>
         </div>
         <p>
-          A momentary usage, motor or haptic actuator has no bearing, so <code>WITH</code> or{' '}
-          <code>AGAINST</code> on a lock of one is <code>MEDIUS_STATUS_ERR_RELATIVE_DIRECTION</code>.
-          The <A href="/library/lock#pad">pad controls table</A> lists what each one takes. A media usage has no
-          edges: an edge named on one is sent as <code>MEDIUS_DIRECTION_BOTH</code>, and reads back
-          that way in <A href="/bindings/c/types#locks"><code>MediusLocks</code></A>.
+          The directions a lock refuses are on{' '}
+          <A href="/bindings/c/api#lock">Locks</A>. A media usage has no edges: an edge named on one is
+          sent as <code>MEDIUS_DIRECTION_BOTH</code>, and reads back that way in{' '}
+          <A href="/bindings/c/types#locks"><code>MediusLocks</code></A>.
         </p>
         <div class="api-response-label">UNNAMED DIRECTION BYTES</div>
         <p>
           Direction parameters and struct fields are declared <code>uint8_t</code>, so a value no
-          enumerator names can be passed. The library handles it at the boundary; it never reaches
-          the wire.
+          enumerator names can be passed. The library never sends one.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -1008,7 +1006,7 @@ medius_device_catch_events(dev, filters, 2, &events);`}</code></pre>
               <tr><td><code>link_up</code></td><td><code>uint8_t</code></td><td>The link to the host chip is up.</td></tr>
               <tr><td><code>mouse_attached</code></td><td><code>uint8_t</code></td><td>A real mouse is plugged in.</td></tr>
               <tr><td><code>clone_configured</code></td><td><code>uint8_t</code></td><td>The PC has set up the clone.</td></tr>
-              <tr><td><code>injection_active</code></td><td><code>uint8_t</code></td><td>At least one injected button or move is held, a pad control's injected value isn't 0, or an output is set.</td></tr>
+              <tr><td><code>injection_active</code></td><td><code>uint8_t</code></td><td>The box holds something injected: motion, a press or force-release, a pad control's value other than 0, or an output.</td></tr>
               <tr><td><code>rate_confident</code></td><td><code>uint8_t</code></td><td>A mouse or pad is bound and the native-rate estimator window is full.</td></tr>
               <tr><td><code>lock_on</code></td><td><code>uint8_t</code></td><td>At least one input is not at a full pass (blocked or weighed).</td></tr>
               <tr><td><code>catch_on</code></td><td><code>uint8_t</code></td><td>A catch subscription is streaming.</td></tr>
@@ -1195,7 +1193,7 @@ medius_device_catch_events(dev, filters, 2, &events);`}</code></pre>
       </DocSection>
 
       <DocSection id="stats" title="MediusStats" caption="Box-side delivery / telemetry counters">
-        <p>From <A href="/bindings/c/api#queries"><code>medius_device_query_stats</code></A>. Nonzero <code>tx_drops</code> or <code>tx_wedges</code>: input was lost between the box and the game PC. Nonzero <code>link_rx_drops</code> or <code>host_rx_drops</code>: input was lost between the box's two chips. <code>relay_drops</code> counts relayed traffic and commands that went no further, never lost native input.</p>
+        <p>From <A href="/bindings/c/api#queries"><code>medius_device_query_stats</code></A>. Nonzero <code>tx_drops</code>: input was lost between the box and the game PC. Nonzero <code>tx_wedges</code>: an endpoint to the game PC stalled and the box recovered it. Nonzero <code>link_rx_drops</code> or <code>host_rx_drops</code>: input was lost between the box's two chips. <code>relay_drops</code> counts relayed traffic and commands that went no further, never lost native input.</p>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Field</th><th>C type</th><th>Meaning</th></tr></thead>
@@ -1540,8 +1538,8 @@ for (uintptr_t i = 0; i < n; i++) {
 
       <DocSection id="usage-event" title="MediusUsageEvent" caption="One held-usage snapshot for a class">
         <p>
-          The held usages of one class in <code>usages[0..n]</code>, where a held keyboard light is a
-          lit one and modifiers are keys <code>0xE0</code> to <code>0xE7</code>. Test one with <A href="/bindings/c/api#inspectors"><code>medius_usage_event_is_held(&amp;event, usage)</code></A>.
+          The held usages of one class, in <code>usages[0..n]</code>. A keyboard light counts as held
+          while it's lit, and modifiers are keys <code>0xE0</code> to <code>0xE7</code>. Test one with <A href="/bindings/c/api#inspectors"><code>medius_usage_event_is_held(&amp;event, usage)</code></A>.
           Raised by a <A href="/bindings/c/types#catch-class"><code>BTN</code></A>,{' '}
           <code>KEY</code>, <code>MEDIA</code>, <code>PAD_BTN</code>, <code>PAD_TOUCH</code>, or{' '}
           <code>KEY_LIGHT</code> subscription.
@@ -2292,8 +2290,8 @@ medius_clip_unbind_packet(clip, &held);   /* by key */`}</code></pre>
               <tr><td><code>op</code></td><td><code>uint8_t</code></td><td>A <A href="/library/types/enums#transform-op"><code>MEDIUS_TRANSFORM_OP_*</code></A> value: <code>_REMAP</code> 0, <code>_SWAP</code> 1, <code>_COPY</code> 2.</td></tr>
               <tr><td><code>source</code></td><td><A href="/bindings/c/types#lock-target"><code>MediusLockTarget</code></A></td><td>The control the transform reads.</td></tr>
               <tr><td><code>dest</code></td><td><A href="/bindings/c/types#lock-target"><code>MediusLockTarget</code></A></td><td>The control it writes.</td></tr>
-              <tr><td><code>level</code></td><td><code>int32_t</code></td><td>The level a value is past, or the counts for each press. Its sign picks the side. 0 where the pair takes none.</td></tr>
-              <tr><td><code>amount</code></td><td><code>int32_t</code></td><td>What a switch gives, or a factor in 65536ths. A helper starts a factor at 65536 (×1). What a switch gives has no default. 0 where the pair takes none.</td></tr>
+              <tr><td><code>level</code></td><td><code>int32_t</code></td><td>How far a value source goes before the destination is down, or a mouse axis's counts for each press. Its sign picks the side. 0 where the pair takes none.</td></tr>
+              <tr><td><code>amount</code></td><td><code>int32_t</code></td><td>What a switch source gives while it's down, or for another source a factor in 65536ths. A helper sets a factor to 65536 (×1). It leaves what a switch gives at 0, which <code>medius_device_transform</code> refuses until you set it. 0 where the pair takes none.</td></tr>
             </tbody>
           </table>
         </div>
@@ -2344,7 +2342,7 @@ medius_clip_unbind_packet(clip, &held);   /* by key */`}</code></pre>
               <tr><td><code>MEDIUS_STATUS_ERR_WILDCARD_NOT_INPUT</code></td><td><code>16</code></td><td>The everything filter passed to <code>medius_device_input_events</code>; it covers traffic too.</td></tr>
               <tr><td><code>MEDIUS_STATUS_ERR_HALF_EDGE_INPUT_FILTER</code></td><td><code>17</code></td><td>An input filter narrowed to one edge of a usage or one sign of an axis; it must cover both.</td></tr>
               <tr><td><code>MEDIUS_STATUS_ERR_RESERVED_ID</code></td><td><code>18</code></td><td>An exact id equal to the blanket sentinel, which would address the whole class.</td></tr>
-              <tr><td><code>MEDIUS_STATUS_ERR_RELATIVE_DIRECTION</code></td><td><code>19</code></td><td><code>MEDIUS_DIRECTION_WITH</code> or <code>_AGAINST</code> where only a fixed sign or edge can be addressed. They resolve against the <A href="/native/commands/lock#bearing">bearing</A> at emit time, after the call. A usage or a haptic actuator has no bearing.</td></tr>
+              <tr><td><code>MEDIUS_STATUS_ERR_RELATIVE_DIRECTION</code></td><td><code>19</code></td><td><code>MEDIUS_DIRECTION_WITH</code> or <code>_AGAINST</code> where only a fixed sign or edge can be addressed. They resolve against the <A href="/native/commands/lock#bearing">bearing</A> at emit time, after the call. A usage, motor or haptic actuator has no bearing.</td></tr>
               <tr><td><code>MEDIUS_STATUS_ERR_LOCK_SCALE_RANGE</code></td><td><code>20</code></td><td>A lock scale outside <code>MEDIUS_LOCK_SCALE_MIN</code> to <code>MEDIUS_LOCK_SCALE_MAX</code>.</td></tr>
               <tr><td><code>MEDIUS_STATUS_ERR_LOCK_SCALE_USAGE</code></td><td><code>21</code></td><td>A negative (reversing) lock scale on a usage, trigger, motor or haptic actuator, which has nothing to reverse.</td></tr>
               <tr><td><code>MEDIUS_STATUS_ERR_IMPERFECT_REQUIRED</code></td><td><code>22</code></td><td><code>medius_device_set_rewrite</code> or <code>medius_device_apply_patch</code> with the imperfect-clone opt-in off.</td></tr>

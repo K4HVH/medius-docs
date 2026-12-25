@@ -92,9 +92,9 @@ medius_device_free(dev);`}</code></pre>
             <tbody>
               <tr><td><code>medius_device_move_rel(MediusDevice *dev, int16_t dx, int16_t dy)</code></td><td>Move the cursor by a signed 16-bit delta.</td></tr>
               <tr><td><code>medius_device_wheel(MediusDevice *dev, int16_t delta)</code></td><td>Scroll the wheel.</td></tr>
-              <tr><td><code>medius_device_move_rel_now(MediusDevice *dev, int16_t dx, int16_t dy)</code></td><td>The same, bypassing <A href="/library/options#set-movement-riding">movement riding</A>.</td></tr>
+              <tr><td><code>medius_device_move_rel_now(MediusDevice *dev, int16_t dx, int16_t dy)</code></td><td>Move the cursor, bypassing <A href="/library/options#set-movement-riding">movement riding</A>.</td></tr>
               <tr><td><code>medius_device_wheel_now(MediusDevice *dev, int16_t delta)</code></td><td>Scroll, bypassing movement riding.</td></tr>
-              <tr><td><code>medius_device_pan(MediusDevice *dev, int16_t delta)</code></td><td>AC Pan (horizontal scroll), a full peer of the wheel.</td></tr>
+              <tr><td><code>medius_device_pan(MediusDevice *dev, int16_t delta)</code></td><td>Scroll horizontally (AC Pan).</td></tr>
               <tr><td><code>medius_device_pan_now(MediusDevice *dev, int16_t delta)</code></td><td>Pan, bypassing movement riding.</td></tr>
               <tr><td><code>medius_device_flush_motion(MediusDevice *dev)</code></td><td>Emit the motion held by movement riding, now.</td></tr>
               <tr><td><code>medius_device_discard_motion(MediusDevice *dev)</code></td><td>Drop the motion held by movement riding.</td></tr>
@@ -122,8 +122,8 @@ medius_device_free(dev);`}</code></pre>
         </div>
         <div class="callout callout--info">
           <p>
-            While a dongle or puck has no pad connected, the box discards a pad move, and the library
-            sends it again once a pad connects.
+            While a dongle or puck has no pad connected, the box discards pad moves, presses and
+            outputs. The library sends them again once a pad connects.
           </p>
         </div>
         <div class="api-response-label">EXAMPLE</div>
@@ -151,7 +151,7 @@ medius_device_soft_release(dev, medius_usage_pad_touch(MEDIUS_PAD_TOUCH_FIRST));
           <table class="api-params">
             <thead><tr><th>Function</th><th>Does</th></tr></thead>
             <tbody>
-              <tr><td><code>medius_device_inject(MediusDevice *dev, MediusUsage input, uint8_t action)</code></td><td>Apply a <A href="/bindings/c/types#action"><code>MediusAction</code></A> to a usage. While a dongle or puck has no pad connected, the box discards a pad button or finger, and the library sends it again once a pad connects.</td></tr>
+              <tr><td><code>medius_device_inject(MediusDevice *dev, MediusUsage input, uint8_t action)</code></td><td>Apply a <A href="/bindings/c/types#action"><code>MediusAction</code></A> to a usage.</td></tr>
               <tr><td><code>medius_device_press(MediusDevice *dev, MediusUsage input)</code></td><td>Sends <code>MEDIUS_ACTION_PRESS</code>. A finger goes down where <A href="/bindings/c/api#move"><code>medius_device_move_finger</code></A> set it.</td></tr>
               <tr><td><code>medius_device_soft_release(MediusDevice *dev, MediusUsage input)</code></td><td>Sends <code>MEDIUS_ACTION_SOFT_RELEASE</code>.</td></tr>
               <tr><td><code>medius_device_force_release(MediusDevice *dev, MediusUsage input)</code></td><td>Sends <code>MEDIUS_ACTION_FORCE_RELEASE</code>.</td></tr>
@@ -181,7 +181,7 @@ medius_device_soft_release(dev, medius_usage_pad_touch(MEDIUS_PAD_TOUCH_FIRST));
           <table class="api-params">
             <thead><tr><th>Function</th><th>Does</th></tr></thead>
             <tbody>
-              <tr><td><code>medius_device_output(MediusDevice *dev, MediusOutputTarget target, MediusOutputValue value)</code></td><td>Set an output. The value replaces the game's until it's released. A value of another kind or outside the target's range is <code>MEDIUS_STATUS_ERR_INVALID_ARG</code> and sends no frame. While a dongle or puck has no pad connected, the box discards it, and the library sends it again once a pad connects.</td></tr>
+              <tr><td><code>medius_device_output(MediusDevice *dev, MediusOutputTarget target, MediusOutputValue value)</code></td><td>Set an output. The value replaces the game's until it's released. A value of another kind or outside the target's range is <code>MEDIUS_STATUS_ERR_INVALID_ARG</code> and sends no frame.</td></tr>
               <tr><td><code>medius_device_release_output(MediusDevice *dev, MediusOutputTarget target)</code></td><td>Release an output: the device goes back to what the game last set.</td></tr>
             </tbody>
           </table>
@@ -200,13 +200,20 @@ medius_device_release_output(dev, medius_output_target_pad_motor(MEDIUS_PAD_MOTO
       </DocSection>
 
       <DocSection id="lock" title="Locks" caption="Weigh native input">
-        <p>See <A href="/library/lock">Lock</A>. A <A href="/bindings/c/types#lock-target"><code>MediusLockTarget</code></A> picks an axis, usage or pad control. <code>dir</code> takes a <A href="/bindings/c/types#direction"><code>MediusDirection</code></A> constant and <code>what</code> a <A href="/bindings/c/types#blanket"><code>MediusBlanket</code></A> one; any other value is <code>MEDIUS_STATUS_ERR_INVALID_ARG</code> and sends no frame.</p>
+        <p>
+          See <A href="/library/lock">Lock</A>, and{' '}
+          <A href="/library/lock#pad">Game pad controls</A> for the directions and scales each takes.{' '}
+          <code>target</code> is a{' '}
+          <A href="/bindings/c/types#lock-target"><code>MediusLockTarget</code></A>, <code>dir</code> a{' '}
+          <A href="/bindings/c/types#direction"><code>MediusDirection</code></A> constant and{' '}
+          <code>what</code> a <A href="/bindings/c/types#blanket"><code>MediusBlanket</code></A> one.
+        </p>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Function</th><th>Does</th></tr></thead>
             <tbody>
               <tr><td><code>medius_device_scale(MediusDevice *dev, MediusLockTarget target, uint8_t dir, int16_t scale)</code></td><td>Keep <code>scale</code> percent of a target in one direction, from <code>_MIN</code> (-255) to <code>_MAX</code> (255): <code>MEDIUS_LOCK_SCALE_BLOCK</code> (0) blocks, <code>_PASS</code> (100) passes untouched, and a negative reverses what it keeps (mouse axes, stick axes and motion axes only).</td></tr>
-              <tr><td><code>medius_device_scale_all(MediusDevice *dev, uint8_t what, uint8_t dir, int16_t scale)</code></td><td>The same over a whole <A href="/bindings/c/types#blanket"><code>MediusBlanket</code></A> group. On a pad group, a control that doesn't take the direction or scale is skipped.</td></tr>
+              <tr><td><code>medius_device_scale_all(MediusDevice *dev, uint8_t what, uint8_t dir, int16_t scale)</code></td><td>The same over a whole group. On a pad group, a control that doesn't take the direction or scale is skipped.</td></tr>
               <tr><td><code>medius_device_lock(MediusDevice *dev, MediusLockTarget target, uint8_t dir)</code></td><td>Block a target on a direction: scale 0.</td></tr>
               <tr><td><code>medius_device_unlock(MediusDevice *dev, MediusLockTarget target, uint8_t dir)</code></td><td>Back to passing untouched: scale 100.</td></tr>
               <tr><td><code>medius_device_lock_all(MediusDevice *dev, uint8_t what, uint8_t dir)</code></td><td>Blanket block a whole class.</td></tr>
@@ -214,10 +221,23 @@ medius_device_release_output(dev, medius_output_target_pad_motor(MEDIUS_PAD_MOTO
             </tbody>
           </table>
         </div>
+        <div class="api-response-label">REFUSALS</div>
+        <p>A refused call sends no frame.</p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Status</th><th>When</th></tr></thead>
+            <tbody>
+              <tr><td><code>MEDIUS_STATUS_ERR_INVALID_ARG</code></td><td>A <code>dir</code> or <code>what</code> no constant names. Also a keyboard light, a pad light or one axis of a finger's position as the target: those are for <A href="/bindings/c/api#transforms">transforms</A>.</td></tr>
+              <tr><td><code>MEDIUS_STATUS_ERR_LOCK_SCALE_RANGE</code></td><td>A scale below <code>-255</code> or above <code>255</code>.</td></tr>
+              <tr><td><code>MEDIUS_STATUS_ERR_LOCK_SCALE_USAGE</code></td><td>A negative scale on a usage, trigger, motor or haptic actuator.</td></tr>
+              <tr><td><code>MEDIUS_STATUS_ERR_LOCK_DIRECTION</code></td><td><code>MEDIUS_DIRECTION_NEGATIVE</code> on a trigger, motor or haptic actuator.</td></tr>
+              <tr><td><code>MEDIUS_STATUS_ERR_RELATIVE_DIRECTION</code></td><td><code>MEDIUS_DIRECTION_WITH</code> or <code>_AGAINST</code> on a usage, motor or haptic actuator.</td></tr>
+            </tbody>
+          </table>
+        </div>
         <div class="callout callout--warning">
-          <p>A negative percent inverts: <code>-100</code> on an axis flips it exactly. The delta's sign before weighing picks the direction, so a negative on one direction leaves the other alone. A negative on a usage, trigger, motor or haptic actuator is <code>MEDIUS_STATUS_ERR_LOCK_SCALE_USAGE</code>. <A href="/library/lock#pad">Game pad controls</A> lists what each one takes. A magnitude outside the range is <code>..._ERR_LOCK_SCALE_RANGE</code>.</p>
-          <p>A scale auto-clears unless the <A href="/library/guides/connection#keepalive">keepalive</A> holds it. <code>MEDIUS_DIRECTION_WITH</code> and <code>_AGAINST</code> on a mouse axis need a live <A href="/native/commands/lock#bearing">bearing</A> (<code>medius_device_set_bearing</code>); their refusal rules are on <A href="/bindings/c/types#direction"><code>MediusDirection</code></A>.</p>
-          <p>A keyboard light, a pad light or one axis of a finger's position is <code>MEDIUS_STATUS_ERR_INVALID_ARG</code>: those targets are for <A href="/bindings/c/api#transforms">transforms</A>.</p>
+          <p>A negative percent inverts: <code>-100</code> on an axis flips it exactly. The delta's sign before weighing picks the direction, so a negative on one direction leaves the other alone.</p>
+          <p>A scale auto-clears unless the <A href="/library/guides/connection#keepalive">keepalive</A> holds it. <code>MEDIUS_DIRECTION_WITH</code> and <code>_AGAINST</code> on a mouse axis need a live <A href="/native/commands/lock#bearing">bearing</A> (<code>medius_device_set_bearing</code>).</p>
         </div>
       </DocSection>
 
@@ -396,8 +416,8 @@ MediusStatus medius_device_input_events(MediusDevice *dev,
         <div class="callout callout--info">
           <p>
             <code>medius_catch_filter_everything</code> includes{' '}
-            <code>MEDIUS_CATCH_CLASS_VENDOR_BULK</code>, which can saturate the control link on its
-            own. Pair it with <code>medius_catch_filter_with_capture</code> unless tracing bulk in
+            <code>MEDIUS_CATCH_CLASS_VENDOR_BULK</code>, which can saturate the control link by
+            itself. Pair it with <code>medius_catch_filter_with_capture</code> unless tracing bulk in
             full. Queue ranking: <A href="/native/commands/catch#delivery">Delivery</A>.
           </p>
         </div>
@@ -576,7 +596,7 @@ MediusStatus medius_clip_query_config(MediusClip *clip, MediusClipSettings *out)
       </DocSection>
 
       <DocSection id="advanced" title="Advanced control layer" caption="Raw injection, control transfers, rewrite rules, descriptor patches">
-        <p>Gated on the imperfect-clone opt-in, <code>medius_device_allow_imperfect_clones(dev, true)</code>. See <A href="/library/advanced/raw">Raw injection</A>, <A href="/library/advanced/transfer">Control transfers</A>, <A href="/library/advanced/rewrite">Rewrite rules</A>, and <A href="/library/advanced/patch">Descriptor patches</A>. With it off: <code>set_rewrite</code> and <code>apply_patch</code> return <code>MEDIUS_STATUS_ERR_IMPERFECT_REQUIRED</code>; the box drops <code>medius_device_raw</code> (the library sends it unchecked); a transfer returns OK with <code>MEDIUS_TRANSFER_STATUS_REFUSED</code>. Queries, removes, clears and <code>set_patch</code> need no opt-in.</p>
+        <p>Gated on the imperfect-clone opt-in, <code>medius_device_allow_imperfect_clones(dev, true)</code>. See <A href="/library/advanced/raw">Raw injection</A>, <A href="/library/advanced/transfer">Control transfers</A>, <A href="/library/advanced/rewrite">Rewrite rules</A>, and <A href="/library/advanced/patch">Descriptor patches</A>.</p>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Function</th><th>Does</th></tr></thead>
@@ -597,6 +617,18 @@ MediusStatus medius_clip_query_config(MediusClip *clip, MediusClipSettings *out)
             </tbody>
           </table>
         </div>
+        <div class="api-response-label">OPT-IN OFF</div>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Call</th><th>Result</th></tr></thead>
+            <tbody>
+              <tr><td><code>medius_device_set_rewrite</code>, <code>_apply_patch</code></td><td><code>MEDIUS_STATUS_ERR_IMPERFECT_REQUIRED</code>.</td></tr>
+              <tr><td><code>medius_device_raw</code></td><td><code>MEDIUS_STATUS_OK</code>, and the box drops the report with no reply.</td></tr>
+              <tr><td><code>medius_device_transfer</code></td><td><code>MEDIUS_STATUS_OK</code>, with <code>MEDIUS_TRANSFER_STATUS_REFUSED</code> in the outcome.</td></tr>
+              <tr><td>Queries, removes, clears, <code>medius_device_set_patch</code></td><td>As with the opt-in on.</td></tr>
+            </tbody>
+          </table>
+        </div>
         <div class="api-response-label">EXAMPLE</div>
         <pre><code class="language-c">{`/* GET_DESCRIPTOR(Configuration) with wLength 0xFFFF: the whole descriptor, however long */
 static uint8_t reply[MEDIUS_MAX_TRANSFER_REPLY];             /* holds any reply */
@@ -614,16 +646,16 @@ if (medius_device_transfer(dev, 0, get_config, NULL, 0, reply, sizeof reply, &ou
 
       <DocSection id="transforms" title="Transforms" caption="Any control to any other">
         <p>
-          Faithful, no opt-in. See <A href="/library/transform">Transform</A> for what each{' '}
-          <A href="/library/transform#pairs">pair of controls</A> does. A{' '}
-          <A href="/bindings/c/types#transform"><code>MediusTransform</code></A> comes from the{' '}
+          See <A href="/library/transform">Transform</A> for what each{' '}
+          <A href="/library/transform#pairs">pair of controls</A> does; no opt-in is needed. Build a{' '}
+          <A href="/bindings/c/types#transform"><code>MediusTransform</code></A> with the{' '}
           <A href="/bindings/c/api#builders">transform helpers</A>.
         </p>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Function</th><th>Does</th></tr></thead>
             <tbody>
-              <tr><td><code>medius_device_transform(MediusDevice *dev, const MediusTransform *transform)</code></td><td>Install or overwrite one transform. A pair it can't make is <A href="/bindings/c/types#errors"><code>MEDIUS_STATUS_ERR_TRANSFORM_OP_FIELDS</code></A>, and a usage no device has <code>_INVALID_ARG</code>. A level or amount the pair needs and lacks, or has and doesn't use, is <code>MEDIUS_STATUS_ERR_TRANSFORM_VALUE</code>.</td></tr>
+              <tr><td><code>medius_device_transform(MediusDevice *dev, const MediusTransform *transform)</code></td><td>Install or overwrite one transform. A pair it can't make is <A href="/bindings/c/types#errors"><code>MEDIUS_STATUS_ERR_TRANSFORM_OP_FIELDS</code></A>, and a usage no device has <code>_INVALID_ARG</code>. A transform without a level or amount its pair needs, or with one its pair doesn't use, is <code>MEDIUS_STATUS_ERR_TRANSFORM_VALUE</code>.</td></tr>
               <tr><td><code>medius_device_untransform(MediusDevice *dev, const MediusTransform *transform)</code></td><td>Drop every transform with the same source and destination. With a <code>level</code>, only the one on that side of 0.</td></tr>
               <tr><td><code>medius_device_clear_transforms(MediusDevice *dev)</code></td><td>Drop the whole transform table.</td></tr>
               <tr><td><code>medius_device_transform_remap(MediusDevice *dev, MediusLockTarget source, MediusLockTarget dest)</code></td><td>Give the destination the source. The source reads as untouched.</td></tr>
@@ -723,8 +755,8 @@ medius_device_transform(dev, &t);`}</code></pre>
               <tr><td><code>medius_transform_remap(MediusLockTarget source, MediusLockTarget dest)</code></td><td><A href="/bindings/c/types#transform"><code>MediusTransform</code></A> giving the destination the source.</td></tr>
               <tr><td><code>medius_transform_copy(MediusLockTarget source, MediusLockTarget dest)</code></td><td><code>MediusTransform</code> doing the same, with the source left in place.</td></tr>
               <tr><td><code>medius_transform_swap(MediusLockTarget a, MediusLockTarget b)</code></td><td><code>MediusTransform</code> exchanging two controls of one kind.</td></tr>
-              <tr><td><code>medius_transform_past(MediusTransform transform, int32_t level)</code></td><td>A copy with the level a value is past, or the counts for each press.</td></tr>
-              <tr><td><code>medius_transform_amount(MediusTransform transform, int32_t amount)</code></td><td>A copy with what a switch gives, or a factor in 65536ths.</td></tr>
+              <tr><td><code>medius_transform_past(MediusTransform transform, int32_t level)</code></td><td>A copy with a level: how far a value source goes before the destination is down, or a mouse axis's counts for each press.</td></tr>
+              <tr><td><code>medius_transform_amount(MediusTransform transform, int32_t amount)</code></td><td>A copy with an amount: what a switch source gives while it's down, or for another source a factor in 65536ths.</td></tr>
               <tr><td><code>medius_transform_scaled(MediusTransform transform, double factor)</code></td><td>A copy with the amount as a factor: 0.5 halves, -1 reverses.</td></tr>
             </tbody>
           </table>
@@ -770,7 +802,7 @@ medius_device_transform(dev, &t);`}</code></pre>
               <tr><td><code>medius_clip_status_is_held(const MediusClipStatus *status, MediusUsage usage)</code></td><td><code>bool</code>: is the usage in the status's <code>held</code> list.</td></tr>
               <tr><td><code>medius_caps_has_mouse(MediusCaps caps)</code></td><td><code>bool</code>: a mouse interface is bound. See <A href="/library/requests">Requests</A>.</td></tr>
               <tr><td><code>medius_caps_has_keyboard(MediusCaps caps)</code></td><td><code>bool</code>: a keyboard interface is bound.</td></tr>
-              <tr><td><code>medius_caps_has_pad(MediusCaps caps)</code></td><td><code>bool</code>: the clone has a game pad, on a mouse or keyboard that also presents one too.</td></tr>
+              <tr><td><code>medius_caps_has_pad(MediusCaps caps)</code></td><td><code>bool</code>: the clone has a game pad. True for a mouse or keyboard that also presents one.</td></tr>
               <tr><td><code>medius_caps_is_composite(MediusCaps caps)</code></td><td><code>bool</code>: the clone has more than one HID interface.</td></tr>
               <tr><td><code>medius_device_info_is_cloned(MediusDeviceInfo info)</code></td><td><code>bool</code>: a device is cloned, including one with no HID interface (<code>n_hid</code> 0).</td></tr>
             </tbody>

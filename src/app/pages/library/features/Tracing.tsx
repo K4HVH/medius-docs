@@ -28,26 +28,20 @@ const Tracing: Component = () => {
             <tbody>
               <tr>
                 <td><code>medius::device</code></td>
-                <td><code>INFO</code>, <code>DEBUG</code>, <code>WARN</code></td>
+                <td><code>INFO</code>, <code>DEBUG</code>, <code>WARN</code>. Box logs: any</td>
                 <td>
                   The <code>connect</code> span and <code>connected</code> event (<code>INFO</code>),
                   handshake retries (<code>DEBUG</code>) and failures (<code>WARN</code>), query resolved
                   (<code>DEBUG</code>) and timed out (<code>WARN</code>), a blocking{' '}
                   <code>transfer</code> resolved (<code>DEBUG</code>) and timed out (<code>WARN</code>)
-                  with <code>ep</code> and <code>seq</code>, the <code>reconnected</code>{' '}
-                  event (<code>INFO</code>), plus box logs re-emitted with{' '}
-                  <code>device_log=true</code>.
+                  with <code>ep</code> and <code>seq</code>, the <code>reconnected</code> and session
+                  recovery events (<code>INFO</code>), plus box logs re-emitted at each line's level.
                 </td>
               </tr>
               <tr>
                 <td><code>medius::transport</code></td>
                 <td><code>TRACE</code></td>
                 <td>One event per frame written or read, with <code>dir</code>, <code>opcode</code>, <code>seq</code>, and <code>len</code>.</td>
-              </tr>
-              <tr>
-                <td><code>medius::flash</code></td>
-                <td><code>INFO</code>, <code>ERROR</code></td>
-                <td><A href="/library/update">Firmware update</A> progress and refusals.</td>
               </tr>
             </tbody>
           </table>
@@ -75,18 +69,40 @@ const Tracing: Component = () => {
       </DocSection>
 
       <DocSection id="events" title="Frames, device logs, and reconnects" caption="Transport, log and recovery events">
-        <p>
-          <code>medius::transport</code> events mirror the{' '}
-          <A href="/library/diagnostics#counters"><code>frames_tx</code> / <code>frames_rx</code></A>{' '}
-          counters per frame. A re-emitted <A href="/native/commands/admin#log"><code>LOG</code></A>{' '}
-          frame keeps its <A href="/library/types/enums#log-level"><code>LogLevel</code></A> and the
-          text the <A href="/library/diagnostics#logs"><code>logs</code></A> stream yields. A
-          recovered link fires <code>reconnected</code> with <code>port</code> and{' '}
-          <code>reason</code>. <A href="/library/lifecycle#restart">Session recovery</A> fires{' '}
-          <code>device chip restarted</code> after a boot and{' '}
-          <code>the box released the session</code> when{' '}
-          <A href="/library/types/structs#stats"><code>Stats::session</code></A> moves.
-        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead>
+              <tr><th>Message</th><th>Emitted on</th><th>Fields</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>none (<code>medius::transport</code>)</td>
+                <td>Each frame the <A href="/library/diagnostics#counters"><code>frames_tx</code> and <code>frames_rx</code></A> counters count</td>
+                <td><code>dir</code>, <code>opcode</code>, <code>seq</code>, <code>len</code></td>
+              </tr>
+              <tr>
+                <td>the text the <A href="/library/diagnostics#logs"><code>logs</code></A> stream yields</td>
+                <td>Each <A href="/native/commands/admin#log"><code>LOG</code></A> frame, at its <A href="/library/types/enums#log-level"><code>LogLevel</code></A></td>
+                <td><code>device_log=true</code></td>
+              </tr>
+              <tr>
+                <td><code>reconnected</code></td>
+                <td>A recovered link</td>
+                <td><code>port</code>, <code>reason</code></td>
+              </tr>
+              <tr>
+                <td><code>device chip restarted</code></td>
+                <td>A device-chip boot, before <A href="/library/lifecycle#restart">session recovery</A></td>
+                <td>-</td>
+              </tr>
+              <tr>
+                <td><code>the box released the session</code></td>
+                <td>A move of <A href="/library/types/structs#stats"><code>Stats::session</code></A>, before session recovery</td>
+                <td><code>session</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
         <div class="api-response-label">EXAMPLE</div>
         <pre><code class="language-rust">{`// medius::transport=trace, one line per frame:
 //   TRACE medius::transport: dir="tx" opcode=1 seq=7 len=4

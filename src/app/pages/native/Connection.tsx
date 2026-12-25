@@ -115,7 +115,7 @@ const Connection: Component = () => {
           as a queried reply. A hello mid-session means the device chip restarted and lost its
           session state, such as <A href="/native/commands/lock">locks</A> and{' '}
           <A href="/native/commands/rewrite#lifecycle">rewrite rules</A>. Number queries from{' '}
-          <code>1</code> to <code>255</code>, so no reply looks like a hello.
+          <code>1</code> to <code>255</code>, so a queried reply never looks like a hello.
         </p>
         <div class="callout callout--info">
           <p>
@@ -137,11 +137,14 @@ const Connection: Component = () => {
             <tbody>
               <tr><td>a read or write on the port fails</td><td>Close it, and look for the box by <A href="/native/transport">USB identity</A> until it's back. Then run the <A href="/native/connection#handshake">handshake</A> and check the <code>mac</code>.</td></tr>
               <tr><td>a hello mid-session</td><td>The port still works. Wait for <A href="/native/commands/requests#health"><code>HEALTH</code></A> <code>CLONE_CONFIGURED</code>.</td></tr>
-              <tr><td>after either</td><td>Send everything held again: locks, transforms, subscriptions, pad values, outputs, presses and the clip.</td></tr>
-              <tr><td>a query unanswered after 1&nbsp;s</td><td>Send it again. The library waits as long.</td></tr>
+              <tr><td>a query unanswered after 1&nbsp;s</td><td>Send it again. The library's default timeout is also 1&nbsp;s.</td></tr>
             </tbody>
           </table>
         </div>
+        <p>
+          After a failed port or a hello mid-session, send everything held again: locks, transforms,
+          subscriptions, pad values, outputs, presses and the clip.
+        </p>
       </DocSection>
 
       <DocSection id="disconnect" title="Disconnect" caption="Last frame before a program exits">

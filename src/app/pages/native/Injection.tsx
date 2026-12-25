@@ -26,8 +26,8 @@ const Injection: Component = () => {
           </table>
         </div>
         <p>
-          Injected input is <em>added to</em> native input, and an output replaces the game's until
-          it's released:
+          Injected input is <em>added to</em> native input. An output replaces the game's until it's
+          released.
         </p>
         <pre class="diagram">{`  native input    (real device)  --+
                                    +-->  one combined report  -->  game PC
@@ -64,12 +64,22 @@ const Injection: Component = () => {
         <p>
           Command frames get no echo or acknowledgement, so input streams at up to ~1
           command/ms. The box applies frames in order, so a reply reflects every command sent before its
-          query. <A href="/native/commands/requests#requests"><code>QUERY</code></A> returns one reply
-          frame, and <A href="/native/commands/transfer#transfer"><code>TRANSFER</code></A> one or
-          more. <A href="/native/commands/update#update"><code>UPDATE</code></A> replies to every op
-          except <code>DATA</code>. <code>DATA</code> chunks get one acknowledgement per window, plus
-          one reply per refused chunk.
+          query.
         </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead>
+              <tr><th>Command</th><th>Reply</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><A href="/native/commands/requests#requests"><code>QUERY</code></A></td><td>one <A href="/native/commands/requests#resp"><code>RESP</code></A></td></tr>
+              <tr><td><A href="/native/commands/transfer#transfer"><code>TRANSFER</code></A></td><td>one or more <A href="/native/commands/transfer#transfer-resp"><code>TRANSFER_RESP</code></A></td></tr>
+              <tr><td><A href="/native/commands/update#data"><code>UPDATE</code></A>, op <code>DATA</code></td><td>one <A href="/native/commands/update#resp"><code>UPDATE_RESP</code></A> per window, plus one per refused chunk</td></tr>
+              <tr><td><A href="/native/commands/update#update"><code>UPDATE</code></A>, any other op</td><td>one <code>UPDATE_RESP</code></td></tr>
+              <tr><td>every other command</td><td>none</td></tr>
+            </tbody>
+          </table>
+        </div>
         <p>Correctness comes from:</p>
         <div class="table-scroll">
           <table class="api-params">
@@ -192,45 +202,63 @@ const Injection: Component = () => {
           Otherwise the box emits nothing. A held usage is a single report (the edge), then
           silence until it changes.
         </p>
+        <div class="api-response-label">POLLS</div>
         <p>
           The box emits its report on the first poll no native report can be ready for, so no native
-          report moves to a later poll. If a native report reaches the box first, it carries the box's
-          motion and button changes.
+          report moves to a later poll.
         </p>
-        <p>
-          If that native report already carries injected motion, it goes first instead. The box's
-          report then takes a separate poll, so two injections don't share one report.
-        </p>
-        <p>
-          The separate poll needs the real device to leave polls free (it reports less often than every
-          poll, no other report ID has reported in the last 12 ms, and the report fits one packet). The
-          box's waiting report must also match the native one in everything but motion. If two of the
-          box's reports are already waiting, the native report carries them.
-        </p>
-        <p>
-          A multi-packet report from the box is emitted once the real device has been still for 12 ms.
-        </p>
-        <p>
-          Native reports under another report ID on the same endpoint go ahead of the box's report
-          for ≤2 polls. While they fill every poll, the box's report takes the next poll, and they keep
-          2 polls in 3.
-        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead>
+              <tr><th>Case</th><th>Box action</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>a native report reaches the box first</td><td>The native report carries the box's motion and button changes.</td></tr>
+              <tr><td>that native report already carries injected motion</td><td>If every condition below holds, it goes first and the box's report takes a separate poll, so two injections don't share one report.</td></tr>
+              <tr><td>the box's report takes several packets</td><td>The box emits it once the real device has been still for 12 ms.</td></tr>
+              <tr><td>native reports under another report ID share the endpoint</td><td>They go ahead of the box's report for ≤2 polls. While they fill every poll, the box's report takes the next one, and they keep 2 polls in 3.</td></tr>
+              <tr><td>the game PC has the clone suspended</td><td>An injection wakes the PC if the PC armed remote wakeup. <A href="/native/commands/requests#stats"><code>wakeups</code></A> counts each wake.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead>
+              <tr><th>Condition</th><th>For a separate poll</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>free polls</td><td>The real device reports less often than every poll, and no other report ID has reported in the last 12 ms.</td></tr>
+              <tr><td>report size</td><td>The report fits one packet.</td></tr>
+              <tr><td>contents</td><td>The box's waiting report matches the native one in everything but motion.</td></tr>
+              <tr><td>reports waiting</td><td>Fewer than two of the box's. With two waiting, the native report carries them.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="api-response-label">QUEUED CHANGES</div>
         <p>
           A change waits until the PC collects the report carrying the previous changes. A press and
           its release never cancel, and changes arrive in the order sent.
         </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead>
+              <tr><th>Input</th><th>Changes that can wait</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>keys</td><td>160: 80 characters sent at once, 2 changes each. A capital typed with Shift takes 4.</td></tr>
+              <tr><td>pad buttons and fingers</td><td>160</td></tr>
+              <tr><td>mouse buttons and media</td><td>16</td></tr>
+            </tbody>
+          </table>
+        </div>
         <p>
-          Up to 160 key changes wait (80 characters sent at once, 2 changes each; a capital typed with
-          Shift takes 4), 160 of a pad's buttons and fingers, and 16 mouse button or media changes. Past that, the oldest change goes ahead of
-          the report it waits for. Order and final state still hold.
+          Past that, the oldest change goes ahead of the report it waits for. Order and final state
+          still hold.
         </p>
+        <div class="api-response-label">PACE</div>
         <p>
-          While the game PC has the clone suspended, an injection wakes the PC if the PC armed remote
-          wakeup. <A href="/native/commands/requests#stats"><code>wakeups</code></A> counts each wake.
-        </p>
-        <p>
-          <A href="/native/commands/option#emit"><code>OPTION(EMIT)</code></A> paces the second row
-          (mouse still, motion pending). Default: the learnt native report rate.{' '}
+          <A href="/native/commands/option#emit"><code>OPTION(EMIT)</code></A> paces the second row of
+          the first table (mouse still, motion pending). Default: the learnt native report rate.{' '}
           <A href="/native/commands/option#render"><code>OPTION(RENDER)</code></A> (on by default)
           shapes motion through a live per-device model. It can render native motion too.
         </p>

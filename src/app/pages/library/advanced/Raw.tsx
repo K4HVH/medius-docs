@@ -51,7 +51,7 @@ const Raw: Component = () => {
             </thead>
             <tbody>
               <tr><td><code>ep</code></td><td><code>u8</code></td><td>Cloned endpoint number, 0-15.</td></tr>
-              <tr><td><code>direction</code></td><td><A href="/library/types/enums#direction"><code>Direction</code></A></td><td><code>IN</code> emits toward the game PC, <code>OUT</code> writes to the real device. Any other value returns <A href="/library/types/errors#errors"><code>Error::RawDirection</code></A>.</td></tr>
+              <tr><td><code>direction</code></td><td><A href="/library/types/enums#direction"><code>Direction</code></A></td><td><code>IN</code> emits toward the game PC, <code>OUT</code> writes to the real device. <code>Both</code> returns <A href="/library/types/errors#errors"><code>Error::RawDirection</code></A>, and <code>With</code> or <code>Against</code> returns <A href="/library/types/errors#errors"><code>Error::RelativeDirection</code></A>.</td></tr>
               <tr><td><code>bytes</code></td><td><code>&amp;[u8]</code></td><td>The report, sent as given, ≤510 bytes. An interrupt report must fit one packet. A bulk payload is split per <A href="/library/advanced/raw#size">packet size</A>.</td></tr>
             </tbody>
           </table>

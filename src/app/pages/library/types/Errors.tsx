@@ -84,8 +84,8 @@ const Errors: Component = () => {
               <tr>
                 <td><code>Disconnected</code></td>
                 <td>
-                  The stream you're reading ended, by a <A href="/library/admin#reset"><code>reset</code></A> or
-                  a <code>close</code>. A dropped link leaves it open.
+                  A <A href="/library/admin#reset"><code>reset</code></A>, <code>factory_reset</code> or{' '}
+                  <code>close</code> ended the stream you're reading. A dropped link leaves it open.
                 </td>
               </tr>
               <tr>
@@ -109,8 +109,8 @@ const Errors: Component = () => {
               <tr>
                 <td><code>CaptureNotApplicable {'{'} class {'}'}</code></td>
                 <td>
-                  A <A href="/library/types/enums#capture"><code>Capture</code></A> on an input class,
-                  which arrives decoded and carries no packet.
+                  A <A href="/library/types/enums#capture"><code>Capture</code></A> on a class other than
+                  traffic, which arrives decoded and carries no packet.
                 </td>
               </tr>
               <tr>
@@ -130,12 +130,12 @@ const Errors: Component = () => {
                 </td>
               </tr>
               <tr>
-                <td><code>RelativeDirection {'{'} direction, what {'}'}</code></td>
+                <td><code>RelativeDirection {'{'} direction, what, takes {'}'}</code></td>
                 <td>
-                  A call addressed <code>Direction::With</code> or <code>Against</code> where only a
-                  fixed sign or edge fits, such as a usage, a motor or a haptic actuator (<code>what</code>{' '}
-                  names the thing addressed). Those two resolve against the{' '}
-                  <A href="/native/commands/lock#bearing">bearing</A> at emit time. Use <code>Both</code>, <code>Positive</code>, or <code>Negative</code>.
+                  <code>Direction::With</code> or <code>Against</code> on something with no{' '}
+                  <A href="/native/commands/lock#bearing">bearing</A>, such as a usage, a motor, a catch
+                  filter or a rewrite rule. <code>what</code> names it, and <code>takes</code> lists the
+                  directions it takes.
                 </td>
               </tr>
               <tr>
@@ -166,7 +166,7 @@ const Errors: Component = () => {
                   A control the call doesn't take: a keyboard's light in an{' '}
                   <A href="/library/inject">injection</A>, or a light or a finger's position in a{' '}
                   <A href="/library/lock#scale"><code>scale</code></A> or <code>lock</code>.{' '}
-                  <code>instead</code> names the call that does.
+                  <code>instead</code> says what to use.
                 </td>
               </tr>
               <tr>
@@ -198,8 +198,8 @@ const Errors: Component = () => {
                 <td><code>RawDirection {'{'} direction {'}'}</code></td>
                 <td>
                   A <A href="/library/advanced/raw"><code>raw</code></A> call's direction, or a{' '}
-                  <A href="/library/clip#frame"><code>ClipFrame</code></A> raw report's, was not{' '}
-                  <code>IN</code> or <code>OUT</code>.
+                  <A href="/library/clip#frame"><code>ClipFrame</code></A> raw report's, was{' '}
+                  <code>Both</code>. Use <code>IN</code> or <code>OUT</code>.
                 </td>
               </tr>
               <tr>
@@ -244,10 +244,10 @@ const Errors: Component = () => {
               <tr>
                 <td><code>ClipTrigger {'{'} reason {'}'}</code></td>
                 <td>
-                  A <A href="/library/clip#input-triggers">control trigger</A> the box would refuse, caught
-                  before anything is sent: a level missing or not used, an edge its source doesn't have,{' '}
-                  <code>consume</code> on a bus event, or <code>once_per_run</code> on anything but a mouse
-                  axis.
+                  A <A href="/library/clip#input-triggers">control trigger</A> the box refuses, caught
+                  before anything is sent. <code>reason</code> says which: a level missing or on a source
+                  that takes none, an edge its source doesn't have, <code>consume</code> on a bus event,
+                  or <code>once_per_run</code> on anything but a mouse axis.
                 </td>
               </tr>
               <tr>
@@ -344,9 +344,10 @@ const Errors: Component = () => {
               <tr>
                 <td><code>UnknownId {'{'} class, id {'}'}</code></td>
                 <td>
-                  A <A href="/library/types/structs#usage"><code>Usage</code></A> whose pad button, finger
-                  or keyboard light id its class doesn't have. A transform or clip trigger also refuses a
-                  mouse button past 15, a key outside 0x04 to 0xFF, and media usage 0.
+                  A pad button, finger or keyboard light{' '}
+                  <A href="/library/types/structs#usage"><code>Usage</code></A> with an id its class
+                  doesn't have. A transform or clip trigger also refuses a mouse button past 15, a key
+                  outside 0x04 to 0xFF, and media usage 0.
                 </td>
               </tr>
               <tr>

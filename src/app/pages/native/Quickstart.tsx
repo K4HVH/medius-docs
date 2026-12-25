@@ -73,9 +73,9 @@ const Quickstart: Component = () => {
           <li>
             <A href="/native/frame#seq"><code>SEQ</code></A> is a caller-chosen number, incremented
             per frame. A <A href="/native/commands/requests#requests"><code>QUERY</code></A>'s{' '}
-            <A href="/native/commands/requests#resp"><code>RESP</code></A> echoes it, and{' '}
-            <code>0</code> is the <A href="/native/connection#hello">hello</A>'s, so number queries from{' '}
-            <code>1</code>. This <code>MOVE</code> uses <code>0</code>.
+            <A href="/native/commands/requests#resp"><code>RESP</code></A> echoes it. The{' '}
+            <A href="/native/connection#hello">hello</A> uses <code>0</code>, so number queries from{' '}
+            <code>1</code>. This <code>MOVE</code> gets no reply, so it can use <code>0</code>.
           </li>
           <li>
             <code>CRC16</code> lets the box reject a corrupted frame: <a href="https://en.wikipedia.org/wiki/Cyclic_redundancy_check" target="_blank" rel="noreferrer">CRC16-CCITT</a> (polynomial{' '}
@@ -135,7 +135,8 @@ port.write(frame)`}</code></pre>
           </table>
         </div>
         <p>
-          A flag is set when <code>(flags &amp; mask)</code> is non-zero. With the link, a mouse and the clone up, a{' '}
+          A flag is set when <code>(flags &amp; mask)</code> is non-zero. With <code>LINK_UP</code>,{' '}
+          <code>MOUSE_ATTACHED</code> and <code>CLONE_CONFIGURED</code> set, a{' '}
           <A href="/native/commands/move#move"><code>MOVE</code></A> reaches the game PC.
         </p>
       </DocSection>

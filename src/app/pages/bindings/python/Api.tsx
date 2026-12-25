@@ -65,9 +65,9 @@ const Api: Component = () => {
             <tbody>
               <tr><td><code>dev.move_rel(dx, dy)</code></td><td>Move the cursor by a signed 16-bit delta.</td></tr>
               <tr><td><code>dev.wheel(delta)</code></td><td>Scroll the wheel.</td></tr>
-              <tr><td><code>dev.move_rel_now(dx, dy)</code></td><td>The same, bypassing <A href="/library/options#set-movement-riding">movement riding</A>.</td></tr>
+              <tr><td><code>dev.move_rel_now(dx, dy)</code></td><td>Move the cursor, bypassing <A href="/library/options#set-movement-riding">movement riding</A>.</td></tr>
               <tr><td><code>dev.wheel_now(delta)</code></td><td>Scroll, bypassing movement riding.</td></tr>
-              <tr><td><code>dev.pan(delta)</code></td><td>AC Pan (horizontal scroll), a full peer of the wheel.</td></tr>
+              <tr><td><code>dev.pan(delta)</code></td><td>Scroll horizontally (AC Pan).</td></tr>
               <tr><td><code>dev.pan_now(delta)</code></td><td>Pan, bypassing movement riding.</td></tr>
               <tr><td><code>dev.move_stick(stick, x, y)</code></td><td>Move both axes of a stick, each -65535 to 65535, in one report. The full stick is -32768 to 32767. See <A href="/library/move#move-stick"><code>move_stick</code></A>.</td></tr>
               <tr><td><code>dev.move_trigger(trigger, value)</code></td><td>Move a trigger's pull, -65535 to 65535. The full trigger is 0 to 65535. See <A href="/library/move#move-trigger"><code>move_trigger</code></A>.</td></tr>
@@ -107,7 +107,7 @@ dev.soft_release(PadTouch.FIRST)                # and lifts`}</code></pre>
           <table class="api-params">
             <thead><tr><th>Call</th><th>Does</th></tr></thead>
             <tbody>
-              <tr><td><code>dev.inject(input, action)</code></td><td>Apply an <A href="/bindings/python/types#action"><code>Action</code></A> to one usage. While a dongle or puck has no pad connected, the box discards a press, move or output for the pad, and the library sends it again once a pad connects.</td></tr>
+              <tr><td><code>dev.inject(input, action)</code></td><td>Apply an <A href="/bindings/python/types#action"><code>Action</code></A> to one usage.</td></tr>
               <tr><td><code>dev.press(input)</code></td><td>Sends <code>Action.PRESS</code>.</td></tr>
               <tr><td><code>dev.soft_release(target)</code></td><td>Sends <code>Action.SOFT_RELEASE</code>. It also takes an output's member, and then ends the <A href="/bindings/python/api#output">output</A>.</td></tr>
               <tr><td><code>dev.force_release(input)</code></td><td>Sends <code>Action.FORCE_RELEASE</code>.</td></tr>
@@ -119,6 +119,10 @@ dev.soft_release(PadTouch.FIRST)                # and lifts`}</code></pre>
             The same call for every class: <code>dev.press(Button.LEFT)</code>,{' '}
             <code>dev.press(Key.W)</code>, <code>dev.press(MediaKey.MUTE)</code>,{' '}
             <code>dev.press(PadButton.SOUTH)</code>.
+          </p>
+          <p>
+            While a dongle or puck has no pad connected, the box discards pad presses, moves and
+            outputs. The library sends them again once a pad connects.
           </p>
         </div>
       </DocSection>
@@ -149,16 +153,30 @@ dev.soft_release(PadMotor.LOW)   # the game's rumble again`}</code></pre>
       </DocSection>
 
       <DocSection id="lock" title="Locks" caption="Weigh native input">
-        <p>See <A href="/library/lock">Lock</A>. A target is an <code>Axis</code>, <code>Button</code>, <code>Key</code>, <code>MediaKey</code> or <A href="/bindings/python/types#pad-ids">pad</A> member, or a built <A href="/bindings/python/types#locktarget"><code>LockTarget</code></A>; a <A href="/bindings/python/types#direction"><code>Direction</code></A> picks a direction, and <code>scale</code> takes one of the <A href="/bindings/python/types#scale-constants">scale constants</A>.</p>
+        <p>See <A href="/library/lock">Lock</A>. A target is an <code>Axis</code>, <code>Button</code>, <code>Key</code>, <code>MediaKey</code> or <A href="/bindings/python/types#pad-ids">pad</A> member, or a built <A href="/bindings/python/types#locktarget"><code>LockTarget</code></A>; a <A href="/bindings/python/types#direction"><code>Direction</code></A> picks a direction. <A href="/library/lock#pad">Game pad controls</A> lists the directions and scales each takes.</p>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Call</th><th>Does</th></tr></thead>
             <tbody>
-              <tr><td><code>dev.scale(target, direction, scale)</code></td><td>Keep <code>scale</code> percent of a target (e.g. <code>Axis.X</code>, <code>Key.W</code>, <code>PadAxis.RIGHT_X</code>). Signed: a negative (mouse axes, stick axes and motion axes only) reverses what it keeps, so -100 inverts an axis.</td></tr>
+              <tr><td><code>dev.scale(target, direction, scale)</code></td><td>Keep <code>scale</code> percent of a target (e.g. <code>Axis.X</code>, <code>Key.W</code>, <code>PadAxis.RIGHT_X</code>), from -255 to 255 or a <A href="/bindings/python/types#scale-constants">scale constant</A>. A negative reverses what it keeps, so -100 inverts an axis.</td></tr>
               <tr><td><code>dev.scale_all(what, direction, scale)</code></td><td>The same over a <A href="/bindings/python/types#blanket"><code>Blanket</code></A> class. On a pad class, a control that doesn't take the direction or scale is skipped.</td></tr>
               <tr><td><code>dev.lock(target, direction)</code></td><td>Block a target: scale 0.</td></tr>
               <tr><td><code>dev.unlock(target, direction)</code></td><td>Back to passing untouched: scale 100.</td></tr>
               <tr><td><code>dev.lock_all(what, direction)</code> / <code>unlock_all</code></td><td>Blanket block / release a whole class.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="api-response-label">REFUSALS</div>
+        <p>A refused call sends no frame.</p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Exception</th><th>When</th></tr></thead>
+            <tbody>
+              <tr><td><A href="/bindings/python/types#subclasses"><code>InvalidArgError</code></A></td><td>The target is a keyboard light, a pad light or one axis of a finger's position. Those are for <A href="/bindings/python/api#transforms">transforms</A>.</td></tr>
+              <tr><td><code>LockScaleRangeError</code></td><td>A scale below -255 or above 255.</td></tr>
+              <tr><td><code>LockScaleUsageError</code></td><td>A negative scale on a usage, trigger, motor or haptic actuator.</td></tr>
+              <tr><td><code>LockDirectionError</code></td><td><code>Direction.NEGATIVE</code> on a trigger, motor or haptic actuator.</td></tr>
+              <tr><td><code>RelativeDirectionError</code></td><td><code>Direction.WITH</code> or <code>AGAINST</code> on a usage, motor or haptic actuator.</td></tr>
             </tbody>
           </table>
         </div>
@@ -168,8 +186,7 @@ dev.soft_release(PadMotor.LOW)   # the game's rumble again`}</code></pre>
             <A href="/library/guides/connection#keepalive">keepalive</A> holds it.{' '}
             <code>Direction.WITH</code> and <code>Direction.AGAINST</code> on a mouse axis need a live{' '}
             <A href="/native/commands/lock#bearing">bearing</A>
-            (<code>dev.set_bearing(window_ms, mode)</code>); their refusal rules are on{' '}
-            <A href="/bindings/python/types#direction"><code>Direction</code></A>.
+            (<code>dev.set_bearing(window_ms, mode)</code>).
           </p>
         </div>
       </DocSection>
@@ -353,7 +370,7 @@ b.transfer(0, Setup(0x21, 0x09, 0x0300, 0, 2), bytes([0x04, 0x01]))`}</code></pr
       </DocSection>
 
       <DocSection id="advanced" title="Advanced control layer" caption="Raw injection, control transfers, rewrite rules, descriptor patches">
-        <p>Gated on the imperfect-clone opt-in, <code>dev.allow_imperfect_clones(True)</code>. See <A href="/library/advanced/raw">Raw injection</A>, <A href="/library/advanced/transfer">Control transfers</A>, <A href="/library/advanced/rewrite">Rewrite rules</A>, and <A href="/library/advanced/patch">Descriptor patches</A>. With it off: <code>set_rewrite</code> and <code>apply_patch</code> raise <A href="/bindings/python/types#errors"><code>ImperfectRequiredError</code></A>; the box drops <code>dev.raw</code> (the library sends it unchecked); a transfer returns <code>TransferStatus.REFUSED</code> without raising. Queries, removes, clears and <code>set_patch</code> need no opt-in.</p>
+        <p>Gated on the imperfect-clone opt-in, <code>dev.allow_imperfect_clones(True)</code>. See <A href="/library/advanced/raw">Raw injection</A>, <A href="/library/advanced/transfer">Control transfers</A>, <A href="/library/advanced/rewrite">Rewrite rules</A>, and <A href="/library/advanced/patch">Descriptor patches</A>.</p>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Call</th><th>Does</th></tr></thead>
@@ -370,6 +387,18 @@ b.transfer(0, Setup(0x21, 0x09, 0x0300, 0, 2), bytes([0x04, 0x01]))`}</code></pr
               <tr><td><code>dev.clear_patch()</code></td><td>Erase the real device's stored set. A clone serving patches re-presents unpatched (one replug), releasing the session as <code>apply_patch</code> does.</td></tr>
               <tr><td><code>dev.query_patches()</code></td><td>The <A href="/bindings/python/types#patch"><code>PatchSet</code></A> and its apply state.</td></tr>
               <tr><td><code>dev.query_patch_entry(index)</code></td><td>One patch in full.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="api-response-label">OPT-IN OFF</div>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Call</th><th>Result</th></tr></thead>
+            <tbody>
+              <tr><td><code>dev.set_rewrite</code>, <code>dev.apply_patch</code></td><td>Raises <A href="/bindings/python/types#errors"><code>ImperfectRequiredError</code></A>.</td></tr>
+              <tr><td><code>dev.raw</code></td><td>Returns, and the box drops the report with no reply.</td></tr>
+              <tr><td><code>dev.transfer</code></td><td>Returns an outcome whose status is <code>TransferStatus.REFUSED</code>.</td></tr>
+              <tr><td>Queries, removes, clears, <code>dev.set_patch</code></td><td>As with the opt-in on.</td></tr>
             </tbody>
           </table>
         </div>
@@ -391,9 +420,10 @@ reply = dev.transfer(0, Setup(0x80, 0x06, 0x0100, 0, 18), timeout_ms=10_000)`}</
 
       <DocSection id="transforms" title="Transforms" caption="Give one control of the device to another">
         <p>
-          See <A href="/library/transform">Transform</A>; no opt-in is needed. A control is an enum
-          member, a <code>Usage</code> or a <A href="/bindings/python/types#locktarget"><code>LockTarget</code></A>,
-          and what each pair does is in <A href="/library/transform#pairs">pairs</A>.
+          See <A href="/library/transform">Transform</A> for what each{' '}
+          <A href="/library/transform#pairs">pair of controls</A> does; no opt-in is needed. A control
+          is an enum member, a <code>Usage</code> or a{' '}
+          <A href="/bindings/python/types#locktarget"><code>LockTarget</code></A>.
         </p>
         <div class="table-scroll">
           <table class="api-params">

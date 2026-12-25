@@ -107,8 +107,9 @@ kbd_box.press(Key::A)?;`}</code></pre>
         <p><span class="api-badge api-badge--responded">Blocks</span></p>
         <p>
           <A href="/library/discovery#find-mouse-box"><code>find_mouse_box</code></A> for a game pad
-          clone, with the same errors. A mouse or keyboard that also presents a pad keeps its kind, so
-          find that one with <code>find_where</code>.
+          clone, with the same errors. A mouse or keyboard that also presents a pad reads as a mouse
+          or keyboard, so find that one with{' '}
+          <A href="/library/discovery#find-where"><code>find_where</code></A>.
         </p>
         <div class="api-response-label">EXAMPLE</div>
         <pre><code class="language-rust">{`use medius::{Device, PadStick};

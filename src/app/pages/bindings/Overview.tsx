@@ -100,15 +100,13 @@ const Overview: Component = () => {
 
       <DocSection id="names" title="Names" caption="Calls and constants spelled differently">
         <p>
-          Every other name keeps its words: <code>PadAxis::RightX</code> is{' '}
-          <code>MEDIUS_PAD_AXIS_RIGHT_X</code> and <code>PadAxis.RIGHT_X</code>, and{' '}
-          <code>device.move_rel</code> is <code>medius_device_move_rel</code> and{' '}
-          <code>dev.move_rel</code>.
+          Every other name has the same words in all three. <code>PadAxis::RightX</code> in Rust is{' '}
+          <code>MEDIUS_PAD_AXIS_RIGHT_X</code> in C and <code>PadAxis.RIGHT_X</code> in Python.
         </p>
         <div class="table-scroll">
           <table class="api-params">
             <thead>
-              <tr><th>What</th><th>Rust</th><th>C / C++</th><th>Python</th></tr>
+              <tr><th>Call or constant</th><th>Rust</th><th>C / C++</th><th>Python</th></tr>
             </thead>
             <tbody>
               <tr><td><A href="/library/discovery">List boxes</A></td><td><code>Device::list()</code></td><td><code>medius_list(out, cap, &amp;total)</code></td><td><code>medius.list_boxes()</code></td></tr>
@@ -118,11 +116,11 @@ const Overview: Component = () => {
               <tr><td><A href="/library/output#release">Release an output</A></td><td><code>device.release(target)</code></td><td><code>medius_device_release_output(dev, target)</code></td><td><code>dev.soft_release(target)</code></td></tr>
               <tr><td><A href="/library/clip#builder">Soft release in a clip</A></td><td><code>ClipBuilder::release</code></td><td><code>medius_clip_builder_release</code></td><td><code>ClipBuilder.release</code></td></tr>
               <tr><td><A href="/library/clip#builder">Cursor motion in a clip</A></td><td><code>ClipBuilder::move_by</code></td><td><code>medius_clip_builder_move</code></td><td><code>ClipBuilder.move</code></td></tr>
-              <tr><td><A href="/library/clip#frame">One clip frame of several changes</A></td><td><code>ClipFrame</code></td><td><code>MediusClipFrame</code></td><td><code>ClipBuilder.frame(...)</code></td></tr>
+              <tr><td><A href="/library/clip#frame">Clip frame with several changes</A></td><td><code>ClipFrame</code></td><td><code>MediusClipFrame</code></td><td><code>ClipBuilder.frame(...)</code></td></tr>
               <tr><td><A href="/library/clip#input-triggers">Unbind one side of a control's trigger</A></td><td><code>clip.unbind_past(on, edge, level)</code></td><td><code>medius_clip_unbind_past(clip, on, edge, level)</code></td><td><code>clip.unbind(on, edge, level=n)</code></td></tr>
               <tr><td><A href="/library/advanced/transfer">Transfer with a timeout</A></td><td><code>transfer_timeout(...)</code></td><td><code>medius_device_transfer_timeout(...)</code></td><td><code>transfer(..., timeout_ms=n)</code></td></tr>
-              <tr><td><A href="/library/types/enums#class">Input class, for <code>watch_class</code> and <code>held</code></A></td><td><code>Class::Button</code>, <code>Class::PadButton</code></td><td><code>MEDIUS_CLASS_BUTTON</code>, <code>MEDIUS_CLASS_PAD_BUTTON</code></td><td><code>Class.BUTTON</code>, <code>Class.PAD_BUTTON</code></td></tr>
-              <tr><td><A href="/library/types/enums#catch-class">The same two in a filter</A></td><td><code>CatchClass::Button</code>, <code>CatchClass::PadButton</code></td><td><code>MEDIUS_CATCH_CLASS_BTN</code>, <code>MEDIUS_CATCH_CLASS_PAD_BTN</code></td><td><code>CatchClass.BUTTON</code>, <code>CatchClass.PAD_BUTTON</code></td></tr>
+              <tr><td><A href="/library/types/enums#class">Input class in <code>watch_class</code> and <code>held</code></A></td><td><code>Class::Button</code>, <code>Class::PadButton</code></td><td><code>MEDIUS_CLASS_BUTTON</code>, <code>MEDIUS_CLASS_PAD_BUTTON</code></td><td><code>Class.BUTTON</code>, <code>Class.PAD_BUTTON</code></td></tr>
+              <tr><td><A href="/library/types/enums#catch-class">Input class in a filter</A></td><td><code>CatchClass::Button</code>, <code>CatchClass::PadButton</code></td><td><code>MEDIUS_CATCH_CLASS_BTN</code>, <code>MEDIUS_CATCH_CLASS_PAD_BTN</code></td><td><code>CatchClass.BUTTON</code>, <code>CatchClass.PAD_BUTTON</code></td></tr>
               <tr><td><A href="/library/types/enums#traffic-class">Traffic class</A></td><td><code>TrafficClass::HidIn</code></td><td><code>MEDIUS_CATCH_CLASS_HID_IN</code></td><td><code>TrafficClass.HID_IN</code></td></tr>
               <tr><td><A href="/library/update">Chip to update</A></td><td><code>UpdateTarget::Device</code>, <code>UpdateTarget::Host</code></td><td><code>0</code>, <code>1</code></td><td><code>UpdateTarget.DEVICE</code>, <code>UpdateTarget.HOST</code></td></tr>
               <tr><td><A href="/library/types/enums#pad-kind">DualSense</A></td><td><code>PadKind::DualSense</code></td><td><code>MEDIUS_PAD_KIND_DUAL_SENSE</code></td><td><code>PadKind.DUAL_SENSE</code></td></tr>

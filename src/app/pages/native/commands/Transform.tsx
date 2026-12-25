@@ -12,9 +12,9 @@ const Transform: Component = () => {
         <p>
           <A href="/native/commands/transform#transform"><code>TRANSFORM</code></A> gives one control
           of the device to another: a mouse button to a key, a stick to the D-pad, a trigger to a
-          motor. The clone emits only values the real device could, since every result is clamped to the
-          destination's declared range, so <code>TRANSFORM</code> needs no{' '}
-          <A href="/native/commands/option#imperfect">imperfect-clone opt-in</A>.
+          motor. Every result is clamped to the destination's declared range, so the clone emits only
+          values the real device could. No{' '}
+          <A href="/native/commands/option#imperfect">imperfect-clone opt-in</A> is needed.
         </p>
         <pre class="diagram">{`  native report --> LOCK --> [ TRANSFORM ] --> render --> inject --> emit
                                    |
@@ -101,8 +101,8 @@ const Transform: Component = () => {
             <tbody>
               <tr><td><code>op</code> above <code>2</code>, or a payload of any length but 8 or 16</td><td>there is no such form</td></tr>
               <tr><td><code>PAD_OUT</code> <code class="nw">4-9</code> at either end</td><td>a haptic actuator has no level to set, and a trigger effect, the colour and the player lights hold more than one number</td></tr>
-              <tr><td>a <code>SWAP</code> between two <A href="/native/commands/transform#kinds">kinds</A></td><td>both ways share one <code>amount</code>, so both controls are of one kind</td></tr>
-              <tr><td>the 8-byte form on a <A href="/native/commands/transform#forms">pair that needs 16</A></td><td>the pair has no ×1</td></tr>
+              <tr><td>a <code>SWAP</code> between two <A href="/native/commands/transform#kinds">kinds</A></td><td>one <code>amount</code> serves both ways, and its unit depends on the kinds</td></tr>
+              <tr><td>the 8-byte form on a <A href="/native/commands/transform#forms">pair that needs 16</A></td><td>the 8-byte form means ×1, which such a pair doesn't have</td></tr>
               <tr><td>a <code>level</code> or <code>amount</code> of <code>0</code> where the pair uses it</td><td>a <code>level</code> of <code>0</code> names no side, and an <code>amount</code> of <code>0</code> moves nothing</td></tr>
               <tr><td>anything but <code>0</code> in a field the pair doesn't use</td><td>the pair can't do what the frame asks</td></tr>
               <tr><td>source and destination are the same control</td><td>use the <A href="/native/commands/lock#scale">lock</A> to weigh a control in place</td></tr>
@@ -194,7 +194,7 @@ const Transform: Component = () => {
         <div class="table-scroll">
           <table class="api-params">
             <thead>
-              <tr><th>Kind</th><th><code>class</code></th><th>Controls</th><th>What an entry reads</th></tr>
+              <tr><th>Kind</th><th><code>class</code></th><th>Controls</th><th>Reading</th></tr>
             </thead>
             <tbody>
               <tr><td>switch</td><td><code>0</code></td><td><A href="/native/commands/usage#buttons">mouse button</A></td><td>down or up</td></tr>
@@ -213,10 +213,10 @@ const Transform: Component = () => {
         </div>
       </DocSection>
 
-      <DocSection id="pairs" title="What each pair does" caption="By the kind of source and destination">
+      <DocSection id="pairs" title="Pairs" caption="Result by kind of source and destination">
         <p>
-          <code>level</code> says where a number counts as down, and <code>amount</code> how far the
-          destination goes.
+          <code>level</code> is where a number counts as down. <code>amount</code> is how far the
+          destination moves.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -257,7 +257,7 @@ const Transform: Component = () => {
                 <tr><td><code>level = 16000</code></td><td>Down at <code>16000</code> and above. Up again once under <code>15000</code>, 15/16 of the level.</td></tr>
                 <tr><td><code>level = -16000</code></td><td>Down at <code>-16000</code> and below. Up again once nearer <code>0</code> than <code>-15000</code>.</td></tr>
                 <tr><td><code>REMAP</code></td><td>Takes away only that side of the source. The other side is relayed.</td></tr>
-                <tr><td>from motion</td><td>Counts the way of the sign add up, and counts the other way come off, down to <code>0</code>. Up to 32 presses wait their turn.</td></tr>
+                <tr><td>from motion</td><td>Counts in the direction of the sign add up, and counts the other way are subtracted, down to <code>0</code>. Up to 32 presses wait their turn.</td></tr>
               </tbody>
             </table>
           </div>
@@ -323,18 +323,17 @@ const Transform: Component = () => {
           The destination can sit on another interface of the device. The box emits it there, as for{' '}
           <A href="/native/commands/inject#key"><code>INJECT</code></A>.
         </p>
-        <div class="api-response-label">HELD, NOT LATCHED</div>
+        <div class="api-response-label">HOLD</div>
+        <p>A switch follows its source's state in every report.</p>
         <pre class="diagram">{`  native button      ____----------________-----____
-  key on the clone   ____----------________-----____
-
-  a switch follows its source's state in every report`}</pre>
+  key on the clone   ____----------________-----____`}</pre>
         <div class="table-scroll">
           <table class="api-params">
             <thead>
               <tr><th>Case</th><th>Behaviour</th></tr>
             </thead>
             <tbody>
-              <tr><td>a missed release, or a configuration switch</td><td>The next report settles it. No key is left down with nothing pressed.</td></tr>
+              <tr><td>a missed release, or a configuration switch</td><td>The destination follows the next report, so nothing stays held.</td></tr>
               <tr><td>a finger as the destination</td><td>It goes down where <A href="/native/commands/move#pad-values"><code>MOVE</code></A> last set it, or at the touchpad's centre if none has.</td></tr>
               <tr><td>buttons split across two mouse collections</td><td>A button counts as down while either collection reports it.</td></tr>
               <tr><td>a configuration switch takes one of the controls away</td><td>The entry does nothing and leaves its source alone until the control is back.</td></tr>
@@ -387,10 +386,10 @@ const Transform: Component = () => {
               <tr><th>Stage</th><th>Reads</th><th>Acts on</th></tr>
             </thead>
             <tbody>
-              <tr><td><A href="/native/commands/lock"><code>LOCK</code></A></td><td>the native value</td><td>a lock applies on the sign the real device reported, not where the value ends up, so a swap never moves a lock with it</td></tr>
-              <tr><td><code>TRANSFORM</code></td><td>the native value after <code>LOCK</code></td><td>what the entries give a destination is added to its native value; a switch is down while the native control or any entry holds it</td></tr>
-              <tr><td><A href="/native/commands/option#render">rendering</A></td><td>the transformed, weighed cursor delta</td><td>the model gets the numbers the clone would have emitted, so a scale changes what it renders, not what it corrects</td></tr>
-              <tr><td><A href="/native/injection">injection</A></td><td>nothing the table wrote</td><td>injected motion and a <A href="/native/commands/move#pad-values">pad value</A> are added after the pass, and an <A href="/native/commands/output#output"><code>OUTPUT</code></A> replaces its result; a press and an entry on one switch never release each other</td></tr>
+              <tr><td><A href="/native/commands/lock"><code>LOCK</code></A></td><td>the native value</td><td>the sign the real device reported, so a swap never moves a lock with it</td></tr>
+              <tr><td><code>TRANSFORM</code></td><td>the native value after <code>LOCK</code></td><td>the destination: the entries' results are added to its native value, and a switch is down while the native control or any entry holds it</td></tr>
+              <tr><td><A href="/native/commands/option#render">rendering</A></td><td>the transformed, weighed cursor delta</td><td>the numbers the clone would have emitted with rendering off</td></tr>
+              <tr><td><A href="/native/injection">injection</A></td><td>nothing the table wrote</td><td>the transformed report: injected motion and a <A href="/native/commands/move#pad-values">pad value</A> are added, an <A href="/native/commands/output#output"><code>OUTPUT</code></A> replaces the result, and a press and an entry on one switch never release each other</td></tr>
             </tbody>
           </table>
         </div>
@@ -425,7 +424,8 @@ re-clone    the box binds a device again`}</pre>
         <p>Every clear here except remove and clear moves the <A href="/native/commands/requests#stats"><code>session</code></A> count.</p>
         <div class="api-response-label">RELEASE</div>
         <p>
-          Once an entry goes, nothing it held stays down, and its source reaches the game PC again.
+          Once an entry is removed, whatever it held down is released, and its source reaches the game
+          PC again.
         </p>
       </DocSection>
     </>

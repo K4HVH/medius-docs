@@ -69,12 +69,16 @@ const Options: Component = () => {
         </div>
         <div class="callout callout--info">
           <p>
-            The box can't clone a real device faithfully if it: has &gt;4 IN endpoints live at once or
-            &gt;6 HID interfaces; has configurations the box didn't capture; has a vendor bulk endpoint;
-            has <A href="/native/commands/option#audio">audio that doesn't fit the box</A> (cloned with
-            that audio silent); has a setting carrying more endpoint descriptors than it declares (what fits is cloned, the rest
-            left undriven); or has a report descriptor truncated or never captured.
+            The box can't clone a real device faithfully if it has any of these:
           </p>
+          <ul>
+            <li>&gt;4 IN endpoints live at once, or &gt;6 HID interfaces</li>
+            <li>configurations the box didn't capture</li>
+            <li>a vendor bulk endpoint</li>
+            <li><A href="/native/commands/option#audio">audio that doesn't fit the box</A> (cloned with that audio silent)</li>
+            <li>a setting carrying more endpoint descriptors than it declares (what fits is cloned, the rest left undriven)</li>
+            <li>a report descriptor truncated or never captured</li>
+          </ul>
         </div>
         <div class="callout callout--warning">
           <p>
@@ -240,10 +244,10 @@ device.clear_name()?;                  // back to "Medius-XXXX"`}</code></pre>
         <div class="api-response-label">BEARING</div>
         <div class="table-scroll">
           <table class="api-params">
-            <thead><tr><th>Control</th><th>Its bearing</th><th>None when</th></tr></thead>
+            <thead><tr><th>Control</th><th>Bearing</th><th>Ends</th></tr></thead>
             <tbody>
-              <tr><td>mouse axis</td><td>The direction of its last injected delta.</td><td><code>window</code> has passed with no injected motion still owed.</td></tr>
-              <tr><td>pad control</td><td>The sign of the value a <A href="/library/move#move-stick">pad move</A> set.</td><td><code>window</code> has passed since that value went to <code>0</code>.</td></tr>
+              <tr><td>mouse axis</td><td>The direction of its last injected delta.</td><td>Once <code>window</code> passes with no injected motion still owed.</td></tr>
+              <tr><td>stick, trigger or motion axis</td><td>The sign of the value a <A href="/library/move#move-stick">pad move</A> set.</td><td>Once <code>window</code> passes after that value goes to <code>0</code>.</td></tr>
             </tbody>
           </table>
         </div>
@@ -325,10 +329,8 @@ device.set_render(RenderMode::Off, false)?;        // renderer out of the path, 
         <pre class="api-signature">fn set_spread(&self, percent: u16) -&gt; Result&lt;()&gt;</pre>
         <p><span class="api-badge api-badge--executed">Fire-and-forget</span></p>
         <p>
-          A command loop slower than the native report rate sends moves worth several native reports.{' '}
-          <code>percent</code> is the share of the command interval that the box spreads each one across:{' '}
-          <code>0</code> emits it whole on the next report, <code>100</code> takes one interval, and more
-          than <code>100</code> carries a standing backlog.
+          A command loop slower than the native report rate sends moves worth several native reports. The
+          box spreads each one over <code>percent</code> of the command interval.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -336,19 +338,19 @@ device.set_render(RenderMode::Off, false)?;        // renderer out of the path, 
               <tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
             </thead>
             <tbody>
-              <tr><td><code>percent</code></td><td><code>u16</code></td><td>Share of the command interval, in percent. The box boots at <code>100</code>.</td></tr>
+              <tr><td><code>percent</code></td><td><code>u16</code></td><td>Share of the command interval, in percent. <code>0</code> emits each move whole on the next report. <code>100</code>, the default, takes one interval. More carries a standing backlog.</td></tr>
             </tbody>
           </table>
         </div>
         <div class="api-response-label">EFFECT</div>
         <div class="table-scroll">
           <table class="api-params">
-            <thead><tr><th>Injected motion</th><th>Spread</th></tr></thead>
+            <thead><tr><th>Move</th><th>Spread</th></tr></thead>
             <tbody>
               <tr><td>cursor (<A href="/library/move#move-rel"><code>move_rel</code></A>)</td><td>Evenly over the interval. The total never changes.</td></tr>
               <tr><td>pad control (<A href="/library/move#move-stick"><code>move_stick</code></A> and the other pad moves)</td><td>In a straight line from the value the pad last showed to the new one. A finger only while it's down. The box learns each control's interval separately.</td></tr>
-              <tr><td>a loop at the native report rate</td><td>Each command stays whole, alone on one report.</td></tr>
-              <tr><td>commands more than 39.75 ms apart</td><td>Never. A 30 Hz loop (33.3 ms) is spread.</td></tr>
+              <tr><td>any, from a loop at the native report rate</td><td>Never. Each one stays whole, alone on one report.</td></tr>
+              <tr><td>any, &gt;39.75 ms after the one before</td><td>Never. A 30 Hz loop (33.3 ms) is spread.</td></tr>
               <tr><td>the <code>_now</code> calls, <A href="/library/move#flush-motion"><code>flush_motion</code></A>, <A href="/library/move#discard-motion"><code>discard_motion</code></A>, wheel, pan, <A href="/library/clip">clips</A> and <A href="/library/output">outputs</A></td><td>Never.</td></tr>
             </tbody>
           </table>
@@ -373,7 +375,8 @@ device.set_spread(0)?;     // off: the whole delta on the next report`}</code></
         <p><span class="api-badge api-badge--executed">Fire-and-forget</span></p>
         <p>
           Applies at once, with no reboot. Turn it off if clicks arrive late. While it's off, a device's
-          audio loses a packet now and then.
+          audio loses or repeats a packet each time the box's frames drift 1 ms against the PC's (every
+          50 s at 20 ppm).
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -496,7 +499,7 @@ if !status.ready {
           Returns a <A href="/library/types/structs#spread-status"><code>SpreadStatus</code></A> for
           cursor motion. No query gives a pad control's interval.
         </p>
-        <div class="api-response-label">SPAN_US</div>
+        <div class="api-response-label">INTERVAL</div>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th><code>span_us</code></th><th>When</th></tr></thead>

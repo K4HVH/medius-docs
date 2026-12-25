@@ -200,7 +200,7 @@ typedef struct MediusLogLine {          // from medius_log_stream_recv
               <tr><td><code>MEDIUS_CATCH_EVENT_KIND_MOTION</code></td><td><code>data.motion</code></td><td><code>dx</code>, <code>dy</code>, <code>dz</code>, <code>pan</code> (cursor, wheel and AC Pan deltas)</td></tr>
               <tr><td><code>MEDIUS_CATCH_EVENT_KIND_USAGES</code></td><td><code>data.usages</code></td><td><code>usages[0..n]</code>, each a class-tagged <code>MediusUsage</code>, and the <code>direction</code> of the change</td></tr>
               <tr><td><code>MEDIUS_CATCH_EVENT_KIND_TRAFFIC</code></td><td><code>data.traffic</code></td><td><code>class_</code>, <code>id</code>, <code>direction</code>, <code>flags</code>, and <code>bytes[0..len]</code> of a <code>true_len</code>-byte packet</td></tr>
-              <tr><td><code>MEDIUS_CATCH_EVENT_KIND_PAD_AXES</code></td><td><code>data.pad_axes</code></td><td>the six above, whichever changed</td></tr>
+              <tr><td><code>MEDIUS_CATCH_EVENT_KIND_PAD_AXES</code></td><td><code>data.pad_axes</code></td><td><code>left_x</code> to <code>right_trigger</code>, all six whichever changed</td></tr>
               <tr><td><code>MEDIUS_CATCH_EVENT_KIND_PAD_MOTION</code></td><td><code>data.pad_motion</code></td><td><code>gyro_x</code> to <code>accel_z</code>. See <A href="/bindings/c/types#pad-motion-event"><code>MediusPadMotionEvent</code></A>.</td></tr>
               <tr><td><code>MEDIUS_CATCH_EVENT_KIND_PAD_TOUCH</code></td><td><code>data.pad_touch</code></td><td><code>finger</code>, <code>down</code>, <code>x</code>, <code>y</code></td></tr>
               <tr><td><code>MEDIUS_CATCH_EVENT_KIND_PAD_OUTPUT</code></td><td><code>data.pad_output</code></td><td><code>output</code>, and the fields <A href="/bindings/c/types#pad-output-event"><code>MediusPadOutputEvent</code></A> lists for it</td></tr>
@@ -208,9 +208,8 @@ typedef struct MediusLogLine {          // from medius_log_stream_recv
           </table>
         </div>
         <p>
-          <A href="/native/architecture">Host-chip</A> stamps cover motion, native usages, a pad's
-          input, <code>HID_IN</code> and native IN traffic. Device-chip stamps cover every{' '}
-          <A href="/bindings/c/streams#start">starting state</A>, <code>PAD_OUTPUT</code>, <code>KEY_LIGHT</code>, <code>HID_OUT</code>, OUT traffic, <code>CONTROL</code>, <code>EMIT</code>, <code>BUS</code> and <code>CLIP_TRANSFER</code>. The chips boot independently; a{' '}
+          <A href="/bindings/c/types#clock-domain"><code>MediusClockDomain</code></A> lists which chip
+          stamps each event. The chips boot independently; a{' '}
           <A href="/bindings/c/streams#timeline"><code>MediusTimeline</code></A> puts both on your clock.
         </p>
         <div class="api-response-label">INSPECTORS</div>
@@ -234,11 +233,11 @@ typedef struct MediusLogLine {          // from medius_log_stream_recv
         </div>
       </DocSection>
 
-      <DocSection id="start" title="Starting state" caption="What a stream sends first">
+      <DocSection id="start" title="Starting state" caption="First events on a new stream">
         <p>
           <code>medius_device_catch_events</code> starts with what each watched class holds now, ahead
-          of any later event of that class. A control with no report yet reads let go, or <code>0</code>,
-          and a class the real device has no control in sends nothing.
+          of any later event of that class. A control the real device hasn't reported yet reads as
+          released, or <code>0</code>. A class the real device has no control in sends nothing.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -356,7 +355,7 @@ int main(void) {
               <tr><td><code>medius_input_stream_dropped(stream)</code></td><td><code>uint64_t</code>: events the subscription dropped behind a slow consumer.</td></tr>
               <tr><td><code>medius_input_stream_is_connected(stream)</code></td><td><code>bool</code>: <code>false</code> once the stream has closed.</td></tr>
               <tr><td><code>medius_input_stream_close(stream)</code></td><td>End the stream; a receive blocked on it returns at once. See <A href="/bindings/c/streams#close">Close</A>.</td></tr>
-              <tr><td><code>medius_input_stream_free(stream)</code></td><td>Release the handle; null is a no-op. No clone: the stream owns the held sets it diffs.</td></tr>
+              <tr><td><code>medius_input_stream_free(stream)</code></td><td>Release the handle; null is a no-op. No clone: each stream keeps the held sets it diffs.</td></tr>
             </tbody>
           </table>
         </div>

@@ -86,7 +86,8 @@ let device = Device::find()?.into_async();`}</code></pre>
 
         <div class="callout callout--info">
           <p>
-            Everything else on <A href="/library/connection"><code>Device</code></A> is mirrored on{' '}
+            <A href="/library/guides/calls#why-async">Async queries</A> lists the methods that are
+            futures. The rest of <A href="/library/connection"><code>Device</code></A> is mirrored on{' '}
             <code>AsyncDevice</code> and stays synchronous, including{' '}
             <A href="/library/diagnostics#counters"><code>counters</code></A>,{' '}
             <A href="/library/diagnostics#logs"><code>logs</code></A>,{' '}

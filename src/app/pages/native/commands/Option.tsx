@@ -135,7 +135,7 @@ const Option: Component = () => {
                 <tr><th>Isochronous endpoints</th><th>Opt-in off</th><th>Opt-in on</th></tr>
               </thead>
               <tbody>
-                <tr><td>Fit the box: ≤2 of them IN, with packets of ≤416 bytes, in and out together. Larger ones can fit, as a DualSense's do (196 in, 392 out)</td><td>Cloned, every packet relayed.</td><td>The same.</td></tr>
+                <tr><td>≤2 of them IN, with packets of ≤416 bytes, in and out together. Some larger ones fit too, such as a DualSense's (196 in, 392 out)</td><td>Cloned, every packet relayed.</td><td>The same.</td></tr>
                 <tr><td>&gt;2 of them IN, packets too large for the box (a webcam's), or &gt;6 isochronous and other IN endpoints live at once</td><td>Refused.</td><td>Cloned, with all the audio and video silent.</td></tr>
                 <tr><td>One numbered ≥7</td><td>Refused.</td><td>Cloned, with that endpoint silent.</td></tr>
               </tbody>
@@ -585,8 +585,8 @@ const Option: Component = () => {
           <table class="api-params">
             <thead><tr><th>Case</th><th>Behaviour</th></tr></thead>
             <tbody>
-              <tr><td>interval</td><td>Learnt for each <A href="/native/commands/move"><code>motion</code></A> apart, so a trigger set 30 times a second doesn't slow a stick set 125 times a second. It takes 16 commands; until then a value lands whole.</td></tr>
-              <tr><td>a pad that reports on change</td><td>A step under 64 units is skipped, except the last, and so is one its field is too coarse to show.</td></tr>
+              <tr><td>interval</td><td>Learnt separately for each <A href="/native/commands/move"><code>motion</code></A>, so a trigger set 30 times a second doesn't slow a stick set 125 times a second. Learning takes 16 commands. Until then each value is emitted whole.</td></tr>
+              <tr><td>a pad that reports on change</td><td>The box skips a step of &lt;64 units, except the last, and a step too small to change the pad's report.</td></tr>
               <tr><td>a finger</td><td>Spread only while it's down.</td></tr>
               <tr><td><A href="/native/commands/option#render"><code>RENDER</code></A></td><td>Never applies to a pad.</td></tr>
             </tbody>
@@ -638,7 +638,7 @@ const Option: Component = () => {
           <table class="api-params">
             <thead><tr><th>Value</th><th>Effect</th></tr></thead>
             <tbody>
-              <tr><td><code>0</code></td><td>The box polls the real device every frame without waiting for the PC, on fixed 1 ms frames. A device's audio loses a packet now and then.</td></tr>
+              <tr><td><code>0</code></td><td>The box polls the real device every frame without waiting for the PC, on fixed 1 ms frames. A device's audio loses or repeats a packet each time those frames drift 1 ms against the PC's (every 50 s at 20 ppm).</td></tr>
               <tr><td><code>1</code> <em>(default)</em></td><td>The box polls the real device in step with the PC's reads.</td></tr>
             </tbody>
           </table>

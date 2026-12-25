@@ -11,8 +11,7 @@ const Led: Component = () => {
         <p>
           <A href="/native/commands/led#led"><code>LED</code></A> overrides a status LED or returns
           it to the box's status display. Each chip has one green LED. The lights on a game pad or
-          keyboard use <A href="/native/commands/output#output"><code>OUTPUT</code></A>.{' '}
-          <A href="/native/injection#fire-and-forget">Fire-and-forget</A>.
+          keyboard use <A href="/native/commands/output#output"><code>OUTPUT</code></A>.
         </p>
       </PageHeader>
 
@@ -65,13 +64,19 @@ const Led: Component = () => {
         <p>
           In <code>auto</code> (the default), each chip's LED shows that chip's state.
         </p>
-        <p>
-          Device chip: solid with link, mouse, and clone all up. Slow blink with the link up but the
-          mouse or clone missing. Off with no link.
-        </p>
-        <p>
-          Host chip: solid while the mouse streams, off otherwise.
-        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead>
+              <tr><th>Pattern</th><th>Device chip</th><th>Host chip</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>solid</td><td>The inter-chip link is up, and the PC has configured the clone.</td><td>The box is reading the real device.</td></tr>
+              <tr><td>slow blink, ~1.5 Hz</td><td>The link is up, with no configured clone.</td><td>-</td></tr>
+              <tr><td>fast blink, ~6 Hz</td><td>An <A href="/native/commands/update">update</A> of either chip is running.</td><td>An update of either chip is running.</td></tr>
+              <tr><td>off</td><td>The link is down.</td><td>The box isn't reading a real device.</td></tr>
+            </tbody>
+          </table>
+        </div>
         <div class="api-response-label">EFFECT</div>
         <p>
           An override holds until <code>auto</code>, control-PC silence (the same ~1 s timeout that

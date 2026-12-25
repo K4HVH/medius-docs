@@ -34,8 +34,8 @@ const Diagnostics: Component = () => {
 
         <div class="callout callout--info">
           <p>
-            The <A href="/native/commands/admin#log">kept lines</A> the box sends a connecting host
-            arrive during the connect, and wait in the stream until read.
+            The box sends its <A href="/native/commands/admin#log">kept lines</A> on the first command or
+            query ≥300 ms after the connect. They wait in the stream until read.
           </p>
         </div>
       </DocSection>

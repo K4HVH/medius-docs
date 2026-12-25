@@ -255,8 +255,7 @@ const Requests: Component = () => {
         <p>
           The <A href="/native/commands/requests#resp"><code>RESP</code></A> payload when{' '}
           <code>what = 2</code>: the USB identity, kind, and product string read from the real
-          device, otherwise invisible to the control PC. Every field is zero with nothing cloned. A clone
-          with no mouse, keyboard or game pad reads <code>primary_kind</code> 0, with its identity filled in.
+          device, otherwise invisible to the control PC.
         </p>
         <pre class="api-signature">QUERY  what = 2  ·  RESP 11-byte header + product</pre>
         <p><span class="api-badge api-badge--responded">Returns RESP</span></p>
@@ -273,7 +272,7 @@ const Requests: Component = () => {
               <tr><td>5</td><td><code>bcd_device</code></td><td><code>u16</code></td><td>bcdDevice, the device release</td></tr>
               <tr><td>7</td><td><code>bcd_usb</code></td><td><code>u16</code></td><td>bcdUSB, e.g. 0x0200 or 0x0201</td></tr>
               <tr><td>9</td><td><code>flags</code></td><td><code>u8</code></td><td>the bits below</td></tr>
-              <tr><td>10</td><td><code>primary_kind</code></td><td><code>u8</code></td><td>cloned device kind (below), by the kind rules below</td></tr>
+              <tr><td>10</td><td><code>primary_kind</code></td><td><code>u8</code></td><td>kind of the cloned device, as below</td></tr>
               <tr><td>11..</td><td><code>product</code></td><td><code>ASCII</code></td><td>product string, filling the rest of the payload, with <code>?</code> for each character outside ASCII. In English if the real device lists English, else in its first language. May be empty</td></tr>
             </tbody>
           </table>
@@ -297,7 +296,7 @@ const Requests: Component = () => {
               <tr><th>Value</th><th>Kind</th></tr>
             </thead>
             <tbody>
-              <tr><td><code>0</code></td><td>unknown: not a mouse, keyboard or game pad, or nothing cloned</td></tr>
+              <tr><td><code>0</code></td><td>unknown: a device that is none of these, or nothing cloned, when every other field reads zero too</td></tr>
               <tr><td><code>1</code></td><td>keyboard</td></tr>
               <tr><td><code>2</code></td><td>mouse</td></tr>
               <tr><td><code>3</code></td><td>game pad</td></tr>
@@ -318,17 +317,15 @@ const Requests: Component = () => {
               <tr><td>Both otherwise, after 3 key presses</td><td>Keyboard</td></tr>
               <tr><td>Both otherwise, before either</td><td>Keyboard with a Boot keyboard, mouse without</td></tr>
               <tr><td>DualSense, DualShock 4, Switch Pro, Steam Controller, Xbox One or Series pad</td><td>Game pad, whatever else it declares</td></tr>
-              <tr><td>Any other pad</td><td>Game pad, if the device has no mouse and no keyboard</td></tr>
+              <tr><td>Any other pad, with no mouse and no keyboard</td><td>Game pad</td></tr>
+              <tr><td>Any other pad, beside a mouse or a keyboard</td><td>Mouse or keyboard, by the rows above. The pad still takes the pad classes: read <A href="/native/commands/requests#pad-kind"><code>pad_kind</code></A> to find it</td></tr>
             </tbody>
           </table>
         </div>
         <p>
-          The box reads both kinds from the HID report descriptors and Boot declarations. Use decides only
-          where the keyboard's report descriptor parsed, and the box keeps what it settles for that VID:PID.
-        </p>
-        <p>
-          A keyboard that also presents a pad reads <code>1</code>, and its pad still takes the pad
-          classes. To find a pad, read <A href="/native/commands/requests#pad-kind"><code>pad_kind</code></A>.
+          The box reads both kinds from the HID report descriptors and Boot declarations. Reports and key
+          presses decide only if the keyboard's report descriptor parsed, and the box keeps their answer
+          for that VID:PID.
         </p>
         <div class="api-response-label">EFFECT</div>
         <p>
@@ -396,7 +393,7 @@ const Requests: Component = () => {
               <tr><td>0</td><td><code>what</code></td><td><code>u8</code></td><td>0x03</td></tr>
               <tr><td>1</td><td><code>n_buttons</code></td><td><code>u8</code></td><td>buttons the mouse report carries; the cap on an injectable or lockable button id</td></tr>
               <tr><td>2</td><td><code>axis_flags</code></td><td><code>u8</code></td><td>mouse axes, the bits below</td></tr>
-              <tr><td>3</td><td><code>n_hid</code></td><td><code>u8</code></td><td>cloned HID interfaces. &gt;1 = composite. 0 with nothing cloned, or for a clone with no HID interface (an Xbox pad); <A href="#device-info"><code>DEVICE_INFO</code></A>'s identity tells the two apart</td></tr>
+              <tr><td>3</td><td><code>n_hid</code></td><td><code>u8</code></td><td>cloned HID interfaces. &gt;1 = composite. 0 with nothing cloned, or for a clone with no HID interface (an Xbox pad); <A href="/native/commands/requests#device-info"><code>DEVICE_INFO</code></A>'s identity tells the two apart</td></tr>
               <tr><td>4</td><td><code>n_keys</code></td><td><code>u8</code></td><td>keycode-array slots, or 0xFF for NKRO; 0 = no keyboard</td></tr>
               <tr><td>5</td><td><code>kbd_flags</code></td><td><code>u8</code></td><td>keyboard, the bits below</td></tr>
               <tr><td>6</td><td><code>change_driven</code></td><td><code>u8</code></td><td>per class: b0 mouse, always 0 since it is continuous; b1 keyboard/media, 1 when bound</td></tr>
@@ -588,34 +585,6 @@ const Requests: Component = () => {
           <code>what = 5</code>: delivery counters, the only delivery feedback for{' '}
           <A href="/native/injection#fire-and-forget">fire-and-forget</A> commands.
         </p>
-        <p>
-          A nonzero <code>tx_drops</code> or <code>tx_wedges</code> means native input was dropped
-          or stalled on the way to the PC. A nonzero <code>link_rx_drops</code> or{' '}
-          <code>host_rx_drops</code> means a native report or injected delta was lost between the
-          two chips.
-        </p>
-        <p>
-          <code>relay_drops</code> is counted apart from the native-input drop counters, so lost
-          relayed traffic doesn't read as lost native input, and lost audio has a counter each way. The
-          eight narrowed counters clamp at their max instead of wrapping. The five drop counts are full
-          width.
-        </p>
-        <p>
-          <code>session</code> counts releases of host-set state, and each pad that connects after the
-          box discarded a valid command for it. A change since the last read means some or all of that
-          state needs setting again.
-        </p>
-        <p>Most releases drop all of it. These drop part:</p>
-        <div class="table-scroll">
-          <table class="api-params">
-            <thead><tr><th>Release</th><th>What it drops</th></tr></thead>
-            <tbody>
-              <tr><td><A href="/native/commands/option#imperfect"><code>OPTION(IMPERFECT)</code></A> turned off, without presenting the clone again</td><td>rewrite rules, consuming packet triggers and queued clip transfers</td></tr>
-              <tr><td>the game PC switches to a configuration without the mouse, keyboard, consumer control or pad</td><td>the locks, injected usages, pad values, outputs and owed motion of each one that's gone</td></tr>
-              <tr><td>a pad disconnects from its dongle or puck</td><td>the values, outputs, buttons and fingers the control PC set on it</td></tr>
-            </tbody>
-          </table>
-        </div>
         <pre class="api-signature">QUERY  what = 5  ·  RESP 41 bytes</pre>
         <p><span class="api-badge api-badge--responded">Returns RESP</span></p>
         <div class="api-response-label">PAYLOAD</div>
@@ -637,48 +606,69 @@ const Requests: Component = () => {
               <tr><td>17</td><td><code>link_rx_drops</code></td><td><code>u32</code></td><td>host-chip input frames the device chip couldn't take off the link; should stay 0</td></tr>
               <tr><td>21</td><td><code>host_rx_drops</code></td><td><code>u32</code></td><td>the same count on the host chip, relayed over the link; should stay 0</td></tr>
               <tr><td>25</td><td><code>relay_drops</code></td><td><code>u32</code></td><td>relayed traffic and commands that went no further, none of it native input. IN: a vendor IN packet the host chip's link would not carry, or that found its endpoint's queue full of the control PC's <code>RAW</code> packets, or a native zero-length packet answering a poll the PC did not make (the one poll the box runs ahead of a suspended PC). OUT: a packet the box had no room to queue, that failed three times on the real device's bus, or that a bus reset or <code>SET_INTERFACE</code> overtook; a <code>RAW</code> OUT packet with no room to wait. Other: a relayed request, or a packet or step of one, the box could not queue (the request then ends, NAKed until the game PC gives up); a flagged <code>MOVE</code> the motion batch could not take; any frame other than native input that either chip's link receive ring dropped; a frame from the control PC its receive ring had no room for (one per frame), or an overrun of the control port's UART, counted once however many frames it cost</td></tr>
-              <tr><td>29</td><td><code>session</code></td><td><code>u16</code></td><td>releases of host-set state, and pads connecting after a discarded <code>INJECT</code>, <code>MOVE</code> or <code>OUTPUT</code>; wraps at 0xFFFF, so compare for inequality</td></tr>
+              <tr><td>29</td><td><code>session</code></td><td><code>u16</code></td><td>releases of host-set state, and pads connecting after a discarded <code>INJECT</code>, <code>MOVE</code> or <code>OUTPUT</code> (below); wraps at 0xFFFF, so compare for inequality</td></tr>
               <tr><td>31</td><td><code>host_restarts</code></td><td><code>u16</code></td><td>restarts of the host chip since the device chip booted, each too short to drop the inter-chip link, so counted here and nowhere else; should stay 0 outside an <A href="/native/commands/update">update</A> or a <A href="/native/commands/admin#reboot"><code>REBOOT</code></A></td></tr>
               <tr><td>33</td><td><code>audio_in_drops</code></td><td><code>u32</code></td><td>audio packets lost from the real device to the PC (a pad's microphone); should stay 0 with <A href="/native/commands/option#exact-poll"><code>EXACT_POLL</code></A> on</td></tr>
               <tr><td>37</td><td><code>audio_out_drops</code></td><td><code>u32</code></td><td>audio packets lost from the PC to the real device (a pad's speaker, headset and haptics); should stay 0 with <code>EXACT_POLL</code> on</td></tr>
             </tbody>
           </table>
         </div>
+        <div class="api-response-label">LOSSES</div>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Counter</th><th>What was lost</th></tr></thead>
+            <tbody>
+              <tr><td><code>tx_drops</code>, <code>tx_wedges</code></td><td>native input, dropped or stalled on the way to the PC</td></tr>
+              <tr><td><code>link_rx_drops</code>, <code>host_rx_drops</code></td><td>a native report or an injected delta, between the two chips</td></tr>
+              <tr><td><code>relay_drops</code></td><td>relayed traffic or a command, never native input</td></tr>
+              <tr><td><code>audio_in_drops</code>, <code>audio_out_drops</code></td><td>audio packets, one counter each way</td></tr>
+            </tbody>
+          </table>
+        </div>
         <div class="api-response-label">EFFECT</div>
         <p>
-          Library binding:{' '}
+          The <code>u8</code> and <code>u16</code> counters stop at their maximum, except{' '}
+          <code>session</code>, which wraps. Library binding:{' '}
           <A href="/library/requests#query-stats"><code>query_stats</code></A>.
         </p>
         <div class="api-response-label">SESSION</div>
         <p>
-          Host-set state: <A href="/native/injection#safety">injection</A>,{' '}
+          If <code>session</code> has changed since the last read, some or all of the state the host set
+          needs setting again. That state is <A href="/native/injection#safety">injection</A>,{' '}
           <A href="/native/commands/lock">locks</A>,{' '}
           <A href="/native/commands/catch"><code>CATCH</code></A> subscriptions,{' '}
           <A href="/native/commands/rewrite#lifecycle">rewrite rules</A>,{' '}
           <A href="/native/commands/transform#clearing">transforms</A>, the{' '}
           <A href="/native/commands/clip">clip</A> with its settings and triggers, and an{' '}
-          <A href="/native/commands/led"><code>LED</code></A> override. The count is 0 at boot,
-          announced by the <A href="/native/connection#hello">ready hello</A>. One release counts
-          once, however many of these it clears. A release of everything counts only if a command
-          other than <code>QUERY</code> or <code>RESET</code> arrived since the last count.
+          <A href="/native/commands/led"><code>LED</code></A> override.
         </p>
         <div class="table-scroll">
           <table class="api-params">
-            <thead><tr><th>Event</th><th>Counts</th></tr></thead>
+            <thead><tr><th>Event</th><th>Counts</th><th>State to set again</th></tr></thead>
             <tbody>
-              <tr><td><A href="/native/commands/admin#reset"><code>RESET</code></A></td><td>once</td></tr>
-              <tr><td>the inter-chip link drops</td><td>once per outage</td></tr>
-              <tr><td>the real device detaches</td><td>once, the clone's teardown included</td></tr>
-              <tr><td>another device attaches</td><td>once</td></tr>
-              <tr><td>a <code>PATCH</code> <code>APPLY</code> or <code>CLEAR</code>, or an <A href="/native/commands/option#imperfect"><code>OPTION(IMPERFECT)</code></A> toggle, that <A href="/native/commands/patch#presentation">presents</A> the clone again</td><td>once</td></tr>
-              <tr><td>an <A href="/native/commands/update">update</A> takes the clone down</td><td>once</td></tr>
-              <tr><td>control-PC <A href="/native/injection#safety">silence</A></td><td>once per silence, if it released anything</td></tr>
-              <tr><td><code>OPTION(IMPERFECT)</code> turned off</td><td>if it drops rewrite rules, consuming packet triggers or queued clip transfers. A re-clone it causes counts again</td></tr>
-              <tr><td>a configuration switch by the game PC that takes away the mouse, keyboard, consumer control or pad</td><td>if a host held a lock, an injected usage, a pad value, an output or owed motion on it</td></tr>
-              <tr><td>a pad drops off its dongle or puck</td><td>if a host held a value, an output, a button or a finger on it</td></tr>
-              <tr><td>a pad connects to its dongle or puck</td><td>if the box discarded a valid <A href="/native/commands/inject"><code>INJECT</code></A>, <A href="/native/commands/move#pad-values"><code>MOVE</code></A> or <A href="/native/commands/output"><code>OUTPUT</code></A> while none was connected, unless injection was cleared in between</td></tr>
-              <tr><td>state the box refused on arrival: a rule with the opt-in off, a patch with no device attached</td><td>not counted</td></tr>
-              <tr><td>a clear from the host: a whole-table <code>REWRITE</code> clear, a <code>CATCH</code> unsubscribe, <code>CLIP_CTRL</code> <code>CLEAR</code></td><td>not counted</td></tr>
+              <tr><td><A href="/native/commands/admin#reset"><code>RESET</code></A></td><td>once</td><td>all of it</td></tr>
+              <tr><td>the inter-chip link drops</td><td>once per outage</td><td>all of it</td></tr>
+              <tr><td>the real device detaches</td><td>once, the clone's teardown included</td><td>all of it</td></tr>
+              <tr><td>another device attaches</td><td>once</td><td>all of it</td></tr>
+              <tr><td>a <code>PATCH</code> <code>APPLY</code> or <code>CLEAR</code>, or an <A href="/native/commands/option#imperfect"><code>OPTION(IMPERFECT)</code></A> toggle, that <A href="/native/commands/patch#presentation">presents</A> the clone again</td><td>once</td><td>all of it</td></tr>
+              <tr><td>an <A href="/native/commands/update">update</A> takes the clone down</td><td>once</td><td>all of it</td></tr>
+              <tr><td>control-PC <A href="/native/injection#safety">silence</A></td><td>once per silence, if it released anything</td><td>all of it</td></tr>
+              <tr><td><code>OPTION(IMPERFECT)</code> turned off</td><td>if it drops any of these. A re-clone it causes counts again</td><td>rewrite rules, consuming packet triggers and queued clip transfers</td></tr>
+              <tr><td>the game PC switches to a configuration without the mouse, keyboard, consumer control or pad</td><td>if a host held any of these</td><td>the locks, injected usages, pad values, outputs and owed motion of each one that's gone</td></tr>
+              <tr><td>a pad drops off its dongle or puck</td><td>if a host held any of these</td><td>the values, outputs, buttons and fingers set on it</td></tr>
+              <tr><td>a pad connects to its dongle or puck</td><td>if the box discarded a valid <A href="/native/commands/inject"><code>INJECT</code></A>, <A href="/native/commands/move#pad-values"><code>MOVE</code></A> or <A href="/native/commands/output"><code>OUTPUT</code></A> while none was connected, unless injection was cleared in between</td><td>what was discarded</td></tr>
+              <tr><td>state the box refused on arrival: a rule with the opt-in off, a patch with no device attached</td><td>not counted</td><td>none</td></tr>
+              <tr><td>a clear from the host: a whole-table <code>REWRITE</code> clear, a <code>CATCH</code> unsubscribe, <code>CLIP_CTRL</code> <code>CLEAR</code></td><td>not counted</td><td>none</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Case</th><th>Count</th></tr></thead>
+            <tbody>
+              <tr><td>boot</td><td>starts at 0; the <A href="/native/connection#hello">ready hello</A> announces the boot</td></tr>
+              <tr><td>one release that clears several kinds of state</td><td>moves by one</td></tr>
+              <tr><td>a release of all state</td><td>moves only if a command other than <code>QUERY</code> or <code>RESET</code> arrived since the last count</td></tr>
             </tbody>
           </table>
         </div>

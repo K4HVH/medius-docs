@@ -84,11 +84,11 @@ const Options: Component = () => (
       <Details
         rows={[
           ['Limits', 'A device with >4 IN endpoints in use at once, >6 HID interfaces (input functions such as a mouse or a keyboard), a vendor bulk endpoint, or audio that doesn\'t fit the box (cloned with that audio silent).'],
-          ['Never cloned', 'A device with an endpoint numbered ≥7, or one >64 bytes wide, that isn\'t for audio or video.'],
+          ['Never cloned', 'A device with an endpoint numbered ≥7 or >64 bytes wide. Audio and video endpoints don\'t count.'],
           ['Use', <>A device that doesn't work through the box, or one the dashboard or <Fixes /> names. A forced Wire rate and Control's Advanced tab need it too.</>],
           ['Cost', 'The clone no longer matches the real device byte for byte. With >4 IN endpoints, reports on the extra ones can be relayed ≥1 poll late. The mouse, keyboard and media endpoints are never delayed.'],
           ['Restart', 'On a change, while a device the box can\'t clone faithfully is plugged in or a Wire rate is forced.'],
-          ['Firmware', 'v3.4.4 or later for a device with >4 IN endpoints: on older firmware, Windows keeps resetting the clone. v3.6.0 or later for a device with audio: older firmware refuses most, even with Allow imperfect on, and none has sound.'],
+          ['Firmware', 'v3.4.4 or later for a device with >4 IN endpoints: on older firmware, Windows keeps resetting the clone. v3.6.0 or later for a device with audio: older firmware refuses most of them even with Allow imperfect on, and clones the rest without sound.'],
         ]}
       />
     </DocSection>
@@ -181,7 +181,7 @@ const Options: Component = () => (
           ['Delay', 'Average at an 8 ms command interval. It scales with the interval: interval ÷ 4 at Half, ÷ 2 at Full.'],
           ['Interval', 'Learned from how often commands arrive.'],
           ['Total', 'Never changed.'],
-          ['Game pads', 'A stick, trigger, sensor or finger moves to its new value in a straight line over the interval.'],
+          ['Game pads', 'A stick, trigger, motion sensor or finger goes to its new value in a straight line, over the same time as a delta.'],
           ['Not spread', 'Wheel motion, and commands more than ~40 ms apart.'],
           ['Firmware', 'v3.3.1 or later. Game pads need v3.6.0.'],
         ]}
@@ -228,7 +228,7 @@ const Options: Component = () => (
       <Values
         rows={[
           [<Default>On</Default>, "The box polls the real device in step with the PC's reads."],
-          ['Off', 'The box polls the real device every frame without waiting for the PC, on fixed 1 ms frames. A device\'s audio loses a packet now and then.'],
+          ['Off', 'The box polls the real device every frame without waiting for the PC, on fixed 1 ms frames. A device\'s audio loses or repeats a packet each time those frames drift 1 ms against the PC\'s.'],
         ]}
       />
       <Details

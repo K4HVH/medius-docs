@@ -90,8 +90,8 @@ CatchFilter.everything()                # every class, every id, one table entry
         <p>
           An <code>EventStream</code> starts with the{' '}
           <A href="/native/commands/catch#start">state of what it watches</A>, ahead of any change, and
-          gets it again if the library has to subscribe again. A control with no report yet reads let go,
-          or <code>0</code>.
+          gets it again if the library has to subscribe again. A control the real device hasn't reported
+          yet reads as released, or <code>0</code>.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -209,12 +209,20 @@ with Device.find() as dev:
           Field meanings are on <A href="/bindings/python/types">Types &amp; errors</A>; held{' '}
           <A href="/native/commands/usage">usage ids</A> come from the{' '}
           <a href="https://www.usb.org/document-library/hid-usage-tables-14" target="_blank" rel="noreferrer">HID usage tables</a>.{' '}
-          <code>flags</code> is class-specific, read by one accessor per meaning:{' '}
-          <code>zlp()</code> on the packet classes, <code>bulk_end_of_transfer()</code> on{' '}
-          <code>VENDOR_BULK</code>, <A href="/bindings/python/types#controlstatus"><code>control_status()</code></A>{' '}
-          on <code>CONTROL</code>, <code>transfer_status()</code> on <code>CLIP_TRANSFER</code>,{' '}
-          <code>bus_event()</code> on <code>BUS</code>.
+          One method reads each class's <code>flags</code>:
         </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Method</th><th>Classes</th></tr></thead>
+            <tbody>
+              <tr><td><code>zlp()</code></td><td>the packet classes</td></tr>
+              <tr><td><code>bulk_end_of_transfer()</code></td><td><code>VENDOR_BULK</code></td></tr>
+              <tr><td><A href="/bindings/python/types#controlstatus"><code>control_status()</code></A></td><td><code>CONTROL</code></td></tr>
+              <tr><td><code>transfer_status()</code></td><td><code>CLIP_TRANSFER</code></td></tr>
+              <tr><td><code>bus_event()</code></td><td><code>BUS</code></td></tr>
+            </tbody>
+          </table>
+        </div>
         <div class="callout callout--info">
           <p>
             Subtract two stamps only when their <code>clock</code> domains match; a{' '}
@@ -327,11 +335,18 @@ print("box-wide dropped:", st.dropped, " clock age:", st.clock.age_ms)`}</code><
         </div>
         <p>
           Every filter must name an input class and cover both edges of a usage or both signs of an
-          axis. A traffic class, <code>PAD_OUTPUT</code> or <code>KEY_LIGHT</code> raises{' '}
-          <code>NotAnInputFilterError</code>, <code>everything()</code> raises{' '}
-          <code>WildcardNotInputError</code>, and one narrowed with <code>on_press()</code> raises{' '}
-          <code>HalfEdgeInputFilterError</code>.
+          axis.
         </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Exception</th><th>Filter</th></tr></thead>
+            <tbody>
+              <tr><td><A href="/bindings/python/types#subclasses"><code>NotAnInputFilterError</code></A></td><td>a traffic class, <code>PAD_OUTPUT</code> or <code>KEY_LIGHT</code></td></tr>
+              <tr><td><code>WildcardNotInputError</code></td><td><code>everything()</code></td></tr>
+              <tr><td><code>HalfEdgeInputFilterError</code></td><td>one narrowed to an edge or a sign, as <code>on_press()</code> does</td></tr>
+            </tbody>
+          </table>
+        </div>
         <div class="api-response-label">EXAMPLE</div>
         <pre><code class="language-python">{`from medius import Class, CatchFilter, Device, InputKind
 

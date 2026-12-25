@@ -9,7 +9,7 @@ const Architecture: Component = () => {
       <PageHeader id="data-flow">
         <p>
           The clone copies the mouse's USB identity. A keyboard or a{' '}
-          <A href="/native/gamepads">game pad</A> takes the same path.
+          <A href="/native/gamepads">game pad</A> is cloned the same way.
         </p>
         <div class="table-scroll">
           <table class="api-params">

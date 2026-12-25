@@ -223,7 +223,7 @@ export const HELP: readonly HelpGroup[] = [
       {
         id: 'why',
         q: 'Why use Medius?',
-        a: 'It clones your mouse or keyboard byte for byte, media keys included, and game pads too. Developers get an open protocol with tools stock firmware lacks, such as motion mirroring.',
+        a: 'It clones your mouse, keyboard or game pad byte for byte, media keys included. Developers get an open protocol with tools stock firmware lacks, such as motion mirroring.',
         links: [{ label: 'Native API', href: '/native' }],
       },
       { id: 'free', q: 'Is Medius free?', a: 'Yes, and it stays free, updates included.' },
@@ -251,7 +251,7 @@ export const HELP: readonly HelpGroup[] = [
       {
         id: 'controller',
         q: 'Does Medius support controllers?',
-        a: "Yes, from v3.6.0: DualSense, DualShock 4, Xbox, Switch Pro and Steam controllers, and other USB game pads. Plug the pad into USB3 by cable: one paired to the PC over Bluetooth doesn't pass through the box. If the box refuses it for its audio, allow imperfect clones and its headset jack stays silent. A Steam Controller's dongle or puck also needs imperfect clones allowed.",
+        a: "Yes, from v3.6.0: DualSense, DualShock 4, Xbox, Switch Pro and Steam controllers, and other USB game pads. Plug the pad into USB3 with a cable; a pad on Bluetooth doesn't go through the box. If the pad does nothing, connect the box on the dashboard: Overview offers Allow imperfect when the pad needs it. A pad that needs it because of its audio then works, with its headset jack silent. A Steam Controller on its dongle or puck needs Allow imperfect too.",
         links: [{ label: 'Game pads', href: '/native/gamepads' }, OPTIONS],
       },
       { id: 'open-source', q: 'Is Medius open source?', a: "The libraries, this site and the dashboard are. The firmware isn't." },

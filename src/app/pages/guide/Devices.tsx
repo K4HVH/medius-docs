@@ -112,13 +112,18 @@ const Devices: Component = () => {
               <tr>
                 <td>Box capacity</td>
                 <td class="v">4 IN endpoints in use at once, 6 HID interfaces</td>
-                <td>A device over either limit, or with a vendor bulk endpoint, needs Imperfect clone. One with an endpoint numbered ≥7 or &gt;64 bytes wide, other than for audio or video, is never cloned</td>
+                <td>A device over either limit, or with a vendor bulk endpoint, needs Imperfect clone</td>
               </tr>
-              <tr><td>Audio</td><td class="v">A game pad's or headset's, where it fits the box</td><td>A device whose audio doesn't fit needs Imperfect clone, and its audio is silent</td></tr>
+              <tr><td>Endpoints</td><td class="v">Numbered ≤6, and ≤64 bytes wide</td><td>A device with a wider or higher-numbered endpoint is never cloned. Audio and video endpoints don't count</td></tr>
+              <tr>
+                <td>Audio</td>
+                <td class="v">Relayed where it <A href="/native/commands/option#audio">fits the box</A></td>
+                <td>A device whose audio doesn't fit needs Imperfect clone, and its audio is silent</td>
+              </tr>
               <tr>
                 <td>Game pads</td>
-                <td class="v">DualSense, Xbox and more</td>
-                <td><A href="/native/gamepads">Game pads</A> lists the kinds and their limits</td>
+                <td class="v">DualSense, DualShock 4, Xbox, Switch Pro, Steam and other USB pads</td>
+                <td><A href="/native/gamepads">Game pads</A> lists each kind's limits</td>
               </tr>
               <tr><td>Devices</td><td class="v">1 per box</td><td>A receiver carrying a mouse and a keyboard counts as 1</td></tr>
               <tr><td>USB speed</td><td class="v">Full speed (12 Mbit/s)</td><td>High-speed devices run at full speed through the box</td></tr>

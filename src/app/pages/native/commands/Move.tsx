@@ -403,7 +403,7 @@ paced   a large move drains across frames; nothing is dropped`}</pre>
         />
       </DocSection>
 
-      <DocSection id="pad-values" title="Pad values" caption="Rules the pad motions share">
+      <DocSection id="pad-values" title="Pad values" caption="Shared rules for the pad motions">
         <p>
           A stick, trigger, gyro, accelerometer or finger keeps its value until the next{' '}
           <code>MOVE</code> for it, or until the box{' '}
@@ -423,7 +423,7 @@ paced   a large move drains across frames; nothing is dropped`}</pre>
               <tr><td>range</td><td>A stick or trigger value past <code>±65535</code> is taken as <code>±65535</code>.</td></tr>
               <tr><td>reading back</td><td>No reply lists the values. <A href="/native/commands/requests#health"><code>INJECT_ON</code></A> says whether any but <code>0</code> is in force, and the position of a finger that's up doesn't set it.</td></tr>
               <tr><td>missing control</td><td>A <code>MOVE</code> for a control the pad lacks does nothing. Read <A href="/native/commands/requests#caps"><code>CAPS</code></A> first.</td></tr>
-              <tr><td>no pad connected</td><td>While a dongle or puck has no pad connected (<A href="/native/commands/requests#health"><code>PAD_ATT</code></A> clear), a <code>MOVE</code> is discarded, uncounted. The box moves the <A href="/native/commands/requests#stats"><code>session</code></A> count when a pad connects after that, so send the values again.</td></tr>
+              <tr><td>no pad connected</td><td>While a dongle or puck has no pad connected (<A href="/native/commands/requests#health"><code>PAD_ATT</code></A> clear), a <code>MOVE</code> is discarded and not counted. When a pad next connects, the <A href="/native/commands/requests#stats"><code>session</code></A> count moves: send the values again.</td></tr>
               <tr><td>ignored</td><td>A frame shorter than its motion's payload, or with a <code>motion</code> above <code>10</code>.</td></tr>
             </tbody>
           </table>

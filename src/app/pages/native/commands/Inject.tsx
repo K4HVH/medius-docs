@@ -99,9 +99,9 @@ RESET      releases every override at once`}</pre>
           </p>
           <p>
             While a dongle or puck has no pad connected (<A href="/native/commands/requests#health"><code>HEALTH</code></A>{' '}
-            <code>PAD_ATT</code> clear), a pad button or finger is discarded with no reply and no count. The
-            box moves the <A href="/native/commands/requests#stats"><code>session</code></A>{' '}
-            count when a pad connects after that: send what you hold again.
+            <code>PAD_ATT</code> clear), a pad button or finger is discarded and not counted. When a pad
+            next connects, the <A href="/native/commands/requests#stats"><code>session</code></A> count
+            moves: send what you hold again.
           </p>
         </div>
         <p>Library binding: <A href="/library/inject#inject"><code>inject</code></A>.</p>
@@ -243,6 +243,10 @@ RESET      releases every override at once`}</pre>
             </tbody>
           </table>
         </div>
+        <p>
+          Library bindings:{' '}
+          <A href="/library/inject#inject"><code>inject</code> / <code>press</code> / <code>release</code> / <code>force_release</code></A>.
+        </p>
         <div class="api-response-label">EXAMPLE</div>
         <p>Put the first finger down: <code>class</code> <code>0x0F</code>, <code>id</code> <code>0x0000</code>, <code>action</code> <code>0x01</code>:</p>
         <ByteStrip

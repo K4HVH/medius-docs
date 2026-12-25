@@ -94,12 +94,10 @@ const Types: Component = () => {
             <code>.is_relative</code> tells them apart.
           </p>
           <p>
-            A momentary usage, motor or haptic actuator has no bearing, so <code>WITH</code> or{' '}
-            <code>AGAINST</code> on a lock of one raises{' '}
-            <A href="/bindings/python/types#errors"><code>RelativeDirectionError</code></A>.
-            The <A href="/library/lock#pad">pad controls table</A> lists what each one takes. A media
-            usage has no edges: an edge named on one is sent as <code>BOTH</code>, and reads back
-            that way in <A href="/bindings/python/types#locks"><code>Locks</code></A>.
+            The directions a lock refuses are on{' '}
+            <A href="/bindings/python/api#lock">Locks</A>. A media usage has no edges: an edge named on
+            one is sent as <code>BOTH</code>, and reads back that way in{' '}
+            <A href="/bindings/python/types#locks"><code>Locks</code></A>.
           </p>
         </Anchor>
 
@@ -229,7 +227,7 @@ const Types: Component = () => {
             </table>
           </div>
           <p>
-            <code>KeyLight(6)</code> names any other LED usage, up to 63.{' '}
+            Any other LED usage goes by its number, 6 to 63: <code>KeyLight(6)</code>.{' '}
             <A href="/bindings/python/api#output"><code>dev.output</code></A>,{' '}
             <code>dev.soft_release</code>, <code>CatchFilter.watch</code>, transforms and{' '}
             <code>ClipTrigger</code> take one.
@@ -621,8 +619,8 @@ clip.clear_triggers()             # both kinds`}</code></pre>
           <p>
             The address class a <A href="/bindings/python/types#catchfilter"><code>CatchFilter</code></A>{' '}
             names: native input (<code>0</code> to <code>3</code>, <code>12</code> to <code>15</code>),
-            byte-oriented traffic (<code>4</code> to <code>11</code>), or what the PC tells a pad and a
-            keyboard's lights (<code>16</code>, <code>17</code>). <code>id</code> is class-specific.
+            byte-oriented traffic (<code>4</code> to <code>11</code>), what the game sends a pad
+            (<code>16</code>), or a keyboard's lights (<code>17</code>). <code>id</code> is class-specific.
           </p>
           <div class="table-scroll">
             <table class="api-params">
@@ -1051,7 +1049,12 @@ LockTarget.key_light(light)     -> LockTarget
 target.kind                     -> LockTargetKind       # read one back
 target.input                    -> Usage | None         # a usage kind
 target.pad                      -> enum member | None   # a pad kind`}</pre>
-          <p>What <A href="/bindings/python/api#lock"><code>dev.lock(target, direction)</code></A> weighs, or a <A href="/bindings/python/types#transform"><code>Transform</code></A> joins; <code>button</code>, <code>key</code>, <code>media</code>, <code>pad_button</code>, <code>pad_touch</code> and <code>key_light</code> wrap <code>usage()</code>. See <A href="/library/lock">Lock</A>.</p>
+          <p>
+            The control <A href="/bindings/python/api#lock"><code>dev.lock(target, direction)</code></A>{' '}
+            weighs, or a <A href="/bindings/python/types#transform"><code>Transform</code></A> reads or
+            writes. <code>button</code> to <code>pad_touch</code>, and <code>key_light</code>, wrap{' '}
+            <code>usage()</code>.
+          </p>
         </Anchor>
 
         <Anchor id="output-values" label="Output values">
@@ -1189,7 +1192,7 @@ TriggerEffect(kind, start, end, strength, hz)`}</pre>
                 <tr><td><code>pad</code></td><td><A href="/bindings/python/types#padcaps"><code>PadCaps</code></A></td><td>game pad capabilities</td></tr>
                 <tr><td><code>has_mouse()</code></td><td><code>bool</code></td><td>a mouse interface is present</td></tr>
                 <tr><td><code>has_keyboard()</code></td><td><code>bool</code></td><td>a keyboard interface is present</td></tr>
-                <tr><td><code>has_pad()</code></td><td><code>bool</code></td><td>the clone has a game pad, on a mouse or keyboard that also presents one too</td></tr>
+                <tr><td><code>has_pad()</code></td><td><code>bool</code></td><td>the clone has a game pad; true for a mouse or keyboard that also presents one</td></tr>
                 <tr><td><code>is_composite()</code></td><td><code>bool</code></td><td>the clone has more than one HID interface (<code>n_hid &gt; 1</code>)</td></tr>
               </tbody>
             </table>
@@ -1989,14 +1992,14 @@ Transform(op, source, dest, level=0, amount=None)`}</pre>
                 <tr><td><code>source</code></td><td><A href="/bindings/python/types#locktarget"><code>LockTarget</code></A></td><td>The control the transform reads.</td></tr>
                 <tr><td><code>dest</code></td><td><A href="/bindings/python/types#locktarget"><code>LockTarget</code></A></td><td>The control it gives that to.</td></tr>
                 <tr><td><code>level</code></td><td><code>int</code></td><td>For a switch as <code>dest</code>: how far a value goes, or how many counts a mouse axis moves for each press. Its sign picks the side of 0. <code>0</code> for any other pair.</td></tr>
-                <tr><td><code>amount</code></td><td><code>int | None</code></td><td>What a switch as <code>source</code> gives a value or a mouse axis; there's no default for one. For any other source, a factor in 65536ths, where <code>None</code> is ×1.</td></tr>
+                <tr><td><code>amount</code></td><td><code>int | None</code></td><td>What a switch as <code>source</code> gives a value or a mouse axis; it has no default. For any other source, a factor in 65536ths, where <code>None</code> is ×1.</td></tr>
               </tbody>
             </table>
           </div>
           <p>
             <code>factor</code> is the amount as a <code>float</code>, for a source that isn't a switch:{' '}
-            <code>0.5</code> halves, <code>-1</code> reverses. A level or amount the pair needs and lacks,
-            or has and doesn't use, raises <A href="/bindings/python/types#subclasses"><code>TransformValueError</code></A>.
+            <code>0.5</code> halves, <code>-1</code> reverses. A transform without a level or
+            amount its pair needs, or with one its pair doesn't use, raises <A href="/bindings/python/types#subclasses"><code>TransformValueError</code></A>.
           </p>
           <div class="api-response-label">EXAMPLE</div>
           <pre><code class="language-python">{`from medius import PadAxis, PadButton, PadMotor, Transform
@@ -2103,7 +2106,7 @@ except MediusError as e:     # any other failure
                 <tr><td><code>WildcardNotInputError</code></td><td><code>CatchFilter.everything()</code> passed to <code>input_events</code>; it covers traffic too</td></tr>
                 <tr><td><code>HalfEdgeInputFilterError</code></td><td>an input filter narrowed to one edge of a usage or one sign of an axis; it must cover both</td></tr>
                 <tr><td><code>ReservedIdError</code></td><td>an exact id equal to the blanket sentinel, which would address the whole class instead</td></tr>
-                <tr><td><code>RelativeDirectionError</code></td><td><code>Direction.WITH</code> or <code>AGAINST</code> where only a fixed sign or edge can be addressed; they resolve against the <A href="/native/commands/lock#bearing">bearing</A> at emit time, after the call. A usage or a haptic actuator has no bearing</td></tr>
+                <tr><td><code>RelativeDirectionError</code></td><td><code>Direction.WITH</code> or <code>AGAINST</code> where only a fixed sign or edge can be addressed; they resolve against the <A href="/native/commands/lock#bearing">bearing</A> at emit time, after the call. A usage, motor or haptic actuator has no bearing</td></tr>
                 <tr><td><code>LockScaleRangeError</code></td><td>a lock scale outside <code>LOCK_SCALE_MIN</code> to <code>LOCK_SCALE_MAX</code></td></tr>
                 <tr><td><code>LockScaleUsageError</code></td><td>a negative (reversing) lock scale on a usage, trigger, motor or haptic actuator, which has nothing to reverse</td></tr>
                 <tr><td><code>ImperfectRequiredError</code></td><td><code>set_rewrite</code> or <code>apply_patch</code> with the imperfect-clone opt-in off</td></tr>
@@ -2121,10 +2124,10 @@ except MediusError as e:     # any other failure
                 <tr><td><code>RewriteMatchTooLongError</code></td><td>a rewrite rule with more than 16 match bytes</td></tr>
                 <tr><td><code>RewritePoolFullError</code></td><td>a rewrite payload larger than the room the held rules leave in the box's 2048-byte payload pool; an overwrite counts the bytes it replaces as free</td></tr>
                 <tr><td><code>TransferTimeoutRangeError</code></td><td>a <code>timeout_ms</code> outside 1-65535 passed to <code>dev.transfer</code> (a negative one, or one past 32 bits, raises <code>ValueError</code> first)</td></tr>
-                <tr><td><code>TransformValueError</code></td><td>a <A href="/bindings/python/types#transform"><code>Transform</code></A> with a level or an amount its pair needs and lacks, or has and doesn't use</td></tr>
+                <tr><td><code>TransformValueError</code></td><td>a <A href="/bindings/python/types#transform"><code>Transform</code></A> without a level or amount its pair needs, or with one its pair doesn't use</td></tr>
                 <tr><td><code>LockDirectionError</code></td><td><code>Direction.NEGATIVE</code> on a trigger, motor or haptic actuator, which has no negative side</td></tr>
                 <tr><td><code>AutolockBlanketError</code></td><td><code>Blanket.PAD_MOTORS</code> passed to <code>set_autolock</code></td></tr>
-                <tr><td><code>ClipTriggerError</code></td><td>a <A href="/bindings/python/types#cliptrigger"><code>ClipTrigger</code></A> with a level its source needs and lacks, or has and doesn't use; an edge other than <code>PRESS</code> on a mouse axis; <code>BOTH</code> on anything but a usage; <code>consume</code> on a bus event; <code>once_per_run</code> on anything but a mouse axis</td></tr>
+                <tr><td><code>ClipTriggerError</code></td><td>a <A href="/bindings/python/types#cliptrigger"><code>ClipTrigger</code></A> without a level its source needs, or with one its source doesn't use; an edge other than <code>PRESS</code> on a mouse axis; <code>BOTH</code> on anything but a usage; <code>consume</code> on a bus event; <code>once_per_run</code> on anything but a mouse axis</td></tr>
               </tbody>
             </table>
           </div>

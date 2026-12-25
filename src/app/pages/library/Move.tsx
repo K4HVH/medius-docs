@@ -11,8 +11,8 @@ const Move: Component = () => {
           <A href="/library/move#move"><code>move_axis</code></A> drives every motion, and the rest wrap
           it. Each call queues one{' '}
           <A href="/native/injection#fire-and-forget">fire-and-forget</A>{' '}
-          <A href="/native/commands/move"><code>MOVE</code></A> frame: a mouse axis moves by a delta, and
-          a pad control moves to a value that stays until the next move of it.
+          <A href="/native/commands/move"><code>MOVE</code></A> frame. A pad control keeps its value until
+          the next move of that control.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -56,7 +56,7 @@ const Move: Component = () => {
           </table>
         </div>
         <p>
-          Backs <A href="/native/commands/move#move"><code>MOVE</code></A>, whose{' '}
+          Sends <A href="/native/commands/move#move"><code>MOVE</code></A>, whose{' '}
           <A href="/native/commands/move#flags">flags byte</A> holds the last two parameters. With{' '}
           <A href="/library/options#set-movement-riding">movement riding</A> off, <code>Now</code> still
           skips spreading and rendering, and <code>Flush</code> and <code>Discard</code> act on what those
@@ -157,12 +157,12 @@ device.wheel(-1)?;  // down one notch`}</code></pre>
 device.pan(-1)?;  // pan left`}</code></pre>
       </DocSection>
 
-      <DocSection id="move-stick" title="move_stick" caption="Both axes of a stick">
+      <DocSection id="move-stick" title="move_stick" caption="Both axes of a stick, in one report">
         <pre class="api-signature">fn move_stick(&self, stick: PadStick, x: i32, y: i32) -&gt; Result&lt;()&gt;</pre>
         <p><span class="api-badge api-badge--executed">Fire-and-forget</span></p>
         <p>
-          <A href="/library/move#move"><code>move_axis</code></A> with <code>Motion::Stick</code>. X and Y
-          reach the PC in one report.
+          <A href="/library/move#move"><code>move_axis</code></A> with <code>Motion::Stick</code>.{' '}
+          <A href="/native/commands/move#pad-values">Pad values</A> has the rules every pad move follows.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -171,15 +171,11 @@ device.pan(-1)?;  // pan left`}</code></pre>
             </thead>
             <tbody>
               <tr><td><code>stick</code></td><td><A href="/library/types/enums#pad-stick"><code>PadStick</code></A></td><td>The left or right stick.</td></tr>
-              <tr><td><code>x</code></td><td><code>i32</code></td><td>Value added to the native X. Positive right, negative left.</td></tr>
-              <tr><td><code>y</code></td><td><code>i32</code></td><td>Value added to the native Y. Positive down, negative up.</td></tr>
+              <tr><td><code>x</code></td><td><code>i32</code></td><td>Value added to the native X, with the sum clamped to <code>-32768</code> to <code>32767</code>. Positive right, negative left.</td></tr>
+              <tr><td><code>y</code></td><td><code>i32</code></td><td>Value added to the native Y, clamped as <code>x</code>. Positive down, negative up.</td></tr>
             </tbody>
           </table>
         </div>
-        <p>
-          The full stick is <code>-32768</code> to <code>32767</code>, and the sum is clamped to it.{' '}
-          <A href="/native/commands/move#pad-values">Pad values</A> has the rules every pad move follows.
-        </p>
         <div class="api-response-label">EXAMPLE</div>
         <pre><code class="language-rust">{`use medius::PadStick;
 
@@ -187,11 +183,12 @@ device.move_stick(PadStick::Right, 12000, -4000)?;  // right and up of native
 device.move_stick(PadStick::Right, 0, 0)?;          // native alone again`}</code></pre>
       </DocSection>
 
-      <DocSection id="move-trigger" title="move_trigger" caption="How far a trigger is pulled">
+      <DocSection id="move-trigger" title="move_trigger" caption="Pull of one trigger">
         <pre class="api-signature">fn move_trigger(&self, trigger: PadTrigger, value: i32) -&gt; Result&lt;()&gt;</pre>
         <p><span class="api-badge api-badge--executed">Fire-and-forget</span></p>
         <p>
-          <A href="/library/move#move"><code>move_axis</code></A> with <code>Motion::Trigger</code>.
+          <A href="/library/move#move"><code>move_axis</code></A> with <code>Motion::Trigger</code>. To
+          replace the native pull, <A href="/library/lock#lock"><code>lock</code></A> the trigger as well.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -200,14 +197,10 @@ device.move_stick(PadStick::Right, 0, 0)?;          // native alone again`}</cod
             </thead>
             <tbody>
               <tr><td><code>trigger</code></td><td><A href="/library/types/enums#pad-trigger"><code>PadTrigger</code></A></td><td>The left or right trigger.</td></tr>
-              <tr><td><code>value</code></td><td><code>i32</code></td><td>Pull added to the native pull. Positive pulls further, negative lets off.</td></tr>
+              <tr><td><code>value</code></td><td><code>i32</code></td><td>Pull added to the native pull, with the sum clamped to <code>0</code> to <code>65535</code>. Positive pulls further, negative lets off.</td></tr>
             </tbody>
           </table>
         </div>
-        <p>
-          The full pull is <code>0</code> to <code>65535</code>, and the sum is clamped to it. To replace
-          the native pull, <A href="/library/lock#lock"><code>lock</code></A> the trigger as well.
-        </p>
         <div class="api-response-label">EXAMPLE</div>
         <pre><code class="language-rust">{`use medius::{Direction, PadAxis, PadTrigger};
 
@@ -221,7 +214,9 @@ device.move_trigger(PadTrigger::Left, 20000)?;   // 20000, whatever the player d
         <pre class="api-signature">fn move_gyro(&self, x: i32, y: i32, z: i32) -&gt; Result&lt;()&gt;</pre>
         <p><span class="api-badge api-badge--executed">Fire-and-forget</span></p>
         <p>
-          <A href="/library/move#move"><code>move_axis</code></A> with <code>Motion::Gyro</code>.
+          <A href="/library/move#move"><code>move_axis</code></A> with <code>Motion::Gyro</code>, on the{' '}
+          <A href="/library/types/enums#pad-motion"><code>PadMotion</code></A> axes. The sum is clamped to
+          the range of the pad's gyro field.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -229,18 +224,14 @@ device.move_trigger(PadTrigger::Left, 20000)?;   // 20000, whatever the player d
               <tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
             </thead>
             <tbody>
-              <tr><td><code>x</code></td><td><code>i32</code></td><td>Rate about X added to the native rate, in thousandths of a degree a second.</td></tr>
-              <tr><td><code>y</code></td><td><code>i32</code></td><td>Rate about Y, as <code>x</code>.</td></tr>
-              <tr><td><code>z</code></td><td><code>i32</code></td><td>Rate about Z, as <code>x</code>.</td></tr>
+              <tr><td><code>x</code></td><td><code>i32</code></td><td>Pitch rate added to the native rate, in thousandths of a degree a second. Positive raises the far edge.</td></tr>
+              <tr><td><code>y</code></td><td><code>i32</code></td><td>Yaw rate, as <code>x</code>. Positive turns the pad left.</td></tr>
+              <tr><td><code>z</code></td><td><code>i32</code></td><td>Roll rate, as <code>x</code>. Positive raises the right side.</td></tr>
             </tbody>
           </table>
         </div>
-        <p>
-          The sum is clamped to what the pad's gyro field can hold.{' '}
-          <A href="/library/types/enums#pad-motion"><code>PadMotion</code></A> names the axes.
-        </p>
         <div class="api-response-label">EXAMPLE</div>
-        <pre><code class="language-rust">{`device.move_gyro(0, 30_000, 0)?;  // 30 degrees a second about Y
+        <pre><code class="language-rust">{`device.move_gyro(0, 30_000, 0)?;  // turns left at 30 degrees a second
 device.move_gyro(0, 0, 0)?;       // native alone again`}</code></pre>
       </DocSection>
 
@@ -248,7 +239,8 @@ device.move_gyro(0, 0, 0)?;       // native alone again`}</code></pre>
         <pre class="api-signature">fn move_accel(&self, x: i32, y: i32, z: i32) -&gt; Result&lt;()&gt;</pre>
         <p><span class="api-badge api-badge--executed">Fire-and-forget</span></p>
         <p>
-          <A href="/library/move#move"><code>move_axis</code></A> with <code>Motion::Accel</code>.
+          <A href="/library/move#move"><code>move_axis</code></A> with <code>Motion::Accel</code>, on the{' '}
+          <A href="/library/types/enums#pad-motion"><code>PadMotion</code></A> axes.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -256,18 +248,17 @@ device.move_gyro(0, 0, 0)?;       // native alone again`}</code></pre>
               <tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
             </thead>
             <tbody>
-              <tr><td><code>x</code></td><td><code>i32</code></td><td>Acceleration along X added to the native reading, in millionths of g.</td></tr>
-              <tr><td><code>y</code></td><td><code>i32</code></td><td>Acceleration along Y, as <code>x</code>.</td></tr>
-              <tr><td><code>z</code></td><td><code>i32</code></td><td>Acceleration along Z, as <code>x</code>.</td></tr>
+              <tr><td><code>x</code></td><td><code>i32</code></td><td>Acceleration added to the native reading, in millionths of g. Positive right.</td></tr>
+              <tr><td><code>y</code></td><td><code>i32</code></td><td>As <code>x</code>. Positive up.</td></tr>
+              <tr><td><code>z</code></td><td><code>i32</code></td><td>As <code>x</code>. Positive towards the player.</td></tr>
             </tbody>
           </table>
         </div>
         <p>
-          The sensor reads gravity too, so a pad lying flat has about <code>1000000</code> on Y before the
-          value is added.
+          The sensor reads gravity too, so a pad lying flat already reads about <code>1000000</code> on Y.
         </p>
         <div class="api-response-label">EXAMPLE</div>
-        <pre><code class="language-rust">{`device.move_accel(500_000, 0, 0)?;  // half a g along X
+        <pre><code class="language-rust">{`device.move_accel(500_000, 0, 0)?;  // 0.5 g to the right
 device.move_accel(0, 0, 0)?;        // native alone again`}</code></pre>
       </DocSection>
 
@@ -291,8 +282,8 @@ device.move_accel(0, 0, 0)?;        // native alone again`}</code></pre>
         </div>
         <p>
           <A href="/library/inject#press"><code>press</code></A> puts the finger down at this position, and
-          a call while it's down moves it. The position stays until the next call, so{' '}
-          <code>0, 0</code> is the top left corner.
+          a call while it's down moves it. The position stays until the next call, <code>0, 0</code> (the
+          top left corner) included.
         </p>
         <div class="api-response-label">EXAMPLE</div>
         <pre><code class="language-rust">{`use medius::PadTouch;
@@ -389,9 +380,9 @@ device.move_rel_now(100, 0)?;  // emits either way`}</code></pre>
         <div class="api-response-label">EFFECT</div>
         <div class="table-scroll">
           <table class="api-params">
-            <thead><tr><th>Call</th><th>How the control reaches the value</th></tr></thead>
+            <thead><tr><th>Call</th><th>Path to the new value</th></tr></thead>
             <tbody>
-              <tr><td><code>move_stick</code></td><td>In a straight line over the <A href="/library/options#set-spread">command interval</A>, once the box has learned one.</td></tr>
+              <tr><td><code>move_stick</code></td><td>A straight line over the <A href="/library/options#set-spread">command interval</A>. The box learns the interval from about 16 calls, and those reach the value whole.</td></tr>
               <tr><td><code>move_stick_now</code></td><td>Whole, in the pad's next report.</td></tr>
             </tbody>
           </table>

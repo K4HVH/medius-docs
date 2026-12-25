@@ -12,14 +12,28 @@ const Usage: Component = () => {
           <A href="/native/commands/lock#lock"><code>LOCK</code></A>,{' '}
           <A href="/native/commands/catch#catch"><code>CATCH</code></A>,{' '}
           <A href="/native/commands/transform#transform"><code>TRANSFORM</code></A> and{' '}
-          <A href="/native/commands/output#output"><code>OUTPUT</code></A> name a control by an{' '}
-          <code>id</code>, per class: a{' '}
-          <A href="/native/commands/usage#buttons">button id</A> for the mouse, a{' '}
-          <A href="/native/commands/usage#keycodes">HID keyboard usage</A> for a key, a 16-bit{' '}
-          <A href="/native/commands/usage#consumer">Consumer usage</A> for a media key, a{' '}
-          <A href="/native/commands/usage#pad-buttons">pad id</A> for a control on a game pad, or a{' '}
-          <A href="/native/commands/usage#key-lights">HID LED usage</A> for a keyboard's light.
+          <A href="/native/commands/output#output"><code>OUTPUT</code></A> name a control by its{' '}
+          <code>class</code> and an <code>id</code>:
         </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead>
+              <tr><th>Control</th><th><code>class</code></th><th><code>id</code> is</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>mouse button</td><td><code>0</code></td><td>a <A href="/native/commands/usage#buttons">button id</A></td></tr>
+              <tr><td>key</td><td><code>1</code></td><td>a <A href="/native/commands/usage#keycodes">HID keyboard usage</A></td></tr>
+              <tr><td>media key</td><td><code>2</code></td><td>a 16-bit <A href="/native/commands/usage#consumer">Consumer usage</A></td></tr>
+              <tr><td>cursor, wheel, pan</td><td><code>3</code></td><td>0=X 1=Y 2=wheel 3=pan</td></tr>
+              <tr><td>pad button</td><td><code>12</code></td><td>a <A href="/native/commands/usage#pad-buttons">pad button id</A></td></tr>
+              <tr><td>stick, trigger</td><td><code>13</code></td><td>a <A href="/native/commands/usage#pad-axes">pad axis id</A></td></tr>
+              <tr><td>gyro, accelerometer</td><td><code>14</code></td><td>a <A href="/native/commands/usage#pad-motion">pad motion id</A></td></tr>
+              <tr><td>finger on a touchpad</td><td><code>15</code></td><td>a <A href="/native/commands/usage#pad-touch">pad finger id</A></td></tr>
+              <tr><td>motor, haptic actuator, trigger effect, pad light</td><td><code>16</code></td><td>a <A href="/native/commands/usage#pad-outputs">pad output id</A></td></tr>
+              <tr><td>keyboard light</td><td><code>17</code></td><td>a <A href="/native/commands/usage#key-lights">HID LED usage</A></td></tr>
+            </tbody>
+          </table>
+        </div>
       </PageHeader>
 
       <DocSection id="buttons" title="Button ids" caption="Mouse buttons (class = button)">
@@ -195,10 +209,7 @@ const Usage: Component = () => {
           <A href="/native/commands/move#finger"><code>MOVE</code></A> and{' '}
           <A href="/native/commands/catch#pad-event"><code>PAD_EVENT</code></A> give a finger's
           position as X and Y, each <code>0</code> to <code>65535</code> across the touchpad,
-          + = right and down. Ids <code class="nw">2-5</code> are for{' '}
-          <A href="/native/commands/transform#kinds"><code>TRANSFORM</code></A> and{' '}
-          <A href="/native/commands/clip#trigger">clip triggers</A>. A <code>CATCH</code> entry on one
-          matches nothing, and every other command refuses them.
+          + = right and down.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -211,9 +222,19 @@ const Usage: Component = () => {
             </tbody>
           </table>
         </div>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Command</th><th>Ids <code class="nw">2-5</code></th></tr></thead>
+            <tbody>
+              <tr><td><A href="/native/commands/transform#kinds"><code>TRANSFORM</code></A>, <A href="/native/commands/clip#trigger">clip triggers</A></td><td>accepted</td></tr>
+              <tr><td><A href="/native/commands/catch#catch"><code>CATCH</code></A></td><td>accepted, but no event matches one</td></tr>
+              <tr><td>every other command</td><td>refused</td></tr>
+            </tbody>
+          </table>
+        </div>
       </DocSection>
 
-      <DocSection id="pad-outputs" title="Pad output ids" caption="What the game sends the pad (class = 16, PAD_OUT)">
+      <DocSection id="pad-outputs" title="Pad output ids" caption="Motors, haptics, trigger effects and lights (class = 16, PAD_OUT)">
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th><code>id</code></th><th>Name</th><th>Value</th></tr></thead>
@@ -232,12 +253,12 @@ const Usage: Component = () => {
         </div>
       </DocSection>
 
-      <DocSection id="key-lights" title="Keyboard light ids" caption="Lock lights and the rest (class = 17, KEY_LIGHT)">
+      <DocSection id="key-lights" title="Keyboard light ids" caption="Num Lock, Caps Lock and other lights (class = 17, KEY_LIGHT)">
         <p>
           A usage from the LED page (0x08) of the{' '}
           <a href="https://www.usb.org/sites/default/files/hut1_5.pdf" target="_blank" rel="noreferrer">USB HID Usage Tables</a>.{' '}
           <A href="/native/commands/requests#caps"><code>CAPS</code></A> <code>key_lights</code> has a
-          bit for each one the keyboard declares in an output report of up to 64 bytes, its report ID included.
+          bit for each one the keyboard declares in an output report of ≤64 bytes, report ID included.
         </p>
         <div class="table-scroll">
           <table class="api-params">

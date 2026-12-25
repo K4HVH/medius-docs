@@ -145,9 +145,9 @@ dev.close()`}</code></pre>
       <DocSection id="builders" title="Building targets" caption="Enum members, Usage, Motion, LockTarget, CatchFilter for the generic verbs">
         <p>
           The <A href="/library/inject">inject</A>, <A href="/library/output">output</A>,{' '}
-          <A href="/library/lock">lock</A>, <A href="/library/transform">transform</A> and{' '}
-          <A href="/library/catch">catch</A> calls take an enum member.{' '}
-          <code>dev.move_axis</code> and catch take an object built with a classmethod.
+          <A href="/library/lock">lock</A> and <A href="/library/transform">transform</A> calls take an
+          enum member. <code>dev.move_axis</code> takes a <code>Motion</code> and the{' '}
+          <A href="/library/catch">catch</A> calls a <code>CatchFilter</code>, each built with a classmethod.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -169,7 +169,7 @@ dev.close()`}</code></pre>
               <tr><td><code>LockTarget.usage(usage)</code> (or <code>button</code>/<code>key</code>/<code>media</code>/<code>pad_button</code>/<code>pad_touch</code>)</td><td>a usage lock target</td></tr>
               <tr><td><code>LockTarget.pad_axis(axis)</code> / <code>pad_motion</code> / <code>pad_motor</code> / <code>pad_haptic</code></td><td>a pad control lock target</td></tr>
               <tr><td><code>LockTarget.pad_touch_axis(axis)</code> / <code>pad_light(light)</code> / <code>key_light(light)</code></td><td><code>dev.transform_remap(source, dest)</code>, <code>transform_copy</code>, <code>transform_swap</code><br />see <A href="/library/transform">Transform</A></td><td>one end of a transform; any other lock target can be one too, except a haptic actuator</td></tr>
-              <tr><td><A href="/bindings/python/types#catchfilter"><code>CatchFilter.watch(usage)</code></A> / <code>.watch_axis(axis)</code> / <code>.watch_class(cls)</code> / <code>.watch_axes()</code> / <code>.watch_pad_axis(axis)</code> / <code>.watch_pad_axes()</code> / <code>.watch_pad_motion()</code> / <code>.watch_pad_output(output)</code> / <code>.watch_pad_outputs()</code> / <code>.all_input()</code></td><td rowspan="3"><code>dev.catch_events(filters)</code>, <code>dev.input_events(filters)</code><br />see <A href="/library/catch">Catch</A></td><td>one subscription entry on an input class, addressed as a lock is</td></tr>
+              <tr><td><A href="/bindings/python/types#catchfilter"><code>CatchFilter.watch(usage)</code></A> / <code>.watch_axis(axis)</code> / <code>.watch_class(cls)</code> / <code>.watch_axes()</code> / <code>.watch_pad_axis(axis)</code> / <code>.watch_pad_axes()</code> / <code>.watch_pad_motion()</code> / <code>.watch_pad_output(output)</code> / <code>.watch_pad_outputs()</code> / <code>.all_input()</code></td><td rowspan="3"><code>dev.catch_events(filters)</code>, <code>dev.input_events(filters)</code><br />see <A href="/library/catch">Catch</A></td><td>one subscription entry on native input, or on what the game sends a pad (<code>dev.catch_events</code> alone takes that one); <code>.all_input()</code> is a list of eight</td></tr>
               <tr><td><code>.traffic(tc, id)</code> / <code>.traffic_class(tc)</code> / <code>.everything()</code></td><td>one entry on a <A href="/bindings/python/types#trafficclass"><code>TrafficClass</code></A>, or the wildcard across every class</td></tr>
               <tr><td><code>.with_direction(direction)</code> / <code>.with_capture(n)</code> / <code>.on_press()</code> / <code>.inbound()</code></td><td>a narrowed copy of one</td></tr>
             </tbody>

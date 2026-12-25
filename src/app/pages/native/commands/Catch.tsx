@@ -11,27 +11,25 @@ const Catch: Component = () => {
       <PageHeader>
         <p>
           <A href="/native/commands/catch#catch"><code>CATCH</code></A> subscribes to traffic through
-          the box: native input, what the game sends a pad, the lights the PC sets on a keyboard,
-          vendor-interface endpoints, proxied control transactions, raw bytes of HID interfaces the
-          semantic model doesn't parse, what the clone emitted, bus lifecycle, and the control transfers
-          a <A href="/native/commands/clip#items">clip</A> runs.
+          the box. The box pushes these events until unsubscribed:
         </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead>
+              <tr><th>Event</th><th>Carries</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><A href="/native/commands/catch#motion-event"><code>MOTION_EVENT</code></A></td><td>native cursor motion, the wheel and pan</td></tr>
+              <tr><td><A href="/native/commands/catch#usage-event"><code>USAGE_EVENT</code></A></td><td>native buttons, keys, media and fingers, and the lights the PC sets on a keyboard</td></tr>
+              <tr><td><A href="/native/commands/catch#pad-event"><code>PAD_EVENT</code></A></td><td>a game pad's sticks, triggers, motion and finger positions, and what the game sends the pad</td></tr>
+              <tr><td><A href="/native/commands/catch#traffic-event"><code>TRAFFIC_EVENT</code></A></td><td>bytes: vendor endpoints, control transactions, HID interfaces, what the clone emitted, bus lifecycle, and the control transfers a <A href="/native/commands/clip#items">clip</A> runs</td></tr>
+            </tbody>
+          </table>
+        </div>
         <p>
           A subscription is a <strong>table of <code>(class, id, dir)</code> entries</strong>,
-          addressed like a <A href="/native/commands/lock"><code>LOCK</code></A>.
-        </p>
-        <p>
-          While subscribed, the box pushes a{' '}
-          <A href="/native/commands/catch#motion-event"><code>MOTION_EVENT</code></A> for cursor
-          motion, the wheel, and pan, a{' '}
-          <A href="/native/commands/catch#usage-event"><code>USAGE_EVENT</code></A> for buttons, keys,
-          media, fingers and keyboard lights, a{' '}
-          <A href="/native/commands/catch#pad-event"><code>PAD_EVENT</code></A> for a game pad's values,
-          and a{' '}
-          <A href="/native/commands/catch#traffic-event"><code>TRAFFIC_EVENT</code></A> for everything
-          byte-oriented. Subscribing is{' '}
-          <A href="/native/injection#fire-and-forget">fire-and-forget</A>. The box streams until
-          unsubscribed.
+          addressed like a <A href="/native/commands/lock"><code>LOCK</code></A>. Subscribing is{' '}
+          <A href="/native/injection#fire-and-forget">fire-and-forget</A>.
         </p>
         <div class="api-response-label">TAP POINTS</div>
         <pre class="diagram">{`  real device --USB3--> HOST chip ----link----> DEVICE chip --USB1--> game PC
@@ -124,9 +122,9 @@ const Catch: Component = () => {
           </table>
         </div>
         <p>
-          <code>dir</code> has no effect on a{' '}
-          <A href="/native/commands/catch#pad-event"><code>PAD_EVENT</code></A>, nor{' '}
-          <code>snaplen</code> on classes 12 to 17. Send <code>0</code>.
+          Send <code>dir = 0</code> for a class that raises only a{' '}
+          <A href="/native/commands/catch#pad-event"><code>PAD_EVENT</code></A> (13, 14, 16), and{' '}
+          <code>snaplen = 0</code> for classes 12 to 17. Neither field has an effect there.
         </p>
         <Anchor id="pad-classes" label="PAD AND LIGHT CLASSES">
           <div class="table-scroll">
@@ -150,7 +148,7 @@ const Catch: Component = () => {
           <p>
             When an entry is new to the table, the box immediately sends the state of each class it
             covers, ahead of any later event of that class. The device chip stamps it
-            (<code>clk</code> <code>1</code>), and a control with no report yet reads let go, or{' '}
+            (<code>clk</code> <code>1</code>), and a control with no report yet reads as released, or{' '}
             <code>0</code>.
           </p>
           <div class="table-scroll">
@@ -162,7 +160,7 @@ const Catch: Component = () => {
                 <tr><td><code>BTN</code>, <code>KEY</code>, <code>MEDIA</code>, <code>PAD_BTN</code>, <code>PAD_TOUCH</code>, <code>KEY_LIGHT</code></td><td>one <A href="/native/commands/catch#usage-event"><code>USAGE_EVENT</code></A> a class, <code>dir</code> <code>0</code></td><td>the subscribed usages held now, or <code>n = 0</code> if none is</td></tr>
                 <tr><td><code>PAD_AXIS</code></td><td>one <A href="/native/commands/catch#pad-event"><code>PAD_EVENT</code></A></td><td>every axis</td></tr>
                 <tr><td><code>PAD_TOUCH</code></td><td>one <code>PAD_EVENT</code> a subscribed finger</td><td>its contact and position</td></tr>
-                <tr><td><code>PAD_OUT</code></td><td>one <code>PAD_EVENT</code> a subscribed output</td><td>the last value the game wrote; an output it hasn't written sends nothing</td></tr>
+                <tr><td><code>PAD_OUT</code></td><td>one <code>PAD_EVENT</code> a subscribed output</td><td>the last value the game wrote; an output it hasn't written, or a haptic actuator, sends nothing</td></tr>
                 <tr><td><code>AXIS</code>, <code>PAD_MOTION</code></td><td>none</td><td>every later event carries every axis</td></tr>
                 <tr><td>traffic (4-11)</td><td>none</td><td>traffic has no state</td></tr>
                 <tr><td>a class the device has no control in</td><td>none</td><td>there is nothing to report</td></tr>
@@ -322,8 +320,8 @@ const Catch: Component = () => {
               <tr><th><code>clk</code></th><th>Stamped by</th><th>Classes</th></tr>
             </thead>
             <tbody>
-              <tr><td><code>0</code></td><td>the <strong>host</strong> chip, in USB interrupt context, when the real device's transfer completed</td><td><code>MOTION</code>, <code>USAGE</code> except <code>KEY_LIGHT</code>, <code>PAD_AXIS</code>, <code>PAD_MOTION</code> and <code>PAD_TOUCH</code> values, <code>HID_IN</code>, native <code>VEND_INTR</code> / <code>VEND_BULK</code> IN</td></tr>
-              <tr><td><code>1</code></td><td>the <strong>device</strong> chip, at the tap, or as it sends the event</td><td>every <A href="/native/commands/catch#start">starting state</A>, <code>HID_OUT</code>, <code>VEND_INTR</code>/<code>VEND_BULK</code> OUT, a vendor IN packet from <A href="/native/commands/raw#catch"><code>RAW</code></A> or a <A href="/native/commands/clip#items">clip raw entry</A>, <code>CONTROL</code>, <code>CLIP_XFER</code>, <code>EMIT</code>, <code>BUS</code>, <code>PAD_OUT</code> values, <code>KEY_LIGHT</code>, the <code>USAGE_EVENT</code> that empties a class on a bus reset or a configuration switch</td></tr>
+              <tr><td><code>0</code></td><td>the <strong>host</strong> chip, in USB interrupt context, when the real device's transfer completed</td><td><code>AXIS</code>; <code>BTN</code>, <code>KEY</code>, <code>MEDIA</code> and <code>PAD_BTN</code>; <code>PAD_AXIS</code>, <code>PAD_MOTION</code> and <code>PAD_TOUCH</code>; <code>HID_IN</code>; native <code>VEND_INTR</code> and <code>VEND_BULK</code> IN</td></tr>
+              <tr><td><code>1</code></td><td>the <strong>device</strong> chip, at the tap, or as it sends the event</td><td><code>HID_OUT</code>; <code>VEND_INTR</code> and <code>VEND_BULK</code> OUT; a vendor IN packet from <A href="/native/commands/raw#catch"><code>RAW</code></A> or a <A href="/native/commands/clip#items">clip raw entry</A>; <code>CONTROL</code>, <code>CLIP_XFER</code>, <code>EMIT</code> and <code>BUS</code>; <code>PAD_OUT</code> and <code>KEY_LIGHT</code>; every <A href="/native/commands/catch#start">starting state</A>; the <code>USAGE_EVENT</code> that empties a class on a bus reset or a configuration switch</td></tr>
             </tbody>
           </table>
         </div>
@@ -443,7 +441,7 @@ const Catch: Component = () => {
               <tr><td>4</td><td><code>clk</code></td><td><code>u8</code></td><td><code>0</code> (host chip), or <code>1</code> (device chip) for a light, a starting state, or a class emptied by a bus reset or a configuration switch; see <A href="/native/commands/catch#clocks">the clk byte</A></td></tr>
               <tr><td>5</td><td><code>cls</code></td><td><code>u8</code></td><td>snapshot class: 0=button 1=key 2=media 12=pad button 15=pad finger 17=keyboard light, held while it's lit</td></tr>
               <tr><td>6</td><td><code>dir</code></td><td><code>u8</code></td><td>the edge that produced it: 1 <code>POS</code> the set grew, 2 <code>NEG</code> it shrank; 0 = the starting state, not an edge</td></tr>
-              <tr><td>7</td><td><code>n</code></td><td><code>u8</code></td><td>number of held usages that follow; <code>0</code> once the last is let go, on a bus reset by the game PC (classes 0, 1, 2 and 17), or for classes 12 and 15 as a pad leaves its dongle</td></tr>
+              <tr><td>7</td><td><code>n</code></td><td><code>u8</code></td><td>number of held usages that follow; <code>0</code> when none is held</td></tr>
               <tr><td>+</td><td><code>class</code></td><td><code>u8</code></td><td>per usage: same vocabulary as <code>cls</code></td></tr>
               <tr><td>+</td><td><code>id</code></td><td><code>u16</code></td><td>held usage id (a button id, HID keycode with 0xE0-0xE7 modifiers, Consumer usage, pad button, finger or LED usage), little-endian</td></tr>
             </tbody>
@@ -458,6 +456,17 @@ const Catch: Component = () => {
           Only held usages that match the table appear, so <code>n</code> is <code>0</code> once the
           last of them is released. An edge no entry in the class covers sends no event.
         </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead>
+              <tr><th>Cause</th><th>Classes emptied</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>the game PC resets the bus or switches the configuration</td><td><code>BTN</code>, <code>KEY</code>, <code>MEDIA</code>, <code>KEY_LIGHT</code></td></tr>
+              <tr><td>a pad leaves its dongle</td><td><code>PAD_BTN</code>, <code>PAD_TOUCH</code></td></tr>
+            </tbody>
+          </table>
+        </div>
         <p>
           A snapshot lists what is currently <em>held</em>, so the release of a usage is the
           snapshot that no longer names it. Without <code>cls</code>, "all buttons released" and
@@ -583,7 +592,7 @@ const Catch: Component = () => {
               <tbody>
                 <tr><td>sticks, triggers, motion, positions</td><td>in the units and signs the <A href="/native/commands/usage#pad-axes">pad ids</A> list, as <A href="/native/commands/move#pad-values"><code>MOVE</code></A> takes them; every axis is present, and one the pad lacks reads <code>0</code></td></tr>
                 <tr><td><code>down</code></td><td><code>1</code> while the finger is on the touchpad; after it lifts, <code>x</code> and <code>y</code> keep its last position</td></tr>
-                <tr><td><code>ms</code></td><td>how long the motor level lasts; <code>65535</code> = until the game changes it, and a longer time reads <code>65534</code>. No event marks it running out</td></tr>
+                <tr><td><code>ms</code></td><td>how long the motor level lasts, with no event when it ends; <code>65535</code> = until the game changes it, and a longer time reads <code>65534</code></td></tr>
                 <tr><td><code>peak</code></td><td>the loudest audio sample since the event before, <code>0</code> to <code>32768</code>; at most one event per pad report</td></tr>
                 <tr><td><code>effect</code></td><td>the 11 bytes the game wrote; the five fields before it are read from them</td></tr>
               </tbody>

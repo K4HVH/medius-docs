@@ -142,7 +142,7 @@ def encode_frame(type, seq, payload):
     return bytes([0xA5]) + body + crc.to_bytes(2, "little")`}</code></pre>
       </DocSection>
 
-      <DocSection id="example" title="Example MOVE frame" caption="Real CRC, to test an encoder">
+      <DocSection id="example" title="Example MOVE frame" caption="Complete bytes, CRC included">
         <p>
           A cursor <A href="/native/commands/move#move"><code>MOVE</code></A> of{' '}
           <code>dx = 100</code>, <code>dy = 0</code>.

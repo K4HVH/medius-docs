@@ -24,8 +24,8 @@ const Transform: Component = () => {
           <table class="api-params">
             <thead><tr><th>To...</th><th>Call</th></tr></thead>
             <tbody>
-              <tr><td>move, copy or exchange controls as they are</td><td><A href="/library/transform#helpers"><code>transform_remap</code></A>, <A href="/library/transform#helpers"><code>transform_copy</code></A>, <A href="/library/transform#helpers"><code>transform_swap</code></A></td></tr>
-              <tr><td>do it past a level, or by an amount</td><td><A href="/library/transform#transform"><code>transform</code></A></td></tr>
+              <tr><td>remap, copy or swap with no level or amount</td><td><A href="/library/transform#helpers"><code>transform_remap</code></A>, <A href="/library/transform#helpers"><code>transform_copy</code></A>, <A href="/library/transform#helpers"><code>transform_swap</code></A></td></tr>
+              <tr><td>remap, copy or swap past a level, or by an amount</td><td><A href="/library/transform#transform"><code>transform</code></A></td></tr>
               <tr><td>weigh or invert one control</td><td><A href="/library/lock#scale"><code>scale</code></A></td></tr>
               <tr><td>remove one or all</td><td><A href="/library/transform#untransform"><code>untransform</code></A>, <A href="/library/transform#untransform"><code>clear_transforms</code></A></td></tr>
               <tr><td>read what the box holds</td><td><A href="/library/transform#query-transforms"><code>query_transforms</code></A></td></tr>
@@ -34,7 +34,7 @@ const Transform: Component = () => {
         </div>
       </PageHeader>
 
-      <DocSection id="transform" title="transform" caption="Set one transform">
+      <DocSection id="transform" title="transform" caption="One control given to another">
         <pre class="api-signature">fn transform(&self, t: &Transform) -&gt; Result&lt;()&gt;</pre>
         <p><span class="api-badge api-badge--executed">Fire-and-forget</span></p>
         <div class="table-scroll">
@@ -49,9 +49,8 @@ const Transform: Component = () => {
         </div>
         <p>
           A transform with the same <A href="/library/types/structs#transform-key">key</A> as an earlier
-          one replaces it. Each one reads the native value after{' '}
-          <A href="/library/lock"><code>lock</code></A>, never another's result, so their order doesn't
-          matter.
+          one replaces it. Every transform reads the native value after{' '}
+          <A href="/library/lock"><code>lock</code></A>, so their order doesn't matter.
         </p>
         <div class="api-response-label">REFUSALS</div>
         <div class="table-scroll">
@@ -60,9 +59,9 @@ const Transform: Component = () => {
             <tbody>
               <tr><td>a <A href="/library/types/structs#usage"><code>Usage</code></A> no device has, such as key <code>0x00</code></td><td><A href="/library/types/errors#errors"><code>Error::UnknownId</code></A></td></tr>
               <tr><td>one control as both ends, a swap of two <A href="/library/transform#kinds">kinds</A>, or a control no transform takes</td><td><A href="/library/types/errors#errors"><code>Error::TransformOpFields</code></A></td></tr>
-              <tr><td>a level or amount the pair needs and lacks, or has and doesn't use</td><td><A href="/library/types/errors#errors"><code>Error::TransformValue</code></A></td></tr>
+              <tr><td>a pair that needs a level or an amount and has none, or a pair given one it doesn't take</td><td><A href="/library/types/errors#errors"><code>Error::TransformValue</code></A></td></tr>
               <tr><td>a new one past <code>Transforms::CAPACITY</code> (32)</td><td><A href="/library/types/errors#errors"><code>Error::TransformTableFull</code></A></td></tr>
-              <tr><td>a control the clone lacks</td><td><code>Ok</code>, and the box drops it: it's absent from <A href="/library/transform#query-transforms"><code>query_transforms</code></A>. For a key or media usage, any keyboard or Consumer collection is enough.</td></tr>
+              <tr><td>a control the clone lacks</td><td><code>Ok</code>, but the box drops it, so it's absent from <A href="/library/transform#query-transforms"><code>query_transforms</code></A>. A key needs any keyboard, and a media usage any Consumer collection.</td></tr>
             </tbody>
           </table>
         </div>
@@ -78,18 +77,18 @@ device.transform(&Transform::copy(PadAxis::RightTrigger, PadMotor::Low))?;      
       <DocSection id="kinds" title="Kinds of control" caption="Switch, motion or value">
         <div class="table-scroll">
           <table class="api-params">
-            <thead><tr><th>Kind</th><th>Controls</th><th>Its number</th></tr></thead>
+            <thead><tr><th>Kind</th><th>Controls</th><th>Number</th></tr></thead>
             <tbody>
               <tr><td>switch</td><td><A href="/library/types/structs#button"><code>Button</code></A>, <A href="/library/types/structs#key"><code>Key</code></A>, <A href="/library/types/structs#media-key"><code>MediaKey</code></A>, <A href="/library/types/enums#pad-button"><code>PadButton</code></A>, <A href="/library/types/enums#pad-touch"><code>PadTouch</code></A>, <A href="/library/types/enums#key-light"><code>KeyLight</code></A></td><td>down or up, lit or dark</td></tr>
               <tr><td>motion</td><td><A href="/library/types/enums#axis"><code>Axis</code></A></td><td>counts in one native report</td></tr>
               <tr><td>value</td><td><A href="/library/types/enums#pad-axis"><code>PadAxis</code></A>, <A href="/library/types/enums#pad-motion"><code>PadMotion</code></A>, <A href="/library/types/enums#pad-touch-axis"><code>PadTouchAxis</code></A>, <A href="/library/types/enums#pad-motor"><code>PadMotor</code></A>, <A href="/library/types/enums#pad-light"><code>PadLight::Mute</code></A>, <A href="/library/types/enums#pad-light"><code>PadLight::Guide</code></A></td><td>the control's value</td></tr>
-              <tr><td>none, so refused</td><td><A href="/library/types/enums#pad-haptic"><code>PadHaptic</code></A>, <A href="/library/types/enums#pad-light"><code>PadLight::Colour</code></A>, <A href="/library/types/enums#pad-light"><code>PadLight::Player</code></A></td><td>audio, or more than one number</td></tr>
+              <tr><td>none (refused)</td><td><A href="/library/types/enums#pad-haptic"><code>PadHaptic</code></A>, <A href="/library/types/enums#pad-light"><code>PadLight::Colour</code></A>, <A href="/library/types/enums#pad-light"><code>PadLight::Player</code></A></td><td>audio, or more than one number</td></tr>
             </tbody>
           </table>
         </div>
       </DocSection>
 
-      <DocSection id="pairs" title="Pairs" caption="What the destination gets, by kind">
+      <DocSection id="pairs" title="Pairs" caption="Result by source and destination kind">
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Source</th><th>To a switch</th><th>To a value</th><th>To motion</th></tr></thead>
@@ -101,19 +100,19 @@ device.transform(&Transform::copy(PadAxis::RightTrigger, PadMotor::Low))?;      
           </table>
         </div>
         <p>
-          The result is added to the destination's native value, and so is each other transform's into
-          the same control. A switch is down if the native control or any transform holds it.
+          What every transform gives a control is added to its native value. A switch is down if the native
+          control or any transform holds it.
         </p>
         <div class="api-response-label">LEVEL AND AMOUNT</div>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Set with</th><th>On</th><th>Rule</th></tr></thead>
             <tbody>
-              <tr><td><code>past(level)</code></td><td>value to switch</td><td>Past <code>16000</code> is <code>16000</code> and up, and past <code>-16000</code> is <code>-16000</code> and down. The switch comes up once the value is under 15/16 of the level.</td></tr>
-              <tr><td><code>past(level)</code></td><td>motion to switch</td><td>Counts the level's way add up, and counts the other way come off. Up to 32 presses wait their turn.</td></tr>
-              <tr><td><code>past(level)</code></td><td>a remap</td><td>Takes only that side of the source, so four of them make a stick a D-pad.</td></tr>
+              <tr><td><code>past(level)</code></td><td>value to switch</td><td><code>16000</code> means <code>16000</code> and up, and <code>-16000</code> means <code>-16000</code> and down. The switch comes up once the value is under 15/16 of the level.</td></tr>
+              <tr><td><code>past(level)</code></td><td>motion to switch</td><td>Counts in the level's direction add up, and counts the other way are taken off, down to 0. Up to 32 presses can wait to be emitted.</td></tr>
+              <tr><td><code>past(level)</code></td><td>a remap</td><td>The remap takes only the level's side of the source, so four of them turn a stick into a D-pad.</td></tr>
               <tr><td><code>amount(n)</code></td><td>switch to value or motion</td><td>The destination's value, or its speed in counts a second. It has no default.</td></tr>
-              <tr><td><code>scaled(factor)</code></td><td>value or motion to value or motion</td><td>Multiplies the raw numbers, ×1 unless set: a stick at <code>32767</code> pulls a trigger halfway. <code>scaled(0.5)</code> halves and <code>scaled(-1.0)</code> reverses. <code>amount(n)</code> sets the same factor in 65536ths. A swap uses it both ways.</td></tr>
+              <tr><td><code>scaled(factor)</code></td><td>value or motion to value or motion</td><td>Multiplies the raw numbers by <code>factor</code>, 1 unless set. At 1, a stick at <code>32767</code> pulls a trigger halfway. <code>scaled(0.5)</code> halves and <code>scaled(-1.0)</code> reverses. <code>amount(n)</code> sets the same factor in 65536ths. A swap uses it both ways.</td></tr>
             </tbody>
           </table>
         </div>

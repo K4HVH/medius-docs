@@ -148,8 +148,8 @@ except NotFoundError:
           <A href="/bindings/python/types#clockdomain"><code>.clock</code></A> domain that stamped it.
         </p>
         <p>
-          <A href="/bindings/python/streams#subscribe"><code>dev.catch_events()</code></A> reaches
-          further: held-usage snapshots, USB traffic and what the game sends a pad, each as a{' '}
+          <A href="/bindings/python/streams#subscribe"><code>dev.catch_events()</code></A> also
+          yields held-usage snapshots, USB traffic and what the game sends a pad, each as a{' '}
           <A href="/bindings/python/types#catchevent"><code>CatchEvent</code></A>.
         </p>
       </DocSection>

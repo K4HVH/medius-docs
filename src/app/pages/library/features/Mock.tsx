@@ -128,12 +128,15 @@ device.move_rel(5, 5)?;`}</code></pre>
         <div class="table-scroll">
           <table class="api-params">
             <thead>
-              <tr><th>Follows</th><th>Queries</th></tr>
+              <tr><th>Query</th><th>Returns</th></tr>
             </thead>
             <tbody>
-              <tr><td>your commands</td><td><code>query_locks</code>, the options, rewrite rules, patches, transforms, and the clip's control and packet triggers</td></tr>
-              <tr><td>the script alone</td><td>version, device info, caps, rate, <code>query_catch</code>, and the clip's settings</td></tr>
-              <tr><td>both</td><td><code>query_health</code>: scripted flags, plus the rewrite, patch and transform bits. <code>query_stats</code>: scripted counters, plus <code>session</code> and the restart counts</td></tr>
+              <tr><td>the options, rewrite rules, patches, transforms, and the clip's control and packet triggers</td><td>What your commands set</td></tr>
+              <tr><td><code>query_locks</code>, <code>query_catch</code></td><td>What your commands set, or the reply <code>with_locks</code> or <code>with_catch_state</code> pins</td></tr>
+              <tr><td><code>device_info</code>, <code>caps</code>, <code>query_rate</code>, and the clip's settings</td><td>The scripted value</td></tr>
+              <tr><td><code>query_version</code></td><td>The scripted version, with the name <code>set_name</code> last set</td></tr>
+              <tr><td><code>query_health</code></td><td>The scripted flags, plus the rewrite, patch and transform bits your commands turn on</td></tr>
+              <tr><td><code>query_stats</code></td><td>The scripted counters. The mock moves <code>session</code>, <code>host_restarts</code>, <code>reset_count</code> and <code>config_count</code> as the box does</td></tr>
             </tbody>
           </table>
         </div>
@@ -181,8 +184,8 @@ assert!(!device.query_health()?.mouse_attached);`}</code></pre>
         <p><span class="api-badge api-badge--executed">No round-trip</span></p>
 
         <p>
-          Each puts bytes on the inbound stream as if the box sent them. The event calls share one{' '}
-          <code>seq</code> counter, as the box's do.
+          Each puts bytes on the inbound stream as if the box sent them. Number the event pushes from
+          one <code>seq</code> counter, as the box numbers its events.
         </p>
 
         <div class="api-response-label">METHODS</div>
@@ -232,9 +235,10 @@ assert!(!device.query_health()?.mouse_attached);`}</code></pre>
         </div>
 
         <p>
-          Each event row names{' '}
-          <A href="/library/types/enums#catch-event"><code>CatchEvent</code></A> variants. A push records no
-          loss. To exercise loss handling, use <code>CatchState::dropped</code>.
+          <code>Motion</code>, <code>Usages</code>, <code>Traffic</code> and the pad names are{' '}
+          <A href="/library/types/enums#catch-event"><code>CatchEvent</code></A> variants. A push records
+          no loss. To exercise loss handling, script <code>CatchState::dropped</code> through{' '}
+          <code>with_catch_state</code>.
         </p>
 
         <div class="api-response-label">EXAMPLE</div>
@@ -402,8 +406,9 @@ mock.clear_recorded(); // next assertions start from an empty record`}</code></p
               <tr><td><code>bind_packet</code>, <code>unbind_packet</code></td><td>Add to or remove from the mock's packet triggers, in the box's order. The box's checks apply, the 112-byte pool and the opt-in included.</td></tr>
               <tr><td><code>clear_triggers</code></td><td>Clears both kinds. <code>reset</code> clears the whole clip config.</td></tr>
               <tr><td><code>set_imperfect_status</code>, <code>with_imperfect</code>, <code>allow_imperfect_clones</code></td><td>With the opt-in off, the mock drops its consuming packet triggers, as the box does.</td></tr>
-              <tr><td><code>append</code>, <code>clear</code></td><td>Add the append's bytes to <code>ClipStatus::total</code>, or empty the clip. Nothing plays.</td></tr>
-              <tr><td><code>set_retain</code>, <code>finalize</code>, the other engine verbs</td><td>Recorded frames. The <code>query_config</code> and <code>query_status</code> replies stay as scripted.</td></tr>
+              <tr><td><code>append</code></td><td>Adds its bytes to <code>ClipStatus::total</code>. Nothing plays.</td></tr>
+              <tr><td><code>clear</code></td><td>Sets <code>ClipStatus::total</code> and <code>played</code> to 0, and the state to <code>Idle</code>.</td></tr>
+              <tr><td><code>set_retain</code> and the other settings, <code>finalize</code>, the other engine verbs</td><td>Recorded frames. The <code>query_config</code> and <code>query_status</code> replies stay as scripted.</td></tr>
             </tbody>
           </table>
         </div>
@@ -509,8 +514,9 @@ assert!(matches!(err, Error::BadProtoVer { got } if got == PROTO_VER + 1));`}</c
         <p><span class="api-badge api-badge--executed">No round-trip</span></p>
 
         <p>
-          All but <code>attach</code> drop the mock's session state as the box does (locks, held input, outputs, rewrite rules,
-          transforms, the clip and its config). Each keeps what the mock stores and triggers the same{' '}
+          <code>restart</code>, <code>link_lost</code> and <code>detach</code> drop the mock's session
+          state as the box does: locks, held input, outputs, rewrite rules, transforms, the clip and its
+          config. Each keeps what the mock stores and starts the library's{' '}
           <A href="/library/lifecycle#restart">session recovery</A>.
         </p>
 

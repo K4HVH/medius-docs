@@ -262,7 +262,7 @@ medius_device_free(dev);      /* last owner -> joins the background threads */`}
         <pre><code class="language-c">{`/* inject: build a usage, then apply an Action */
 MediusUsage lmb = medius_usage_button(MEDIUS_BUTTON_LEFT);
 medius_device_inject(dev, lmb, MEDIUS_ACTION_PRESS);
-medius_device_press(dev, medius_usage_key(MEDIUS_KEY_W));   /* every usage injects the same way */
+medius_device_press(dev, medius_usage_key(MEDIUS_KEY_W));   /* keys, media and pad controls inject the same way */
 
 /* move: build a motion arm */
 MediusMotion m = medius_motion_cursor(100, -50);

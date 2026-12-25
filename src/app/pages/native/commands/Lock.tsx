@@ -344,7 +344,7 @@ re-clone    the box binds a device again`}</pre>
         </div>
         <Anchor id="pad-bearing" label="ON A GAME PAD">
           <p>
-            A stick axis, trigger or motion axis takes its bearing from the sign of the value{' '}
+            The bearing of a stick axis, trigger or motion axis is the sign of the value that{' '}
             <A href="/native/commands/move#pad-values"><code>MOVE</code></A> set.
           </p>
           <div class="table-scroll">
@@ -354,7 +354,7 @@ re-clone    the box binds a device again`}</pre>
               </thead>
               <tbody>
                 <tr><td>Non-zero</td><td>Stands, however short the window.</td></tr>
-                <tr><td>Goes to <code>0</code></td><td>Stands for one more window.</td></tr>
+                <tr><td>Set back to <code>0</code></td><td>Stands for one more window.</td></tr>
                 <tr><td>Positive, on a trigger</td><td><code>against</code> never applies: a native pull is never negative.</td></tr>
                 <tr><td>In force across a change to <A href="/native/commands/option#move-ride"><code>OPTION(MOVE_RIDE)</code></A> or <A href="/native/commands/option#bearing"><code>OPTION(BEARING)</code></A></td><td>Kept. A new window of <code>0</code> stops both relative directions.</td></tr>
                 <tr><td>A motor's, set by <A href="/native/commands/output#motors"><code>OUTPUT</code></A></td><td>None. The value replaces the game's level, so there's nothing to weigh.</td></tr>
@@ -399,8 +399,8 @@ re-clone    the box binds a device again`}</pre>
           to match.
         </p>
         <p>
-          On a pad, vector mode projects each stick's X and Y onto the X and Y <code>MOVE</code> set
-          for it. The wheel, pan and every other pad control are never projected: each weighs against
+          On a pad, vector mode projects each stick's X and Y onto the X and Y that <code>MOVE</code>{' '}
+          set for it. The wheel, pan and every other pad control are never projected: each weighs against
           its bearing.
         </p>
         <div class="api-response-label">TWO STAGES</div>

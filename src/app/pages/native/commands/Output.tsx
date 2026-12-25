@@ -9,9 +9,9 @@ const Output: Component = () => {
     <>
       <PageHeader>
         <p>
-          <A href="/native/commands/output#output"><code>OUTPUT</code></A> sets what the real device
-          is told: a <A href="/native/gamepads">game pad</A>'s motors, trigger effects and lights, or
-          a keyboard's lights. The value replaces the game's until it's released.{' '}
+          <A href="/native/commands/output#output"><code>OUTPUT</code></A> sets a{' '}
+          <A href="/native/gamepads">game pad</A>'s motors, trigger effects and lights, or a
+          keyboard's lights. The value replaces the game's until it's released.{' '}
           <A href="/native/injection#fire-and-forget">Fire-and-forget</A>.
         </p>
         <div class="table-scroll">
@@ -69,13 +69,13 @@ const Output: Component = () => {
               <tr><th>Name</th><th>Box action</th></tr>
             </thead>
             <tbody>
-              <tr><td>the game's writes</td><td>The value set replaces them, and what <A href="/native/commands/lock#pad"><code>LOCK</code></A> or <A href="/native/commands/transform#transform"><code>TRANSFORM</code></A> would make of them. <A href="/native/commands/catch#pad-classes"><code>CATCH</code></A> still reports what the game writes.</td></tr>
+              <tr><td>the game's writes</td><td>The value set replaces them, with any <A href="/native/commands/lock#pad"><code>LOCK</code></A> scale or <A href="/native/commands/transform#transform"><code>TRANSFORM</code></A> on them. <A href="/native/commands/catch#pad-classes"><code>CATCH</code></A> still reports what the game writes.</td></tr>
               <tr><td><A href="/native/commands/raw#raw"><code>RAW</code></A></td><td>An <code>OUTPUT</code> and a <code>RAW</code> packet that set the same motor or light conflict. The device follows whichever reached it last.</td></tr>
               <tr><td>a bus reset</td><td>When the game PC resets the bus, every output counts as never written until the PC writes it again. An <code>OUTPUT</code> stays in force.</td></tr>
               <tr><td>reading back</td><td>No reply lists the values. <A href="/native/commands/requests#health"><code>INJECT_ON</code></A> is set while one is in force.</td></tr>
               <tr><td>missing output</td><td>An <code>OUTPUT</code> for a motor or light the device lacks does nothing. <A href="/native/commands/requests#caps"><code>CAPS</code></A> <code>pad_out</code> and <code>key_lights</code> list the ones it has.</td></tr>
-              <tr><td>no pad connected</td><td>While a dongle or puck has no pad connected (<A href="/native/commands/requests#health"><code>PAD_ATT</code></A> clear), a pad <code>OUTPUT</code> is discarded, uncounted. The box moves the <A href="/native/commands/requests#stats"><code>session</code></A> count when a pad connects after that, so send the values again.</td></tr>
-              <tr><td>refused</td><td>The whole frame is dropped if its class, id, action or length isn't one on this page, or an effect or mute mode is out of range. The haptic actuators (<code>16</code>, <code class="nw">4-5</code>) play the pad's audio, so they have no level to set.</td></tr>
+              <tr><td>no pad connected</td><td>While a dongle or puck has no pad connected (<A href="/native/commands/requests#health"><code>PAD_ATT</code></A> clear), a pad <code>OUTPUT</code> is discarded and not counted. When a pad next connects, the <A href="/native/commands/requests#stats"><code>session</code></A> count moves: send the values again.</td></tr>
+              <tr><td>refused</td><td>A frame is refused whole if its class, id, action or length isn't on this page, or if an effect or a mute mode is out of range. The haptic actuators (<code>16</code>, <code class="nw">4-5</code>) play the pad's audio, so they have no level to set.</td></tr>
             </tbody>
           </table>
         </div>
@@ -124,11 +124,15 @@ const Output: Component = () => {
         </div>
         <div class="api-response-label">EFFECT</div>
         <p>
-          A <code>level</code> of <code>0</code> keeps the motor still whatever the game writes. When
-          the clone goes down with the pad still connected (an update, a{' '}
-          <A href="/native/commands/patch#presentation">re-clone</A>) and ahead of a{' '}
-          <A href="/native/commands/admin#reboot"><code>REBOOT</code></A>, the box stops every motor
-          for 1 s.
+          A <code>level</code> of <code>0</code> keeps the motor still, whatever the game writes.
+          Library binding: <A href="/library/output#output"><code>output</code></A>.
+        </p>
+        <div class="api-response-label">MOTOR STOP</div>
+        <p>
+          The box stops every motor for 1 s, whatever the game writes, ahead of a{' '}
+          <A href="/native/commands/admin#reboot"><code>REBOOT</code></A> and when the clone goes down
+          with the pad still connected (an <A href="/native/commands/update">update</A>, a{' '}
+          <A href="/native/commands/patch#presentation">re-clone</A>).
         </p>
         <div class="api-response-label">EXAMPLE</div>
         <p>The heavy motor at just under half strength (<code>level = 30000</code>):</p>
@@ -247,6 +251,11 @@ const Output: Component = () => {
             </tbody>
           </table>
         </div>
+        <div class="api-response-label">EFFECT</div>
+        <p>
+          The light shows this value, whatever the game writes. Library binding:{' '}
+          <A href="/library/output#output"><code>output</code></A>.
+        </p>
         <div class="api-response-label">EXAMPLE</div>
         <p>The light bar red (<code>id = 8</code>):</p>
         <ByteStrip
@@ -280,7 +289,7 @@ const Output: Component = () => {
         />
       </DocSection>
 
-      <DocSection id="key-lights" title="OUTPUT (keyboard lights)" caption="Num Lock, Caps Lock and the rest (class = 17)">
+      <DocSection id="key-lights" title="OUTPUT (keyboard lights)" caption="Num Lock, Caps Lock and other lights (class = 17)">
         <p>
           With <code>class = 17</code>, <code>OUTPUT</code> lights or darkens one of a keyboard's
           lights.
@@ -303,8 +312,8 @@ const Output: Component = () => {
         </div>
         <div class="api-response-label">EFFECT</div>
         <p>
-          Only the light changes: Caps Lock itself stays as the PC has it. On a release the light goes
-          back to what the PC last wrote.
+          Only the light changes: Caps Lock itself stays as the PC has it. Library binding:{' '}
+          <A href="/library/output#output"><code>output</code></A>.
         </p>
         <div class="api-response-label">EXAMPLE</div>
         <p>Caps Lock lit (<code>id = 2</code>):</p>

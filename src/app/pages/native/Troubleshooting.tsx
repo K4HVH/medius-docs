@@ -45,12 +45,19 @@ const Troubleshooting: Component = () => {
           <A href="/native/commands/requests#health"><code>QUERY(HEALTH)</code></A> and read the{' '}
           <code>flags</code> word (<code>u16</code>, little-endian).
         </p>
-        <p>
-          The box merges injection only once <code>LINK_UP</code>, <code>MOUSE_ATTACHED</code> (a
-          mouse on <A href="/native/hardware"><code>USB3</code></A>, or <code>KBD_ATT</code> for a
-          keyboard and <code>PAD_ATT</code> for a game pad), and <code>CLONE_CONFIGURED</code> (the PC
-          enumerated the clone) are all set.
-        </p>
+        <p>The box merges injection only while every row here is set:</p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead>
+              <tr><th>Flag</th><th>Means</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>LINK_UP</code></td><td>The link between the box's two chips is up.</td></tr>
+              <tr><td><code>MOUSE_ATTACHED</code>, <code>KBD_ATT</code> or <code>PAD_ATT</code></td><td>A mouse, a keyboard or a game pad is on <A href="/native/hardware"><code>USB3</code></A>.</td></tr>
+              <tr><td><code>CLONE_CONFIGURED</code></td><td>The game PC has enumerated the clone.</td></tr>
+            </tbody>
+          </table>
+        </div>
       </DocSection>
 
       <DocSection id="button-stuck-release" title="Held button releases" caption="Silence auto-clear">
@@ -102,7 +109,7 @@ const Troubleshooting: Component = () => {
         </p>
       </DocSection>
 
-      <DocSection id="no-logs" title="No LOG frames" caption="Sent once a control PC has sent a frame">
+      <DocSection id="no-logs" title="No LOG frames" caption="First frame not yet sent">
         <p>
           <A href="/native/commands/admin#log"><code>LOG</code></A> is the box's unsolicited
           diagnostic frame (box to PC). If none arrive, check:

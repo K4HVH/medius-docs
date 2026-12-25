@@ -51,7 +51,7 @@ device.reset()?;                // back to passthrough`}</code></pre>
               </tr>
               <tr>
                 <td>Outputs</td>
-                <td>Every motor, trigger effect and light back to the last value the game wrote. <A href="/library/output"><code>output</code></A> sets them.</td>
+                <td>Every motor, trigger effect and light back to the value the game PC last wrote. <A href="/library/output"><code>output</code></A> sets them.</td>
               </tr>
               <tr>
                 <td>Locks</td>

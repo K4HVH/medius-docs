@@ -29,8 +29,8 @@ const Lifecycle: Component = () => {
         </p>
 
         <p>
-          Sends one frame for each thing the library holds: every override below, lock, catch, rewrite rule
-          and transform.{' '}
+          Sends one frame for each override below, lock, catch subscription, rewrite rule and transform the
+          library holds.{' '}
           <A href="/library/lifecycle#reconnect"><code>reconnect</code></A> does the same after a drop.
         </p>
 
@@ -68,16 +68,19 @@ device.reapply()?;`}</code></pre>
         <p><span class="api-badge api-badge--responded">Blocks</span></p>
 
         <p>
-          The reader thread reconnects by itself on any read error, trying again every 100&nbsp;ms to
-          2&nbsp;s until the box is back. Call this only to force a rescan. It
-          blocks while it rescans, reopens the port and matches the box's MAC from its version reply.
+          The reader thread reconnects by itself on any read error. It retries after 100&nbsp;ms, then at
+          up to 2&nbsp;s apart, until the box is back. Call this only to force a rescan.
+        </p>
+        <p>
+          It blocks while it rescans, reopens the port and matches the box's MAC from its version reply.
           It errors if the box can't be found or opened.
         </p>
         <div class="table-scroll">
           <table class="api-params">
-            <thead><tr><th>While the link is down</th><th>What happens</th></tr></thead>
+            <thead><tr><th>Call or stream</th><th>While the link is down</th></tr></thead>
             <tbody>
               <tr><td>a command or query</td><td>Returns <A href="/library/types/errors"><code>Error::Io</code></A>. Call it again once the link is back.</td></tr>
+              <tr><td>a release, unlock or removal</td><td>Returns <A href="/library/types/errors"><code>Error::Io</code></A>, and is sent on the reconnect.</td></tr>
               <tr><td>a query already sent</td><td>Returns <A href="/library/types/errors"><code>Error::QueryTimeout</code></A>.</td></tr>
               <tr><td>an open <A href="/library/catch#catch-events">event</A>, <A href="/library/catch#input-events">input</A> or <A href="/library/diagnostics#logs">log</A> stream</td><td>Stays open with nothing arriving, and carries on after the reconnect.</td></tr>
             </tbody>

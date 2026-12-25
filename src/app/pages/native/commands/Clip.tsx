@@ -206,10 +206,10 @@ const Clip: Component = () => {
         </p>
         <Anchor id="moves" label="PAD VALUES">
           <p>
-            An item is a pad motion of <A href="/native/commands/move#pad-values"><code>MOVE</code></A>{' '}
-            without its <code>flags</code>. It acts as that command with <code>NOW</code> on its tick, so
-            it's never spread, and stays until a later entry or a <code>MOVE</code> changes it or the
-            clip <A href="/native/commands/clip#release">lets go</A>.
+            An item is a <A href="/native/commands/move#pad-values"><code>MOVE</code></A> pad motion
+            without its <code>flags</code>, applied on its tick as if with <code>NOW</code>, so it's never
+            spread. The value stays until a later entry or a <code>MOVE</code> changes it, or the clip{' '}
+            <A href="/native/commands/clip#release">lets go</A>.
           </p>
           <div class="table-scroll">
             <table class="api-params">
@@ -417,8 +417,8 @@ C4 01 0C 09 00 00  01 06 00 00 00 00  01 10 00 00 00
           </table>
         </div>
         <p>
-          Send <code>CLEAR</code> before a program's first append: within a second of the last program's
-          exit, its count still stands.
+          Send <code>CLEAR</code> before a program's first append. The box keeps the last program's count
+          for 1 s after its final frame.
         </p>
         <p>
           Pack whole entries per frame. Never split one entry across two appends.
@@ -486,7 +486,7 @@ C4 01 0C 09 00 00  01 06 00 00 00 00  01 10 00 00 00
             <tbody>
               <tr><td><code>0</code></td><td><code>START</code></td><td>play from the ring head, applying the <code>autolock</code> setting; resumes a paused clip, and does nothing on an empty ring</td></tr>
               <tr><td><code>1</code></td><td><code>STOP</code></td><td>halt playback; a retained clip keeps its entries, a streaming one drops them</td></tr>
-              <tr><td><code>2</code></td><td><code>PAUSE</code></td><td>freeze the playhead; what the clip pressed or set stays, cursor, wheel and pan motion stops</td></tr>
+              <tr><td><code>2</code></td><td><code>PAUSE</code></td><td>freeze the playhead; what the clip pressed or set stays, and its cursor, wheel and pan motion stops</td></tr>
               <tr><td><code>3</code></td><td><code>RESUME</code></td><td>continue a paused clip</td></tr>
               <tr><td><code>4</code></td><td><code>RESTART</code></td><td>play from the head (retained clip)</td></tr>
               <tr><td><code>5</code></td><td><code>TOGGLE</code></td><td>start if stopped, stop if playing, resume if paused</td></tr>
@@ -613,11 +613,10 @@ C4 01 0C 09 00 00  01 06 00 00 00 00  01 10 00 00 00
         </div>
         <Anchor id="autolock" label="AUTO-LOCK">
           <p>
-            The box reads <code>autolock</code> as playback starts, so a change while playing applies once
-            the clip has stopped and started again. The locks go when the clip{' '}
-            <A href="/native/commands/clip#ctrl">stops</A>, show in{' '}
-            <A href="/native/commands/requests#locks"><code>RESP(LOCKS)</code></A> until then, and leave a
-            host <A href="/native/commands/lock"><code>LOCK</code></A> as it was.
+            The box reads <code>autolock</code> as playback starts, so a change while playing applies
+            after a stop and a start. Until the clip <A href="/native/commands/clip#ctrl">stops</A>, the
+            locks show in <A href="/native/commands/requests#locks"><code>RESP(LOCKS)</code></A>. A{' '}
+            <A href="/native/commands/lock"><code>LOCK</code></A> the host sent stays as it was.
           </p>
           <div class="table-scroll">
             <table class="api-params">
@@ -671,14 +670,13 @@ C4 01 0C 09 00 00  01 06 00 00 00 00  01 10 00 00 00
 
       <DocSection id="trigger" title="CLIP_TRIGGER" caption="Bind a control, a bus event or a matched packet to an engine verb">
         <p>
-          Fires a <A href="/native/commands/clip#ctrl"><code>CLIP_CTRL</code></A> verb on the box from
-          native input, what the PC writes to the device, a bus event or a matched packet, with no host
-          round-trip, so even the first emitted report is box-timed.
+          Runs a <A href="/native/commands/clip#ctrl"><code>CLIP_CTRL</code></A> verb when a control
+          changes, a bus event happens or a packet matches. The box runs it with no host round trip, so
+          even the first emitted report is box-timed.
         </p>
         <p>
-          The <code>class</code> byte picks the kind. A control or a bus event makes one of up to 32
-          bindings, and a traffic class one of up to 8{' '}
-          <A href="/native/commands/clip#packet-triggers">packet triggers</A>.{' '}
+          The <code>class</code> byte picks the kind: a binding on a control or a bus event, or a{' '}
+          <A href="/native/commands/clip#packet-triggers">packet trigger</A> on a traffic class.{' '}
           <A href="/native/frame#opcodes">Opcode</A> <code>0x15</code>.
         </p>
         <pre class="api-signature">CLIP_TRIGGER  0x15  ·  payload 6 bytes, 10 with a level</pre>
@@ -692,7 +690,7 @@ C4 01 0C 09 00 00  01 06 00 00 00 00  01 10 00 00 00
             <tbody>
               <tr><td>0</td><td><code>class</code></td><td><code>u8</code></td><td>control class or <code>BUS</code> (below)</td></tr>
               <tr><td>1</td><td><code>id</code></td><td><code>u16</code></td><td>control or event within the class, little-endian; <code>0xFFFF</code> = any, on a switch</td></tr>
-              <tr><td>3</td><td><code>edge</code></td><td><code>u8</code></td><td>which way it fires (below); <code>0</code> = both, on a switch</td></tr>
+              <tr><td>3</td><td><code>edge</code></td><td><code>u8</code></td><td>firing edge (below); <code>0</code> = both, on a switch</td></tr>
               <tr><td>4</td><td><code>action</code></td><td><code>u8</code></td><td>the <A href="/native/commands/clip#ctrl"><code>CLIP_CTRL</code></A> op to fire, <code>0</code>-<code>5</code></td></tr>
               <tr><td>5</td><td><code>flags</code></td><td><code>u8</code></td><td>bit0 present, bit1 consume, bit2 <code>RUN</code> (below)</td></tr>
               <tr><td>6</td><td><code>level</code></td><td><code>i32</code></td><td>a value, pad output or motion only, little-endian, never <code>0</code>; its sign picks the side</td></tr>
@@ -723,20 +721,20 @@ C4 01 0C 09 00 00  01 06 00 00 00 00  01 10 00 00 00
         <div class="api-response-label">EDGE</div>
         <div class="table-scroll">
           <table class="api-params">
-            <thead><tr><th>Kind</th><th><code>LEN</code></th><th><code>edge = 1</code> fires as</th><th><code>edge = 2</code> fires as</th></tr></thead>
+            <thead><tr><th>Kind</th><th><code>LEN</code></th><th>Fires on <code>edge = 1</code></th><th>Fires on <code>edge = 2</code></th></tr></thead>
             <tbody>
-              <tr><td>switch</td><td>6</td><td>it's pressed, or lit</td><td>it's released, or goes dark</td></tr>
-              <tr><td>value</td><td>10</td><td>it goes past <code>level</code></td><td>it comes back</td></tr>
-              <tr><td>pad output</td><td>10</td><td>its number goes past <code>level</code></td><td>its number comes back</td></tr>
-              <tr><td>motion</td><td>10</td><td>a native report moves <code>level</code> counts or more, in the direction of its sign</td><td>refused</td></tr>
-              <tr><td>bus event</td><td>6</td><td>the event happens</td><td>the event happens</td></tr>
+              <tr><td>switch</td><td>6</td><td>the press, or the light turning on</td><td>the release, or the light turning off</td></tr>
+              <tr><td>value</td><td>10</td><td>the value going past <code>level</code></td><td>the value coming back</td></tr>
+              <tr><td>pad output</td><td>10</td><td>its number (below) going past <code>level</code></td><td>its number coming back</td></tr>
+              <tr><td>motion</td><td>10</td><td>a native report of <code>level</code> counts or more, in the direction of its sign</td><td>refused</td></tr>
+              <tr><td>bus event</td><td>6</td><td>the event</td><td>the event</td></tr>
             </tbody>
           </table>
         </div>
         <p>
           A <code>level</code> of 16000 means 16000 and up, and -16000 means -16000 and down. As in{' '}
-          <A href="/native/commands/transform#pairs"><code>TRANSFORM</code></A>, a value has come back
-          once it's under 15/16 of the level, so one that hovers at the level fires once.
+          <A href="/native/commands/transform#level"><code>TRANSFORM</code></A>, a value has come back
+          once it's under 15/16 of the level.
         </p>
         <div class="api-response-label">PAD OUTPUT NUMBERS</div>
         <div class="table-scroll">
@@ -759,8 +757,21 @@ C4 01 0C 09 00 00  01 06 00 00 00 00  01 10 00 00 00
             <thead><tr><th>Bit</th><th>Mask</th><th>Effect</th></tr></thead>
             <tbody>
               <tr><td><code>b0</code></td><td><code>0x01</code></td><td>present: set to add or replace the binding, clear to remove it</td></tr>
-              <tr><td><code>b1</code></td><td><code>0x02</code></td><td>consume: hide the control, so it reads as untouched until a switch is let go or a value comes back from <code>level</code>. On motion, it hides each report that reaches <code>level</code>. On a pad output, it keeps the game's value from the pad. A bus event refuses it</td></tr>
+              <tr><td><code>b1</code></td><td><code>0x02</code></td><td>consume: hide the control, so it reads as untouched (below). A bus event refuses it</td></tr>
               <tr><td><code>b2</code></td><td><code>0x04</code></td><td><code>RUN</code>, for motion: fire on the first of several native reports in a row that reach <code>level</code>. Without <code>RUN</code>, each one fires</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="api-response-label">CONSUME</div>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Control</th><th>Hidden from</th><th>Until</th></tr></thead>
+            <tbody>
+              <tr><td>switch</td><td>the PC</td><td>the user lets go</td></tr>
+              <tr><td>value</td><td>the PC</td><td>it comes back from <code>level</code></td></tr>
+              <tr><td>motion, on that axis</td><td>the PC</td><td>the next native report, judged by the motion in it</td></tr>
+              <tr><td>pad output</td><td>the pad, which gets <code>0</code> or off</td><td>its number comes back from <code>level</code></td></tr>
+              <tr><td>keyboard light</td><td>the keyboard, which gets dark</td><td>the PC turns the light off</td></tr>
             </tbody>
           </table>
         </div>
@@ -786,8 +797,9 @@ C4 01 0C 09 00 00  01 06 00 00 00 00  01 10 00 00 00
               <tr><td>replace</td><td>A frame with the same key replaces that binding, so a second level on the same side of 0 replaces the first.</td></tr>
               <tr><td>remove</td><td>The same key with <code>present</code> clear removes the binding. Sent as 6 bytes, without <code>level</code>, it removes the bindings on both sides of 0.</td></tr>
               <tr><td>clear all</td><td><code>class = 0xFF</code>, <code>id = 0xFFFF</code>, <code>edge = 0</code> and <code>flags = 0</code> wipe every binding and every packet trigger.</td></tr>
-              <tr><td>already past</td><td>A binding set while its control is down, or past <code>level</code>, runs the next time. The control has to come back first.</td></tr>
+              <tr><td>already past</td><td>A binding set while its control is down, or past <code>level</code>, first runs after the control has come back.</td></tr>
               <tr><td>rank</td><td>One binding acts on each edge of a switch: an exact class and <code>id</code> over the wildcards, then one edge over both.</td></tr>
+              <tr><td>attach and clone events</td><td>A clip started on <code>DEV_ATTACHED</code>, <code>DEV_DETACHED</code>, <code>CLONE_UP</code> or <code>CLONE_DOWN</code> ends at once: the change of clone clears the clip and every trigger.</td></tr>
               <tr><td>several at once</td><td>The actions one report fires run in the order their bindings were set.</td></tr>
               <tr><td>consumed switch</td><td>The press installs a lock on the usage, separate from the auto-lock and any <A href="/native/commands/lock"><code>LOCK</code></A>, and it outlives <code>STOP</code>.</td></tr>
               <tr><td><code>edge = 2</code></td><td>A binding on a release stores the consume flag and never acts on it.</td></tr>
@@ -870,7 +882,7 @@ C4 01 0C 09 00 00  01 06 00 00 00 00  01 10 00 00 00
           ]}
         />
         <p>
-          Start or stop on a scroll up, once however many reports in a row carry it (<code>class = 3</code>,{' '}
+          Start or stop on a scroll up, once for each run of reports that carry it (<code>class = 3</code>,{' '}
           <code>id = 2</code> wheel, <code>action = 5</code> toggle, <code>flags = 0x05</code> present
           and <code>RUN</code>, <code>level = 1</code>):
         </p>

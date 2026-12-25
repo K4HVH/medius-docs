@@ -29,7 +29,7 @@ const Enums: Component = () => {
               <tr><td><code>Unknown</code></td><td><code>0</code></td><td>Not a mouse, keyboard or game pad, or nothing cloned: <A href="/library/types/structs#device-info"><code>DeviceInfo::is_cloned</code></A> tells them apart.</td></tr>
               <tr><td><code>Keyboard</code></td><td><code>1</code></td><td>A keyboard.</td></tr>
               <tr><td><code>Mouse</code></td><td><code>2</code></td><td>A mouse.</td></tr>
-              <tr><td><code>Pad</code></td><td><code>3</code></td><td>A <A href="/native/gamepads">game pad</A>. <A href="/library/types/structs#caps"><code>Caps::has_pad</code></A> also finds one on a keyboard.</td></tr>
+              <tr><td><code>Pad</code></td><td><code>3</code></td><td>A <A href="/native/gamepads">game pad</A>. A keyboard that also presents a pad reads <code>Keyboard</code>, and <A href="/library/types/structs#caps"><code>Caps::has_pad</code></A> finds its pad.</td></tr>
             </tbody>
           </table>
         </div>
@@ -101,9 +101,9 @@ const Enums: Component = () => {
           <A href="/library/types/enums#direction-meaning"><code>DirectionMeaning</code></A>.
         </p>
         <p>
-          Eight address USB traffic, and{' '}
-          <A href="/library/types/enums#traffic-class"><code>TrafficClass</code></A> is those alone. The
-          other ten address controls, at the byte values every command uses.
+          Eight classes address USB traffic, and{' '}
+          <A href="/library/types/enums#traffic-class"><code>TrafficClass</code></A> holds the same eight.
+          The other ten address controls, at the byte values every command uses.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -125,7 +125,7 @@ const Enums: Component = () => {
               <tr><td><code>PadAxis</code></td><td><code>13</code></td><td>a <A href="/library/types/enums#pad-axis"><code>PadAxis</code></A> id.</td><td>every stick axis and trigger.</td></tr>
               <tr><td><code>PadMotion</code></td><td><code>14</code></td><td>a <A href="/library/types/enums#pad-motion"><code>PadMotion</code></A> id.</td><td>the gyro and accelerometer.</td></tr>
               <tr><td><code>PadTouch</code></td><td><code>15</code></td><td>a <A href="/library/types/enums#pad-touch"><code>PadTouch</code></A> id.</td><td>both fingers.</td></tr>
-              <tr><td><code>PadOutput</code></td><td><code>16</code></td><td>a <A href="/library/types/enums#pad-output"><code>PadOutput</code></A> id.</td><td>everything the game sends the pad.</td></tr>
+              <tr><td><code>PadOutput</code></td><td><code>16</code></td><td>a <A href="/library/types/enums#pad-output"><code>PadOutput</code></A> id.</td><td>every motor, actuator, trigger effect and light.</td></tr>
               <tr><td><code>KeyLight</code></td><td><code>17</code></td><td>a <A href="/library/types/enums#key-light"><code>KeyLight</code></A> id.</td><td>every light the keyboard has.</td></tr>
             </tbody>
           </table>
@@ -147,13 +147,13 @@ const Enums: Component = () => {
           Button / Key / Media / Axis                            Emit
           PadButton / PadAxis / PadMotion / PadTouch`}</pre>
         <p>
-          <code>PadOutput</code> and <code>KeyLight</code> run the other way: what the PC set, read before
-          a lock, a transform or an <A href="/library/output"><code>output</code></A> changes it. They are
-          neither input nor traffic.
+          <code>PadOutput</code> and <code>KeyLight</code> report what the PC set, before a lock, a
+          transform or an <A href="/library/output"><code>output</code></A> changes it.{' '}
+          <code>is_input()</code> and <code>is_traffic()</code> are both <code>false</code> for them.
         </p>
         <p>
-          The traffic classes tap each pipe on the chip that owns it. Each event's{' '}
-          <A href="/library/types/enums#clock-domain"><code>ClockDomain</code></A> records which.
+          Each traffic event is tapped on one of the box's two chips, and its{' '}
+          <A href="/library/types/enums#clock-domain"><code>ClockDomain</code></A> names the chip.
         </p>
         <div class="api-response-label">EXAMPLE</div>
         <pre><code class="language-rust">{`use medius::{Button, Capture, CatchFilter, Direction, TrafficClass};
@@ -172,7 +172,7 @@ let trace = device.catch_events([
 ])?;`}</code></pre>
       </DocSection>
 
-      <DocSection id="direction-meaning" title="DirectionMeaning" caption="How a catch class reads a Direction">
+      <DocSection id="direction-meaning" title="DirectionMeaning" caption="Direction reading per catch class">
         <pre class="api-signature">enum DirectionMeaning {'{'} Edge, Sign, Flow, Unused {'}'}</pre>
         <p>
           What <code>CatchClass::direction_meaning()</code> returns.
@@ -227,12 +227,34 @@ let trace = device.catch_events([
         <p>
           What <A href="/library/catch#input-events"><code>input_events</code></A> yields, wrapped in
           an <A href="/library/types/structs#input-event"><code>InputEvent</code></A> with its
-          timestamp. <code>usage()</code>, <code>is_press()</code>, <code>is_release()</code>,{' '}
-          <code>direction()</code> and <code>axes()</code> read it without a match.
+          timestamp.
         </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Variant</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>Press</code>, <code>Release</code></td><td>A button, key, media usage, pad button or finger went down or came up.</td></tr>
+              <tr><td><code>Motion</code></td><td>The deltas of one native report: X, Y, the wheel and AC Pan.</td></tr>
+              <tr><td><code>PadAxes</code></td><td>The sticks and triggers after one of them changed. An axis the pad lacks reads <code>0</code>.</td></tr>
+              <tr><td><code>PadMotion</code></td><td>The gyro, in thousandths of a degree a second, and the accelerometer, in millionths of g.</td></tr>
+              <tr><td><code>PadTouch</code></td><td>A finger's contact and position. Once it lifts, <code>at</code> holds its last position.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Method</th><th>Returns</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>usage()</code></td><td><code>Option&lt;<A href="/library/types/structs#usage">Usage</A>&gt;</code></td><td>The usage pressed or released, or <code>None</code> for any other variant.</td></tr>
+              <tr><td><code>is_press()</code>, <code>is_release()</code></td><td><code>bool</code></td><td>Whether it's that edge.</td></tr>
+              <tr><td><code>direction()</code></td><td><A href="/library/types/enums#direction"><code>Direction</code></A></td><td><code>PRESS</code> or <code>RELEASE</code>, or <code>Both</code> for any other variant.</td></tr>
+              <tr><td><code>axes()</code></td><td><code>impl Iterator&lt;Item = (<A href="/library/types/enums#axis">Axis</A>, i16)&gt;</code></td><td>Each axis a <code>Motion</code> moved, with its delta. Empty for any other variant.</td></tr>
+            </tbody>
+          </table>
+        </div>
       </DocSection>
 
-      <DocSection id="motion" title="Motion" caption="What move_axis moves">
+      <DocSection id="motion" title="Motion" caption="Control and amount for move_axis">
         <pre class="api-signature">{`enum Motion {
     Cursor { dx: i16, dy: i16 }, Wheel(i16), Pan(i16),
     Stick { stick: PadStick, x: i32, y: i32 },
@@ -272,7 +294,7 @@ let trace = device.catch_events([
           <table class="api-params">
             <thead><tr><th>Variant</th><th>Byte</th><th>Meaning</th></tr></thead>
             <tbody>
-              <tr><td><code>Ride</code></td><td><code>0x00</code></td><td>Follow both options: a mouse delta waits for a native cursor-motion report while riding is on, and spreads while spreading is. A pad value spreads, and never waits.</td></tr>
+              <tr><td><code>Ride</code></td><td><code>0x00</code></td><td>Follow both options: a mouse delta waits for a native cursor-motion report while riding is on, and X and Y spread while spreading is on. A pad value spreads, and never waits.</td></tr>
               <tr><td><code>Now</code></td><td><code>0x01</code></td><td>Emit whole on the next report, native or not, whatever the options are.</td></tr>
             </tbody>
           </table>
@@ -376,8 +398,8 @@ let trace = device.catch_events([
       <DocSection id="pad-trigger" title="PadTrigger" caption="Trigger of a game pad">
         <pre class="api-signature">enum PadTrigger {'{'} Left, Right {'}'}</pre>
         <p>
-          Its pull in <A href="/library/move#move-trigger"><code>move_trigger</code></A>, and the effect on it
-          in <A href="/library/output#trigger-effect"><code>output</code></A>.{' '}
+          The trigger whose pull <A href="/library/move#move-trigger"><code>move_trigger</code></A> sets, or
+          whose effect <A href="/library/output#trigger-effect"><code>output</code></A> sets.{' '}
           <code>PadTrigger::ALL</code> holds both.
         </p>
         <div class="table-scroll">
@@ -423,7 +445,7 @@ let trace = device.catch_events([
       <DocSection id="pad-touch-axis" title="PadTouchAxis" caption="Axis of a finger's position">
         <pre class="api-signature">enum PadTouchAxis {'{'} FirstX, FirstY, SecondX, SecondY {'}'}</pre>
         <p>
-          A finger's place as an offset from the touchpad's centre, <code>-32768</code> to{' '}
+          A finger's position, as an offset from the touchpad's centre: <code>-32768</code> to{' '}
           <code>32767</code>, and <code>0</code> while the finger is up. A{' '}
           <A href="/library/transform#kinds">transform</A> and a{' '}
           <A href="/library/clip#input-triggers">clip trigger</A> take one.
@@ -509,7 +531,7 @@ let trace = device.catch_events([
           </table>
         </div>
       </DocSection>
-      <DocSection id="pad-output" title="PadOutput" caption="What the game sends the pad">
+      <DocSection id="pad-output" title="PadOutput" caption="Motor, actuator, effect or light the game sets">
         <pre class="api-signature">{`enum PadOutput { MotorLow, MotorHigh, MotorLeftTrigger, MotorRightTrigger,
                  HapticLeft, HapticRight, EffectLeft, EffectRight,
                  LightColour, LightPlayer, LightMute, LightGuide }`}</pre>
@@ -535,7 +557,7 @@ let trace = device.catch_events([
           </table>
         </div>
       </DocSection>
-      <DocSection id="output-target" title="OutputTarget" caption="What an output sets">
+      <DocSection id="output-target" title="OutputTarget" caption="Motor, trigger or light an output sets">
         <pre class="api-signature">enum OutputTarget {'{'} PadMotor(PadMotor), PadTrigger(PadTrigger), PadLight(PadLight), KeyLight(KeyLight) {'}'}</pre>
         <p>
           What <A href="/library/output#output"><code>output</code></A> addresses. Each payload type converts{' '}
@@ -572,7 +594,7 @@ let trace = device.catch_events([
           </table>
         </div>
       </DocSection>
-      <DocSection id="release-target" title="ReleaseTarget" caption="What a release ends">
+      <DocSection id="release-target" title="ReleaseTarget" caption="Press or output a release ends">
         <pre class="api-signature">enum ReleaseTarget {'{'} Usage(Usage), Output(OutputTarget) {'}'}</pre>
         <p>
           What <A href="/library/inject#press"><code>release</code></A> takes, on{' '}
@@ -593,7 +615,8 @@ let trace = device.catch_events([
         <p>
           The <code>kind</code> of a <A href="/library/types/structs#pad-caps"><code>PadCaps</code></A>.{' '}
           <code>as_u8()</code> and <code>from_u8(u8) -&gt; Option&lt;PadKind&gt;</code> convert the wire
-          byte. A kind this build doesn't name reads <code>Generic</code>.
+          byte. In a <A href="/library/requests#caps"><code>caps()</code></A> reply, a kind this build
+          doesn't name reads <code>Generic</code>.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -611,7 +634,7 @@ let trace = device.catch_events([
           </table>
         </div>
       </DocSection>
-      <DocSection id="pad-output-value" title="PadOutputValue" caption="What the game set an output to">
+      <DocSection id="pad-output-value" title="PadOutputValue" caption="Value of an output the game set">
         <pre class="api-signature">{`enum PadOutputValue {
     Motor { motor: PadMotor, level: u16, duration: Option<Duration> },
     Haptic { haptic: PadHaptic, peak: u16 },
@@ -774,12 +797,12 @@ let trace = device.catch_events([
             <tbody>
               <tr><td><code>Axis</code></td><td><A href="/library/types/enums#axis"><code>Axis</code></A>: X, Y, the wheel, or pan</td><td>The sign, a <A href="/library/types/enums#direction"><code>Direction</code></A> of positive, negative or both, or the bearing-relative <code>With</code> / <code>Against</code>.</td></tr>
               <tr><td><code>Usage</code></td><td><A href="/library/types/structs#usage"><code>Usage</code></A>: a button, key, media usage, pad button, or pad finger</td><td>The press or release edge, a <A href="/library/types/enums#direction"><code>Direction</code></A>. A keyboard light is for a transform alone.</td></tr>
-              <tr><td><code>PadAxis</code></td><td><A href="/library/types/enums#pad-axis"><code>PadAxis</code></A></td><td>A stick axis: as <code>Axis</code>. A trigger: the pull, with no <code>Negative</code>.</td></tr>
-              <tr><td><code>PadMotion</code></td><td><A href="/library/types/enums#pad-motion"><code>PadMotion</code></A></td><td>As <code>Axis</code>.</td></tr>
-              <tr><td><code>PadMotor</code></td><td><A href="/library/types/enums#pad-motor"><code>PadMotor</code></A></td><td>The level the game set: <code>Both</code> or <code>Positive</code>.</td></tr>
-              <tr><td><code>PadHaptic</code></td><td><A href="/library/types/enums#pad-haptic"><code>PadHaptic</code></A></td><td>Each audio sample: <code>Both</code> or <code>Positive</code>. No transform takes one.</td></tr>
+              <tr><td><code>PadAxis</code></td><td><A href="/library/types/enums#pad-axis"><code>PadAxis</code></A></td><td>The same directions as <code>Axis</code>. A trigger takes no <code>Negative</code>.</td></tr>
+              <tr><td><code>PadMotion</code></td><td><A href="/library/types/enums#pad-motion"><code>PadMotion</code></A></td><td>The same directions as <code>Axis</code>.</td></tr>
+              <tr><td><code>PadMotor</code></td><td><A href="/library/types/enums#pad-motor"><code>PadMotor</code></A></td><td><code>Both</code> or <code>Positive</code>, on the level the game set.</td></tr>
+              <tr><td><code>PadHaptic</code></td><td><A href="/library/types/enums#pad-haptic"><code>PadHaptic</code></A></td><td><code>Both</code> or <code>Positive</code>, on each audio sample. No transform takes one.</td></tr>
               <tr><td><code>PadTouchAxis</code></td><td><A href="/library/types/enums#pad-touch-axis"><code>PadTouchAxis</code></A></td><td>Refused, with <A href="/library/types/errors#errors"><code>Error::UnsupportedControl</code></A>. For a transform alone.</td></tr>
-              <tr><td><code>PadLight</code></td><td><A href="/library/types/enums#pad-light"><code>PadLight</code></A></td><td>Refused, the same. A transform takes <code>Mute</code> and <code>Guide</code>.</td></tr>
+              <tr><td><code>PadLight</code></td><td><A href="/library/types/enums#pad-light"><code>PadLight</code></A></td><td>Refused, with the same error. A transform takes <code>Mute</code> and <code>Guide</code>.</td></tr>
             </tbody>
           </table>
         </div>
@@ -840,9 +863,10 @@ let trace = device.catch_events([
           <code>With</code> and <code>Against</code> are measured against the{' '}
           <A href="/library/options#set-bearing">bearing</A>, not a fixed
           sign, so the sign they cover follows the injection. <code>is_relative()</code> tells them
-          apart. A lock on a momentary usage, motor or haptic actuator, and any{' '}
-          <A href="/library/catch#catch-events">catch</A> call, refuses them with{' '}
-          <A href="/library/types/errors#errors"><code>Error::RelativeDirection</code></A>.
+          apart. They return{' '}
+          <A href="/library/types/errors#errors"><code>Error::RelativeDirection</code></A> in a lock on a
+          momentary usage, motor or haptic actuator, and in any{' '}
+          <A href="/library/catch#catch-events">catch</A> call.
         </p>
         <p>
           The other two readings have separate names:{' '}
@@ -900,7 +924,7 @@ let trace = device.catch_events([
               <tr><td><code>Keys</code></td><td>Every keyboard key and modifier.</td><td>An edge: <code>Positive</code> blocks presses, <code>Negative</code> releases, <code>Both</code> both.</td></tr>
               <tr><td><code>Media</code></td><td>Every media (Consumer) usage.</td><td>Nothing; media has no edges.</td></tr>
               <tr><td><code>PadButtons</code></td><td>Every pad button.</td><td>An edge, on each button.</td></tr>
-              <tr><td><code>PadAxes</code></td><td>Every stick axis and trigger.</td><td>A sign or the relative pair. Each control takes the directions it has.</td></tr>
+              <tr><td><code>PadAxes</code></td><td>Every stick axis and trigger.</td><td>A sign or the relative pair. A trigger takes no <code>Negative</code>, so that direction weighs the sticks alone.</td></tr>
               <tr><td><code>PadMotion</code></td><td>Every gyro and accelerometer axis.</td><td>A sign or the relative pair.</td></tr>
               <tr><td><code>PadTouch</code></td><td>Both fingers.</td><td>An edge, on each finger.</td></tr>
               <tr><td><code>PadMotors</code></td><td>Every motor and both haptic actuators.</td><td><code>Both</code> or <code>Positive</code>.</td></tr>
@@ -1150,13 +1174,13 @@ device.clip().bind(wake)?;`}</code></pre>
             <thead><tr><th>Variant</th><th>Byte</th><th>Meaning</th></tr></thead>
             <tbody>
               <tr><td><code>Both</code></td><td><code>0</code></td><td>Fire on either edge. For a usage alone.</td></tr>
-              <tr><td><code>Press</code></td><td><code>1</code></td><td>Fire when a usage is pressed or lit, a number goes past the level, or a bus event comes.</td></tr>
-              <tr><td><code>Release</code></td><td><code>2</code></td><td>Fire when a usage is released or goes dark, a number comes back from the level, or a bus event comes. Refused on a mouse axis.</td></tr>
+              <tr><td><code>Press</code></td><td><code>1</code></td><td>Fire when a usage is pressed or lit, a value goes past the level, or a bus event comes.</td></tr>
+              <tr><td><code>Release</code></td><td><code>2</code></td><td>Fire when a usage is released or goes dark, a value comes back from the level, or a bus event comes. Refused on a mouse axis.</td></tr>
             </tbody>
           </table>
         </div>
       </DocSection>
-      <DocSection id="clip-source" title="ClipSource" caption="What fires a clip trigger">
+      <DocSection id="clip-source" title="ClipSource" caption="Control, output or bus event a trigger fires on">
         <pre class="api-signature">{`enum ClipSource { Usage(Usage), Axis(Axis), PadAxis(PadAxis), PadMotion(PadMotion),
                   PadTouchAxis(PadTouchAxis), PadOutput(PadOutput), Bus(BusEventKind) }`}</pre>
         <p>
@@ -1174,7 +1198,7 @@ device.clip().bind(wake)?;`}</code></pre>
               <tr><td><code>PadAxis</code></td><td><A href="/library/types/enums#pad-axis"><code>PadAxis</code></A></td><td>a native stick axis or trigger</td></tr>
               <tr><td><code>PadMotion</code></td><td><A href="/library/types/enums#pad-motion"><code>PadMotion</code></A></td><td>a native gyro or accelerometer axis</td></tr>
               <tr><td><code>PadTouchAxis</code></td><td><A href="/library/types/enums#pad-touch-axis"><code>PadTouchAxis</code></A></td><td>one axis of a native finger's position</td></tr>
-              <tr><td><code>PadOutput</code></td><td><A href="/library/types/enums#pad-output"><code>PadOutput</code></A>, <code>PadMotor</code>, <code>PadHaptic</code>, <code>PadLight</code></td><td>what the game sends the pad</td></tr>
+              <tr><td><code>PadOutput</code></td><td><A href="/library/types/enums#pad-output"><code>PadOutput</code></A>, <code>PadMotor</code>, <code>PadHaptic</code>, <code>PadLight</code></td><td>an output the game sets on the pad</td></tr>
               <tr><td><code>Bus</code></td><td><A href="/library/types/enums#bus-event-kind"><code>BusEventKind</code></A></td><td>a bus event</td></tr>
             </tbody>
           </table>

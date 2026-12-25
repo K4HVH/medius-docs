@@ -20,7 +20,7 @@ const TypesAndErrors: Component = () => {
       </PageHeader>
 
       <DocSection id="sections" title="Reference pages" caption="Four groups">
-        <IndexRow href="/library/types/enums" title="Enums" tag="Button, PadStick, OutputTarget, Direction, CatchEvent" />
+        <IndexRow href="/library/types/enums" title="Enums" tag="Action, PadStick, OutputTarget, Direction, CatchEvent" />
         <IndexRow href="/library/types/structs" title="Structs" tag="Version, Health, MouseCaps, KbdCaps, Key, MediaKey, and more" />
         <IndexRow href="/library/types/frames" title="Frames" tag="FrameType, DecodedFrame" />
         <IndexRow href="/library/types/errors" title="Errors" tag="Error, Result" />

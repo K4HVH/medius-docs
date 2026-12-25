@@ -30,7 +30,8 @@ const Lock: Component = () => {
           </table>
         </div>
         <p>
-          All are <A href="/native/injection#fire-and-forget">fire-and-forget</A>: one frame, no reply.{' '}
+          All are <A href="/native/injection#fire-and-forget">fire-and-forget</A>: one{' '}
+          <A href="/native/commands/lock#lock"><code>LOCK</code></A> frame, no reply.{' '}
           <A href="/library/requests#query-locks"><code>query_locks</code></A> reads the active set.
         </p>
       </PageHeader>
@@ -45,29 +46,23 @@ const Lock: Component = () => {
             </thead>
             <tbody>
               <tr><td><code>target</code></td><td><code>impl Into&lt;<A href="/library/types/enums#lock-target">LockTarget</A>&gt;</code></td><td>An <A href="/library/types/enums#axis"><code>Axis</code></A> (X, Y, wheel, or pan), any <A href="/library/types/structs#usage"><code>Usage</code></A> (button, key, media, pad button or pad finger), or a <A href="/library/types/enums#pad-axis"><code>PadAxis</code></A>, <A href="/library/types/enums#pad-motion"><code>PadMotion</code></A>, <A href="/library/types/enums#pad-motor"><code>PadMotor</code></A> or <A href="/library/types/enums#pad-haptic"><code>PadHaptic</code></A>. A light or a finger's position returns <A href="/library/types/errors#errors"><code>Error::UnsupportedControl</code></A>.</td></tr>
-              <tr><td><code>direction</code></td><td><A href="/library/types/enums#direction"><code>Direction</code></A></td><td>A fixed sign or edge, or <code>With</code> / <code>Against</code> relative to the <A href="/native/commands/lock#bearing">bearing</A>. A relative direction on a usage or a haptic actuator returns <A href="/library/types/errors#errors"><code>Error::RelativeDirection</code></A>. Media has no edges, so an edge on it is sent as <code>Both</code>.</td></tr>
+              <tr><td><code>direction</code></td><td><A href="/library/types/enums#direction"><code>Direction</code></A></td><td>A fixed sign or edge, or <code>With</code> / <code>Against</code> relative to the <A href="/native/commands/lock#bearing">bearing</A>. A relative direction on a usage, motor or haptic actuator returns <A href="/library/types/errors#errors"><code>Error::RelativeDirection</code></A>. Media has no edges, so an edge on it is sent as <code>Both</code>.</td></tr>
               <tr><td><code>scale</code></td><td><code>i16</code></td><td>Percent of the native value kept. <code>LOCK_SCALE_BLOCK</code> (0) blocks and <code>LOCK_SCALE_PASS</code> (100) passes untouched. Above 100 amplifies, up to <code>LOCK_SCALE_MAX</code> (255). Below 0 reverses, down to <code>LOCK_SCALE_MIN</code> (-255). Outside that range returns <A href="/library/types/errors#errors"><code>Error::LockScaleRange</code></A>.</td></tr>
             </tbody>
           </table>
         </div>
-        <p>
-          A delta is weighed by one fixed-direction scale times one relative scale, so a block in
-          either zeroes it. <code>With</code> and <code>Against</code> on a mouse axis need a live bearing (
-          <A href="/library/options#set-bearing"><code>set_bearing</code></A>). A momentary usage is one
-          bit: any scale &lt;100 locks it, and a negative returns{' '}
-          <A href="/library/types/errors#errors"><code>Error::LockScaleUsage</code></A>.
-        </p>
-        <p>
-          The delta's sign before weighing picks which direction's scale applies:{' '}
-          <code>Positive</code> at <code>-100</code> turns rightward motion leftward and leaves
-          leftward motion alone.
-        </p>
-        <div class="callout callout--info">
-          <p>
-            <code>Direction::Both</code> writes the scale to the two fixed signs and a{' '}
-            <A href="/native/commands/lock#direction">full pass to the relative pair</A>, so{' '}
-            <code>Both</code> of 50 means 50% whether or not a bearing is live.
-          </p>
+        <div class="api-response-label">RULES</div>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Case</th><th>Effect</th></tr></thead>
+            <tbody>
+              <tr><td>a fixed and a relative scale on one delta</td><td>They multiply, so a block in either zeroes the delta.</td></tr>
+              <tr><td><code>With</code> or <code>Against</code> on a mouse axis</td><td>Applies only while a bearing is live (<A href="/library/options#set-bearing"><code>set_bearing</code></A>).</td></tr>
+              <tr><td><code>Direction::Both</code></td><td>Writes the scale to the two fixed signs and a <A href="/native/commands/lock#direction">full pass to the relative pair</A>. So <code>Both</code> at 50 means 50% whether or not a bearing is live.</td></tr>
+              <tr><td>a scale below 0</td><td>The delta's sign before weighing picks which direction's scale applies. <code>Positive</code> at <code>-100</code> turns rightward motion leftward and leaves leftward motion alone.</td></tr>
+              <tr><td>a momentary usage</td><td>It carries one bit, so any scale &lt;100 locks it. A scale below 0 returns <A href="/library/types/errors#errors"><code>Error::LockScaleUsage</code></A>.</td></tr>
+            </tbody>
+          </table>
         </div>
         <div class="api-response-label">EXAMPLE</div>
         <pre><code class="language-rust">{`use medius::{Device, Axis, Direction};
@@ -83,9 +78,10 @@ device.scale(Axis::Y, Direction::Both, -100)?;   // Y inverted`}</code></pre>
         <pre class="api-signature">fn lock(&self, target: impl Into&lt;LockTarget&gt;, direction: Direction) -&gt; Result&lt;()&gt;</pre>
         <p><span class="api-badge api-badge--executed">Fire-and-forget</span></p>
         <p>
-          <A href="/library/lock#scale"><code>scale</code></A> at <code>LOCK_SCALE_BLOCK</code>. On a
-          usage, <code>Positive</code> and <code>Negative</code> are also spelled{' '}
-          <code>Direction::PRESS</code> and <code>Direction::RELEASE</code>.
+          <A href="/library/lock#scale"><code>scale</code></A> at <code>LOCK_SCALE_BLOCK</code>. A lock
+          holds until <A href="/library/lock#unlock"><code>unlock</code></A>, control-PC silence,{' '}
+          <A href="/library/admin#reset"><code>reset</code></A>, inter-chip link loss, or the real device
+          detaching.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -94,16 +90,10 @@ device.scale(Axis::Y, Direction::Both, -100)?;   // Y inverted`}</code></pre>
             </thead>
             <tbody>
               <tr><td><code>target</code></td><td><code>impl Into&lt;<A href="/library/types/enums#lock-target">LockTarget</A>&gt;</code></td><td>What to block, as for <A href="/library/lock#scale"><code>scale</code></A>.</td></tr>
-              <tr><td><code>direction</code></td><td><A href="/library/types/enums#direction"><code>Direction</code></A></td><td>Which sign or edge to block, on the same terms as <code>scale</code>.</td></tr>
+              <tr><td><code>direction</code></td><td><A href="/library/types/enums#direction"><code>Direction</code></A></td><td>Which sign or edge to block, as for <code>scale</code>. On a usage, <code>Positive</code> is also <code>Direction::PRESS</code>, and <code>Negative</code> is <code>Direction::RELEASE</code>.</td></tr>
             </tbody>
           </table>
         </div>
-        <p>
-          A lock holds until <A href="/library/lock#unlock"><code>unlock</code></A>, control-PC
-          silence, <A href="/library/admin#reset"><code>reset</code></A>, inter-chip link loss, or the
-          real device detaching. The wire layout is on the native{' '}
-          <A href="/native/commands/lock#lock"><code>LOCK</code></A> command.
-        </p>
         <div class="api-response-label">EXAMPLE</div>
         <pre><code class="language-rust">{`use medius::{Device, Axis, Button, Key, MediaKey, PadAxis, Direction};
 
@@ -150,26 +140,35 @@ device.lock_axis(Axis::Wheel, Direction::Positive)?; // block scroll up, keep sc
 device.unlock_axis(Axis::Wheel, Direction::Positive)?;`}</code></pre>
       </DocSection>
 
-      <DocSection id="pad" title="Game pad controls" caption="Directions and scales each one takes">
+      <DocSection id="pad" title="Game pad controls" caption="Directions and scales by control">
         <div class="table-scroll">
           <table class="api-params">
-            <thead><tr><th>Control</th><th>Directions</th><th>Scale</th><th>What it weighs</th></tr></thead>
+            <thead><tr><th>Control</th><th>Directions</th><th>Scale</th><th>Weighs</th></tr></thead>
             <tbody>
               <tr><td>stick axis</td><td>all five</td><td><code>-255</code> to <code>255</code></td><td>the stick's distance from its centre</td></tr>
               <tr><td>gyro or accelerometer axis</td><td>all five</td><td><code>-255</code> to <code>255</code></td><td>the axis's value</td></tr>
-              <tr><td>trigger</td><td><code>Both</code>, <code>Positive</code>, <code>With</code>, <code>Against</code></td><td><code>0</code> to <code>255</code></td><td>its pull</td></tr>
+              <tr><td>trigger</td><td><code>Both</code>, <code>Positive</code>, <code>With</code>, <code>Against</code></td><td><code>0</code> to <code>255</code></td><td>the trigger's pull</td></tr>
               <tr><td>motor</td><td><code>Both</code>, <code>Positive</code></td><td><code>0</code> to <code>255</code></td><td>the level the game set, never an <A href="/library/output"><code>output</code></A>'s</td></tr>
-              <tr><td>haptic actuator</td><td><code>Both</code>, <code>Positive</code></td><td><code>0</code> to <code>255</code></td><td>what the game plays on it</td></tr>
-              <tr><td>pad button, finger</td><td><code>Both</code>, <code>PRESS</code>, <code>RELEASE</code></td><td><code>0</code> to <code>255</code></td><td>one bit: &lt;100 locks it</td></tr>
+              <tr><td>haptic actuator</td><td><code>Both</code>, <code>Positive</code></td><td><code>0</code> to <code>255</code></td><td>each audio sample the game sends it</td></tr>
+              <tr><td>pad button, finger</td><td><code>Both</code>, <code>PRESS</code>, <code>RELEASE</code></td><td><code>0</code> to <code>255</code></td><td>the press or contact, one bit: &lt;100 locks it</td></tr>
             </tbody>
           </table>
         </div>
         <p>
-          <code>With</code> and <code>Against</code> compare the native value with the sign of the one a{' '}
-          <A href="/library/move#move-stick">pad move</A> set. No move sets a motor, so neither applies to
-          one. <code>Negative</code> on a control that lacks it returns{' '}
-          <A href="/library/types/errors#errors"><code>Error::LockDirection</code></A>.
+          <code>With</code> and <code>Against</code> compare the sign of the native value with the sign of
+          the value a <A href="/library/move#move-stick">pad move</A> set.
         </p>
+        <div class="api-response-label">REFUSALS</div>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Call</th><th>Result</th></tr></thead>
+            <tbody>
+              <tr><td><code>Negative</code> on a trigger, motor or haptic actuator</td><td><A href="/library/types/errors#errors"><code>Error::LockDirection</code></A></td></tr>
+              <tr><td><code>With</code> or <code>Against</code> on a motor, haptic actuator, button or finger</td><td><A href="/library/types/errors#errors"><code>Error::RelativeDirection</code></A></td></tr>
+              <tr><td>a scale below 0 on anything but a stick or motion axis</td><td><A href="/library/types/errors#errors"><code>Error::LockScaleUsage</code></A></td></tr>
+            </tbody>
+          </table>
+        </div>
         <div class="api-response-label">EXAMPLE</div>
         <pre><code class="language-rust">{`use medius::{Direction, PadAxis, PadButton, PadMotor};
 
@@ -185,17 +184,21 @@ device.lock(PadButton::Guide, Direction::Both)?;         // the guide button nev
         <pre class="api-signature">fn scale_all(&self, what: Blanket, direction: Direction, scale: i16) -&gt; Result&lt;()&gt;</pre>
         <p><span class="api-badge api-badge--executed">Fire-and-forget</span></p>
         <p>
-          A <A href="/library/types/enums#blanket"><code>Blanket</code></A> weighs a whole input
-          group. <code>direction</code> applies to every member as it would to one. <code>Keys</code>{' '}
-          takes an edge; <code>Media</code> has no edges, so it sends <code>Both</code>. A pad blanket
-          skips each control that doesn't take the direction or scale, and returns the error a single
-          control would when none does.
+          A <A href="/library/types/enums#blanket"><code>Blanket</code></A> weighs every control in a
+          group as <A href="/library/lock#scale"><code>scale</code></A> weighs one.
         </p>
-        <p>
-          <code>Blanket::Aim</code> addresses X and Y together in{' '}
-          <A href="/library/types/enums#bearing-mode"><code>BearingMode::Vector</code></A>, which reads
-          X and Y as one vector.
-        </p>
+        <div class="api-response-label">RULES</div>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Blanket</th><th>Effect</th></tr></thead>
+            <tbody>
+              <tr><td><code>Aim</code></td><td>Addresses X and Y together, as <A href="/library/types/enums#bearing-mode"><code>BearingMode::Vector</code></A> reads them.</td></tr>
+              <tr><td><code>Keys</code></td><td>Takes an edge.</td></tr>
+              <tr><td><code>Media</code></td><td>Has no edges, so any direction is sent as <code>Both</code>.</td></tr>
+              <tr><td>a pad group</td><td>Skips each control that doesn't take the direction or scale. If none does, the call returns the error one control would.</td></tr>
+            </tbody>
+          </table>
+        </div>
         <div class="api-response-label">EXAMPLE</div>
         <pre><code class="language-rust">{`use medius::{Device, Blanket, Direction};
 
