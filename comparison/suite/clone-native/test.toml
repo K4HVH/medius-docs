@@ -58,7 +58,7 @@ ptr = "/outcomes/devices-clone-slow-report"
 
 [[tables.rows]]
 id = "devices-clone-pad-serial"
-label = "XInput controller and a USB serial device"
+label = "Xbox 360 controller and a USB serial device"
 ptr = "/outcomes/devices-clone-pad-serial"
 
 [[tables.rows]]

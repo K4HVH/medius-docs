@@ -202,7 +202,7 @@ ptr = "/outcomes/devices-interval-vendor-hid"
 
 [[tables.rows]]
 id = "devices-interval-xinput"
-label = "XInput controller with 2-64 ms intervals"
+label = "Xbox 360 controller with 2-64 ms intervals"
 ptr = "/outcomes/devices-interval-xinput"
 
 [[tables]]

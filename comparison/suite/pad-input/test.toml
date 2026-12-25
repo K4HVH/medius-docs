@@ -108,13 +108,13 @@ n = "9 commands, 1.2 s each"
 
 [[tables.rows]]
 id = "pass-pad-jobs-xinput"
-label = "XInput controller"
+label = "Xbox 360 controller"
 ptr = "/by_pad/xinput/right"
 of_ptr = "/by_pad/xinput/of"
 
 [[tables.rows]]
 id = "pass-pad-jobs-gip"
-label = "GIP controller"
+label = "Xbox One or Series controller"
 ptr = "/by_pad/gip/right"
 of_ptr = "/by_pad/gip/of"
 
@@ -143,13 +143,13 @@ n = "10 s"
 
 [[tables.rows]]
 id = "pass-pad-whole-idle-xinput"
-label = "XInput controller"
+label = "Xbox 360 controller"
 ptr = "/pads/xinput/idle/whole"
 of_ptr = "/pads/xinput/idle/native"
 
 [[tables.rows]]
 id = "pass-pad-whole-idle-gip"
-label = "GIP controller"
+label = "Xbox One or Series controller"
 ptr = "/pads/gip/idle/whole"
 of_ptr = "/pads/gip/idle/native"
 
@@ -178,12 +178,12 @@ n = "10 s"
 
 [[tables.rows]]
 id = "pass-pad-uneven-idle-xinput"
-label = "XInput controller"
+label = "Xbox 360 controller"
 ptr = "/pads/xinput/idle/uneven"
 
 [[tables.rows]]
 id = "pass-pad-uneven-idle-gip"
-label = "GIP controller"
+label = "Xbox One or Series controller"
 ptr = "/pads/gip/idle/uneven"
 
 [[tables.rows]]
@@ -210,13 +210,13 @@ commands = { stock = "km.controller_state", medius = "MOVE" }
 
 [[tables.rows]]
 id = "pass-pad-whole-load-xinput"
-label = "XInput controller"
+label = "Xbox 360 controller"
 ptr = "/pads/xinput/load/whole"
 of_ptr = "/pads/xinput/load/native"
 
 [[tables.rows]]
 id = "pass-pad-whole-load-gip"
-label = "GIP controller"
+label = "Xbox One or Series controller"
 ptr = "/pads/gip/load/whole"
 of_ptr = "/pads/gip/load/native"
 
@@ -246,12 +246,12 @@ commands = { stock = "km.controller_state", medius = "MOVE" }
 
 [[tables.rows]]
 id = "pass-pad-uneven-load-xinput"
-label = "XInput controller"
+label = "Xbox 360 controller"
 ptr = "/pads/xinput/load/uneven"
 
 [[tables.rows]]
 id = "pass-pad-uneven-load-gip"
-label = "GIP controller"
+label = "Xbox One or Series controller"
 ptr = "/pads/gip/load/uneven"
 
 [[tables.rows]]

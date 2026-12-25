@@ -40,13 +40,13 @@ outcomes = ["Unchanged", "Changed"]
 [[tables.rows]]
 # outcome from stock: /results/0/cloned, /results/0/interfaces/0/1, /results/0/abs_x_seen; medius: /results/0/cloned, /results/0/interfaces/0/1, /results/0/abs_x_seen
 id = "pass-pad-xinput"
-label = "XInput controller"
+label = "Xbox 360 controller"
 ptr = "/outcomes/pass-pad-xinput"
 
 [[tables.rows]]
 # outcome from stock: /results/0/cloned, /results/0/interfaces/0/1, /results/0/abs_x_seen; medius: /results/2/cloned, /results/2/interfaces/0/1, /results/2/abs_x_seen
 id = "pass-pad-gip"
-label = "GIP controller"
+label = "Xbox One or Series controller"
 ptr = "/outcomes/pass-pad-gip"
 
 [[tables.rows]]
@@ -66,13 +66,13 @@ outcomes = ["Reaches the controller", "Lost"]
 [[tables.rows]]
 # outcome from stock: /results/0/pad_out_log/packets, /results/0/pad_out_log/crc; medius: /results/0/pad_out_log/packets, /results/0/pad_out_log/crc
 id = "pass-pad-out-xinput"
-label = "XInput controller, LED command"
+label = "Xbox 360 controller, LED command"
 ptr = "/outcomes/pass-pad-out-xinput"
 
 [[tables.rows]]
 # outcome from stock: /results/0/pad_out_log/packets, /results/0/pad_out_log/crc; medius: /results/2/pad_out_log/packets, /results/2/pad_out_log/crc
 id = "pass-pad-out-gip"
-label = "GIP controller, start-up packets"
+label = "Xbox One or Series controller, start-up packets"
 ptr = "/outcomes/pass-pad-out-gip"
 
 [[tables]]
@@ -91,13 +91,13 @@ resolution = 0.01
 
 [[tables.rows]]
 id = "pass-pad-moves-xinput"
-label = "XInput controller"
+label = "Xbox 360 controller"
 ptr = "/driven/0/stick_moves/p50"
 unit = "us"
 
 [[tables.rows]]
 id = "pass-pad-moves-gip"
-label = "GIP controller"
+label = "Xbox One or Series controller"
 ptr = "/driven/2/stick_moves/p50"
 unit = "us"
 
@@ -123,13 +123,13 @@ resolution = 0.01
 
 [[tables.rows]]
 id = "pass-pad-set-xinput"
-label = "XInput controller"
+label = "Xbox 360 controller"
 ptr = "/driven/0/stick_set/p50"
 unit = "us"
 
 [[tables.rows]]
 id = "pass-pad-set-gip"
-label = "GIP controller"
+label = "Xbox One or Series controller"
 ptr = "/driven/2/stick_set/p50"
 unit = "us"
 
@@ -155,13 +155,13 @@ resolution = 0.01
 
 [[tables.rows]]
 id = "pass-pad-press-xinput"
-label = "XInput controller"
+label = "Xbox 360 controller"
 ptr = "/driven/0/press/p50"
 unit = "us"
 
 [[tables.rows]]
 id = "pass-pad-press-gip"
-label = "GIP controller"
+label = "Xbox One or Series controller"
 ptr = "/driven/2/press/p50"
 unit = "us"
 
@@ -183,13 +183,13 @@ outcomes = ["All arrive", "Some lost"]
 [[tables.rows]]
 # outcome from both: /driven/0/*/missed
 id = "pass-pad-drive-xinput"
-label = "XInput controller"
+label = "Xbox 360 controller"
 ptr = "/outcomes/pass-pad-drive-xinput"
 
 [[tables.rows]]
 # outcome from both: /driven/2/*/missed
 id = "pass-pad-drive-gip"
-label = "GIP controller"
+label = "Xbox One or Series controller"
 ptr = "/outcomes/pass-pad-drive-gip"
 
 [[tables.rows]]

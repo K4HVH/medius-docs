@@ -28,12 +28,12 @@ outcomes = ["All arrive", "Some lost"]
 
 [[tables.rows]]
 id = "pass-pad-output-xinput"
-label = "XInput controller, rumble"
+label = "Xbox 360 controller, rumble"
 ptr = "/xinput/outcome"
 
 [[tables.rows]]
 id = "pass-pad-output-gip"
-label = "GIP controller, rumble"
+label = "Xbox One or Series controller, rumble"
 ptr = "/gip/outcome"
 
 [[tables.rows]]

@@ -377,11 +377,6 @@ label = "Axis to axis"
 medius = "TRANSFORM"
 
 [[tables.rows]]
-id = "feat-remap-swap-axes"
-label = "Swap two axes"
-medius = "TRANSFORM"
-
-[[tables.rows]]
 id = "feat-remap-copy"
 label = "Copy an input and keep the original"
 medius = "TRANSFORM"
@@ -404,6 +399,17 @@ medius = "TRANSFORM"
 [[tables.rows]]
 id = "feat-remap-light"
 label = "Keyboard light to or from a button or key"
+medius = "TRANSFORM"
+
+[[tables.rows]]
+id = "feat-remap-pad"
+label = "Any controller, mouse or keyboard control to any other"
+medius = "TRANSFORM"
+note = "A haptic can only be the source"
+
+[[tables.rows]]
+id = "feat-remap-swap"
+label = "Swap two controls"
 medius = "TRANSFORM"
 
 [[tables.rows]]
@@ -448,11 +454,6 @@ medius = "CATCH"
 id = "feat-pad-stream-motors"
 label = "Stream the motors, haptics, trigger effects and lights the game sends"
 medius = "CATCH(PAD_OUT)"
-
-[[tables.rows]]
-id = "feat-pad-stream-time"
-label = "Timestamp on each event"
-medius = "CATCH"
 
 [[tables.rows]]
 id = "feat-pad-kind"
@@ -538,7 +539,7 @@ medius = "RESET"
 [[tables]]
 section = "feat-pads"
 order = 3
-label = "Controller locks, scaling and remaps"
+label = "Controller locks and scaling"
 key = "Capability"
 
 [[tables.rows]]
@@ -551,11 +552,6 @@ medius = "LOCK"
 id = "feat-pad-mask-direction"
 label = "Block a stick per direction"
 stock = "km.controller_mask"
-medius = "LOCK"
-
-[[tables.rows]]
-id = "feat-pad-mask-edge"
-label = "Block only the press or only the release"
 medius = "LOCK"
 
 [[tables.rows]]
@@ -582,17 +578,6 @@ medius = "LOCK"
 id = "feat-pad-scale-motors"
 label = "Block or scale the motors, haptics, trigger effects and lights"
 medius = "LOCK"
-
-[[tables.rows]]
-id = "feat-pad-remap-button"
-label = "Remap any control to any other"
-medius = "TRANSFORM"
-note = "A haptic can only be the source"
-
-[[tables.rows]]
-id = "feat-pad-remap-swap"
-label = "Swap two controls"
-medius = "TRANSFORM"
 
 [[tables]]
 section = "feat-pads"
@@ -683,7 +668,7 @@ medius = "MOVE"
 id = "feat-pad-steam"
 label = "Steam Controller (2015 and 2026)"
 medius = "MOVE"
-note = "A dongle or puck needs imperfect clones on"
+note = "A dongle or puck needs imperfect clones on. The puck is untested"
 
 [[tables]]
 section = "feat-observe"
