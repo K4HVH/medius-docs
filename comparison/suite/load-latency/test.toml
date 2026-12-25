@@ -23,7 +23,7 @@ unit = "ms"
 better = "lower"
 stat = "p50"
 layer = "wire"
-n = "40 per row, 3 runs"
+n = "40 per row"
 commands = { stock = "km.left", medius = "INJECT" }
 resolution = 0.001
 
@@ -73,7 +73,7 @@ unit = "ms"
 better = "lower"
 stat = "p50"
 layer = "wire"
-n = "40 per row, 3 runs"
+n = "40 per row"
 commands = { stock = "km.down", medius = "INJECT" }
 resolution = 0.001
 

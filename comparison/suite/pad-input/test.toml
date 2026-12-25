@@ -30,7 +30,7 @@ key = "Command"
 unit = "reports"
 better = "higher"
 layer = "wire"
-n = "4 pads, 1.2 s each a run, 3 runs"
+n = "4 pads, 1.2 s each"
 
 [[tables.rows]]
 id = "pass-pad-job-stick"
@@ -104,7 +104,7 @@ key = "Pad"
 unit = "reports"
 better = "higher"
 layer = "wire"
-n = "9 commands, 1.2 s each a run, 3 runs"
+n = "9 commands, 1.2 s each"
 
 [[tables.rows]]
 id = "pass-pad-jobs-xinput"
@@ -139,7 +139,7 @@ key = "Pad"
 unit = "reports"
 better = "higher"
 layer = "wire"
-n = "3 runs of 10 s"
+n = "10 s"
 
 [[tables.rows]]
 id = "pass-pad-whole-idle-xinput"
@@ -174,7 +174,7 @@ key = "Pad"
 unit = "gaps"
 better = "lower"
 layer = "wire"
-n = "3 runs of 10 s"
+n = "10 s"
 
 [[tables.rows]]
 id = "pass-pad-uneven-idle-xinput"
@@ -205,7 +205,7 @@ key = "Pad"
 unit = "reports"
 better = "higher"
 layer = "wire"
-n = "3 runs of 10 s"
+n = "10 s"
 commands = { stock = "km.controller_state", medius = "MOVE" }
 
 [[tables.rows]]
@@ -241,7 +241,7 @@ key = "Pad"
 unit = "gaps"
 better = "lower"
 layer = "wire"
-n = "3 runs of 10 s"
+n = "10 s"
 commands = { stock = "km.controller_state", medius = "MOVE" }
 
 [[tables.rows]]

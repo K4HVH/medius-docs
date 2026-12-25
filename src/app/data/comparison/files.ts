@@ -28,7 +28,6 @@ export function comparisonFiles(): Map<string, string | Uint8Array> {
           .map((d) => ({ ...d, rows: d.rows.filter((r) => p.categories.includes(placeOf(r)?.category.id ?? '')) }))
           .filter((d) => d.rows.length),
         pending: RESULTS.pending.filter((x) => p.categories.includes(x.category)),
-        once: RESULTS.once,
       }),
     );
   }

@@ -70,7 +70,7 @@ key = "Lock and injection"
 unit = "counts"
 better = "higher"
 layer = "evdev"
-n = "10 s of injection per row, 3 runs"
+n = "10 s of injection per row"
 commands = { stock = "km.move", medius = "MOVE" }
 
 [[tables.rows]]

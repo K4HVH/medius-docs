@@ -73,13 +73,12 @@ describe('the Method page comparison tool', () => {
     expect(text).toContain('unplugged for 3 s and plugged back in, and waits for Enter');
   });
 
-  it('names the tests that can leave stock one command behind, how often they run there, and how to leave them out', () => {
+  it('names the tests that can leave stock one command behind, and how to leave them out', () => {
     const callout = show().querySelector('section#tool-run .callout')!;
     const ids = [...callout.querySelectorAll('code')].map((c) => c.textContent).filter((t) => !t!.startsWith('--'));
     expect(ids).toEqual(NO_SIM.filter((t) => t.jams_stock).map((t) => t.id));
     expect(ids.length).toBeGreaterThan(0);
     const text = callout.textContent!.replace(/\s+/g, ' ');
-    expect(text).toContain('Each runs once on stock unless --stock-jam-runs asks for more.');
     expect(text).toContain('--test');
   });
 

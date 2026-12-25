@@ -23,7 +23,7 @@ unit = "ms"
 better = "lower"
 stat = "p50"
 layer = "wire"
-n = "100 commands per row, 3 runs"
+n = "100 commands per row"
 commands = { stock = "km.wheel", medius = "MOVE" }
 resolution = 0.001
 

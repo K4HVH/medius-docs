@@ -85,7 +85,7 @@ unit = "ms"
 better = "lower"
 stat = "p50"
 layer = "evdev"
-n = "50 a run, 3 runs"
+n = "50"
 commands = { stock = "km.controller_state", medius = "MOVE(NOW)" }
 resolution = 0.01
 
@@ -117,7 +117,7 @@ unit = "ms"
 better = "lower"
 stat = "p50"
 layer = "evdev"
-n = "50 a run, 3 runs"
+n = "50"
 commands = { stock = "km.controller_state", medius = "MOVE(NOW)" }
 resolution = 0.01
 
@@ -149,7 +149,7 @@ unit = "ms"
 better = "lower"
 stat = "p50"
 layer = "evdev"
-n = "50 a run, 3 runs"
+n = "50"
 commands = { stock = "km.controller_state", medius = "INJECT" }
 resolution = 0.01
 
@@ -175,7 +175,7 @@ unit = "us"
 section = "pass-pads"
 order = 6
 kind = "outcome"
-label = "Stick and button commands reaching the PC, 200 a run"
+label = "Stick and button commands reaching the PC, of 200"
 key = "Pad"
 commands = { stock = "km.controller_state", medius = "MOVE(NOW), INJECT" }
 outcomes = ["All arrive", "Some lost"]

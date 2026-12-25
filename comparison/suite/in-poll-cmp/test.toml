@@ -85,7 +85,7 @@ label = "Polls while unread"
 key = "Endpoint"
 unit = "/s"
 better = "lower"
-n = "2 s before and 2 s after reading, 3 runs"
+n = "2 s before and 2 s after reading"
 resolution = 0.1
 
 [[tables.rows]]

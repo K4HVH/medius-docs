@@ -24,7 +24,7 @@ label = "Counter values skipped"
 key = "Endpoint"
 unit = "values"
 better = "lower"
-n = "8,000 reports per interrupt endpoint, 48,000 bulk packets, 3 runs"
+n = "8,000 reports per interrupt endpoint, 48,000 bulk packets"
 resolution = 1
 
 [[tables.rows]]
@@ -51,7 +51,7 @@ key = "Endpoint"
 unit = "/s"
 better = "higher"
 layer = "host"
-n = "20,000 packets a run, 3 runs"
+n = "20,000 packets"
 resolution = 0.1
 
 [[tables.rows]]

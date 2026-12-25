@@ -71,7 +71,7 @@ key = "Request"
 unit = "µs"
 better = "lower"
 layer = "wire"
-n = "200 requests a run, 3 runs"
+n = "200 requests"
 resolution = 0.1
 
 [[tables.rows]]

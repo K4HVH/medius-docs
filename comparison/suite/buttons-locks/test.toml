@@ -72,7 +72,7 @@ unit = "ms"
 better = "lower"
 stat = "p50"
 layer = "wire"
-n = "20 locks a run, 3 runs"
+n = "20 locks"
 commands = { stock = "km.lock_mx", medius = "LOCK" }
 resolution = 0.001
 
@@ -92,7 +92,7 @@ unit = "ms"
 better = "lower"
 stat = "p50"
 layer = "wire"
-n = "20 locks a run, 3 runs"
+n = "20 locks"
 commands = { stock = "km.lock_mx", medius = "LOCK" }
 resolution = 0.01
 

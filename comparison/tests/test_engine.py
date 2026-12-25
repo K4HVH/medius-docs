@@ -406,17 +406,6 @@ def test_a_failed_test_says_so_and_how_to_run_it_again(tmp_path, capsys):
     assert f"--resume {path.stem}" in err
 
 
-def test_a_test_that_jams_stock_runs_the_stock_jam_count_on_stock_only(tmp_path):
-    import dataclasses
-    suite = load_suite(FIXTURES)
-    suite["fake-test"] = dataclasses.replace(suite["fake-test"], jams_stock=True)
-    paths = Engine(entry="sim", bench=FakeBench(), devices=FakeDevices(),
-                   boxes={"stock": FakeBox("stock"), "medius": FakeBox("medius")}, suite=suite,
-                   out_dir=tmp_path).run(Selection(tests=["fake-test"]), runs=3, stock_jam_runs=1)
-    assert len(load(paths, "stock")["tests"]["fake-test"]["runs"]) == 1
-    assert len(load(paths, "medius")["tests"]["fake-test"]["runs"]) == 3
-
-
 def test_a_test_can_ask_for_a_power_cycle_of_a_stock_box_that_is_not_behind(tmp_path, monkeypatch):
     import dataclasses
     from medius_compare.power import PowerCycleFailed

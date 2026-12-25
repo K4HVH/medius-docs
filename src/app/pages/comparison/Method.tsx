@@ -100,12 +100,11 @@ const Method: Component = () => (
             <tr><td>Row</td><td>One condition, run on both boxes with the same test, settings, sample size and timing layer</td></tr>
             <tr><td>Table</td><td>One quantity in one unit</td></tr>
             <tr><td>Time</td><td>The median (p50), unless the table names another statistic</td></tr>
-            <tr><td>Range</td><td>Lowest to highest over the runs. The fainter part of a bar spans it</td></tr>
-            <tr><td>Count</td><td>A count of a total adds up the box's runs: 3, or 1 where stock runs a test once</td></tr>
+            <tr><td>Range</td><td>Lowest to highest over the tries. The fainter part of a bar spans it</td></tr>
             <tr><td>Bar</td><td>Drawn to the largest value in its table, or in its row on the Overview</td></tr>
             <tr><td>Result</td><td>The box ahead, worked out from the values. The box behind is dimmed</td></tr>
             <tr><td>Faithful</td><td>If a test records native behaviour, the box that matches it is ahead</td></tr>
-            <tr><td>Equal</td><td>The outcomes match, or the gap between the two measures is within their noise. Each box's runs are pooled, weighing each run's sampling error and the spread between runs. A box leads only past Student's t for the runs' degrees of freedom: 2.78 standard errors with 3 runs a box, 4.30 where a box ran once and takes the other's spread between runs. A count of a total is equal where the two ranges overlap</td></tr>
+            <tr><td>Equal</td><td>Outcomes that match, times and rates within 10% of each other, ranges that overlap, and counts that are the same</td></tr>
             <tr><td>Differs</td><td>The boxes behave differently. Neither is better, or no test shows which is faithful</td></tr>
             <tr><td>Defect</td><td>A fault that reproduces, marked on its row and listed on the Overview</td></tr>
           </tbody>
@@ -258,8 +257,7 @@ const Method: Component = () => (
             )}
           </For>{' '}
           can leave the box's parser one command behind until a power cycle (
-          <A href="/comparison/control-link">Control link</A>). Each runs once on stock unless{' '}
-          <code>--stock-jam-runs</code> asks for more. When one leaves the parser behind, the tool asks for both the
+          <A href="/comparison/control-link">Control link</A>). When one leaves the parser behind, the tool asks for both the
           box's cables to be unplugged for 3 s and plugged back in, and waits for Enter. A full run takes ~{CYCLES.inside}-
           {CYCLES.inside + JAMS.length} power cycles: our stock run needed {CYCLES.inside} inside{' '}
           {WORDS[CYCLES.tests] ?? CYCLES.tests} of these tests, and each can need one more after it. To leave these

@@ -72,7 +72,7 @@ describe('a measure', () => {
     };
     const hold: MeasureTable = {
       kind: 'measure', label: 'Hold', key: 'Click', unit: 'ms', better: 'nearer',
-      rows: [{ id: 'b', label: 'The box', stock: { value: 49.9, src }, medius: { value: 50.3, src }, target: 50 }],
+      rows: [{ id: 'b', label: 'The box', stock: { value: 49.9, src }, medius: { value: 57.3, src }, target: 50 }],
     };
     const items = [rate, hold].map((t) => ({ table: t, row: t.rows[0] }));
     const el = show(() => <PairTable key="Test" items={items} scale="row" defects={[]} />);

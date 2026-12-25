@@ -21,7 +21,7 @@ key = "Endpoint"
 unit = "/s"
 better = "higher"
 layer = "host"
-n = "2 rounds of 3 s a run, 3 runs"
+n = "2 rounds of 3 s"
 resolution = 0.1
 
 [[tables.rows]]

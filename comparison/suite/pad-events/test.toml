@@ -19,7 +19,7 @@ unit = "ms"
 better = "lower"
 stat = "p50"
 layer = "emulator"
-n = "3 runs of 24 s"
+n = "24 s"
 resolution = 0.01
 
 [[tables.rows]]
@@ -39,7 +39,7 @@ unit = "ms"
 better = "lower"
 stat = "p50"
 layer = "emulator"
-n = "3 runs of 24 s"
+n = "24 s"
 resolution = 0.01
 
 [[tables.rows]]
@@ -64,7 +64,7 @@ unit = "ms"
 better = "lower"
 stat = "p95"
 layer = "emulator"
-n = "3 runs of 24 s"
+n = "24 s"
 resolution = 0.01
 
 [[tables.rows]]
@@ -88,7 +88,7 @@ key = "Change"
 unit = "changes"
 better = "higher"
 layer = "emulator"
-n = "3 runs of 24 s"
+n = "24 s"
 
 [[tables.rows]]
 id = "pass-pad-event-seen-button"

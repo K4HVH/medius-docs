@@ -10,20 +10,24 @@ export function span(v: Value): [number, number] {
   return [x, x];
 }
 
+// How far apart two times or rates have to be before one box is ahead, as a share of the smaller.
+const MARGIN = 0.1;
+const TIMED = new Set(['ms', 'µs', 's', '/s']);
+
 const gap = ([lo, hi]: [number, number], [to, th]: [number, number]) => Math.max(0, lo - th, to - hi);
 
 export function resultOf(table: Table, row: PairRow): Result {
   if (table.kind === 'measure') {
     if (!table.better) return null;
-    const { stock, medius, native, target, result } = row as MeasureRow;
-    if (result) return result;
+    const { stock, medius, native, target } = row as MeasureRow;
     const [sl, sh] = span(stock);
     const [ml, mh] = span(medius);
-    if (sl <= mh && ml <= sh) return 'equal';
+    const near = TIMED.has(table.unit) ? MARGIN * Math.min(Math.abs(sh), Math.abs(mh)) : 0;
+    if (gap([sl, sh], [ml, mh]) <= near) return 'equal';
     if (table.better === 'nearer') {
       const aim: [number, number] = native ? span(native) : [target!, target!];
       const [s, m] = [gap([sl, sh], aim), gap([ml, mh], aim)];
-      return s === m ? 'equal' : s < m ? 'stock' : 'medius';
+      return Math.abs(s - m) <= near ? 'equal' : s < m ? 'stock' : 'medius';
     }
     return (sh < ml) === (table.better === 'lower') ? 'stock' : 'medius';
   }

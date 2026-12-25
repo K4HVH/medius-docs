@@ -26,8 +26,6 @@ export interface MeasureRow extends RowBase {
   // native: the test on the real device plugged straight into the PC; target: a number the test's design sets.
   native?: Value;
   target?: number;
-  // The box ahead, or equal, by the Method page's rule (lead.ts).
-  result?: Box | 'equal';
 }
 export interface OutcomeRow extends RowBase {
   stock: Outcome;
@@ -118,13 +116,11 @@ export interface Pending {
 }
 
 export interface Results {
-  format: 2;
+  format: 3;
   firmware: Record<Box, string>;
   rig: string;
   layers: Record<string, string>;
   categories: Category[];
   defects: Defect[];
   pending: Pending[];
-  // Tests the tool runs once on stock unless asked for more.
-  once: string[];
 }

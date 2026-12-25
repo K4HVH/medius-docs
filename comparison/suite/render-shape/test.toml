@@ -26,7 +26,7 @@ key = "Counts per move"
 unit = "reports"
 better = "lower"
 layer = "wire"
-n = "40 moves a run, mouse resting, 3 runs"
+n = "40 moves, mouse resting"
 commands = { stock = "km.move", medius = "MOVE" }
 resolution = 1
 
@@ -52,7 +52,7 @@ kind = "settings"
 label = "Each smoothing setting"
 key = "Setting"
 layer = "wire"
-n = "40 moves still and 100 moving a run, 3 runs"
+n = "40 moves still and 100 moving"
 resolution = 0.001
 
 [[tables.columns]]

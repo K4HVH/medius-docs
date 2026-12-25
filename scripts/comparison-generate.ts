@@ -68,8 +68,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const out = arg('--out', join(ROOT, 'src/app/data/comparison/results.json'));
   const tool = join(dirname(out), 'tool.json');
   const input = readInput(runsDir);
-  const { results, varied, faults } = generate(input);
-  for (const v of varied) console.log(`varied across runs: ${v}`);
+  const { results, faults } = generate(input);
   if (faults.length) {
     for (const f of faults) console.error(f);
     console.error(`${faults.length} faults; ${out} and ${tool} not written`);

@@ -61,7 +61,7 @@ rows = ["inj-raw-stream"]
 [[defects]]
 id = "pass-stock-pause-skips"
 box = "stock"
-text = "When the PC pauses reading an interrupt endpoint, stock drops reports: {row:pass-pause-skip-hid:stock} counter values skipped in a run's 8,000 reports on each endpoint. Natively, a report the PC hasn't taken stays in the real device."
+text = "When the PC pauses reading an interrupt endpoint, stock drops reports: {row:pass-pause-skip-hid:stock} counter values skipped in 8,000 reports on each endpoint. Natively, a report the PC hasn't taken stays in the real device."
 rows = ["pass-pause-skip-hid", "pass-pause-skip-vendor"]
 
 [[defects]]

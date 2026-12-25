@@ -17,7 +17,7 @@ label = "Endpoint 0 requests given the native reply"
 key = "Request"
 unit = "requests"
 better = "higher"
-n = "47 requests a run, 3 runs"
+n = "47 requests"
 
 [[tables.rows]]
 id = "devices-relay-ep0-reads"
@@ -105,7 +105,7 @@ label = "Second control endpoint requests given the native reply"
 key = "Request"
 unit = "requests"
 better = "higher"
-n = "49 requests a run, 3 runs"
+n = "49 requests"
 
 [[tables.rows]]
 id = "devices-relay-ep2-reads"

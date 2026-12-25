@@ -23,7 +23,7 @@ unit = "ms"
 better = "lower"
 stat = "p50"
 layer = "wire"
-n = "40 moves per row, 3 runs (1 on stock)"
+n = "40 moves per row"
 commands = { stock = "RAW_MOVE", medius = "MOVE(NOW)" }
 resolution = 0.001
 
@@ -48,7 +48,7 @@ key = "Mouse"
 unit = "counts"
 better = "higher"
 layer = "wire"
-n = "One stream of 200 moves a run, 3 runs (1 on stock)"
+n = "One stream of 200 moves"
 commands = { stock = "RAW_MOVE", medius = "MOVE(NOW)" }
 
 [[tables.rows]]

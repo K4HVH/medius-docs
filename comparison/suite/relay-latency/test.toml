@@ -31,7 +31,7 @@ unit = "ms"
 better = "lower"
 stat = "p50"
 layer = "emulator"
-n = "3 runs of 24 s"
+n = "24 s"
 resolution = 0.01
 
 [[tables.rows]]
@@ -69,7 +69,7 @@ unit = "ms"
 better = "lower"
 stat = "p95"
 layer = "emulator"
-n = "3 runs of 24 s"
+n = "24 s"
 resolution = 0.01
 
 [[tables.rows]]
@@ -106,7 +106,7 @@ unit = "ms"
 better = "lower"
 stat = "p99"
 layer = "emulator"
-n = "3 runs of 24 s"
+n = "24 s"
 resolution = 0.01
 
 [[tables.rows]]
@@ -143,7 +143,7 @@ unit = "µs"
 better = "lower"
 stat = "fastest"
 layer = "emulator"
-n = "3 runs of 24 s"
+n = "24 s"
 resolution = 1
 
 [[tables.rows]]

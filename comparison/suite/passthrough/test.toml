@@ -141,7 +141,7 @@ key = "Mouse"
 unit = "reports"
 better = "lower"
 layer = "wire"
-n = "3 runs of 15 s"
+n = "15 s"
 resolution = 1
 
 [[tables.rows]]
@@ -173,7 +173,7 @@ key = "Mouse"
 unit = "gaps"
 better = "lower"
 layer = "wire"
-n = "3 runs of 15 s"
+n = "15 s"
 resolution = 1
 
 [[tables.rows]]
@@ -205,7 +205,7 @@ key = "Mouse"
 unit = "reports"
 better = "lower"
 layer = "wire"
-n = "3 runs of 2 minutes"
+n = "2 minutes"
 resolution = 1
 
 [[tables.rows]]
@@ -222,7 +222,7 @@ key = "Mouse"
 unit = "gaps"
 better = "lower"
 layer = "wire"
-n = "3 runs of 2 minutes"
+n = "2 minutes"
 resolution = 1
 
 [[tables.rows]]
@@ -239,7 +239,7 @@ key = "Load"
 unit = "reports"
 better = "higher"
 layer = "wire"
-n = "3 runs of 15.5 s"
+n = "15.5 s"
 commands = { stock = "km.move", medius = "MOVE" }
 resolution = 1
 
@@ -257,7 +257,7 @@ key = "Mouse"
 unit = "reports"
 better = "lower"
 layer = "hidraw"
-n = "15,000 moves a run, 3 runs"
+n = "15,000 moves"
 commands = { stock = "km.move", medius = "MOVE" }
 resolution = 1
 
@@ -275,7 +275,7 @@ key = "Mouse and moves"
 unit = "counts"
 better = "higher"
 layer = "hidraw"
-n = "15,000 moves a run, 3 runs"
+n = "15,000 moves"
 commands = { stock = "km.move", medius = "MOVE" }
 
 [[tables.rows]]

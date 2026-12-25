@@ -51,7 +51,7 @@ key = "Endpoint"
 unit = "/s"
 better = "higher"
 layer = "host"
-n = "1,000 packets per endpoint, 3 runs"
+n = "1,000 packets per endpoint"
 resolution = 0.1
 
 [[tables.rows]]
@@ -93,7 +93,7 @@ key = "Endpoint"
 unit = "/s"
 better = "nearer"
 layer = "host"
-n = "100 packets per endpoint, 3 runs"
+n = "100 packets per endpoint"
 resolution = 0.1
 
 [[tables.rows]]

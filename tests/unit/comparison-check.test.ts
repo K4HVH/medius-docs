@@ -186,20 +186,9 @@ describe('checkResults', () => {
     expect(broken((d) => Object.assign(table(d), { stat: 'p95', label: 'Latency, p95' }))).toEqual([]);
   });
 
-  it('wants both boxes to cite the same number of runs', () => {
-    names(broken((d) => row(d).medius.src.push(ref('lat_medius.json', '/cells/2/p50', 'us'))), 'runs');
-    names(broken((d) => (row(d).stock = { value: 64.2, src: [ref('lat_stock_gl.json', '/cells/0/p50', 'us')] })), 'runs');
-  });
-
-  it('lets a test run once on stock cite one stock run beside three', () => {
-    const once = (d: Json, test: string) => {
-      d.once = ['raw-move'];
-      row(d).stock = { lo: 64.2, hi: 64.2, src: [ref('s.json', `/tests/${test}/runs/0/p50`, 'us')] };
-      row(d).medius.src = [0, 1, 2].map((k) => ref('m.json', `/tests/${test}/runs/${k}/p50`, 'us'));
-    };
-    expect(broken((d) => once(d, 'raw-move'))).toEqual([]);
-    names(broken((d) => once(d, 'replug-move')), 'runs');
-    names(broken((d) => (d.once = 'raw-move')), 'once');
+  it('wants both ends of a range to cite the same number of values', () => {
+    names(broken((d) => row(d).medius.src.push(ref('lat_medius.json', '/cells/2/p50', 'us'))), 'values');
+    names(broken((d) => (row(d).stock = { value: 64.2, src: [ref('lat_stock_gl.json', '/cells/0/p50', 'us')] })), 'values');
   });
 
   it('lets a sum add up any number of refs', () => {
@@ -209,7 +198,7 @@ describe('checkResults', () => {
   it('reads blank text and the format number as the Python check does', () => {
     names(broken((d) => (d.rig = '\ufeff')), 'rig');
     names(broken((d) => (d.rig = '\x1c')), 'rig');
-    expect(broken((d) => (d.format = 2.0))).toEqual([]);
+    expect(broken((d) => (d.format = 3.0))).toEqual([]);
   });
 
   it('reads a settings value only from the row itself', () => {

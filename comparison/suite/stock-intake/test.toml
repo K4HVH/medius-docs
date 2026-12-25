@@ -18,7 +18,7 @@ key = "Moves in the write"
 unit = "counts"
 better = "higher"
 layer = "evdev"
-n = "One write per row in each of 3 runs (1 on stock)"
+n = "One write per row"
 commands = { stock = "MOVE (0x18)", medius = "MOVE" }
 
 [[tables.rows]]
@@ -75,7 +75,6 @@ label = "Parser after one write of binary moves"
 key = "Write"
 commands = { stock = "MOVE (0x18)", medius = "MOVE" }
 outcomes = ["In step", "Sometimes one command behind until a power cycle", "One command behind until a power cycle"]
-varies = "Sometimes one command behind until a power cycle"
 
 [[tables.rows]]
 id = "link-write-parser-29"
@@ -96,7 +95,7 @@ key = "Moves/s"
 unit = "counts"
 better = "higher"
 layer = "wire"
-n = "One stream per row in each of 3 runs (1 on stock)"
+n = "One stream per row"
 commands = { stock = "MOVE (0x18)", medius = "MOVE" }
 
 [[tables.rows]]
@@ -138,12 +137,12 @@ key = "Moves/s"
 unit = "counts"
 better = "higher"
 layer = "wire"
-n = "Three 2 s tries in each of 3 runs (1 on stock)"
+n = "Three 2 s tries"
 commands = { stock = "km.move", medius = "MOVE" }
 
 [[tables.rows]]
 id = "link-fast-text-8000"
-label = "8,000/s, 3 tries a run"
+label = "8,000/s, 3 tries"
 ptr = ["/results/19/delivered", "/results/20/delivered", "/results/21/delivered"]
 of = 16000
 
@@ -155,7 +154,6 @@ label = "Parser after 2 s of fast moves"
 key = "Moves"
 commands = { stock = "MOVE (0x18), km.move", medius = "MOVE" }
 outcomes = ["In step", "Sometimes one command behind until a power cycle", "One command behind until a power cycle"]
-varies = "Sometimes one command behind until a power cycle"
 
 [[tables.rows]]
 id = "link-fast-parser-10000"
@@ -174,5 +172,5 @@ ptr = "/outcomes/link-fast-parser-20000"
 
 [[tables.rows]]
 id = "link-fast-parser-text-8000"
-label = "8,000 text moves/s, 3 tries a run"
+label = "8,000 text moves/s, 3 tries"
 ptr = "/outcomes/link-fast-parser-text-8000"

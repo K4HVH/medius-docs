@@ -17,7 +17,7 @@ label = "Requests given the native reply"
 key = "Device stack"
 unit = "requests"
 better = "higher"
-n = "316 requests per stack a run, 3 runs"
+n = "316 requests per stack"
 
 [[tables.rows]]
 id = "devices-ep0-stack-permissive"

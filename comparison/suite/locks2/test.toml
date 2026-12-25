@@ -43,7 +43,7 @@ unit = "ms"
 better = "lower"
 stat = "p50"
 layer = "wire"
-n = "10 locks per row, 3 runs"
+n = "10 locks per row"
 resolution = 0.0001
 
 [[tables.rows]]
@@ -86,7 +86,7 @@ unit = "ms"
 better = "lower"
 stat = "p50"
 layer = "wire"
-n = "10 locks per row, 3 runs"
+n = "10 locks per row"
 resolution = 0.001
 
 [[tables.rows]]

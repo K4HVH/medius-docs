@@ -1,8 +1,8 @@
-// A small results file in format 2 that passes the check: the base the comparison tests break or render.
+// A small results file in format 3 that passes the check: the base the comparison tests break or render.
 export const ref = (file: string, ptr: string, unit?: string) => (unit ? { file, ptr, unit } : { file, ptr });
 
 export const GOOD = {
-  format: 2,
+  format: 3,
   firmware: { stock: 'V4.094', medius: '3.4.6' },
   rig: 'Two boxes side by side, each fed by a USB device emulator',
   layers: { wire: 'USB packets on the bus, read with usbmon', evdev: "The kernel's input event times" },
@@ -124,5 +124,4 @@ export const GOOD = {
   ],
   defects: [{ id: 'fresh-clone', box: 'stock', text: 'No injection until the device has reported.', rows: ['move-cold'] }],
   pending: [{ id: 'raw-move', category: 'injection', test: 'Stock RAW_MOVE', needs: 'A run on the stock box' }],
-  once: [],
 };

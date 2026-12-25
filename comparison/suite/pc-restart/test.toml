@@ -23,7 +23,7 @@ unit = "s"
 better = "lower"
 stat = "min to max"
 layer = "host"
-n = "5 cycles a run, 3 runs"
+n = "5 cycles"
 resolution = 0.001
 
 [[tables.rows]]
@@ -65,7 +65,7 @@ unit = "ms"
 better = "lower"
 stat = "min to max"
 layer = "evdev"
-n = "5 cycles each a run, 3 runs"
+n = "5 cycles each"
 commands = { stock = "km.move_now", medius = "MOVE(NOW)" }
 resolution = 0.01
 

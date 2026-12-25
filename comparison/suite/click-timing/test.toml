@@ -18,7 +18,7 @@ key = "Timed by"
 unit = "ms"
 better = "nearer"
 layer = "wire"
-n = "5 sets of 10 clicks a run, 3 runs"
+n = "5 sets of 10 clicks"
 commands = { stock = "km.click", medius = "CLIP" }
 resolution = 0.1
 
@@ -45,7 +45,7 @@ key = "Timed by"
 unit = "ms"
 better = "nearer"
 layer = "wire"
-n = "5 sets of 10 clicks a run, 3 runs"
+n = "5 sets of 10 clicks"
 commands = { stock = "km.click", medius = "CLIP" }
 resolution = 0.1
 
@@ -87,7 +87,7 @@ key = "String"
 unit = "ms"
 better = "lower"
 layer = "wire"
-n = "5 strings a run, 3 runs"
+n = "5 strings"
 commands = { stock = "km.string", medius = "CLIP" }
 resolution = 0.1
 

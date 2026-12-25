@@ -18,7 +18,7 @@ key = "Hold"
 unit = "ms"
 better = "nearer"
 layer = "wire"
-n = "10 holds a run, 3 runs"
+n = "10 holds"
 commands = { stock = "km.controller", medius = "CLIP, INJECT" }
 resolution = 0.1
 
@@ -52,7 +52,7 @@ key = "Hold"
 unit = "ms"
 better = "nearer"
 layer = "wire"
-n = "10 holds a run, 3 runs"
+n = "10 holds"
 commands = { stock = "km.controller", medius = "CLIP, INJECT" }
 resolution = 0.1
 
@@ -86,7 +86,7 @@ key = "Hold"
 unit = "holds"
 better = "higher"
 layer = "wire"
-n = "10 holds a run, 3 runs"
+n = "10 holds"
 commands = { stock = "km.controller", medius = "CLIP, INJECT" }
 
 [[tables.rows]]

@@ -31,7 +31,7 @@ unit = "ms"
 better = "lower"
 stat = "p50"
 layer = "wire"
-n = "200 moves a run, 3 runs"
+n = "200 moves"
 commands = { stock = "km.move", medius = "MOVE" }
 resolution = 0.01
 
@@ -63,7 +63,7 @@ unit = "ms"
 better = "lower"
 stat = "p95"
 layer = "wire"
-n = "200 moves a run, 3 runs"
+n = "200 moves"
 commands = { stock = "km.move", medius = "MOVE" }
 resolution = 0.01
 
@@ -95,7 +95,7 @@ unit = "ms"
 better = "lower"
 stat = "p50"
 layer = "wire"
-n = "200 moves a run, 3 runs"
+n = "200 moves"
 commands = { stock = "km.move_now", medius = "MOVE(NOW)" }
 resolution = 0.001
 
@@ -145,7 +145,7 @@ unit = "ms"
 better = "lower"
 stat = "p95"
 layer = "wire"
-n = "200 moves a run, 3 runs"
+n = "200 moves"
 commands = { stock = "km.move_now", medius = "MOVE(NOW)" }
 resolution = 0.01
 
@@ -194,7 +194,7 @@ key = "Mouse and move"
 unit = "moves"
 better = "higher"
 layer = "evdev"
-n = "200 moves a run, 3 runs"
+n = "200 moves"
 commands = { stock = "km.move", medius = "MOVE" }
 
 [[tables.rows]]
@@ -242,7 +242,7 @@ key = "Mouse and move"
 unit = "moves"
 better = "higher"
 layer = "evdev"
-n = "200 moves a run, 3 runs"
+n = "200 moves"
 commands = { stock = "km.move", medius = "MOVE" }
 
 [[tables.rows]]
@@ -291,7 +291,7 @@ unit = "ms"
 better = "lower"
 stat = "p95"
 layer = "evdev"
-n = "200 moves a run, 3 runs"
+n = "200 moves"
 commands = { stock = "km.move", medius = "MOVE" }
 resolution = 0.01
 

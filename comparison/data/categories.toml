@@ -76,7 +76,7 @@ about = "Requests and reports the PC sent the real device, through its clone."
 [[categories.sections]]
 id = "pass-boot"
 title = "Boot protocol requests"
-about = "The PC sends SET_PROTOCOL(boot) and SET_IDLE(0) to both HID interfaces of a gaming mouse, GET_PROTOCOL to both, reads the mouse for 0.5 s, then sends SET_PROTOCOL(report), as a host's HID driver sets up a boot device. 100 tries a run, each request given 1 s. Reports from before the switch are counted in the first 20 tries."
+about = "The PC sends SET_PROTOCOL(boot) and SET_IDLE(0) to both HID interfaces of a gaming mouse, GET_PROTOCOL to both, reads the mouse for 0.5 s, then sends SET_PROTOCOL(report), as a host's HID driver sets up a boot device. 100 tries, each request given 1 s. Reports from before the switch are counted in the first 20 tries."
 
 [[categories.sections]]
 id = "pass-device-pc"
@@ -160,7 +160,7 @@ about = "Moves in 8 directions, sparse, streamed and wider than the report's fie
 [[categories.sections]]
 id = "inj-fresh-clone"
 title = "Move into a new clone"
-about = "A move and a click sent right after the box cloned a new device, 3 tries of each a run."
+about = "A move and a click sent right after the box cloned a new device, 3 tries of each."
 
 [[categories.sections]]
 id = "inj-wheel-pan"
@@ -179,7 +179,7 @@ title = "Control link"
 [[categories.sections]]
 id = "link-queries"
 title = "Query round trip"
-about = "A program sent each box 3,000 queries one at a time, in each of 3 runs, timed on the PC's USB bus, beside a still mouse."
+about = "A program sent each box 3,000 queries one at a time, timed on the PC's USB bus, beside a still mouse."
 
 [[categories.sections]]
 id = "link-paced-rest"
@@ -214,7 +214,7 @@ about = "One-count binary moves into a still mouse, written in clumps every 16 m
 [[categories.sections]]
 id = "link-malformed"
 title = "Malformed input"
-about = "Malformed input sent to each box, then a valid move. Each case was tried once a run: 3 runs on Medius, 1 on stock."
+about = "Malformed input sent to each box, then a valid move. Each case was tried once."
 
 [[categories]]
 id = "input"
@@ -233,7 +233,7 @@ about = "A native key or button held while each box injected another key, or inj
 [[categories.sections]]
 id = "input-buttons-keys"
 title = "Buttons, modifiers and key rolls"
-about = "The right, middle and side buttons clicked 20 times each, a 4-button chord, each modifier held over a J press, and keys rolled down and up 25 ms apart, on a mouse, a boot keyboard and an NKRO keyboard. The chord, modifiers and rolls are repeated 5 times a run."
+about = "The right, middle and side buttons clicked 20 times each, a 4-button chord, each modifier held over a J press, and keys rolled down and up 25 ms apart, on a mouse, a boot keyboard and an NKRO keyboard. The chord, modifiers and rolls are repeated 5 times."
 
 [[categories.sections]]
 id = "input-lock-leak"
@@ -243,7 +243,7 @@ about = "Each box held a lock for 10 s against native motion and clicks. On the 
 [[categories.sections]]
 id = "input-box-timed"
 title = "Clicks and typing timed by the box"
-about = "Ten 50 ms clicks and a 30-character string timed by the box (stock's km.click and km.string, a Medius clip), against the same clicks timed by the PC. Each is played 5 times a run, read off the PC's USB bus."
+about = "Ten 50 ms clicks and a 30-character string timed by the box (stock's km.click and km.string, a Medius clip), against the same clicks timed by the PC. Each is played 5 times, read off the PC's USB bus."
 
 [[categories.sections]]
 id = "input-typing-long"
@@ -253,7 +253,7 @@ about = "300 characters with capitals, digits and symbols, typed by the PC as ke
 [[categories.sections]]
 id = "input-stream-start"
 title = "State at the start of an event stream"
-about = "A program opened a stream of native input 0.2 s after a button, key or stick was already held on the real device, 5 times a run each. An event before the release that says the control is held is its state at the start. Without one, the program first hears of the control when it changes. Stock's API reference doesn't say what its streams start with."
+about = "A program opened a stream of native input 0.2 s after a button, key or stick was already held on the real device, 5 times each. An event before the release that says the control is held is its state at the start. Without one, the program first hears of the control when it changes. Stock's API reference doesn't say what its streams start with."
 
 [[categories]]
 id = "recovery"
@@ -267,7 +267,7 @@ about = "A program held a button or key through each box (stock km.left and km.d
 [[categories.sections]]
 id = "recovery-replug"
 title = "Replug"
-about = "The real device was unplugged and plugged back in, 10 times a run."
+about = "The real device was unplugged and plugged back in 10 times."
 
 [[categories.sections]]
 id = "recovery-pc-restart"
@@ -277,7 +277,7 @@ about = "The PC turned the clone's port off for 3 s (as a restart does) or uncon
 [[categories.sections]]
 id = "recovery-pc-sleep"
 title = "PC sleep"
-about = "The PC put each clone to sleep 3 times a run."
+about = "The PC put each clone to sleep 3 times."
 
 [[categories]]
 id = "features"

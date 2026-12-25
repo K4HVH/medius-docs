@@ -22,7 +22,7 @@ key = "Keyboard"
 unit = "reports"
 better = "lower"
 layer = "wire"
-n = "3 runs of 15 s"
+n = "15 s"
 resolution = 1
 
 [[tables.rows]]

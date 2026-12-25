@@ -6,7 +6,7 @@ const BOXES = ['stock', 'medius'] as const;
 const KINDS = ['measure', 'outcome', 'feature', 'settings'];
 const TIME = new Set(['us', 'µs', 'ms', 's']);
 
-const TOP = new Set(['format', 'firmware', 'rig', 'layers', 'categories', 'defects', 'pending', 'once']);
+const TOP = new Set(['format', 'firmware', 'rig', 'layers', 'categories', 'defects', 'pending']);
 const CATEGORY = new Set(['id', 'title', 'sections']);
 const SECTION = new Set(['id', 'title', 'about', 'tables']);
 const TABLE: Record<string, Set<string>> = {
@@ -15,7 +15,7 @@ const TABLE: Record<string, Set<string>> = {
   feature: new Set(['kind', 'label', 'key', 'rows', 'ranked']),
   settings: new Set(['kind', 'label', 'key', 'rows', 'columns', 'layer', 'n']),
 };
-const ROW = new Set(['id', 'label', 'stock', 'medius', 'note', 'native', 'target', 'result']);
+const ROW = new Set(['id', 'label', 'stock', 'medius', 'note', 'native', 'target']);
 const SETTINGS_ROW = new Set(['id', 'box', 'label', 'default', 'values']);
 const COLUMN = new Set(['id', 'label', 'unit', 'better']);
 const VALUE = new Set(['value', 'lo', 'hi', 'of', 'src']);
@@ -106,12 +106,9 @@ export function checkResults(d: unknown): string[] {
   };
 
   if (!fields(d, TOP, 'file')) return faults;
-  if (d.format !== 2) fault('file', `format must be 2, not ${JSON.stringify(d.format)}`);
+  if (d.format !== 3) fault('file', `format must be 3, not ${JSON.stringify(d.format)}`);
   if (fields(d.firmware, new Set(BOXES), 'firmware')) for (const b of BOXES) text(d.firmware, b, `firmware.${b}`);
   text(d, 'rig', 'rig');
-  const once = new Set(listed(d, 'once', 'once', true).filter((t): t is string => typeof t === 'string'));
-  if (Array.isArray(d.once) && d.once.some((t) => typeof t !== 'string')) fault('once', 'must list test ids');
-  const testOf = (r: unknown) => (isObj(r) && typeof r.ptr === 'string' ? /^\/tests\/([^/]+)\/runs\//.exec(r.ptr)?.[1] : undefined);
   const layers = isObj(d.layers) ? d.layers : {};
   if (!isObj(d.layers)) fault('layers', 'must be an object');
   for (const [k, v] of Object.entries(layers)) {
@@ -215,18 +212,12 @@ export function checkResults(d: unknown): string[] {
               else fault(rw, 'native belongs only to a measure table');
             }
           }
-          if ('result' in r) {
-            if (kind !== 'measure' || !t.better) fault(rw, 'result belongs only to a measure table that ranks its rows');
-            else if (r.result !== 'stock' && r.result !== 'medius' && r.result !== 'equal') fault(rw, 'result must be stock, medius or equal');
-            else if (isObj(r.stock) && 'of' in r.stock) fault(rw, 'a count of a total is ranked by its ranges, not a result');
-          }
           if (kind === 'measure' && isObj(r.stock) && isObj(r.medius)) {
             const [s, m] = [r.stock, r.medius];
             if ('of' in s !== 'of' in m) fault(rw, 'of must be on both cells or neither');
-            // A range cites one ref per run, a sum cites its parts, so only ranges need matching counts.
-            const onceOnStock = Array.isArray(s.src) && s.src.length === 1 && once.has(testOf(s.src[0]) ?? '');
-            if (('lo' in s || 'lo' in m) && Array.isArray(s.src) && Array.isArray(m.src) && s.src.length !== m.src.length && !onceOnStock)
-              fault(rw, `the boxes cite ${s.src.length} and ${m.src.length} runs: each box gets the same number`);
+            // A range cites one ref per value, a sum cites its parts, so only ranges need matching counts.
+            if (('lo' in s || 'lo' in m) && Array.isArray(s.src) && Array.isArray(m.src) && s.src.length !== m.src.length)
+              fault(rw, `the boxes cite ${s.src.length} and ${m.src.length} values: each box gets the same number`);
           }
           for (const b of BOXES) {
             if (!(b in r)) fault(rw, `${b} is missing`);

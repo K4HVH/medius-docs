@@ -26,7 +26,7 @@ key = "Device"
 unit = "counts"
 better = "higher"
 layer = "evdev"
-n = "3 tries of 10 counts a run, 3 runs"
+n = "3 tries of 10 counts"
 commands = { stock = "km.move_now", medius = "MOVE(NOW)" }
 
 [[tables.rows]]
@@ -51,7 +51,7 @@ of = 10
 section = "inj-fresh-clone"
 order = 2
 kind = "outcome"
-label = "Clicks arriving within 1 s, 3 tries a run"
+label = "Clicks arriving within 1 s, 3 tries"
 key = "Device"
 outcomes = ["All arrive", "Some arrive", "All lost"]
 

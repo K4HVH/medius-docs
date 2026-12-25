@@ -19,7 +19,7 @@ unit = "µs"
 better = "lower"
 stat = "p50"
 layer = "wire"
-n = "3,000 queries a run, 3 runs"
+n = "3,000 queries"
 resolution = 1
 
 [[tables.rows]]
@@ -44,7 +44,7 @@ unit = "µs"
 better = "lower"
 stat = "p95"
 layer = "wire"
-n = "3,000 queries a run, 3 runs"
+n = "3,000 queries"
 resolution = 1
 
 [[tables.rows]]

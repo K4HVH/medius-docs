@@ -23,8 +23,15 @@ describe('resultOf', () => {
   it('calls overlapping ranges equal, and touching ones too', () => {
     expect(resultOf(...measure('lower', r(1.7, 7.7), r(4.8, 7.2)))).toBe('equal');
     expect(resultOf(...measure('lower', r(0.87, 0.93), v(0.93)))).toBe('equal');
-    expect(resultOf(...measure('lower', r(0.46, 0.82), r(0.12, 0.43)))).toBe('medius');
+    expect(resultOf(...measure('lower', r(0.52, 0.82), r(0.12, 0.43)))).toBe('medius');
     expect(resultOf(...measure('lower', v(2), v(2)))).toBe('equal');
+  });
+
+  it('puts a box ahead on a time or rate only past 10% of the smaller', () => {
+    expect(resultOf(...measure('lower', v(110), v(100)))).toBe('equal');
+    expect(resultOf(...measure('lower', v(111), v(100)))).toBe('medius');
+    const reports = measure('higher', v(15493), v(15500));
+    expect(resultOf({ ...reports[0], unit: 'reports' }, reports[1])).toBe('medius');
   });
 
   it('compares counts of a total as fractions', () => {
@@ -41,10 +48,10 @@ describe('resultOf', () => {
     expect(resultOf(...nearer(v(110.1), v(153.5), { native: v(196) }))).toBe('medius');
     expect(resultOf(...nearer(v(237.9), v(206.1), { native: v(196) }))).toBe('medius');
     expect(resultOf(...nearer(v(195), v(240), { native: r(190, 200) }))).toBe('stock');
-    expect(resultOf(...nearer(v(49.9), v(50.3), { target: 50 }))).toBe('stock');
-    expect(resultOf(...nearer(v(49.8), v(50.2), { target: 50 }))).toBe('equal');
+    expect(resultOf(...nearer(v(51), v(57), { target: 50 }))).toBe('stock');
+    expect(resultOf(...nearer(v(40), v(60), { target: 50 }))).toBe('equal');
     expect(resultOf(...nearer(r(49.9, 50), r(49.8, 49.9), { target: 50 }))).toBe('equal');
-    expect(resultOf(...nearer(r(48, 49), r(50.5, 51), { target: 50 }))).toBe('medius');
+    expect(resultOf(...nearer(r(40, 41), r(50.5, 51), { target: 50 }))).toBe('medius');
   });
 
   it('gives no result where neither direction is better', () => {

@@ -152,7 +152,7 @@ unit = "s"
 better = "lower"
 stat = "min to max"
 layer = "host"
-n = "One clone of each device a run, 3 runs"
+n = "One clone of each device"
 resolution = 0.01
 
 [[tables.rows]]
