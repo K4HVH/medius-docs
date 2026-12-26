@@ -562,6 +562,7 @@ const Option: Component = () => {
             <tbody>
               <tr><td>no interval learnt yet, or commands more than 39.75 ms apart</td><td>The whole change on the next report.</td></tr>
               <tr><td>commands at the native report rate</td><td>Each one whole and alone on one report, no later than the first report after its interval ends.</td></tr>
+              <tr><td>a stick, trigger, motion sensor or finger set at the native report rate or faster</td><td>The newest value whole on each report, at a percent of 100 or less.</td></tr>
               <tr><td>a delta smaller than the interval's report count</td><td>Once, part way through the interval.</td></tr>
               <tr><td>a <A href="/native/commands/move#flags">flag</A> on the command</td><td>The whole change on the next report. <code>FLUSH</code> and <code>DISCARD</code> also act on the part of an earlier delta still waiting.</td></tr>
               <tr><td><A href="/native/commands/option#render"><code>RENDER</code></A> at <code>full</code></td><td>Injected motion spread as above, native motion as it arrives.</td></tr>

@@ -145,7 +145,7 @@ const Devices: Component = () => {
               <tr><td>DualSense Edge</td><td>Simulation</td></tr>
               <tr><td>DualShock 4</td><td>Simulation</td></tr>
               <tr><td>Xbox Elite</td><td>Simulation</td></tr>
-              <tr><td>Xbox 360, and controllers in XInput mode</td><td>Simulation</td></tr>
+              <tr><td>Xbox 360, and controllers in XInput mode</td><td>Real controller (GameSir)</td></tr>
               <tr><td>Switch Pro Controller</td><td>Simulation</td></tr>
               <tr><td>Steam Controller, 2015 and 2026</td><td>Simulation, except the 2026 puck (untested)</td></tr>
               <tr><td>Other USB controllers and joysticks</td><td>Simulation</td></tr>
