@@ -248,7 +248,7 @@ class Engine:
                 ctx = Context(box_name=box_name, _port=port, legs=[leg.id for leg in legs], run_index=k,
                               _present=present, _sim=getattr(self.devices, "sim_link", None), _unjam=unjam)
                 port.close()
-                with integrity.collecting(ctx.integrity), awake():
+                with integrity.collecting(ctx.integrity), awake(), integrity.pc_load() as busy:
                     raw = module.run(ctx)
                 port.get()
                 rf.data["tests"][t.id]["devices"] = [p.record(leg if on == box_name else f"{leg}@{on}")
@@ -256,6 +256,9 @@ class Engine:
                 if any(ctx.integrity.values()):
                     self._fail(rf, t, box_name, "capture lost data: " + ", ".join(
                         f"{k} {v}" for k, v in ctx.integrity.items() if v), stamp)
+                    return
+                if busy[0] > integrity.BUSY_CORES:
+                    self._fail(rf, t, box_name, f"other programs kept {busy[0]:.1f} of the PC's cores busy", stamp)
                     return
                 rf.add_run(t.id, raw)
                 if t.jams_stock and box_name == "stock" and k + 1 < runs:

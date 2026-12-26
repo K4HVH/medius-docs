@@ -80,7 +80,7 @@ const Method: Component = () => (
             <tr><td>MTT hub</td><td>A USB 2.0 hub with a transaction translator per port, for the emulators' control ports and the native reference</td></tr>
             <tr><td>Box not under test</td><td>Its emulator presents a silent mouse, or is the native reference</td></tr>
             <tr><td>Native reference</td><td>The other box's emulator on the PC, presenting the same device, for every result compared with native</td></tr>
-            <tr><td>PC</td><td>Linux, its processors kept out of deep sleep while a test runs</td></tr>
+            <tr><td>PC</td><td>Linux, its processors kept out of deep sleep while a test runs. A test is run again if other programs used &gt;1 core for 30 s</td></tr>
           </tbody>
         </table>
       </div>

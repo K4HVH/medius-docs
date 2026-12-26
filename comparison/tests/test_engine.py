@@ -1,4 +1,5 @@
 """Tests for medius_compare.engine, on fake boxes, devices and bench."""
+import itertools
 import json
 import struct
 from pathlib import Path
@@ -93,6 +94,20 @@ def test_an_empty_selection_is_refused(tmp_path):
     else:
         raise AssertionError("ran an empty selection")
     assert bench.moves == [] and not any(tmp_path.iterdir())
+
+
+def test_a_pc_kept_busy_by_other_programs_fails_the_test_and_a_resume_takes_it_again(tmp_path, monkeypatch):
+    from medius_compare import integrity
+    spent = itertools.count(100.0, 60.0)
+    monkeypatch.setattr(integrity, "BUSY_LEAST_S", 0)
+    monkeypatch.setattr(integrity, "_others_s", lambda: next(spent))
+    [first] = engine(tmp_path).run(Selection(tests=["fake-test"], boxes=["medius"]), runs=1)
+    entry = load([first], "medius")["tests"]["fake-test"]
+    assert entry["runs"] == [] and "of the PC's cores busy" in entry["failed"]
+    monkeypatch.setattr(integrity, "_others_s", lambda: 100.0)
+    [again] = engine(tmp_path).run(Selection(tests=["fake-test"], boxes=["medius"]), runs=1, resume=first.stem)
+    entry = load([again], "medius")["tests"]["fake-test"]
+    assert len(entry["runs"]) == 1 and not entry.get("failed")
 
 
 def test_a_capture_that_lost_data_fails_the_test(tmp_path, monkeypatch):

@@ -56,7 +56,17 @@ def _configured(usb):
     return _read(f"{USB}/{usb}/bConfigurationValue") not in (None, "", "0")
 
 
-def _mouse_in(usb):
+def _mouse_in(usb, secs=3.0):
+    """The clone's mouse endpoint and layout, once the PC's HID driver has bound it."""
+    end = mono() + secs
+    while (found := _mouse_now(usb)) is None:
+        if mono() > end:
+            raise RuntimeError(f"no mouse with an interrupt IN endpoint on {usb}")
+        time.sleep(0.05)
+    return found
+
+
+def _mouse_now(usb):
     for rd in sorted(glob.glob(f"{USB}/{usb}/{usb}:*/*:*/report_descriptor")):
         with open(rd, "rb") as f:
             lay = layout.mouse_layout(f.read())
@@ -66,7 +76,7 @@ def _mouse_in(usb):
         for ep in sorted(glob.glob(f"{itf}/ep_*")):
             if _read(f"{ep}/direction") == "in" and _read(f"{ep}/type") == "Interrupt":
                 return int(os.path.basename(ep)[3:], 16), lay
-    raise RuntimeError(f"no mouse with an interrupt IN endpoint on {usb}")
+    return None
 
 
 def _x(report, lay):
