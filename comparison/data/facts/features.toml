@@ -675,7 +675,7 @@ medius = "MOVE"
 id = "feat-pad-steam"
 label = "Steam Controller (2015 and 2026)"
 medius = "MOVE"
-note = "A dongle or puck needs imperfect clones on. The puck is untested"
+note = "A dongle or puck needs imperfect clones on"
 
 [[tables]]
 section = "feat-observe"

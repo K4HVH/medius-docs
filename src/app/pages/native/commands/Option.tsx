@@ -145,12 +145,17 @@ const Option: Component = () => {
         <div class="callout callout--info">
           <p>
             A device the box can't clone faithfully has any of these: &gt;4 IN endpoints live at once;
-            &gt;6 HID interfaces; configurations the box did not capture; a vendor bulk endpoint; audio
+            &gt;6 HID interfaces; configurations the box did not capture; a vendor bulk endpoint; an endpoint
+            numbered ≥7 (cloned with that endpoint silent); audio
             or video that doesn't fit; a setting carrying more endpoint descriptors than it declares (what fits is
             cloned, the rest left undriven); a report descriptor truncated or never captured.
           </p>
           <p>
-            A device with any other endpoint numbered ≥7, or &gt;64 bytes wide, is never cloned.
+            A device with any other endpoint &gt;64 bytes wide is never cloned.
+          </p>
+          <p>
+            A PC driver that polls a silent interrupt IN endpoint resets the clone every few seconds. To stop it,{' '}
+            <A href="/native/commands/patch#patch"><code>PATCH</code></A> that interface's class to <code>0xFF</code>.
           </p>
           <p>
             The{' '}

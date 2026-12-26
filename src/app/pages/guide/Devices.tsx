@@ -114,7 +114,7 @@ const Devices: Component = () => {
                 <td class="v">4 IN endpoints in use at once, 6 HID interfaces</td>
                 <td>A device over either limit, or with a vendor bulk endpoint, needs Imperfect clone</td>
               </tr>
-              <tr><td>Endpoints</td><td class="v">Numbered ≤6, and ≤64 bytes wide</td><td>A device with a wider or higher-numbered endpoint is never cloned. Audio and video endpoints don't count</td></tr>
+              <tr><td>Endpoints</td><td class="v">Numbered ≤6, and ≤64 bytes wide</td><td>A device with a wider endpoint is never cloned. One with a higher-numbered endpoint needs Imperfect clone, and that endpoint is silent. Audio and video endpoints can be wider</td></tr>
               <tr>
                 <td>Audio</td>
                 <td class="v">Relayed where it <A href="/native/commands/option#audio">fits the box</A></td>
@@ -147,7 +147,9 @@ const Devices: Component = () => {
               <tr><td>Xbox Elite</td><td>Simulation</td></tr>
               <tr><td>Xbox 360, and controllers in XInput mode</td><td>Real controller (GameSir)</td></tr>
               <tr><td>Switch Pro Controller</td><td>Simulation</td></tr>
-              <tr><td>Steam Controller, 2015 and 2026</td><td>Simulation, except the 2026 puck (untested)</td></tr>
+              <tr><td>Steam Controller (2026), on its cable</td><td>Real controller</td></tr>
+              <tr><td>Steam Controller (2026), on its puck</td><td>Simulation</td></tr>
+              <tr><td>Steam Controller (2015)</td><td>Simulation</td></tr>
               <tr><td>Other USB controllers and joysticks</td><td>Simulation</td></tr>
             </tbody>
           </table>
