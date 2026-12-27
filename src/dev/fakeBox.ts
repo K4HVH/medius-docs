@@ -100,7 +100,7 @@ const VERSION: Version = {
   name: 'Desk',
 };
 
-const MOUSE = { nButtons: 5, hasX: true, hasY: true, hasWheel: true, hasPan: false, hasReportId: false, nHid: 3 };
+const MOUSE = { nButtons: 5, hasX: true, hasY: true, hasWheel: true, hasPan: true, hasReportId: false, nHid: 3 };
 const NO_MOUSE = { nButtons: 0, hasX: false, hasY: false, hasWheel: false, hasPan: false, hasReportId: false, nHid: 0 };
 const KEYBOARD = { nKeys: 104, nkro: true, hasConsumer: true, hasSystem: false, hasReportId: true };
 const NO_KEYBOARD = { nKeys: 0, nkro: false, hasConsumer: false, hasSystem: false, hasReportId: false };
