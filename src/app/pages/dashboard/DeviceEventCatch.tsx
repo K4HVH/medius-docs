@@ -726,8 +726,8 @@ const DeviceEventCatch = () => {
 
             <Show when={droppedByBox()}>
               <div class="callout callout--warning">
-                The box cleared the subscription because this page sent nothing for 1 s (a background tab can
-                cause this). Press Watch to restart.
+                The box cleared the subscription because the device was unplugged, or because this page sent nothing
+                for 1 s. Press Watch to restart.
               </div>
             </Show>
 

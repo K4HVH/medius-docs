@@ -385,6 +385,40 @@ describe('dashboard poller', () => {
     });
   });
 
+  it('keeps the box hearing from a hidden page, whose own timers run too rarely', async () => {
+    const workers: { onmessage: (() => void) | null; ended: boolean }[] = [];
+    vi.stubGlobal(
+      'Worker',
+      class {
+        onmessage: (() => void) | null = null;
+        ended = false;
+        constructor() {
+          workers.push(this);
+        }
+        terminate() {
+          this.ended = true;
+        }
+      },
+    );
+    const { calls, link } = makeLink();
+    const [which, setWhich] = createSignal<SerialLink | null>(link);
+    await createRoot(async (dispose) => {
+      createPoller(() => which());
+      await settle();
+      expect(calls.health).toBe(1);
+      // No page timer runs from here on.
+      workers[0].onmessage?.();
+      workers[0].onmessage?.();
+      expect(calls.health).toBe(3);
+      setWhich(null);
+      workers[0].onmessage?.();
+      expect(calls.health).toBe(3);
+      dispose();
+      expect(workers.map((w) => w.ended)).toEqual([true]);
+    });
+    vi.unstubAllGlobals();
+  });
+
   it('reports each keepalive: a reply as answered, a timeout as missed', async () => {
     let fail = false;
     const link = {

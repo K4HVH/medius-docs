@@ -422,7 +422,7 @@ const DeviceInject = () => {
                 <div class="callout callout--warning">
                   <Show
                     when={dropped() === 'pad'}
-                    fallback="The box cleared every injected hold because the device was unplugged, or because this page sent nothing for 1 s (a background tab can cause this)."
+                    fallback="The box cleared every injected hold because the device was unplugged, or because this page sent nothing for 1 s."
                   >
                     The box cleared every hold on the controller because it disconnected.
                   </Show>
