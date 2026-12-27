@@ -68,8 +68,8 @@ export const HELP: readonly HelpGroup[] = [
     items: [
       {
         id: 'not-found',
-        q: "This computer can't see your box",
-        a: 'Plug USB2 into this computer. If USB2 is plugged in, press Show all ports. A box never set up needs the installer first.',
+        q: "The browser can't see your box",
+        a: "Close every program using the box, then unplug USB2 and plug it back in. Close them first: if a program has the box open during a replug, Chrome and Edge can lose the box. A box never set up needs the installer first.",
         links: [SET_UP],
       },
       { id: 'not-answering', q: "The box isn't answering", a: 'Check USB1 is plugged in too.' },
