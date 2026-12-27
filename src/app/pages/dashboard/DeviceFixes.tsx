@@ -60,8 +60,8 @@ const title = (o: Offer): string =>
   ({
     imperfect: 'Device not cloned',
     logitech: `Logitech mouse at ${'hz' in o ? o.hz : 0} Hz`,
-    exactPolling: 'Mouse that clicks late',
-    puck: 'Steam Controller puck that disconnects',
+    exactPolling: 'Mouse clicking late?',
+    puck: 'Steam Controller puck disconnecting?',
     razer: 'Razer mouse at 125 Hz',
   })[o.kind];
 

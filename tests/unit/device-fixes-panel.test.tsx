@@ -299,7 +299,7 @@ describe('DeviceFixes', () => {
     fast();
     setup({ device: late(), imperfect: noFlags, proto: 11, exact: true });
     const { container, getByRole } = render(() => <DeviceFixes />);
-    expect(container.querySelector('#device-fix h2')!.textContent).toBe('Mouse that clicks late');
+    expect(container.querySelector('#device-fix h2')!.textContent).toBe('Mouse clicking late?');
     expect(container.querySelector('#device-fix p')!.textContent?.trim()).toBe('It sends clicks late while Exact polling is on.');
     fireEvent.click(getByRole('button', { name: 'Turn off Exact polling' }));
     expect(container.querySelector('#device-fix [role="status"]')!.textContent).toBe('Turning Exact polling off.');
@@ -369,7 +369,7 @@ describe('DeviceFixes', () => {
       },
     });
     const { container, getByRole } = render(() => <DeviceFixes />);
-    expect(container.querySelector('#device-fix h2')!.textContent).toBe('Steam Controller puck that disconnects');
+    expect(container.querySelector('#device-fix h2')!.textContent).toBe('Steam Controller puck disconnecting?');
     fireEvent.click(getByRole('button', { name: 'Patch the puck' }));
     await waitFor(() => expect(container.textContent).toContain('Done. The puck is patched.'), { timeout: 3000 });
     expect(box.writes).toEqual(['transfer 0 128 6 512 0 4096', 'patch 1 0 0 14 255', 'apply']);
