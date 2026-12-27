@@ -2,6 +2,8 @@ import { describe, it, expect, vi } from 'vitest';
 import {
   BadProtoVerError,
   NoReplyError,
+  OtherTabError,
+  PortStuckError,
   UnreadablePortError,
   classifyConnectError,
 } from '../../src/dashboard/serial';
@@ -68,14 +70,23 @@ describe('classifyConnectError', () => {
 
   it('a port that will not open is busy, however Web Serial words it', () => {
     expect(classifyConnectError(new Error('Failed to open serial port.'))).toEqual({ kind: 'busy' });
-    expect(classifyConnectError(new Error('The port is already open.'))).toEqual({ kind: 'busy' });
     // Keyed on the name, because a browser's DOMException extends Error and its message is the
     // bare text: reading the message alone only worked under the test environment's split realms.
     expect(classifyConnectError(new DOMException('x', 'NetworkError'))).toEqual({ kind: 'busy' });
-    expect(classifyConnectError(new DOMException('y', 'InvalidStateError'))).toEqual({ kind: 'busy' });
     expect(classifyConnectError({ name: 'NotFoundError', message: 'nope' })).toEqual({
       kind: 'no-port',
     });
+  });
+
+  it("a port this page hasn't closed is stuck, one another tab holds names the tab, and one that left is no-port", () => {
+    const at = { getInfo: () => ({ usbVendorId: 0x1a86, usbProductId: 0x55d3 }) };
+    const stuck = { kind: 'stuck', ids: '1a86:55d3' };
+    expect(classifyConnectError(new PortStuckError(), at as SerialPort)).toEqual(stuck);
+    expect(classifyConnectError(new DOMException('The port is already open.', 'InvalidStateError'), at as SerialPort)).toEqual(stuck);
+    expect(classifyConnectError(new OtherTabError(), at as SerialPort)).toEqual({ kind: 'tab' });
+    const refused = new DOMException('Failed to open serial port.', 'NetworkError');
+    expect(classifyConnectError(refused, { ...at, connected: true } as SerialPort)).toEqual({ kind: 'busy', ids: '1a86:55d3' });
+    expect(classifyConnectError(refused, { ...at, connected: false } as SerialPort)).toEqual({ kind: 'no-port' });
   });
 
   it('separates a browser that wants another click from a feature the page is not allowed', () => {

@@ -296,7 +296,7 @@ describe('Setup', () => {
     mock.added = { ok: false, verdict: { kind: 'busy' } };
     const r = mount();
     fireEvent.click(r.getByRole('button', { name: 'Connect' }));
-    await waitFor(() => expect(r.getByRole('alert').textContent).toBe('Another tab or program has this box open. Close it.'));
+    await waitFor(() => expect(r.getByRole('alert').textContent).toBe("The port won't open. Close any program using it, or unplug USB2 and plug it back in."));
     mock.added = { ok: false, verdict: { kind: 'no-port' } };
     fireEvent.click(r.getByRole('button', { name: 'Retry' }));
     await waitFor(() =>

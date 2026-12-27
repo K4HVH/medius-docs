@@ -184,6 +184,56 @@ export class UnreadablePortError extends Error {
   }
 }
 
+// This page's last use of the port hasn't closed: the driver is still holding it.
+export class PortStuckError extends Error {
+  constructor() {
+    super('The port has not closed');
+    this.name = 'PortStuckError';
+  }
+}
+
+export const CLOSE_STEP_MS = 1000;
+export const OPEN_TRIES_MS = 2000;
+const OPEN_RETRY_MS = 200;
+// A driver that never answers an open.
+export const OPEN_LIMIT_MS = 5000;
+
+// False when `p` is still pending after `ms`.
+function settles(p: Promise<unknown> | null | undefined, ms = CLOSE_STEP_MS): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (!p) return resolve(true);
+    const t = setTimeout(() => resolve(false), ms);
+    const done = () => {
+      clearTimeout(t);
+      resolve(true);
+    };
+    p.then(done, done);
+  });
+}
+
+// A page that was just reloaded or closed lets go of its port a moment later, so a refused open is tried again.
+async function openPort(port: SerialPort, baudRate: number): Promise<void> {
+  const until = Date.now() + OPEN_TRIES_MS;
+  for (;;) {
+    try {
+      const opened = port.open({ baudRate });
+      if (!(await settles(opened, OPEN_LIMIT_MS))) {
+        void opened.then(() => port.close()).catch(() => undefined);
+        throw new PortStuckError();
+      }
+      return await opened;
+    } catch (e) {
+      const name = (e as { name?: unknown } | null)?.name;
+      const ours = name === 'InvalidStateError';
+      if (!ours && name !== 'NetworkError') throw e;
+      if ((port as { connected?: boolean }).connected === false) throw e;
+      if (Date.now() >= until) throw ours ? new PortStuckError() : e;
+      if (ours) void port.close().catch(() => undefined);
+    }
+    await new Promise((r) => setTimeout(r, OPEN_RETRY_MS));
+  }
+}
+
 export class NoReplyError extends Error {
   constructor(what = 'the version handshake') {
     super(`no reply to ${what}`);
@@ -352,9 +402,7 @@ export class SerialLink {
     if (this.opened) throw new Error('link already opened');
     this.opened = true;
     // Adopt a port that is already open rather than opening it again.
-    if (!this.port.readable || !this.port.writable) {
-      await this.port.open({ baudRate });
-    }
+    if (!this.port.readable || !this.port.writable) await openPort(this.port, baudRate);
     // Deasserted like the reference client; DTR/RTS reset neither chip (measured 2026-09-26).
     try {
       await this.port.setSignals({ dataTerminalReady: false, requestToSend: false });
@@ -388,12 +436,9 @@ export class SerialLink {
 
   // 600 zero bytes complete the largest stuck frame (512 + overhead), which fails CRC; 0x00 is never a
   // SOF, so the decoder ends idle. Harmless on a healthy box.
+  // Best-effort: the handshake retries whatever comes of it, unless the driver never takes the write.
   private async flushPeerDecoder(): Promise<void> {
-    try {
-      await this.send(new Uint8Array(600));
-    } catch {
-      // Best-effort; the handshake retries regardless.
-    }
+    if (!(await settles(this.send(new Uint8Array(600))))) throw new PortStuckError();
   }
 
   async queryVersion(timeoutMs?: number): Promise<Version> {
@@ -901,35 +946,24 @@ export class SerialLink {
   async close(): Promise<void> {
     this.closing = true;
     this.failAll(new Error('link closed'));
-    try {
-      await this.reader?.cancel();
-    } catch {
-      // ignore
-    }
-    try {
-      await this.readLoop;
-    } catch {
-      // ignore
-    }
-    try {
-      await this.writeChain;
-    } catch {
-      // ignore
-    }
-    try {
-      this.writer?.releaseLock();
-    } catch {
-      // ignore
+    const { reader, writer } = this;
+    await settles(reader?.cancel());
+    await settles(this.readLoop);
+    // A write the driver never finishes would hold the port until the page is closed.
+    if (!(await settles(this.writeChain))) await settles(writer?.abort());
+    for (const lock of [writer, reader]) {
+      try {
+        lock?.releaseLock();
+      } catch {
+        // already released
+      }
     }
     this.writer = null;
-    try {
-      this.reader?.releaseLock();
-    } catch {
-      // already released by the read loop
-    }
     this.reader = null;
+    const closed = this.port.close();
+    if (!(await settles(closed))) throw new PortStuckError();
     // Not swallowed: the next open() must know, and can adopt the port.
-    await this.port.close();
+    await closed;
   }
 
   private query(what: number, timeoutMs = DEFAULT_QUERY_TIMEOUT_MS): Promise<Uint8Array> {

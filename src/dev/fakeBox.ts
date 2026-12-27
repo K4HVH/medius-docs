@@ -4,7 +4,8 @@
 //
 // `?fakebox=a,b` adds scenarios, so each rare state can be brought up and looked at:
 //   no-port, needs-click, denied   Connect fails before a port is picked
-//   busy, silent, unreadable, old  the port answers that way
+//   busy, tab, stuck, silent, unreadable, old
+//                                  the port answers that way
 //   noids                          the port reports no USB IDs
 //   unsupported, insecure          the page can't reach a port at all
 //   granted                        the port was picked on an earlier visit: a box remembered from it connects
@@ -26,7 +27,8 @@
 //   clip                           a clip retained and playing
 //   full                           every table holding entries and every option away from its default
 
-import type { BoxesDeps, SerialLike } from '../app/pages/dashboard/boxes';
+import type { BoxesDeps, LocksLike, SerialLike } from '../app/pages/dashboard/boxes';
+import { boxId } from '../app/pages/dashboard/session';
 import { CTRL_BAUD, CH343_PID, WCH_VID, usbIds, type SerialLink, type SerialLinkEvents } from '../dashboard/serial';
 import {
   BearingMode,
@@ -367,6 +369,10 @@ const chooseError = (): Error | null => {
 export function fakeBoxDeps(): Partial<BoxesDeps> {
   const port = new DevPort() as unknown as SerialPort;
   let chosen = on.has('granted');
+  const otherTab: LocksLike = {
+    request: () => Promise.reject(new DOMException('The request was aborted.', 'AbortError')),
+    query: async () => ({ held: [{ name: `medius-box:${boxId(VERSION)}` }] }),
+  };
   const serial: SerialLike = {
     getPorts: async () => (chosen ? [port] : []),
     addEventListener() {},
@@ -386,12 +392,14 @@ export function fakeBoxDeps(): Partial<BoxesDeps> {
     probe: async () => {
       await sleep(250);
       const ids = usbIds(port);
-      if (on.has('busy')) return { kind: 'busy', ids };
+      if (on.has('busy') || on.has('tab')) return { kind: 'busy', ids };
+      if (on.has('stuck')) return { kind: 'stuck', ids };
       if (on.has('silent') || (on.has('lost') && connectedAt > 0)) return { kind: 'silent', ids };
       if (on.has('unreadable')) return { kind: 'unreadable', ids };
       if (on.has('old')) return { kind: 'old-firmware', version: { ...VERSION, protoVer: 3, fwMajor: 3, fwMinor: 1, fwPatch: 0 } };
       return { kind: 'box', version: VERSION, device: on.has('nomouse') ? null : DEVICE, baud: CTRL_BAUD };
     },
     makeLink: devLink,
+    ...(on.has('tab') && { locks: otherTab }),
   };
 }

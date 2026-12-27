@@ -34,6 +34,7 @@ vi.mock('../../src/app/pages/dashboard/context', () => ({
     status: () => mock.s!.status(),
     held: () => mock.s!.held(),
     present: () => mock.s!.present(),
+    checking: () => false,
     verdict: () => mock.s!.verdict(),
     connect: mock.connect,
     disconnect: async () => {
@@ -132,8 +133,13 @@ describe('ConnectPanel', () => {
       return t;
     };
     expect(text({ kind: 'silent', ids: '1a86:55d3' })).toBe("The box (1a86:55d3) isn't answering. Check USB1 is plugged in too.");
-    expect(text({ kind: 'silent', ids: null })).toBe("The box (no USB IDs) isn't answering. Check USB1 is plugged in too.");
-    expect(text({ kind: 'busy', ids: '303a:1001' })).toBe('Another tab or program has this box (303a:1001) open. Close it.');
+    const notUsb = "That port (no USB IDs) isn't your box. Plug USB2 into this computer, then pick another.";
+    expect(text({ kind: 'silent', ids: null })).toBe(notUsb);
+    expect(text({ kind: 'busy', ids: null })).toBe(notUsb);
+    expect(text({ kind: 'busy', ids: '303a:1001' })).toBe("The port (303a:1001) won't open. Close any program using it, or unplug USB2 and plug it back in.");
+    expect(text({ kind: 'stuck', ids: '1a86:55d3' })).toBe("The box's last connection (1a86:55d3) hasn't closed. Unplug USB2 and plug it back in.");
+    expect(text({ kind: 'tab' })).toBe('Another dashboard tab has this box open. Close that tab.');
+    expect(text({ kind: 'flashing' })).toBe('Wait for the flash to finish.');
     expect(text({ kind: 'unreadable', ids: '1a86:55d3' })).toBe("This computer can't read from the box (1a86:55d3). Unplug USB2 and plug it back in.");
     expect(text({ kind: 'other', message: 'boom', ids: '1a86:55d3' })).toBe("That didn't work on the port (1a86:55d3). Unplug everything and plug it back in.boom");
     expect(text({ kind: 'other', message: 'boom' })).toBe("That didn't work. Unplug everything and plug it back in.boom");
@@ -141,14 +147,13 @@ describe('ConnectPanel', () => {
 
   it("Set up's reason for a silent port names the port", () => {
     expect(notConnected({ kind: 'silent', ids: '1a86:55d3' })).toBe("That port (1a86:55d3) isn't a Medius box. Pick another, or install Medius.");
-    expect(notConnected({ kind: 'silent', ids: null })).toBe("That port (no USB IDs) isn't a Medius box. Pick another, or install Medius.");
     expect(notConnected({ kind: 'silent' })).toBe("That port isn't a Medius box. Pick another, or install Medius.");
   });
 
   it('a held port says to close what is holding it', () => {
     mock.s!.setVerdict({ kind: 'busy' });
     const { container, getAllByRole } = render(() => <ConnectPanel />);
-    expect(container.textContent).toContain('Another tab or program has this box open. Close it.');
+    expect(container.textContent).toContain('Close any program using it');
     expect(getAllByRole('button').map((b) => b.textContent?.trim())).toEqual(['Retry', 'Show all ports']);
   });
 
@@ -237,9 +242,21 @@ describe('ConnectPanel', () => {
     mock.s!.setHeld(true);
     mock.s!.setPresent(false);
     mock.s!.setStatus('lost');
-    const { getByRole, queryByRole } = render(() => <ConnectPanel />);
-    expect(getByRole('alert').textContent?.trim()).toBe("This computer can't see your box. Plug USB2 into it.");
-    expect(queryByRole('button', { name: /reconnecting/i })).toBeNull();
+    const { getByRole, getAllByRole, queryByRole } = render(() => <ConnectPanel />);
+    expect(getByRole('alert').textContent?.trim()).toBe(
+      "This computer can't see your box. Plug USB2 into it. If USB2 is plugged in, press Show all ports.",
+    );
+    expect(getAllByRole('button').map((b) => b.textContent?.trim())).toEqual(['Retry', 'Show all ports', 'Forget']);
+    getByRole('button', { name: 'Retry' }).click();
+    expect(mock.connect).toHaveBeenLastCalledWith(false);
+    mock.s!.setVerdict({ kind: 'busy', ids: '1a86:55d3' });
+    expect(getByRole('alert').textContent).toContain("The port (1a86:55d3) won't open");
+    // The tab that has the box open would still hold it.
+    mock.s!.setVerdict({ kind: 'tab' });
+    expect(getAllByRole('button').map((b) => b.textContent?.trim())).toEqual(['Retry', 'Show all ports']);
+    mock.s!.setVerdict({ kind: 'silent', ids: '1a86:55d3' });
+    expect(getAllByRole('button').map((b) => b.textContent?.trim())).toEqual(['Retry', 'Show all ports', 'Forget']);
+    mock.s!.setVerdict(null);
     getByRole('button', { name: /forget/i }).click();
     expect(mock.forgets).toBe(1);
     expect(mock.disconnects).toBe(0);

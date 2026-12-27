@@ -1,7 +1,10 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import {
   BadProtoVerError,
+  CLOSE_STEP_MS,
   NoReplyError,
+  OPEN_TRIES_MS,
+  PortStuckError,
   QueryTimeoutError,
   SerialLink,
   TransferReplyLostError,
@@ -934,7 +937,83 @@ describe('attachLink', () => {
 
   it('a port that will not open is not retried at another rate', async () => {
     const port = new RatedPort(6_000_000, PROTO_VER, new DOMException('Failed to open serial port.', 'NetworkError'));
-    await expect(attachLink(asSerial(port), make)).rejects.toMatchObject({ name: 'NetworkError' });
-    expect(port.opens).toEqual([6_000_000]);
+    vi.useFakeTimers();
+    const refused = expect(attachLink(asSerial(port), make)).rejects.toMatchObject({ name: 'NetworkError' });
+    await vi.advanceTimersByTimeAsync(OPEN_TRIES_MS + 500);
+    await refused;
+    vi.useRealTimers();
+    expect(new Set(port.opens)).toEqual(new Set([6_000_000]));
+  });
+});
+
+describe('a port slow to let go', () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  const refusing = (name: string, times: number) => {
+    const mock = new MockSerialPort();
+    const [readable, writable] = [mock.readable, mock.writable];
+    const port = Object.assign(mock, { readable: null, writable: null, opens: 0, closes: 0 }) as unknown as MockSerialPort & { opens: number; closes: number };
+    port.open = async () => {
+      if (++port.opens <= times) throw new DOMException('Failed to open serial port.', name);
+      Object.assign(port, { readable, writable });
+    };
+    port.close = async () => void port.closes++;
+    return port;
+  };
+
+  it('a refused open is tried again until the port is free', async () => {
+    const port = refusing('NetworkError', 3);
+    const opened = new SerialLink(asPort(port)).open();
+    await vi.advanceTimersByTimeAsync(1000);
+    await opened;
+    expect(port.opens).toBe(4);
+    expect(port.closes).toBe(0);
+  });
+
+  it('a port this page left open is closed and opened again, and named stuck if that never works', async () => {
+    const port = refusing('InvalidStateError', 1);
+    const opened = new SerialLink(asPort(port)).open();
+    await vi.advanceTimersByTimeAsync(1000);
+    await opened;
+    expect(port.closes).toBe(1);
+    const never = expect(new SerialLink(asPort(refusing('InvalidStateError', 1e9))).open()).rejects.toBeInstanceOf(PortStuckError);
+    await vi.advanceTimersByTimeAsync(OPEN_TRIES_MS + 500);
+    await never;
+  });
+
+  it('a port that left is not tried again', async () => {
+    const port = Object.assign(refusing('NetworkError', 1e9), { connected: false });
+    await expect(new SerialLink(asPort(port)).open()).rejects.toMatchObject({ name: 'NetworkError' });
+    expect(port.opens).toBe(1);
+  });
+
+  it('close ends on time when a read and a write never finish, and still closes the port', async () => {
+    const closed = vi.fn(async () => {});
+    const port = {
+      open: async () => {},
+      setSignals: async () => {},
+      close: closed,
+      readable: new ReadableStream<Uint8Array>({ cancel: () => new Promise(() => {}) }),
+      writable: new WritableStream<Uint8Array>({ write: () => new Promise(() => {}) }),
+    };
+    const link = new SerialLink(port as unknown as PortArg);
+    await link.open();
+    void link.queryHealth().catch(() => undefined);
+    const done = vi.fn();
+    void link.close().then(done);
+    await vi.advanceTimersByTimeAsync(CLOSE_STEP_MS * 4);
+    expect(done).toHaveBeenCalledOnce();
+    expect(closed).toHaveBeenCalledOnce();
+  });
+
+  it('a port that never finishes closing is stuck', async () => {
+    const mock = new MockSerialPort();
+    mock.close = () => new Promise(() => {});
+    const link = new SerialLink(asPort(mock));
+    await link.open();
+    const stuck = expect(link.close()).rejects.toBeInstanceOf(PortStuckError);
+    await vi.advanceTimersByTimeAsync(CLOSE_STEP_MS * 4);
+    await stuck;
   });
 });

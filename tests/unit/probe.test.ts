@@ -99,7 +99,7 @@ describe('probePort', () => {
   });
 
   it('a port that will not open is busy', async () => {
-    const box: Box = { openError: new DOMException('The port is already open.', 'InvalidStateError'), log: [] };
+    const box: Box = { openError: new DOMException('Failed to open serial port.', 'NetworkError'), log: [] };
     expect(await probe(box)).toEqual({ kind: 'busy', ids: '1a86:55d3' });
   });
 
