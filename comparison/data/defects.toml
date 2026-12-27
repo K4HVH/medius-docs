@@ -87,3 +87,9 @@ id = "devices-stock-interfaces-dropped"
 box = "stock"
 text = "Stock leaves interfaces it can't relay out of the clone's configuration descriptor (the vendor interface holding 5 of a mouse's 6 interrupt INs, an interface with a second control endpoint). On a keyboard with five HID interfaces, the fifth is declared but emits nothing."
 rows = ["devices-imperfect-clone-six-in", "devices-imperfect-clone-five-hid", "devices-clone-control-endpoint", "devices-imperfect-data-five-hid"]
+
+[[defects]]
+id = "devices-stock-endpoint-renumbered"
+box = "stock"
+text = "Stock declares an IN endpoint numbered 0x87 as 0x82, so the PC reads different descriptors from the clone. Neither box can relay that endpoint's data."
+rows = ["devices-imperfect-clone-endpoint-7"]

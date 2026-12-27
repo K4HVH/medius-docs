@@ -195,7 +195,7 @@ ptr = "/outcomes/devices-imperfect-clone-unused-five-in"
 [[tables.rows]]
 id = "devices-imperfect-clone-endpoint-7"
 label = "Vendor IN numbered 0x87"
-note = "Both boxes' chips stop at endpoint 6. Stock declares it as 0x82"
+note = "Both boxes' chips stop at endpoint 6, so neither relays its data. Stock declares it as 0x82"
 ptr = "/outcomes/devices-imperfect-clone-endpoint-7"
 
 [[tables.rows]]

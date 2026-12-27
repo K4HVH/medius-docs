@@ -148,7 +148,7 @@ const Devices: Component = () => {
               <tr><td>Xbox 360, and controllers in XInput mode</td><td>Real controller (GameSir)</td></tr>
               <tr><td>Switch Pro Controller</td><td>Simulation</td></tr>
               <tr><td>Steam Controller (2026), on its cable</td><td>Real controller</td></tr>
-              <tr><td>Steam Controller (2026), on its puck</td><td>Simulation</td></tr>
+              <tr><td>Steam Controller (2026), on its puck</td><td>Real controller</td></tr>
               <tr><td>Steam Controller (2015)</td><td>Simulation</td></tr>
               <tr><td>Other USB controllers and joysticks</td><td>Simulation</td></tr>
             </tbody>
