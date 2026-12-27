@@ -296,12 +296,12 @@ describe('Setup', () => {
     mock.added = { ok: false, verdict: { kind: 'busy' } };
     const r = mount();
     fireEvent.click(r.getByRole('button', { name: 'Connect' }));
-    await waitFor(() => expect(r.getByRole('alert').textContent).toBe("The port won't open. Close any program using it, or unplug USB2 and plug it back in."));
+    await waitFor(() => expect(r.getByRole('alert').textContent).toBe("The port won't open. Close any program using it. If that doesn't help, unplug USB2 and plug it back in."));
     mock.added = { ok: false, verdict: { kind: 'no-port' } };
     fireEvent.click(r.getByRole('button', { name: 'Retry' }));
     await waitFor(() =>
       expect(r.getByRole('alert').textContent).toBe(
-        "This computer can't see your box. Plug USB2 into it. If USB2 is plugged in, press Show all ports.",
+        "This browser can't see your box. Close any program using it, then unplug USB2 and plug it back in.",
       ),
     );
   });

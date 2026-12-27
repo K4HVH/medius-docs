@@ -107,7 +107,7 @@ describe('ConnectPanel', () => {
     mock.s!.setVerdict({ kind: 'no-port' });
     const { getByRole, getAllByRole } = render(() => <ConnectPanel />);
     expect(getByRole('alert').textContent?.trim()).toBe(
-      "This computer can't see your box. Plug USB2 into it. If USB2 is plugged in, press Show all ports.",
+      "This browser can't see your box. Close any program using it, then unplug USB2 and plug it back in.",
     );
     expect(getAllByRole('button').map((b) => b.textContent?.trim())).toEqual(['Retry', 'Add box', 'Show all ports']);
     getByRole('button', { name: 'Retry' }).click();
@@ -136,7 +136,7 @@ describe('ConnectPanel', () => {
     const notUsb = "That port (no USB IDs) isn't your box. Plug USB2 into this computer, then pick another.";
     expect(text({ kind: 'silent', ids: null })).toBe(notUsb);
     expect(text({ kind: 'busy', ids: null })).toBe(notUsb);
-    expect(text({ kind: 'busy', ids: '303a:1001' })).toBe("The port (303a:1001) won't open. Close any program using it, or unplug USB2 and plug it back in.");
+    expect(text({ kind: 'busy', ids: '303a:1001' })).toBe("The port (303a:1001) won't open. Close any program using it. If that doesn't help, unplug USB2 and plug it back in.");
     expect(text({ kind: 'stuck', ids: '1a86:55d3' })).toBe("The box's last connection (1a86:55d3) hasn't closed. Unplug USB2 and plug it back in.");
     expect(text({ kind: 'tab' })).toBe('Another dashboard tab has this box open. Close that tab.');
     expect(text({ kind: 'flashing' })).toBe('Wait for the flash to finish.');
@@ -244,7 +244,7 @@ describe('ConnectPanel', () => {
     mock.s!.setStatus('lost');
     const { getByRole, getAllByRole, queryByRole } = render(() => <ConnectPanel />);
     expect(getByRole('alert').textContent?.trim()).toBe(
-      "This computer can't see your box. Plug USB2 into it. If USB2 is plugged in, press Show all ports.",
+      "This browser can't see your box. Close any program using it, then unplug USB2 and plug it back in.",
     );
     expect(getAllByRole('button').map((b) => b.textContent?.trim())).toEqual(['Retry', 'Show all ports', 'Forget']);
     getByRole('button', { name: 'Retry' }).click();

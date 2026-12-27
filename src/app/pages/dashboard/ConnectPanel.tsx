@@ -15,8 +15,8 @@ export const BAD_CONTEXT = "This page isn't secure. Open medius.k4tech.net/dashb
 const NOT_CONNECTED: Partial<Record<ConnectVerdict['kind'], (at: string) => string>> = {
   silent: (at) => `That port${at} isn't a Medius box. Pick another, or install Medius.`,
   'old-firmware': () => "That box's firmware is too old to connect. Install Medius.",
-  'no-port': () => "This computer can't see your box. Plug USB2 into it. If USB2 is plugged in, press Show all ports.",
-  busy: (at) => `The port${at} won't open. Close any program using it, or unplug USB2 and plug it back in.`,
+  'no-port': () => "This browser can't see your box. Close any program using it, then unplug USB2 and plug it back in.",
+  busy: (at) => `The port${at} won't open. Close any program using it. If that doesn't help, unplug USB2 and plug it back in.`,
   tab: () => 'Another dashboard tab has this box open. Close that tab.',
   stuck: (at) => `The box's last connection${at} hasn't closed. Unplug USB2 and plug it back in.`,
   flashing: () => 'Wait for the flash to finish.',
