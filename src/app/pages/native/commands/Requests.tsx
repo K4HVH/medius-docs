@@ -226,8 +226,8 @@ const Requests: Component = () => {
               <tr><td>b7</td><td><code>0x80</code></td><td><code>KBD_ATT</code>: a keyboard is attached on the host chip, cloned and injectable</td></tr>
               <tr><td>b8</td><td><code>0x0100</code></td><td><code>REWRITE_ON</code>: the <A href="/native/commands/rewrite">rewrite rule</A> table is non-empty</td></tr>
               <tr><td>b9</td><td><code>0x0200</code></td><td><code>PATCH_ON</code>: the clone is serving a <A href="/native/commands/patch">descriptor-patch</A> set, as <A href="/native/commands/requests#patches"><code>PATCHES</code></A> b0</td></tr>
-              <tr><td>b10</td><td><code>0x0400</code></td><td><code>TRANSFORM_ON</code>: a <A href="/native/commands/transform">field transform</A> is active (the table is non-empty)</td></tr>
-              <tr><td>b11</td><td><code>0x0800</code></td><td><code>PAD_ATT</code>: a controller is attached, or connected to its attached dongle</td></tr>
+              <tr><td>b10</td><td><code>0x0400</code></td><td><code>TRANSFORM_ON</code>: the <A href="/native/commands/transform">transform</A> table is non-empty</td></tr>
+              <tr><td>b11</td><td><code>0x0800</code></td><td><code>PAD_ATT</code>: a controller is attached, or connected to its attached dongle (the first to connect, if the dongle holds several)</td></tr>
             </tbody>
           </table>
         </div>
@@ -311,14 +311,14 @@ const Requests: Component = () => {
             </thead>
             <tbody>
               <tr><td>Only a mouse, only a keyboard, or only a controller</td><td>That kind</td></tr>
+              <tr><td>DualSense, DualShock 4, Switch Pro, Steam Controller, Xbox One or Xbox Series controller</td><td>Controller, whatever else it declares</td></tr>
+              <tr><td>Xbox 360 controller</td><td>Controller, or keyboard by the ≥32-key row below</td></tr>
+              <tr><td>Any other controller beside a mouse or a keyboard</td><td>Mouse or keyboard, by the rows below; <A href="/native/commands/requests#pad-kind"><code>pad_kind</code></A> still names the controller</td></tr>
               <tr><td>Both, with a key bitmap of ≥32 keys and not Boot for both</td><td>Keyboard</td></tr>
               <tr><td>Both, with a Boot mouse</td><td>Mouse</td></tr>
               <tr><td>Both otherwise, after 32 reports moving X or Y</td><td>Mouse</td></tr>
               <tr><td>Both otherwise, after 3 key presses</td><td>Keyboard</td></tr>
               <tr><td>Both otherwise, before either</td><td>Keyboard with a Boot keyboard, mouse without</td></tr>
-              <tr><td>DualSense, DualShock 4, Switch Pro, Steam Controller, Xbox One or Xbox Series controller</td><td>Controller, whatever else it declares</td></tr>
-              <tr><td>Xbox 360 controller</td><td>Controller, or keyboard by the ≥32-key row above</td></tr>
-              <tr><td>Any other controller beside a mouse or a keyboard</td><td>Mouse or keyboard, by the rows above; <A href="/native/commands/requests#pad-kind"><code>pad_kind</code></A> still names the controller</td></tr>
             </tbody>
           </table>
         </div>
@@ -713,8 +713,7 @@ const Requests: Component = () => {
         </div>
         <p>
           The frame is the cap: <code>2 + 85 x 6</code> is exactly the 512-byte payload. The box's
-          tables cap rows 1-4 at 50 combined, so they always fit. A DualSense with every control
-          locked both ways takes 44.
+          tables cap rows 1-4 at 50 combined, so they always fit.
         </p>
         <div class="callout callout--warning">
           <p>

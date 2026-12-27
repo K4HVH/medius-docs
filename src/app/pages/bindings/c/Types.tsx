@@ -413,7 +413,7 @@ const Types: Component = () => {
 
       <DocSection id="pad-kind" title="MediusPadKind" caption="Kind of controller">
         <pre class="api-signature">{`enum MediusPadKind : uint8_t`}</pre>
-        <p>The <code>kind</code> of a <A href="/bindings/c/types#pad-caps"><code>MediusPadCaps</code></A>. See <A href="/guide/compatibility#controllers">Compatibility</A>.</p>
+        <p>The <code>kind</code> of a <A href="/bindings/c/types#pad-caps"><code>MediusPadCaps</code></A>.</p>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Enumerator</th><th>Value</th><th>Meaning</th></tr></thead>
@@ -996,7 +996,7 @@ medius_device_catch_events(dev, filters, 2, &events);`}</code></pre>
 
       <DocSection id="input" title="MediusUsage" caption="One momentary usage">
         <p>
-          What <A href="/bindings/c/api#inject"><code>medius_device_inject</code></A> drives. Build with{' '}
+          A button, key, media key, finger or keyboard light, for inject, lock and catch. Build with{' '}
           <A href="/bindings/c/api#builders"><code>medius_usage_button(...)</code></A>, <code>_key(...)</code>, <code>_media(...)</code>, <code>_pad_button(...)</code>, <code>_pad_touch(...)</code>, or <code>_key_light(...)</code>;{' '}
           <code>id</code> holds the button id or usage per <A href="/bindings/c/types#input-kind"><code>kind</code></A>.
           See <A href="/library/inject">Inject</A>.
@@ -1234,8 +1234,8 @@ medius_device_catch_events(dev, filters, 2, &events);`}</code></pre>
           <table class="api-params">
             <thead><tr><th>Field</th><th>C type</th><th>Meaning</th></tr></thead>
             <tbody>
-              <tr><td><code>mouse</code></td><td><A href="/bindings/c/types#mouse-caps"><code>MediusMouseCaps</code></A></td><td>The mouse half (all-zero when no mouse is bound).</td></tr>
-              <tr><td><code>keyboard</code></td><td><A href="/bindings/c/types#kbd-caps"><code>MediusKbdCaps</code></A></td><td>The keyboard half (all-zero when no keyboard is bound).</td></tr>
+              <tr><td><code>mouse</code></td><td><A href="/bindings/c/types#mouse-caps"><code>MediusMouseCaps</code></A></td><td>The mouse part (all-zero when no mouse is bound).</td></tr>
+              <tr><td><code>keyboard</code></td><td><A href="/bindings/c/types#kbd-caps"><code>MediusKbdCaps</code></A></td><td>The keyboard part (all-zero when no keyboard is bound).</td></tr>
               <tr><td><code>mouse_change_driven</code></td><td><code>uint8_t</code></td><td>Always 0: mouse motion is continuous, so it has a learned cadence.</td></tr>
               <tr><td><code>kbd_change_driven</code></td><td><code>uint8_t</code></td><td>1 when a keyboard is bound: it reports only on a key change.</td></tr>
               <tr><td><code>pad</code></td><td><A href="/bindings/c/types#pad-caps"><code>MediusPadCaps</code></A></td><td>The controller part (all-zero when no controller is bound).</td></tr>
@@ -1245,7 +1245,7 @@ medius_device_catch_events(dev, filters, 2, &events);`}</code></pre>
       </DocSection>
 
       <DocSection id="mouse-caps" title="MediusMouseCaps" caption="What the cloned mouse can do">
-        <p>The mouse half of <A href="/bindings/c/types#caps"><code>MediusCaps</code></A>; all-zero when no mouse interface is bound.</p>
+        <p>The mouse part of <A href="/bindings/c/types#caps"><code>MediusCaps</code></A>; all-zero when no mouse interface is bound.</p>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Field</th><th>C type</th><th>Meaning</th></tr></thead>
@@ -1264,7 +1264,7 @@ medius_device_catch_events(dev, filters, 2, &events);`}</code></pre>
 
       <DocSection id="kbd-caps" title="MediusKbdCaps" caption="What the cloned keyboard can do">
         <p>
-          The keyboard half of <A href="/bindings/c/types#caps"><code>MediusCaps</code></A>; all-zero
+          The keyboard part of <A href="/bindings/c/types#caps"><code>MediusCaps</code></A>; all-zero
           when no keyboard is bound. <code>n_keys == 0xFF</code> signals an NKRO bitmap.
         </p>
         <div class="table-scroll">
@@ -1925,19 +1925,21 @@ struct MediusPadEffect {
 };`}</pre>
         <p>
           The <code>pad_output</code> arm of a <A href="/bindings/c/types#catch-event"><code>MediusCatchEvent</code></A>: what the PC set, before a
-          lock, transform or output changes it. <code>output</code> names the live fields.
+          lock, transform or output changes it. <code>output</code> names the live fields, in the ranges{' '}
+          <A href="/bindings/c/types#pad-output"><code>MediusPadOutput</code></A> gives. A <code>duration_ms</code> of{' '}
+          <code>MEDIUS_PAD_DURATION_NONE</code> lasts until the PC changes it.
         </p>
         <div class="table-scroll">
           <table class="api-params">
-            <thead><tr><th><code>output</code></th><th>Read</th><th>Value</th></tr></thead>
+            <thead><tr><th><code>output</code></th><th>Read</th></tr></thead>
             <tbody>
-              <tr><td><code>MEDIUS_PAD_OUTPUT_MOTOR_*</code></td><td><code>level</code>, <code>duration_ms</code></td><td><code>0</code> to <code>65535</code>. <code>MEDIUS_PAD_DURATION_NONE</code> lasts until the PC changes it.</td></tr>
-              <tr><td><code>MEDIUS_PAD_OUTPUT_HAPTIC_*</code></td><td><code>level</code></td><td>The loudest sample, <code>0</code> to <code>32768</code>.</td></tr>
-              <tr><td><code>MEDIUS_PAD_OUTPUT_EFFECT_*</code></td><td><code>effect</code></td><td>A <code>MediusPadEffect</code>, below.</td></tr>
-              <tr><td><code>MEDIUS_PAD_OUTPUT_LIGHT_COLOUR</code></td><td><code>r</code>, <code>g</code>, <code>b</code></td><td><code>0</code> to <code>255</code> each.</td></tr>
-              <tr><td><code>MEDIUS_PAD_OUTPUT_LIGHT_PLAYER</code></td><td><code>level</code></td><td>One bit for each player light.</td></tr>
-              <tr><td><code>MEDIUS_PAD_OUTPUT_LIGHT_MUTE</code></td><td><code>level</code></td><td><code>0</code> off, <code>1</code> on, <code>2</code> pulsing.</td></tr>
-              <tr><td><code>MEDIUS_PAD_OUTPUT_LIGHT_GUIDE</code></td><td><code>level</code></td><td>Its brightness, <code>0</code> off.</td></tr>
+              <tr><td><code>MEDIUS_PAD_OUTPUT_MOTOR_*</code></td><td><code>level</code>, <code>duration_ms</code></td></tr>
+              <tr><td><code>MEDIUS_PAD_OUTPUT_HAPTIC_*</code></td><td><code>level</code></td></tr>
+              <tr><td><code>MEDIUS_PAD_OUTPUT_EFFECT_*</code></td><td><code>effect</code></td></tr>
+              <tr><td><code>MEDIUS_PAD_OUTPUT_LIGHT_COLOUR</code></td><td><code>r</code>, <code>g</code>, <code>b</code></td></tr>
+              <tr><td><code>MEDIUS_PAD_OUTPUT_LIGHT_PLAYER</code></td><td><code>level</code></td></tr>
+              <tr><td><code>MEDIUS_PAD_OUTPUT_LIGHT_MUTE</code></td><td><code>level</code></td></tr>
+              <tr><td><code>MEDIUS_PAD_OUTPUT_LIGHT_GUIDE</code></td><td><code>level</code></td></tr>
             </tbody>
           </table>
         </div>
@@ -1947,7 +1949,7 @@ struct MediusPadEffect {
             <thead><tr><th>Field</th><th>C type</th><th>Meaning</th></tr></thead>
             <tbody>
               <tr><td><code>kind</code></td><td><code>uint8_t</code></td><td>A <A href="/bindings/c/types#pad-effect-kind"><code>MediusPadEffectKind</code></A> value.</td></tr>
-              <tr><td><code>start</code>, <code>end</code></td><td><code>uint8_t</code></td><td>The effect's first and last zone. A zone is a tenth of the trigger's pull, <code>0</code> at rest.</td></tr>
+              <tr><td><code>start</code>, <code>end</code></td><td><code>uint8_t</code></td><td>The effect's first and last zone.</td></tr>
               <tr><td><code>strength</code></td><td><code>uint8_t</code></td><td><code>1</code> to <code>8</code>, or <code>0</code> when the kind has none.</td></tr>
               <tr><td><code>hz</code></td><td><code>uint8_t</code></td><td>A vibration's frequency.</td></tr>
               <tr><td><code>raw</code></td><td><code>uint8_t[11]</code></td><td>The effect as the PC wrote it.</td></tr>
@@ -2027,7 +2029,7 @@ struct MediusPadEffect {
       </DocSection>
 
 
-      <DocSection id="input-event" title="MediusInputEvent" caption="One decoded press, release, or motion report">
+      <DocSection id="input-event" title="MediusInputEvent" caption="One decoded input">
         <pre class="api-signature">{`struct MediusInputEvent {
     MediusInputKind   kind;    /* names the live fields, below         */
     uint32_t          ts_us;

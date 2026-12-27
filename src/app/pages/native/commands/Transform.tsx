@@ -288,8 +288,7 @@ const Transform: Component = () => {
 
       <DocSection id="order" title="Pipeline order" caption="Locks, transforms, rendering, injection">
         <p>
-          The weigh runs first, and the transform moves what the weigh left. Everything downstream
-          reads the control where the table put it.
+          Everything downstream reads the control where the table put it.
         </p>
         <pre class="diagram">{`  native report
        |

@@ -38,8 +38,8 @@ const Move: Component = () => {
           still held from earlier moves.
         </p>
         <p>
-          Every move but a finger's adds to native input. A <A href="/library/lock#lock"><code>lock</code></A> on the control
-          makes the injected value the whole value.
+          A <A href="/library/lock#lock"><code>lock</code></A> on the control makes the injected value the
+          whole value.
         </p>
       </PageHeader>
 
@@ -52,7 +52,7 @@ const Move: Component = () => {
               <tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
             </thead>
             <tbody>
-              <tr><td><code>motion</code></td><td><A href="/library/types/enums#motion"><code>Motion</code></A></td><td>Axis and delta: <code>Cursor {'{'} dx, dy {'}'}</code>, <code>Wheel(dz)</code>, or <code>Pan(dz)</code>. A controller's <code>Stick</code>, <code>Trigger</code>, <code>Gyro</code>, <code>Accel</code> or <code>Finger</code>, with its value.</td></tr>
+              <tr><td><code>motion</code></td><td><A href="/library/types/enums#motion"><code>Motion</code></A></td><td>The control and its delta or value: <code>Cursor {'{'} dx, dy {'}'}</code>, <code>Wheel(dz)</code>, <code>Pan(dz)</code>, <code>Stick</code>, <code>Trigger</code>, <code>Gyro</code>, <code>Accel</code> or <code>Finger</code>.</td></tr>
               <tr><td><code>timing</code></td><td><A href="/library/types/enums#move-timing"><code>MoveTiming</code></A></td><td>Ride native motion, or emit on the next report.</td></tr>
               <tr><td><code>pending</code></td><td><A href="/library/types/enums#pending-motion"><code>PendingMotion</code></A></td><td>Keep, flush or discard mouse motion already held for a ride.</td></tr>
             </tbody>

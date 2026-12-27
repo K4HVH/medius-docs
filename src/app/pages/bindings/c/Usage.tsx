@@ -232,7 +232,8 @@ medius_device_free(dev);      /* last owner -> joins the background threads */`}
           <A href="/native/commands/usage#pad-buttons">controller button id</A>,{' '}
           <A href="/native/commands/usage#pad-touch">finger</A>, or{' '}
           <A href="/native/commands/usage#key-lights">keyboard light</A>; one value serves inject, lock
-          and catch.
+          and catch. <A href="/bindings/c/api#inject"><code>medius_device_output</code></A> sets a light instead
+          of inject.
         </p>
         <div class="table-scroll">
           <table class="api-params">

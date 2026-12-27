@@ -35,14 +35,13 @@ const Tracing: Component = () => {
                   (<code>DEBUG</code>) and timed out (<code>WARN</code>), a blocking{' '}
                   <code>transfer</code> resolved (<code>DEBUG</code>) and timed out (<code>WARN</code>)
                   with <code>ep</code> and <code>seq</code>, the <code>reconnected</code> and session
-                  recovery events (<code>INFO</code>), plus box logs re-emitted at their level with{' '}
-                  <code>device_log=true</code>.
+                  recovery events (<code>INFO</code>), plus box logs.
                 </td>
               </tr>
               <tr>
                 <td><code>medius::transport</code></td>
                 <td><code>TRACE</code></td>
-                <td>One event per frame written or read, with <code>dir</code>, <code>opcode</code>, <code>seq</code>, and <code>len</code>.</td>
+                <td>One event per frame written or read.</td>
               </tr>
             </tbody>
           </table>

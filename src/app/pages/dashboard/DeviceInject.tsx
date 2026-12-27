@@ -312,7 +312,7 @@ const DeviceInject = () => {
           <Stack>
             <Show when={pad.cloned() && !padReady()}>
               <Panel id="pad-off" title="Controller" transient>
-                <p class="mut">No controller connected. Turn it on to use it here.</p>
+                <p class="mut">No controller connected. Turn it on.</p>
               </Panel>
             </Show>
 

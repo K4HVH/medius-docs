@@ -382,7 +382,7 @@ handle.stop()?;`}</code></pre>
               <tr><td>Fires on</td><td>a press or a release, a number going past a level or back, or a bus event</td><td>a packet on a traffic surface, by a masked head compare</td></tr>
               <tr><td>Key</td><td>source, edge and the level's sign</td><td>class, id, direction, match and mask</td></tr>
               <tr><td>Box capacity</td><td>32 (<code>CLIP_TRIG_MAX</code>)</td><td>8, with 112 match bytes between them</td></tr>
-              <tr><td><code>.consume()</code></td><td>hides the control until it's back</td><td>drops every packet the trigger matches as the top-ranked trigger. Needs the imperfect-clone opt-in.</td></tr>
+              <tr><td><code>.consume()</code></td><td>hides the control</td><td>drops every packet the trigger matches as the top-ranked trigger. Needs the imperfect-clone opt-in.</td></tr>
               <tr><td>Calls</td><td><code>bind</code>, <code>unbind</code>, <code>unbind_past</code></td><td><code>bind_packet</code>, <code>unbind_packet</code></td></tr>
               <tr><td>Reads back in</td><td><A href="/library/requests#query-clip-triggers"><code>query_clip_triggers</code></A></td><td><A href="/library/types/structs#clip-settings"><code>packet_triggers</code></A>, each with its <code>hits</code></td></tr>
             </tbody>

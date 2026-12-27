@@ -10,9 +10,9 @@ const Move: Component = () => {
       <PageHeader>
         <p>
           <A href="/native/commands/move#move"><code>MOVE</code></A> moves one control, picked by a{' '}
-          <code>motion</code> byte. A mouse axis takes a delta. A controller's controls take a value, held until
-          the next <code>MOVE</code> for it. A <A href="/native/commands/lock#lock"><code>LOCK</code></A> at{' '}
-          <code>0</code> makes that value the whole value.{' '}
+          <code>motion</code> byte. A value adds to the native one and is held until the next{' '}
+          <code>MOVE</code> for it. A <A href="/native/commands/lock#lock"><code>LOCK</code></A> at{' '}
+          <code>0</code> removes the native one.{' '}
           <A href="/native/injection#fire-and-forget">Fire-and-forget</A>.
         </p>
         <p>
@@ -370,7 +370,7 @@ paced   a large move drains across frames; nothing is dropped`}</pre>
           <table class="api-params">
             <thead><tr><th>Bit</th><th>Name</th><th>Effect</th></tr></thead>
             <tbody>
-              <tr><td><code>0x01</code></td><td><code>NOW</code></td><td>A delta is emitted on the next mouse report, native or the box's, without waiting for a native cursor-motion report. A controller value is emitted whole in the next report.</td></tr>
+              <tr><td><code>0x01</code></td><td><code>NOW</code></td><td>A delta is emitted on the next mouse report, native or the box's, without waiting for a native cursor-motion report. A value is emitted whole in the next report.</td></tr>
               <tr><td><code>0x02</code></td><td><code>FLUSH</code></td><td>Emit the motion already held for a ride, ignoring the ride window.</td></tr>
               <tr><td><code>0x04</code></td><td><code>DISCARD</code></td><td>Drop the motion already held for a ride.</td></tr>
             </tbody>

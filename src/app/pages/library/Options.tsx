@@ -219,11 +219,9 @@ device.clear_name()?;                  // back to "Medius-XXXX"`}</code></pre>
         <p>
           Sets the <A href="/native/commands/lock#bearing">bearing</A>: the direction the box is
           injecting. <code>Direction::With</code> and <code>Direction::Against</code> in{' '}
-          <A href="/library/lock#scale"><code>scale</code></A> weigh against it. Each mouse axis holds the
-          direction of its last injected delta until <code>window</code> passes with no injected
-          motion still owed. A stick, trigger or sensor holds the sign of its injected value until{' '}
-          <code>window</code> after that value goes to <code>0</code>. Then the control has no bearing,
-          and both relative directions stop applying.
+          <A href="/library/lock#scale"><code>scale</code></A> weigh against it. Each control holds the
+          direction it was last injected in until <code>window</code> passes with no injected motion or
+          value left on it. Then both relative directions stop applying.
         </p>
         <div class="table-scroll">
           <table class="api-params">

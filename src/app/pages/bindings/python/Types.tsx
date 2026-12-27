@@ -75,11 +75,11 @@ const Types: Component = () => {
           </p>
           <div class="table-scroll">
             <table class="api-params">
-              <thead><tr><th>Member</th><th>Value</th><th>Aliases</th><th>Axis or level</th><th>Button, key, media, finger, keyboard light</th><th>Traffic-class filter</th></tr></thead>
+              <thead><tr><th>Member</th><th>Value</th><th>Aliases</th><th>Axis or value</th><th>Usage</th><th>Traffic-class filter</th></tr></thead>
               <tbody>
                 <tr><td><code>BOTH</code></td><td><code>0</code></td><td>-</td><td>both signs; a scale sets the two fixed signs and passes <code>WITH</code> / <code>AGAINST</code> in full</td><td>press and release</td><td>both directions</td></tr>
-                <tr><td><code>POSITIVE</code></td><td><code>1</code></td><td><code>PRESS</code>, <code>IN</code></td><td>+x / +y / wheel-up only</td><td>the press edge</td><td>IN, device to PC</td></tr>
-                <tr><td><code>NEGATIVE</code></td><td><code>2</code></td><td><code>RELEASE</code>, <code>OUT</code></td><td>-x / -y / wheel-down only</td><td>the release edge</td><td>OUT, PC to device</td></tr>
+                <tr><td><code>POSITIVE</code></td><td><code>1</code></td><td><code>PRESS</code>, <code>IN</code></td><td>positive (<code>+</code>)</td><td>the press edge</td><td>IN, device to PC</td></tr>
+                <tr><td><code>NEGATIVE</code></td><td><code>2</code></td><td><code>RELEASE</code>, <code>OUT</code></td><td>negative (<code>-</code>)</td><td>the release edge</td><td>OUT, PC to device</td></tr>
                 <tr><td><code>WITH</code></td><td><code>3</code></td><td>-</td><td>the sign the box is injecting</td><td>refused</td><td>no meaning</td></tr>
                 <tr><td><code>AGAINST</code></td><td><code>4</code></td><td>-</td><td>the sign opposing it</td><td>refused</td><td>no meaning</td></tr>
               </tbody>

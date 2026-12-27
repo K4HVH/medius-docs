@@ -43,7 +43,7 @@ export const COMPAT: readonly CompatEntry[] = [
   { name: 'Endgame Gear OP1w 4k v2', kind: 'mouse', verdict: 'works', reported: 'v3.0.1' },
   { name: 'G-Wolves Lycan', kind: 'mouse', verdict: 'works', reported: 'v3.0.1' },
   { name: 'G-Wolves Vuk', kind: 'mouse', verdict: 'works', reported: 'v3.0.1' },
-  { name: 'GameSir Nova 2 Lite', kind: 'pad', verdict: 'works', note: 'Tested on its 2.4 GHz dongle', vidpid: '3537:1098', reported: 'v3.6.0' },
+  { name: 'GameSir Nova 2 Lite', kind: 'pad', verdict: 'works', vidpid: '3537:1098', reported: 'v3.6.0' },
   { name: 'GK61', kind: 'keyboard', verdict: 'works', reported: 'v2.3.2' },
   { name: 'Glorious Model O 2 PRO', kind: 'mouse', verdict: 'works', reported: 'v3.5.0' },
   { name: 'Glorious Model O- Wireless', kind: 'mouse', verdict: 'works', reported: 'v3.0.1' },

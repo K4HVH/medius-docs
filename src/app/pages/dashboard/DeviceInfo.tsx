@@ -205,8 +205,6 @@ export const CapabilitiesPanel = () => {
   );
 };
 
-const plural = (n: number) => `${n} ${n === 1 ? 'packet' : 'packets'}`;
-
 export const PerformancePanel = () => {
   const dash = useDashboard();
   // RATE describes the controller on a controller's clone, else the mouse or keyboard.
@@ -227,7 +225,7 @@ export const PerformancePanel = () => {
                   when={!r().changeDriven}
                   fallback={<span class="mut">{isPad() ? 'On change' : 'On key change'} (~{Math.round(1_000_000 / r().pollPeriodUs)} Hz polled)</span>}
                 >
-                  <Show when={attached()} fallback={<span class="mut">{isPad() ? 'No controller connected' : 'No mouse'}</span>}>
+                  <Show when={attached()} fallback={<span class="mut">{isPad() ? 'No controller' : 'No mouse'}</span>}>
                     <Show when={nativeHz(r()) !== null} fallback={<span class="mut">Waiting...</span>}>
                       {nativeHz(r())} Hz
                     </Show>
@@ -254,12 +252,12 @@ export const PerformancePanel = () => {
                 <Row label="Relay">
                   <Drops lost={s().relayDrops > 0} variant="info">{s().relayDrops} dropped</Drops>
                 </Row>
-                <Show when={isPad() || s().audioInDrops > 0 || s().audioOutDrops > 0}>
+                <Show when={s().audioInDrops > 0 || s().audioOutDrops > 0}>
                   <Row label="Audio to PC">
-                    <Drops lost={s().audioInDrops > 0}>{plural(s().audioInDrops)} dropped</Drops>
+                    <Drops lost={s().audioInDrops > 0}>{s().audioInDrops} dropped</Drops>
                   </Row>
                   <Row label="Audio to device">
-                    <Drops lost={s().audioOutDrops > 0}>{plural(s().audioOutDrops)} dropped</Drops>
+                    <Drops lost={s().audioOutDrops > 0}>{s().audioOutDrops} dropped</Drops>
                   </Row>
                 </Show>
               </>

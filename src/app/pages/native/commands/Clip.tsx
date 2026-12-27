@@ -34,10 +34,10 @@ const Clip: Component = () => {
                 <tr><th>Clone</th><th>One tick</th></tr>
               </thead>
               <tbody>
-                <tr><td>Controller</td><td>The controller's report interval</td></tr>
                 <tr><td>Mouse</td><td>The mouse's native frame</td></tr>
-                <tr><td>Neither</td><td>The rate <A href="/native/commands/option#emit"><code>OPTION(EMIT)</code></A> fixes, or 1&nbsp;ms if it fixes none</td></tr>
+                <tr><td>Controller</td><td>The controller's report interval</td></tr>
                 <tr><td>Mouse or keyboard that is also a controller</td><td>As a controller, from the first tick of each pass with a controller field or raw report</td></tr>
+                <tr><td>Neither</td><td>The rate <A href="/native/commands/option#emit"><code>OPTION(EMIT)</code></A> fixes, or 1&nbsp;ms if it fixes none</td></tr>
               </tbody>
             </table>
           </div>
@@ -294,8 +294,7 @@ const Clip: Component = () => {
               <tr><th>Report</th><th>On release</th></tr>
             </thead>
             <tbody>
-              <tr><td>a raw IN item on a mouse, keyboard or media report</td><td>emitted once in its native state, if that differs from the raw bytes outside the relative fields</td></tr>
-              <tr><td>a raw IN item on a controller report</td><td>emitted once in its native state. On a controller that reports continuously, the next native report of that kind shows it</td></tr>
+              <tr><td>a raw IN item on a mouse, keyboard, media or controller report</td><td>goes back to its native state, in the next native report or one from the box</td></tr>
               <tr><td>a raw IN item on any other report</td><td>stays as sent, as after a <A href="/native/commands/raw#raw"><code>RAW</code></A> command</td></tr>
             </tbody>
           </table>

@@ -155,7 +155,7 @@ export const HELP: readonly HelpGroup[] = [
         id: 'controller',
         q: 'Does Medius support controllers?',
         a: 'Yes, from v3.6.0: DualSense, DualShock 4, Xbox, Switch Pro, Steam and other USB controllers.',
-        links: [{ label: 'Controllers', href: '/guide/compatibility#controllers' }],
+        links: [{ label: 'Devices', href: '/guide/compatibility' }],
       },
       {
         id: 'controller-bluetooth',
@@ -165,19 +165,16 @@ export const HELP: readonly HelpGroup[] = [
       {
         id: 'controller-audio',
         q: "My controller's headset jack is silent",
-        a: "A DualSense's jack works through the box. A controller whose audio doesn't fit the box needs Allow imperfect, and its jack stays silent.",
+        a: "If its audio doesn't fit the box, the jack stays silent.",
         links: [{ label: 'Limits', href: '/guide/compatibility#limits' }],
       },
       {
         id: 'steam-puck',
         q: 'My Steam Controller puck keeps disconnecting',
-        a: "Connect the box on the dashboard. On Overview, press Allow imperfect if it's offered, then Patch the puck. The box remembers the patch. To undo it, remove it under Descriptor patches and press Apply.",
-        links: [
-          { label: 'Overview', href: '/dashboard' },
-          { label: 'Descriptor patches', href: '/dashboard/control#descriptor-patches' },
-        ],
+        a: "Connect the box on the dashboard. On Overview, press Allow imperfect if it's offered, then Patch the puck.",
+        links: [{ label: 'Overview', href: '/dashboard' }],
       },
-      { id: 'controller-console', q: 'Does the box work on a console?', a: 'No. It works with a PC only.' },
+      { id: 'controller-console', q: 'Does the box work on a console?', a: "Consoles haven't been tested and may not work. Use at your own risk." },
     ],
   },
   {

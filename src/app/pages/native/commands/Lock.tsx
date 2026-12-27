@@ -95,7 +95,7 @@ const Lock: Component = () => {
               </thead>
               <tbody>
                 <tr><td>combine</td><td>A delta picks up one fixed-sign scale and one relative scale, multiplied. A <code>0</code> in either blocks.</td></tr>
-                <tr><td>carry</td><td>A mouse's native delta at 1 kHz is almost always <code>+/-1</code>, so the dropped fraction is banked per axis and sign: <code>40</code> on a run of <code>-1</code> emits <code>0 0 -1 0 -1</code>. A controller's value isn't banked.</td></tr>
+                <tr><td>carry</td><td>A native delta at 1 kHz is almost always <code>+/-1</code>, so the dropped fraction is banked per axis and sign: <code>40</code> on a run of <code>-1</code> emits <code>0 0 -1 0 -1</code>.</td></tr>
                 <tr><td>saturate</td><td>A weighed value clamps to the field's declared range, never wraps, and forfeits the fraction it could not carry.</td></tr>
                 <tr><td>one bit</td><td>A button, key, media usage, finger or keyboard light locks below <code>100</code> and passes at <code>100</code>. The box stores that, not the number sent.</td></tr>
                 <tr><td>sign</td><td>A negative reverses what it keeps: the magnitude is weighed and the result flipped, so <code>-100</code> is an inversion with no rounding. A negative on a momentary usage (one bit, nothing to reverse) is refused.</td></tr>
@@ -144,7 +144,7 @@ const Lock: Component = () => {
           <div class="table-scroll">
             <table class="api-params">
               <thead>
-                <tr><th>Name</th><th>Value</th><th>Axis or level</th><th>Button, key, media, finger, keyboard light</th></tr>
+                <tr><th>Name</th><th>Value</th><th>Axis or value</th><th>Usage</th></tr>
               </thead>
               <tbody>
                 <tr><td>both</td><td><code>0</code></td><td>Both signs.</td><td>Press and release.</td></tr>
@@ -161,7 +161,7 @@ const Lock: Component = () => {
             keeps a held one down. The box emits the change at once.
           </p>
           <p>
-            On an axis or level, <code>0</code> writes the scale to the two fixed-sign slots and a pass to the
+            On an axis or value, <code>0</code> writes the scale to the two fixed-sign slots and a pass to the
             relative pair. A <code>both</code> of 50 then means 50%, bearing or not.
             An unlock clears all four.
           </p>
@@ -179,7 +179,7 @@ const Lock: Component = () => {
                 <tr><td>key</td><td>Every keyboard usage.</td><td>Honoured: <code>1</code> blocks press edges, <code>2</code> release edges, <code>0</code> both.</td><td>One entry, id <code>0xFFFF</code>.</td></tr>
                 <tr><td>media</td><td>Every Consumer usage.</td><td>As the key class.</td><td>One entry, id <code>0xFFFF</code>.</td></tr>
                 <tr><td>axis</td><td>X, Y, the wheel, and pan.</td><td>As a named axis.</td><td>One entry per axis, under its id.</td></tr>
-                <tr><td>controller classes, keyboard light</td><td>Every id the real device has. A direction or scale a finger's contact can't take skips the contacts and still weighs the positions.</td><td>As a named id.</td><td>One entry per id, under the id.</td></tr>
+                <tr><td>controller classes, keyboard light</td><td>Every id the real device has that takes the direction and scale.</td><td>As a named id.</td><td>One entry per id, under the id.</td></tr>
               </tbody>
             </table>
           </div>
@@ -323,13 +323,13 @@ re-clone    the box binds a device again`}</pre>
             </thead>
             <tbody>
               <tr><td>An injected delta on that axis, from a <A href="/native/commands/move#move"><code>MOVE</code></A> on either <A href="/native/injection#state">accumulator</A> or from a <A href="/native/commands/clip#entries">clip</A></td><td>Set, and the deadline restarted. A zero component leaves that axis unchanged.</td></tr>
-              <tr><td>A value <code>MOVE</code> holds on a controller</td><td>Stands while the value isn't <code>0</code>, then for one more window. A finger's position and an output have no bearing.</td></tr>
+              <tr><td>A value <code>MOVE</code> holds</td><td>Stands while the value isn't <code>0</code>, then for one more window. A finger's position and an output have no bearing.</td></tr>
               <tr><td>Injected motion still owed on that axis, held for a ride or queued behind a slow <A href="/native/commands/option#emit">emit</A> gate</td><td>Keeps restarting the deadline, and points at the net pending delta rather than the last one sent.</td></tr>
               <tr><td>The window elapses</td><td>That axis has no bearing. Both relative directions stop applying, and the axis passes at its fixed-sign scale alone.</td></tr>
               <tr><td><A href="/native/commands/move#flags"><code>MOVE</code> with <code>DISCARD</code></A></td><td>Cleared, then set again by the command's delta. Only a zero-delta discard leaves the axis without a bearing.</td></tr>
               <tr><td>Motion held for a ride goes stale</td><td>Cleared with the held motion, on the next native motion report that would have carried it.</td></tr>
-              <tr><td>A change to <A href="/native/commands/option#move-ride"><code>OPTION(MOVE_RIDE)</code></A></td><td>Cleared on the mouse's axes, along with the held motion. A controller's bearing stays.</td></tr>
-              <tr><td>A change to <A href="/native/commands/option#bearing"><code>OPTION(BEARING)</code></A></td><td>Cleared on the mouse's axes, and the banked <A href="/native/commands/lock#scale">carry</A> with it. A controller's bearing stays.</td></tr>
+              <tr><td>A change to <A href="/native/commands/option#move-ride"><code>OPTION(MOVE_RIDE)</code></A></td><td>Cleared on X, Y, the wheel and pan, along with the held motion.</td></tr>
+              <tr><td>A change to <A href="/native/commands/option#bearing"><code>OPTION(BEARING)</code></A></td><td>Cleared on X, Y, the wheel and pan, and the banked <A href="/native/commands/lock#scale">carry</A> with it.</td></tr>
               <tr><td><A href="/native/commands/admin#reset"><code>RESET</code></A>, ~1 s of control-PC silence, link loss, detach</td><td>Cleared with the rest of the PC-owned state.</td></tr>
             </tbody>
           </table>

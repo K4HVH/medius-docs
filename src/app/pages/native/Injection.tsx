@@ -182,8 +182,8 @@ const Injection: Component = () => {
                 <td>One report with the new state.</td>
               </tr>
               <tr>
-                <td>a <A href="/native/commands/move"><code>MOVE</code></A> changed a controller's value</td>
-                <td>Native reports carry it, <A href="/native/commands/option#spread">spread</A> across the command interval by default. A controller that reports only on change gets reports from the box.</td>
+                <td>a <A href="/native/commands/move"><code>MOVE</code></A> changed a held value</td>
+                <td>Native reports carry it, <A href="/native/commands/option#spread">spread</A> across the command interval by default. If the real device reports only on change, the box emits the reports.</td>
               </tr>
               <tr>
                 <td>nothing changed, and the real device is silent</td>
@@ -271,11 +271,7 @@ const Injection: Component = () => {
               </tr>
               <tr>
                 <td>device unplugged</td>
-                <td>The real device detaches.</td>
-              </tr>
-              <tr>
-                <td>controller disconnected</td>
-                <td>A controller leaves its dongle or puck. The box clears that controller's buttons, fingers, values and outputs, and nothing else.</td>
+                <td>The real device detaches. A controller that leaves its dongle clears the injection on it alone.</td>
               </tr>
               <tr>
                 <td>re-clone</td>

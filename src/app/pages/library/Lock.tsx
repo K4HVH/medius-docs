@@ -112,7 +112,7 @@ device.scale(PadMotor::Low, Direction::Both, 50)?;    // the PC's rumble at half
             </thead>
             <tbody>
               <tr><td><code>target</code></td><td><code>impl Into&lt;<A href="/library/types/enums#lock-target">LockTarget</A>&gt;</code></td><td>What to block, as for <A href="/library/lock#scale"><code>scale</code></A>.</td></tr>
-              <tr><td><code>direction</code></td><td><A href="/library/types/enums#direction"><code>Direction</code></A></td><td>Which sign or edge to block. Anything but a usage also takes the bearing-relative <code>With</code> / <code>Against</code>, which weigh nothing on an output or a finger's position.</td></tr>
+              <tr><td><code>direction</code></td><td><A href="/library/types/enums#direction"><code>Direction</code></A></td><td>Which sign or edge to block. Anything but a usage also takes the bearing-relative <code>With</code> / <code>Against</code>.</td></tr>
             </tbody>
           </table>
         </div>

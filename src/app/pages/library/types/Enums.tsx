@@ -560,9 +560,7 @@ let trace = device.catch_events([
 }`}</pre>
         <p>
           The <code>value</code> of a{' '}
-          <A href="/library/types/structs#pad-output-event"><code>PadOutputEvent</code></A>, read before a{' '}
-          <A href="/library/lock#lock">lock</A>, a <A href="/library/transform">transform</A> or an{' '}
-          <A href="/library/output"><code>output</code></A> changes it.
+          <A href="/library/types/structs#pad-output-event"><code>PadOutputEvent</code></A>.
         </p>
         <div class="table-scroll">
           <table class="api-params">

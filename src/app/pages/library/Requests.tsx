@@ -330,8 +330,7 @@ println!("{} packet triggers, loop={}", cfg.packet_triggers.len(), cfg.loop_);`}
         <p>
           Returns each <A href="/library/types/structs#clip-trigger"><code>ClipTrigger</code></A> the box
           holds, in the order they were bound (backs{' '}
-          <A href="/native/commands/requests#clip-triggers"><code>QUERY(CLIP_TRIGGERS)</code></A>).{' '}
-          It's on <code>Device</code>.
+          <A href="/native/commands/requests#clip-triggers"><code>QUERY(CLIP_TRIGGERS)</code></A>).
         </p>
 
         <div class="api-response-label">EXAMPLE</div>

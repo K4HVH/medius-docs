@@ -85,8 +85,8 @@ medius_device_free(dev);`}</code></pre>
 
       <DocSection id="move" title="Motion" caption="Cursor, wheel, sticks, triggers and sensors">
         <p>
-          See <A href="/library/move">Move</A>. <code>+x</code> right, <code>+y</code> down. A mouse
-          axis moves by a delta; every other control holds a value until its next move.
+          See <A href="/library/move">Move</A>. For the cursor, sticks and fingers,
+          <code>+x</code> is right and <code>+y</code> is down. A mouse axis moves by a delta; every other control holds a value until its next move.
         </p>
         <div class="table-scroll">
           <table class="api-params">

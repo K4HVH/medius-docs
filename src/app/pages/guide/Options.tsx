@@ -88,7 +88,7 @@ const Options: Component = () => (
           ['Use', <>A device that doesn't work through the box, or one the dashboard or <Fixes /> names. A forced Wire rate and Control's Advanced tab need it too.</>],
           ['Cost', 'The clone no longer matches the real device byte for byte. With >4 IN endpoints, reports on the extra ones can be relayed ≥1 poll late. The mouse, keyboard and media endpoints are never delayed.'],
           ['Restart', 'On a change, while a device the box can\'t clone faithfully is plugged in or a Wire rate is forced.'],
-          ['Firmware', 'v3.4.4 or later for a device with >4 IN endpoints: on older firmware, Windows keeps resetting the clone. v3.6.0 or later for a device with audio: older firmware refuses most of them even with Allow imperfect on, and clones the rest without sound.'],
+          ['Firmware', 'v3.4.4 or later for a device with >4 IN endpoints: on older firmware, Windows keeps resetting the clone. v3.6.0 or later for a device with audio.'],
         ]}
       />
     </DocSection>
@@ -119,7 +119,7 @@ const Options: Component = () => (
       <Values
         head="Setting"
         rows={[
-          [<>Window <em>(default 20 ms)</em></>, 'How long the last injected direction counts (1-65535 ms). A controller\'s also counts while the injected value isn\'t 0. Off: no bearing, so With and Against scales do nothing.'],
+          [<>Window <em>(default 20 ms)</em></>, 'How long the last injected direction counts (1-65535 ms). Off: no bearing, so With and Against scales do nothing.'],
           [<Default>Per axis</Default>, 'X and Y compared separately: native X with injected X, native Y with injected Y.'],
           ['Vector', 'Native motion along the injected direction is scaled by the lower of the X and Y scales. The rest is unscaled.'],
         ]}
@@ -127,7 +127,7 @@ const Options: Component = () => (
       <Details
         rows={[
           ['Use', 'Only with Lock\'s With injection or Against injection scales.'],
-          ['Change', 'Drops the current bearing: With and Against scales do nothing until the next injected motion. A controller\'s bearing stays.'],
+          ['Change', 'Drops the current bearing: With and Against scales do nothing until the next injected motion.'],
         ]}
       />
     </DocSection>
@@ -166,7 +166,7 @@ const Options: Component = () => (
     </DocSection>
 
     <DocSection id="spread" title="Spread" aside={<Dashboard id="spread" />}>
-      <p>Spreads each move across the command interval (the time until the next command), so no single report carries all of it.</p>
+      <p>Spreads each move (cursor, stick, trigger, motion sensor or finger) across the command interval (the time until the next command), so no single report carries all of it.</p>
       <Values
         delay
         rows={[
@@ -181,15 +181,14 @@ const Options: Component = () => (
           ['Delay', 'Average at an 8 ms command interval. It scales with the interval: interval ÷ 4 at Half, ÷ 2 at Full.'],
           ['Interval', 'Learned from how often commands arrive.'],
           ['Total', 'Never changed.'],
-          ['Controllers', 'A stick, trigger, motion sensor or finger moves to its new value in a straight line over the same time.'],
           ['Not spread', 'Wheel motion, commands more than ~40 ms apart, and motion sent with Bypass movement riding.'],
-          ['Firmware', 'v3.3.1 or later, or v3.6.0 for controllers.'],
+          ['Firmware', 'v3.3.1 or later.'],
         ]}
       />
     </DocSection>
 
     <DocSection id="emit-rate" title="Emit rate" aside={<Dashboard id="emit-rate" />}>
-      <p>The highest rate at which the box emits injected motion. The box emits only while motion is waiting.</p>
+      <p>The highest rate at which the box emits injected mouse motion. The box emits only while motion is waiting.</p>
       <Values
         rows={[
           [<Default>Learned</Default>, 'The native report rate, measured as the mouse moves.'],
@@ -202,7 +201,6 @@ const Options: Component = () => (
         rows={[
           ['Use', 'Software that needs a set rate. Otherwise Learned.'],
           ['Mismatch', 'Above the native report rate, the box emits reports the mouse wouldn\'t. Below it, injected motion is emitted in fewer, larger reports.'],
-          ['Unaffected', 'Controller input, which keeps the controller\'s report rate.'],
         ]}
       />
     </DocSection>
@@ -229,12 +227,13 @@ const Options: Component = () => (
       <Values
         rows={[
           [<Default>On</Default>, "The box polls the real device in step with the PC's reads."],
-          ['Off', 'The box polls the real device every frame without waiting for the PC, on fixed 1 ms frames. A device\'s audio loses or repeats a packet each time those frames drift 1 ms against the PC\'s.'],
+          ['Off', 'The box polls the real device every frame without waiting for the PC, on fixed 1 ms frames.'],
         ]}
       />
       <Details
         rows={[
           ['Use', <>A mouse whose clicks arrive late. The dashboard offers to turn it off for some mice. <Fixes /> lists them.</>],
+          ['Cost', 'With it off, a device\'s audio can lose or repeat a packet.'],
           ['Change', 'Takes effect at once, with no restart.'],
           ['Firmware', 'v3.5.1 or later.'],
         ]}

@@ -442,7 +442,7 @@ const Catch: Component = () => {
               <tr><td>4</td><td><code>clk</code></td><td><code>u8</code></td><td>stamping chip's clock; see <A href="/native/commands/catch#clocks">the clk byte</A></td></tr>
               <tr><td>5</td><td><code>class</code></td><td><code>u8</code></td><td>13=stick or trigger 14=gyro and accelerometer 15=finger 16=output</td></tr>
               <tr><td>6</td><td><code>id</code></td><td><code>u8</code></td><td>finger or <A href="/native/commands/usage#pad-outputs">controller output id</A>; <code>0</code> for classes 13 and 14</td></tr>
-              <tr><td>7</td><td><code>data</code></td><td>varies</td><td>by class and id (table below), in the <A href="/native/commands/usage#pad-axes">usage ids'</A> units and signs, little-endian; <code>0</code> for a value the controller lacks</td></tr>
+              <tr><td>7</td><td><code>data</code></td><td>varies</td><td>by class and id (table below), in the units <A href="/native/commands/move#move"><code>MOVE</code></A> and <A href="/native/commands/output#output"><code>OUTPUT</code></A> take, little-endian; <code>0</code> for a value the controller lacks</td></tr>
             </tbody>
           </table>
         </div>

@@ -120,37 +120,8 @@ const Devices: Component = () => {
                 <td class="v">Relayed where it <A href="/native/commands/option#audio">fits the box</A></td>
                 <td>A device whose audio doesn't fit needs Imperfect clone, and its audio is silent</td>
               </tr>
-              <tr><td>Devices</td><td class="v">1 per box</td><td>A receiver carrying a mouse and a keyboard counts as 1. With several controllers on one Steam dongle or puck, the box injects into the first to connect</td></tr>
-              <tr><td>USB speed</td><td class="v">Full speed (12 Mbit/s)</td><td>High-speed devices run at full speed through the box: a DualSense Edge reports at 250 Hz, not 1000 Hz</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </DocSection>
-
-      <DocSection id="controllers" title="Controllers">
-        <p>
-          To help test a controller marked Simulation, get in touch on{' '}
-          <a class="ln-a" href={LINKS.discord} target="_blank" rel="noreferrer">Discord</a>.
-        </p>
-        <div class="table-scroll">
-          <table class="api-params names fixed">
-            <colgroup>
-              <col style={{ width: '50%' }} />
-              <col />
-            </colgroup>
-            <thead><tr><th>Controller</th><th>Tested on</th></tr></thead>
-            <tbody>
-              <tr><td>DualSense</td><td>Real controller</td></tr>
-              <tr><td>Xbox One, Xbox Series and licensed Xbox controllers</td><td>Real controller (PowerA)</td></tr>
-              <tr><td>DualSense Edge</td><td>Simulation</td></tr>
-              <tr><td>DualShock 4</td><td>Simulation</td></tr>
-              <tr><td>Xbox Elite</td><td>Simulation</td></tr>
-              <tr><td>Xbox 360, and controllers in XInput mode</td><td>Real controller (GameSir)</td></tr>
-              <tr><td>Switch Pro Controller</td><td>Simulation</td></tr>
-              <tr><td>Steam Controller (2026), on its cable</td><td>Real controller</td></tr>
-              <tr><td>Steam Controller (2026), on its puck</td><td>Real controller</td></tr>
-              <tr><td>Steam Controller (2015)</td><td>Simulation</td></tr>
-              <tr><td>Other USB controllers and joysticks</td><td>Simulation</td></tr>
+              <tr><td>Devices</td><td class="v">1 per box</td><td>A receiver carrying a mouse and a keyboard counts as 1</td></tr>
+              <tr><td>USB speed</td><td class="v">Full speed (12 Mbit/s)</td><td>High-speed devices run at full speed through the box</td></tr>
             </tbody>
           </table>
         </div>

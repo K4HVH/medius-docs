@@ -1298,13 +1298,13 @@ for e in &cfg.packet_triggers {
 }`}</code></pre>
       </DocSection>
 
-      <DocSection id="clip-trigger" title="ClipTrigger" caption="One input binding that drives a clip">
+      <DocSection id="clip-trigger" title="ClipTrigger" caption="One control trigger that drives a clip">
         <pre class="api-signature">fn new(on: impl Into&lt;ClipSource&gt;, edge: Edge, action: ClipAction) -&gt; ClipTrigger</pre>
         <pre class="api-signature">fn past(self, level: i32) -&gt; ClipTrigger</pre>
         <pre class="api-signature">fn once_per_run(self) -&gt; ClipTrigger</pre>
         <pre class="api-signature">fn consume(self) -&gt; ClipTrigger</pre>
         <p>
-          One input binding for a clip, handed to{' '}
+          One control trigger for a clip, handed to{' '}
           <A href="/library/clip#input-triggers"><code>ClipHandle::bind</code></A>. The box keeps ≤32 (
           <code>CLIP_TRIG_MAX</code>), keyed by source, edge and the level's sign.
         </p>
