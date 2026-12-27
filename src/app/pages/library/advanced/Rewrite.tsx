@@ -39,7 +39,8 @@ const Rewrite: Component = () => {
         </p>
         <div id="hid-in-motion" class="callout callout--warning">
           <p>
-            The host chip weighs the bound mouse's relative axes from the report as it arrived.
+            The host chip applies <A href="/library/lock#scale">lock scales</A> to the bound mouse's
+            relative axes from the report as it arrived.
             Whenever a scale, injection or rendering changes them, the host chip's values replace a{' '}
             <code>HidIn</code> rewrite of those bytes. Rewrite motion at <code>Emit</code>.
           </p>
@@ -116,7 +117,9 @@ device.set_rewrite(
           ignoring its <code>action</code> and <code>payload</code>. A no-op if no such rule is held.
         </p>
         <div class="api-response-label">EXAMPLE</div>
-        <pre><code class="language-rust">{`let rule = RewriteRule::new(RewriteClass::Emit, 1, Direction::IN, RewriteAction::Drop);
+        <pre><code class="language-rust">{`use medius::{Direction, RewriteAction, RewriteClass, RewriteRule};
+
+let rule = RewriteRule::new(RewriteClass::Emit, 1, Direction::IN, RewriteAction::Drop);
 device.set_rewrite(&rule)?;
 device.remove_rewrite(&rule)?; // the same key, dropped`}</code></pre>
       </DocSection>

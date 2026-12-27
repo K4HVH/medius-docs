@@ -38,10 +38,14 @@ import {
   LOCK_SCALE_PASS,
   LockClass,
   lockPayload,
+  isRelativeDirection,
+  isWeighed,
   MAX_PAYLOAD,
   MIN_PROTO_VER,
   moveCursorPayload,
   movePanPayload,
+  outputPayload,
+  padMovePayload,
   moveRidePayload,
   moveWheelPayload,
   MV_F_DISCARD,
@@ -65,6 +69,7 @@ import {
   OTA_TGT_DEVICE,
   parseLog,
   parseMotionEvent,
+  parsePadEvent,
   parseResp,
   parseTrafficEvent,
   parseTransferChunk,
@@ -77,6 +82,7 @@ import {
   Q_CAPS,
   Q_CATCH,
   Q_CLIP,
+  Q_CLIP_TRIGGERS,
   Q_DEVICE_INFO,
   Q_FIRMWARE,
   Q_HEALTH,
@@ -121,6 +127,8 @@ import {
   type EmitPace,
   type FirmwareInfo,
   type Health,
+  type Output,
+  type PadMove,
   type ImperfectStatus,
   type Locks,
   type LockTarget,
@@ -158,6 +166,8 @@ export const ESP_ROM_VID = 0x303a;
 
 const HANDSHAKE_ATTEMPTS = 5;
 const HANDSHAKE_TIMEOUT_MS = 250;
+// How often the read loop checks for a frame whose end never came.
+const CUT_TICK_MS = 50;
 const DEFAULT_QUERY_TIMEOUT_MS = 500;
 
 export class QueryTimeoutError extends Error {
@@ -268,9 +278,9 @@ function updateReason(op: number, status: number, arg: number): string {
     case 0x14: return `the flash write failed (error ${arg}).`;
     case 0x15: return 'the image was corrupted in transit. Try again.';
     case 0x16: return `that is not a bootable image (error ${arg}).`;
-    case 0x17: return 'the mouse-side chip is not reachable.';
+    case 0x17: return 'the USB3 chip is not reachable.';
     case 0x18: return op === 0x04
-      ? 'the mouse-side chip did not come back. Power cycle the box.'
+      ? 'the USB3 chip did not come back. Power cycle the box.'
       : 'the box stopped answering and dropped the transfer.';
     case 0x19: return 'nothing is staged.';
     // Usually the op the box expected; a short END carries the bytes missing, a bad chunk its limit.
@@ -306,7 +316,7 @@ interface UpdateResp {
 const UPDATE_OP_TIMEOUT_MS = 20_000;
 /** ACTIVATE reboots the host chip and waits for it back on the link before the device chip follows. */
 const ACTIVATE_TIMEOUT_MS = 60_000;
-/** Outlasts the mouse-side chip's 40 s probation, which is the longer of the two. */
+/** Outlasts the USB3 chip's 40 s probation, which is the longer of the two. */
 export const CONFIRM_TIMEOUT_MS = 55_000;
 /** Replies held for a waiter that has not registered yet. A window is 16 frames; this is slack. */
 const UPDATE_BACKLOG_MAX = 64;
@@ -527,13 +537,12 @@ export class SerialLink {
 
   // Weigh native input on a target and direction (§3.8).
   scale(target: LockTarget, direction: Direction, scale: number): Promise<void> {
-    // Only an axis has a bearing; the box treats a relative direction differently per class elsewhere.
-    if (target.cls !== LockClass.Axis && (direction === Direction.With || direction === Direction.Against)) {
-      return Promise.reject(new Error(`${Direction[direction]} is measured against the bearing, which only an axis has`));
+    // The box drops these with no reply.
+    if (!isWeighed(target) && (isRelativeDirection(direction) || scale < 0)) {
+      return Promise.reject(new Error('that input is down or up, so it has no bearing and nothing to reverse'));
     }
-    const dir = target.cls === LockClass.Media ? Direction.Both : direction;
     return this.send(
-      encode(FrameType.Lock, this.nextSeq(), lockPayload(target.cls, target.id, dir, scale)),
+      encode(FrameType.Lock, this.nextSeq(), lockPayload(target.cls, target.id, direction, scale)),
     );
   }
 
@@ -592,6 +601,20 @@ export class SerialLink {
   // Inject any momentary usage (§3.2), whatever its class.
   inject(cls: number, id: number, action: number): Promise<void> {
     return this.send(encode(FrameType.Inject, this.nextSeq(), injectPayload(cls, id, action)));
+  }
+
+  // Move a controller's stick, trigger, sensor or finger to a value that stays until the next move (§3.1).
+  movePad(move: PadMove, flags = 0): Promise<void> {
+    const payload = padMovePayload(move, flags);
+    if (!payload) return Promise.reject(new Error('the box would refuse that move'));
+    return this.send(encode(FrameType.Move, this.nextSeq(), payload));
+  }
+
+  // Set what the device is told, whatever the game writes, or release it to the game's value (§3.17).
+  output(o: Output): Promise<void> {
+    const payload = outputPayload(o);
+    if (!payload) return Promise.reject(new Error('the box would refuse that output'));
+    return this.send(encode(FrameType.Output, this.nextSeq(), payload));
   }
 
   // The box-wide safety clear (§3.4).
@@ -709,6 +732,13 @@ export class SerialLink {
     return resp.clip;
   }
 
+  // The clip's trigger bindings except packet triggers, which `queryClip` lists (§4.15).
+  async queryClipTriggers(timeoutMs?: number): Promise<ClipTrigger[]> {
+    const resp = parseResp(await this.query(Q_CLIP_TRIGGERS, timeoutMs));
+    if (resp?.kind !== 'clipTriggers') throw new UnreadableReplyError('the CLIP_TRIGGERS query');
+    return resp.triggers;
+  }
+
   // CLIP_APPEND has a separate SEQ: the box faults on any gap, and every query advances the shared one.
   // No backpressure: an overflowing append faults, so check `freeBytes`. Dropped with no reply while
   // no clone is up, and after FINALIZE on a retained clip (§3.11).
@@ -749,14 +779,14 @@ export class SerialLink {
     return this.send(encode(FrameType.ClipSet, this.nextSeq(), clipSetPayload(id, value)));
   }
 
-  // Add or overwrite a trigger binding (§3.11), keyed by (class, id, edge).
+  // Add or overwrite a trigger binding (§3.11), keyed by (class, id, edge) and the sign of the level.
   clipTrigger(trigger: ClipTrigger): Promise<void> {
     return this.send(
       encode(FrameType.ClipTrigger, this.nextSeq(), clipTriggerPayload(trigger, true)),
     );
   }
 
-  // Only the (class, id, edge) key is read.
+  // Only the key is read.
   clipUntrigger(trigger: ClipTrigger): Promise<void> {
     return this.send(
       encode(FrameType.ClipTrigger, this.nextSeq(), clipTriggerPayload(trigger, false)),
@@ -1015,6 +1045,13 @@ export class SerialLink {
 
   private async runReadLoop(): Promise<void> {
     const dec = new FrameDecoder();
+    const onFrame = (f: DecodedFrame) => this.onFrame(f);
+    // Two quiet ticks: a busy page can run one late timer before it takes the bytes already waiting.
+    let quiet = 0;
+    const cut = setInterval(() => {
+      quiet += 1;
+      if (quiet >= 2) dec.idle(onFrame);
+    }, CUT_TICK_MS);
     let dropErr: Error | undefined;
     while (!this.closing && this.port.readable) {
       const reader = this.port.readable.getReader();
@@ -1023,7 +1060,9 @@ export class SerialLink {
         for (;;) {
           const { value, done } = await reader.read();
           if (done) break;
-          if (value && value.length) dec.feed(value, (f) => this.onFrame(f));
+          if (!value?.length) continue;
+          quiet = 0;
+          dec.feed(value, onFrame);
         }
       } catch (e) {
         dropErr = e as Error;
@@ -1038,6 +1077,7 @@ export class SerialLink {
         this.reader = null;
       }
     }
+    clearInterval(cut);
     if (!this.closing) {
       this.failAll(dropErr ?? new Error('serial link closed'));
       this.events.onClose?.(dropErr);
@@ -1111,6 +1151,11 @@ export class SerialLink {
     if (f.ty === FrameType.UsageEvent) {
       const snapshot = parseUsageEvent(f.payload);
       if (snapshot) this.events.onEvent?.({ kind: 'usages', snapshot }, f.seq);
+      return;
+    }
+    if (f.ty === FrameType.PadEvent) {
+      const pad = parsePadEvent(f.payload);
+      if (pad) this.events.onEvent?.({ kind: 'pad', pad }, f.seq);
       return;
     }
     if (f.ty === FrameType.TrafficEvent) {

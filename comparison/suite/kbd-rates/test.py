@@ -95,7 +95,7 @@ def _leg(ctx, leg):
     p = ctx.device(leg)
     time.sleep(SETTLE_S)
     _, dev = wire.resolve(p.usb)
-    with polls.awake(), wire.Wire([p.usb]) as w:
+    with wire.Wire([p.usb]) as w:
         time.sleep(SECS)
     reps = wire.reports(w.events, dev)
     r = {"leg": leg, "period_us": iv, "sent_approx": round(SECS * 1e6 / iv), "clone_endpoint": _endpoint(p.usb),

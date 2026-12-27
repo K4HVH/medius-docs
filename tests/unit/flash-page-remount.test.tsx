@@ -68,10 +68,10 @@ it('a ROM flash half set up keeps its choices when USB2 is unplugged, as its dia
     [...r.container.querySelectorAll('.labelled')].find((el) => el.querySelector('.field-l')?.textContent === 'Chip');
   const chip = () => field()?.querySelector('[aria-checked="true"]')?.textContent ?? '';
   await waitFor(() => expect(field()).toBeTruthy());
-  const mouseSide = [...field()!.querySelectorAll('[role="radio"]')].find((x) => /mouse-side/i.test(x.textContent ?? ''));
+  const mouseSide = [...field()!.querySelectorAll('[role="radio"]')].find((x) => /usb3 chip/i.test(x.textContent ?? ''));
   fireEvent.click(mouseSide as HTMLElement);
-  await waitFor(() => expect(chip()).toMatch(/Mouse-side chip/));
+  await waitFor(() => expect(chip()).toMatch(/USB3 chip/));
   serial.unplug(port);
   await waitFor(() => expect(boxes.selected()).toBeNull());
-  expect(chip()).toMatch(/Mouse-side chip/);
+  expect(chip()).toMatch(/USB3 chip/);
 });

@@ -6,6 +6,8 @@ const settle = () => new Promise((r) => setTimeout(r, 20));
 // Mutable mock state so each test can pose a different box.
 const mock = vi.hoisted(() => ({
   setHealth: (_v: unknown) => {},
+  setStats: (_v: unknown) => {},
+  clearAll: () => {},
   sent: [] as { kind: string; args: number[] }[],
   refuse: false,
 }));
@@ -16,6 +18,10 @@ vi.mock('../../src/app/pages/dashboard/context', async () => {
   const { createSignal } = await import('solid-js');
   const [health, setHealth] = createSignal<unknown>(null);
   mock.setHealth = setHealth;
+  const [stats, setStats] = createSignal<unknown>(null);
+  mock.setStats = setStats;
+  const [clears, setClears] = createSignal(0);
+  mock.clearAll = () => setClears((n) => n + 1);
   const link = {
     inject: async (cls: number, id: number, action: number) => {
       mock.sent.push({ kind: 'inject', args: [cls, id, action] });
@@ -52,14 +58,15 @@ vi.mock('../../src/app/pages/dashboard/context', async () => {
       status: () => 'connected',
       updateOnly: () => false,
       health: () => health(),
+      clears,
       link: () => link,
-      poll: () => () => null,
+      poll: (key: string) => (key === 'stats' ? stats : () => null),
     }),
   };
 });
 
 import DeviceInject from '../../src/app/pages/dashboard/DeviceInject';
-import { INJ_KEY } from '../../src/dashboard/protocol';
+import { Action, INJ_BTN, INJ_KEY } from '../../src/dashboard/protocol';
 
 const health = (over: Partial<Record<string, boolean>> = {}) => ({
   linkUp: true,
@@ -273,6 +280,57 @@ describe('DeviceInject', () => {
     mock.setHealth(health({ injectionActive: false }));
     await findByText(/The box cleared every injected hold/);
     expect(queryByText('Nothing held.')).not.toBeNull();
+  });
+
+  it('drops a hold the box let go of between two health reads', async () => {
+    mock.setStats({ session: 4 });
+    mock.setHealth(health());
+    const { findByText, queryByText } = render(() => <DeviceInject />);
+    fireEvent.pointerDown(await findByText('Left'));
+    mock.setHealth(health());
+    mock.setStats({ session: 5 });
+    mock.setHealth(health());
+    await findByText(/The box cleared every injected hold/);
+    expect(queryByText('Nothing held.')).not.toBeNull();
+  });
+
+  it('drops a hold the box let go of, though another is pressed before the next health read', async () => {
+    mock.setStats({ session: 4 });
+    mock.setHealth(health());
+    const { findByText, container } = render(() => <DeviceInject />);
+    const held = () => [...container.querySelectorAll('#inject-held .chip__label')].map((e) => e.textContent);
+    fireEvent.pointerDown(await findByText('Left'));
+    mock.setHealth(health({ injectionActive: true }));
+    mock.setStats({ session: 5 });
+    fireEvent.pointerDown(await findByText('Right'));
+    mock.setHealth(health({ injectionActive: true }));
+    expect(held()).toEqual(['Right']);
+    expect(injects()).toEqual([
+      [INJ_BTN, 0, Action.Press],
+      [INJ_BTN, 1, Action.Press],
+      [INJ_BTN, 0, Action.SoftRelease],
+    ]);
+  });
+
+  it('empties the held list on Clear everything, and calls neither read after it a drop', async () => {
+    mock.setStats({ session: 4 });
+    mock.setHealth(health());
+    const { findByText, queryByText, container } = render(() => <DeviceInject />);
+    const held = () => [...container.querySelectorAll('#inject-held .chip__label')].map((e) => e.textContent);
+    fireEvent.pointerDown(await findByText('Left'));
+    mock.setHealth(health({ injectionActive: true }));
+    mock.clearAll();
+    expect(held()).toEqual([]);
+    fireEvent.pointerDown(await findByText('Right'));
+    mock.setStats({ session: 5 });
+    mock.setHealth(health({ injectionActive: true }));
+    expect(held()).toEqual(['Right']);
+    expect(queryByText(/The box cleared every injected hold/)).toBeNull();
+
+    // A release after it is still seen.
+    mock.setStats({ session: 6 });
+    mock.setHealth(health({ injectionActive: true }));
+    await findByText(/The box cleared every injected hold/);
   });
 
   it('does not mistake the gap before the box confirms a press for a drop', async () => {

@@ -59,6 +59,7 @@ export class FakeBox {
   leds: [number, number, number][] = [];
   // Refuses every LED command.
   ledRefused = false;
+  resets = 0;
   healthQueries = 0;
   versionQueries = 0;
   locksQueries = 0;
@@ -253,12 +254,17 @@ export class FakeLink {
       b.firmware.device = land(b.firmware.device, b.next.device);
       b.version = { ...b.version, fwMajor: b.firmware.device.major, fwMinor: b.firmware.device.minor, fwPatch: b.firmware.device.patch };
     }
-    // A mouse-side chip that wasn't answering before boots its image like any other.
+    // A USB3 chip that wasn't answering before boots its image like any other.
     if (staged.includes(1)) b.firmware.host = land(b.firmware.host ?? { major: 0, minor: 0, patch: 0, slot: 0, state: 2 }, b.next.host);
   }
 
   async abortUpdate(): Promise<void> {
     this.box.staged = [];
+  }
+
+  async reset(): Promise<void> {
+    if (!this.open_) throw new Error('link closed');
+    this.box.resets++;
   }
 
   async led(target: number, mode: number, level: number): Promise<void> {

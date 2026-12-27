@@ -445,8 +445,7 @@ const Update: Component = () => {
           can't use the link must therefore revert by itself.
         </p>
         <p>
-          Measured on hardware: an image that panics in its entry point is back on the old slot in
-          0.8 s. An image built to ignore the link reverted and restored the link unaided.
+          An image that panics in its entry point is back on the old slot in 0.8 s.
         </p>
         <div class="callout callout--warning">
           <p>

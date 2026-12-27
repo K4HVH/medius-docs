@@ -25,7 +25,7 @@ device = "sim:moving-x"
 section = "input-together"
 order = 1
 kind = "outcome"
-label = "Native press after the injection"
+label = "Native press"
 key = "Case"
 outcomes = ["Still held", "Released"]
 
@@ -52,7 +52,7 @@ ptr = "/outcomes/input-held-left-click"
 section = "input-lock-leak"
 order = 2
 kind = "outcome"
-label = "Injected press reaching the PC"
+label = "Injected press while locked"
 key = "Lock"
 outcomes = ["Arrives", "Blocked"]
 
@@ -61,58 +61,3 @@ outcomes = ["Arrives", "Blocked"]
 id = "input-held-injected-locked"
 label = "Left button locked"
 ptr = "/outcomes/input-held-injected-locked"
-
-[[tables]]
-section = "input-lock-leak"
-order = 3
-kind = "measure"
-label = "Native input still reaching the PC after the lock, p50"
-key = "Lock"
-unit = "ms"
-better = "lower"
-stat = "p50"
-layer = "wire"
-n = "20 locks a run, 3 runs"
-commands = { stock = "km.lock_mx", medius = "LOCK" }
-resolution = 0.001
-
-[[tables.rows]]
-id = "input-lock-x-on"
-label = "X, moving every millisecond"
-ptr = "/results/4/last_native_after_lock/p50"
-unit = "us"
-
-[[tables]]
-section = "input-lock-leak"
-order = 4
-kind = "measure"
-label = "Native input back after the unlock, p50"
-key = "Lock"
-unit = "ms"
-better = "lower"
-stat = "p50"
-layer = "wire"
-n = "20 locks a run, 3 runs"
-commands = { stock = "km.lock_mx", medius = "LOCK" }
-resolution = 0.01
-
-[[tables.rows]]
-id = "input-lock-x-off"
-label = "X, moving every millisecond"
-ptr = "/results/4/first_native_after_unlock/p50"
-unit = "us"
-
-[[tables]]
-section = "recovery-program-exit"
-order = 1
-kind = "outcome"
-label = "Left button 3 s after the program exits"
-key = "Case"
-commands = { stock = "km.left", medius = "INJECT" }
-outcomes = ["Released", "Still held"]
-
-[[tables.rows]]
-# outcome from stock: /results/1/held_3s_after_close, /results/1/held_3s_after_close, /results/1/held_3s_after_close; medius: /results/1/held_3s_after_close, /results/1/held_3s_after_close, /results/1/held_3s_after_close
-id = "recovery-exit-left-button"
-label = "Pressed, then the port closed"
-ptr = "/outcomes/recovery-exit-left-button"

@@ -36,7 +36,7 @@ const Types: Component = () => {
           </p>
           <p>
             Variable-length wire data is an inline fixed-size array with a count, never a pointer
-            you must free. These layouts are ABI version <code>12</code> (<code>MEDIUS_ABI_VERSION</code> in
+            you must free. These layouts are ABI version <code>13</code> (<code>MEDIUS_ABI_VERSION</code> in
             the header). Compare it with{' '}
             <A href="/bindings/c/api#module"><code>medius_abi_version()</code></A> once at{' '}
             <A href="/bindings/c#verify">start-up</A>.
@@ -55,19 +55,28 @@ const Types: Component = () => {
             <tbody>
               <tr><td><code>MEDIUS_MAX_USAGES</code></td><td><code>256</code></td><td><A href="/bindings/c/types#usage-event"><code>MediusUsageEvent.usages</code></A>, <A href="/bindings/c/types#clip-status"><code>MediusClipStatus.held</code></A></td></tr>
               <tr><td><code>MEDIUS_MAX_LOCKS</code></td><td><code>256</code></td><td><A href="/bindings/c/types#locks"><code>MediusLocks.entries</code></A></td></tr>
+              <tr><td><code>MEDIUS_MAX_REWRITE_ENTRIES</code></td><td><code>32</code></td><td><A href="/bindings/c/types#rewrite-table"><code>MediusRewriteTable.entries</code></A></td></tr>
+              <tr><td><code>MEDIUS_MAX_REWRITE_MATCH</code></td><td><code>16</code></td><td><A href="/bindings/c/types#rewrite-rule"><code>MediusRewriteRule.match_bytes</code></A> and <code>.mask</code></td></tr>
+              <tr><td><code>MEDIUS_MAX_PATCH_ENTRIES</code></td><td><code>16</code></td><td><A href="/bindings/c/types#patch-set"><code>MediusPatchSet.entries</code></A></td></tr>
+              <tr><td><code>MEDIUS_MAX_TRANSFORM_ENTRIES</code></td><td><code>32</code></td><td><A href="/bindings/c/types#transforms"><code>MediusTransforms.entries</code></A></td></tr>
+              <tr><td><code>MEDIUS_MAX_DEV_PAYLOAD</code></td><td><code>512</code></td><td><code>MediusRewriteRule.payload</code> and <A href="/bindings/c/types#patch"><code>MediusPatch.bytes</code></A></td></tr>
               <tr><td><code>MEDIUS_MAX_PATH</code></td><td><code>512</code></td><td><A href="/bindings/c/types#portinfo"><code>MediusPortInfo.path</code></A></td></tr>
               <tr><td><code>MEDIUS_MAX_LOG_TEXT</code></td><td><code>512</code></td><td><A href="/bindings/c/types#log-line"><code>MediusLogLine.text</code></A></td></tr>
               <tr><td><code>MEDIUS_MAX_PRODUCT</code></td><td><code>128</code></td><td><A href="/bindings/c/types#device-info"><code>MediusDeviceInfo.product</code></A></td></tr>
               <tr><td><code>MEDIUS_MAX_SERIAL</code></td><td><code>128</code></td><td><A href="/bindings/c/types#portinfo"><code>MediusPortInfo.serial</code></A></td></tr>
               <tr><td><code>MEDIUS_MAX_NAME</code></td><td><code>33</code></td><td><A href="/bindings/c/types#version"><code>MediusVersion.name</code></A></td></tr>
-              <tr><td><code>MEDIUS_CLIP_TRIG_MAX</code></td><td><code>8</code></td><td><A href="/bindings/c/types#clip-settings"><code>MediusClipSettings.triggers</code></A></td></tr>
+              <tr><td><code>MEDIUS_CLIP_TRIG_MAX</code></td><td><code>32</code></td><td><A href="/bindings/c/types#clip-triggers"><code>MediusClipTriggers.entries</code></A></td></tr>
               <tr><td><code>MEDIUS_CLIP_PKT_TRIG_MAX</code></td><td><code>8</code></td><td><A href="/bindings/c/types#clip-settings"><code>MediusClipSettings.packet_triggers</code></A></td></tr>
               <tr><td><code>MEDIUS_CLIP_PKT_MATCH_POOL</code></td><td><code>112</code></td><td>Match bytes the box holds across every <A href="/bindings/c/types#clip-packet-trigger"><code>MediusClipPacketTrigger</code></A></td></tr>
               <tr><td><code>MEDIUS_REWRITE_PAYLOAD_POOL</code></td><td><code>2048</code></td><td>Payload bytes the box holds across every <A href="/bindings/c/types#rewrite-rule"><code>MediusRewriteRule</code></A></td></tr>
               <tr><td><code>MEDIUS_MAX_PKT_MATCH</code></td><td><code>16</code></td><td><A href="/bindings/c/types#clip-packet-trigger"><code>MediusClipPacketTrigger.match_bytes</code></A> and <code>.mask</code></td></tr>
               <tr><td><code>MEDIUS_CLIP_EDGES_MAX</code></td><td><code>8</code></td><td>Edges in one <A href="/bindings/c/api#clip"><code>MediusClipFrame</code></A></td></tr>
               <tr><td><code>MEDIUS_CLIP_RAW_MAX</code></td><td><code>8</code></td><td>Raw reports in one <A href="/bindings/c/api#clip"><code>MediusClipFrame</code></A></td></tr>
+              <tr><td><code>MEDIUS_CLIP_MOVES_MAX</code></td><td><code>16</code></td><td>Controller moves in one <A href="/bindings/c/api#clip"><code>MediusClipFrame</code></A></td></tr>
+              <tr><td><code>MEDIUS_CLIP_OUTPUTS_MAX</code></td><td><code>16</code></td><td>Outputs in one <A href="/bindings/c/api#clip"><code>MediusClipFrame</code></A></td></tr>
+              <tr><td><code>MEDIUS_PAD_EFFECT_BYTES</code></td><td><code>11</code></td><td>Bytes of <A href="/bindings/c/types#pad-output-event"><code>MediusPadEffect.raw</code></A></td></tr>
               <tr><td><code>MEDIUS_CLIP_ENTRY_MAX</code></td><td><code>512</code></td><td>Encoded bytes of one <A href="/bindings/c/api#clip"><code>MediusClipFrame</code></A>: one <code>CLIP_APPEND</code> payload</td></tr>
+              <tr><td><code>MEDIUS_ALL_INPUT_FILTERS</code></td><td><code>8</code></td><td>Filters <A href="/bindings/c/api#catch-filters"><code>medius_catch_filter_all_input</code></A> writes</td></tr>
               <tr><td><code>MEDIUS_MAX_CATCH_ENTRIES</code></td><td><code>32</code></td><td><A href="/bindings/c/types#catch-state"><code>MediusCatchState.entries</code></A></td></tr>
               <tr><td><code>MEDIUS_MAX_TRAFFIC_BYTES</code></td><td><code>180</code></td><td><A href="/bindings/c/types#traffic-event"><code>MediusTrafficEvent.bytes</code></A></td></tr>
               <tr><td><code>MEDIUS_MAX_TRANSFER_OUT</code></td><td><code>501</code></td><td>OUT data in one <A href="/bindings/c/api#advanced"><code>medius_device_transfer</code></A>: one frame less its header</td></tr>
@@ -105,15 +114,16 @@ const Types: Component = () => {
           <A href="/bindings/c/types#device-info"><code>MediusDeviceInfo</code></A>, by the box's{' '}
           <A href="/native/commands/requests#device-info">kind rules</A>.{' '}
           <A href="/bindings/c/api#discovery"><code>medius_device_find_mouse_box</code></A> /{' '}
-          <code>_find_keyboard_box</code> select on this field. See <A href="/library/types/enums#device-kind">DeviceKind</A>.
+          <code>_find_keyboard_box</code> / <code>_find_pad_box</code> select on this field. See <A href="/library/types/enums#device-kind">DeviceKind</A>.
         </p>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Enumerator</th><th>Value</th><th>Meaning</th></tr></thead>
             <tbody>
-              <tr><td><code>MEDIUS_DEVICE_KIND_UNKNOWN</code></td><td><code>0</code></td><td>Nothing cloned, or a clone that is neither a mouse nor a keyboard (a device with no HID interface reads this). <A href="/bindings/c/api#inspectors"><code>medius_device_info_is_cloned</code></A> tells them apart.</td></tr>
+              <tr><td><code>MEDIUS_DEVICE_KIND_UNKNOWN</code></td><td><code>0</code></td><td>Nothing cloned, or a clone that is not a mouse, keyboard or controller (a device with no HID interface reads this). <A href="/bindings/c/api#inspectors"><code>medius_device_info_is_cloned</code></A> tells them apart.</td></tr>
               <tr><td><code>MEDIUS_DEVICE_KIND_KEYBOARD</code></td><td><code>1</code></td><td>The real device is a keyboard.</td></tr>
               <tr><td><code>MEDIUS_DEVICE_KIND_MOUSE</code></td><td><code>2</code></td><td>The real device is a mouse.</td></tr>
+              <tr><td><code>MEDIUS_DEVICE_KIND_PAD</code></td><td><code>3</code></td><td>The real device is a controller.</td></tr>
             </tbody>
           </table>
         </div>
@@ -163,8 +173,7 @@ const Types: Component = () => {
       <DocSection id="action" title="MediusAction" caption="Press / release tri-state">
         <pre class="api-signature">{`enum MediusAction : uint8_t`}</pre>
         <p>
-          The override action of <A href="/library/inject">inject</A> calls on a button, key, or
-          media usage. See the{' '}
+          The override action of <A href="/library/inject">inject</A> calls on a momentary usage. See the{' '}
           <A href="/native/injection">injection model</A>.
         </p>
         <div class="table-scroll">
@@ -183,7 +192,7 @@ const Types: Component = () => {
         <pre class="api-signature">{`enum MediusClass : uint8_t`}</pre>
         <p>
           The <code>kind</code> tag of a <A href="/bindings/c/types#input"><code>MediusUsage</code></A> you build with{' '}
-          <A href="/bindings/c/api#builders"><code>medius_usage_button/_key/_media</code></A>.
+          <A href="/bindings/c/api#builders"><code>medius_usage_*</code></A>.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -192,6 +201,248 @@ const Types: Component = () => {
               <tr><td><code>MEDIUS_CLASS_BUTTON</code></td><td><code>0</code></td><td><code>id</code> is a mouse button id.</td></tr>
               <tr><td><code>MEDIUS_CLASS_KEY</code></td><td><code>1</code></td><td><code>id</code> is a HID keyboard usage.</td></tr>
               <tr><td><code>MEDIUS_CLASS_MEDIA</code></td><td><code>2</code></td><td><code>id</code> is a 16-bit Consumer usage.</td></tr>
+              <tr><td><code>MEDIUS_CLASS_PAD_BUTTON</code></td><td><code>12</code></td><td><code>id</code> is a <A href="/bindings/c/types#pad-button"><code>MediusPadButton</code></A>.</td></tr>
+              <tr><td><code>MEDIUS_CLASS_PAD_TOUCH</code></td><td><code>15</code></td><td><code>id</code> is a <A href="/bindings/c/types#pad-touch"><code>MediusPadTouch</code></A>.</td></tr>
+              <tr><td><code>MEDIUS_CLASS_KEY_LIGHT</code></td><td><code>17</code></td><td><code>id</code> is a <A href="/bindings/c/types#key-light"><code>MediusKeyLight</code></A>.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+
+      <DocSection id="pad-button" title="MediusPadButton" caption="Controller button">
+        <pre class="api-signature">{`enum MediusPadButton : uint8_t`}</pre>
+        <p>The names are the same on every controller, and <A href="/native/commands/usage#pad-buttons">controller button ids</A> gives each one's label. <code>N1</code> to <code>N32</code> are a generic controller's buttons, in the order it lists them.</p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Enumerator</th><th>Value</th><th>Enumerator</th><th>Value</th></tr></thead>
+            <tbody>
+              <tr><td><code>MEDIUS_PAD_BUTTON_SOUTH</code></td><td><code>0</code></td><td><code>MEDIUS_PAD_BUTTON_DPAD_LEFT</code></td><td><code>13</code></td></tr>
+              <tr><td><code>MEDIUS_PAD_BUTTON_EAST</code></td><td><code>1</code></td><td><code>MEDIUS_PAD_BUTTON_DPAD_RIGHT</code></td><td><code>14</code></td></tr>
+              <tr><td><code>MEDIUS_PAD_BUTTON_WEST</code></td><td><code>2</code></td><td><code>MEDIUS_PAD_BUTTON_MISC1</code></td><td><code>15</code></td></tr>
+              <tr><td><code>MEDIUS_PAD_BUTTON_NORTH</code></td><td><code>3</code></td><td><code>MEDIUS_PAD_BUTTON_RIGHT_PADDLE1</code></td><td><code>16</code></td></tr>
+              <tr><td><code>MEDIUS_PAD_BUTTON_BACK</code></td><td><code>4</code></td><td><code>MEDIUS_PAD_BUTTON_LEFT_PADDLE1</code></td><td><code>17</code></td></tr>
+              <tr><td><code>MEDIUS_PAD_BUTTON_GUIDE</code></td><td><code>5</code></td><td><code>MEDIUS_PAD_BUTTON_RIGHT_PADDLE2</code></td><td><code>18</code></td></tr>
+              <tr><td><code>MEDIUS_PAD_BUTTON_START</code></td><td><code>6</code></td><td><code>MEDIUS_PAD_BUTTON_LEFT_PADDLE2</code></td><td><code>19</code></td></tr>
+              <tr><td><code>MEDIUS_PAD_BUTTON_LEFT_STICK</code></td><td><code>7</code></td><td><code>MEDIUS_PAD_BUTTON_TOUCHPAD</code></td><td><code>20</code></td></tr>
+              <tr><td><code>MEDIUS_PAD_BUTTON_RIGHT_STICK</code></td><td><code>8</code></td><td><code>MEDIUS_PAD_BUTTON_MISC2</code></td><td><code>21</code></td></tr>
+              <tr><td><code>MEDIUS_PAD_BUTTON_LEFT_SHOULDER</code></td><td><code>9</code></td><td><code>MEDIUS_PAD_BUTTON_MISC3</code></td><td><code>22</code></td></tr>
+              <tr><td><code>MEDIUS_PAD_BUTTON_RIGHT_SHOULDER</code></td><td><code>10</code></td><td><code>MEDIUS_PAD_BUTTON_MISC4</code></td><td><code>23</code></td></tr>
+              <tr><td><code>MEDIUS_PAD_BUTTON_DPAD_UP</code></td><td><code>11</code></td><td><code>MEDIUS_PAD_BUTTON_MISC5</code></td><td><code>24</code></td></tr>
+              <tr><td><code>MEDIUS_PAD_BUTTON_DPAD_DOWN</code></td><td><code>12</code></td><td><code>MEDIUS_PAD_BUTTON_MISC6</code></td><td><code>25</code></td></tr>
+              <tr><td><code>MEDIUS_PAD_BUTTON_N1</code></td><td><code>32</code></td><td><code>MEDIUS_PAD_BUTTON_N32</code></td><td><code>63</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+
+      <DocSection id="pad-axis" title="MediusPadAxis" caption="Stick axis or trigger">
+        <pre class="api-signature">{`enum MediusPadAxis : uint8_t`}</pre>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Enumerator</th><th>Value</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>MEDIUS_PAD_AXIS_LEFT_X</code></td><td><code>0</code></td><td>Left stick, <code>-32768</code> to <code>32767</code>, right positive.</td></tr>
+              <tr><td><code>MEDIUS_PAD_AXIS_LEFT_Y</code></td><td><code>1</code></td><td>Left stick, down positive.</td></tr>
+              <tr><td><code>MEDIUS_PAD_AXIS_RIGHT_X</code></td><td><code>2</code></td><td>Right stick, right positive.</td></tr>
+              <tr><td><code>MEDIUS_PAD_AXIS_RIGHT_Y</code></td><td><code>3</code></td><td>Right stick, down positive.</td></tr>
+              <tr><td><code>MEDIUS_PAD_AXIS_LEFT_TRIGGER</code></td><td><code>4</code></td><td>Left trigger, <code>0</code> at rest to <code>65535</code>.</td></tr>
+              <tr><td><code>MEDIUS_PAD_AXIS_RIGHT_TRIGGER</code></td><td><code>5</code></td><td>Right trigger, the same.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+
+      <DocSection id="pad-stick" title="MediusPadStick" caption="Stick of a controller">
+        <pre class="api-signature">{`enum MediusPadStick : uint8_t`}</pre>
+        <p>What <A href="/bindings/c/api#move"><code>medius_device_move_stick</code></A> moves, both axes together.</p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Enumerator</th><th>Value</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>MEDIUS_PAD_STICK_LEFT</code></td><td><code>0</code></td><td>Left stick.</td></tr>
+              <tr><td><code>MEDIUS_PAD_STICK_RIGHT</code></td><td><code>1</code></td><td>Right stick.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+
+      <DocSection id="pad-trigger" title="MediusPadTrigger" caption="Trigger of a controller">
+        <pre class="api-signature">{`enum MediusPadTrigger : uint8_t`}</pre>
+        <p>Whose pull <A href="/bindings/c/api#move"><code>medius_device_move_trigger</code></A> adds to, or whose effect <A href="/bindings/c/api#inject"><code>medius_device_output</code></A> sets.</p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Enumerator</th><th>Value</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>MEDIUS_PAD_TRIGGER_LEFT</code></td><td><code>0</code></td><td>Left trigger.</td></tr>
+              <tr><td><code>MEDIUS_PAD_TRIGGER_RIGHT</code></td><td><code>1</code></td><td>Right trigger.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+
+      <DocSection id="pad-motion" title="MediusPadMotion" caption="Gyro or accelerometer axis">
+        <pre class="api-signature">{`enum MediusPadMotion : uint8_t`}</pre>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Enumerator</th><th>Value</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>MEDIUS_PAD_MOTION_GYRO_X</code></td><td><code>0</code></td><td>Pitch, in thousandths of a degree a second. Positive as the far edge rises.</td></tr>
+              <tr><td><code>MEDIUS_PAD_MOTION_GYRO_Y</code></td><td><code>1</code></td><td>Yaw. Positive as the controller turns left.</td></tr>
+              <tr><td><code>MEDIUS_PAD_MOTION_GYRO_Z</code></td><td><code>2</code></td><td>Roll. Positive as the right side rises.</td></tr>
+              <tr><td><code>MEDIUS_PAD_MOTION_ACCEL_X</code></td><td><code>3</code></td><td>Acceleration to the right, in millionths of g.</td></tr>
+              <tr><td><code>MEDIUS_PAD_MOTION_ACCEL_Y</code></td><td><code>4</code></td><td>Acceleration upwards. Reads <code>1000000</code> lying flat.</td></tr>
+              <tr><td><code>MEDIUS_PAD_MOTION_ACCEL_Z</code></td><td><code>5</code></td><td>Acceleration towards the user.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+
+      <DocSection id="pad-touch" title="MediusPadTouch" caption="Finger on the touchpad">
+        <pre class="api-signature">{`enum MediusPadTouch : uint8_t`}</pre>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Enumerator</th><th>Value</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>MEDIUS_PAD_TOUCH_FIRST</code></td><td><code>0</code></td><td>The first finger, or a Steam Controller's left trackpad.</td></tr>
+              <tr><td><code>MEDIUS_PAD_TOUCH_SECOND</code></td><td><code>1</code></td><td>The second finger, or a Steam Controller's right trackpad.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+
+      <DocSection id="pad-touch-axis" title="MediusPadTouchAxis" caption="Axis of a finger's position">
+        <pre class="api-signature">{`enum MediusPadTouchAxis : uint8_t`}</pre>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Enumerator</th><th>Value</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>MEDIUS_PAD_TOUCH_AXIS_FIRST_X</code></td><td><code>2</code></td><td>The first finger's offset from the touchpad's centre, <code>-32768</code> to <code>32767</code>, right positive.</td></tr>
+              <tr><td><code>MEDIUS_PAD_TOUCH_AXIS_FIRST_Y</code></td><td><code>3</code></td><td>The same, down positive.</td></tr>
+              <tr><td><code>MEDIUS_PAD_TOUCH_AXIS_SECOND_X</code></td><td><code>4</code></td><td>The second finger, right positive.</td></tr>
+              <tr><td><code>MEDIUS_PAD_TOUCH_AXIS_SECOND_Y</code></td><td><code>5</code></td><td>The second finger, down positive.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+
+      <DocSection id="pad-output" title="MediusPadOutput" caption="Motor, haptic, trigger effect or light">
+        <pre class="api-signature">{`enum MediusPadOutput : uint8_t`}</pre>
+        <p>Everything the PC sets on a controller.</p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Enumerator</th><th>Value</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>MEDIUS_PAD_OUTPUT_MOTOR_LOW</code></td><td><code>0</code></td><td>The heavy motor's level, <code>0</code> to <code>65535</code>.</td></tr>
+              <tr><td><code>MEDIUS_PAD_OUTPUT_MOTOR_HIGH</code></td><td><code>1</code></td><td>The light motor's level.</td></tr>
+              <tr><td><code>MEDIUS_PAD_OUTPUT_MOTOR_LEFT_TRIGGER</code></td><td><code>2</code></td><td>The left trigger motor's level.</td></tr>
+              <tr><td><code>MEDIUS_PAD_OUTPUT_MOTOR_RIGHT_TRIGGER</code></td><td><code>3</code></td><td>The right trigger motor's level.</td></tr>
+              <tr><td><code>MEDIUS_PAD_OUTPUT_HAPTIC_LEFT</code></td><td><code>4</code></td><td>The loudest sample of the left haptic's audio, <code>0</code> to <code>32768</code>.</td></tr>
+              <tr><td><code>MEDIUS_PAD_OUTPUT_HAPTIC_RIGHT</code></td><td><code>5</code></td><td>The same for the right haptic.</td></tr>
+              <tr><td><code>MEDIUS_PAD_OUTPUT_EFFECT_LEFT</code></td><td><code>6</code></td><td>The left trigger effect's strength, <code>0</code> to <code>8</code>.</td></tr>
+              <tr><td><code>MEDIUS_PAD_OUTPUT_EFFECT_RIGHT</code></td><td><code>7</code></td><td>The right trigger effect's strength.</td></tr>
+              <tr><td><code>MEDIUS_PAD_OUTPUT_LIGHT_COLOUR</code></td><td><code>8</code></td><td>The colour light's brightest part, <code>0</code> to <code>255</code>.</td></tr>
+              <tr><td><code>MEDIUS_PAD_OUTPUT_LIGHT_PLAYER</code></td><td><code>9</code></td><td>The player lights, one bit a light.</td></tr>
+              <tr><td><code>MEDIUS_PAD_OUTPUT_LIGHT_MUTE</code></td><td><code>10</code></td><td>The mute button's light: <code>0</code> off, <code>1</code> on, <code>2</code> pulsing.</td></tr>
+              <tr><td><code>MEDIUS_PAD_OUTPUT_LIGHT_GUIDE</code></td><td><code>11</code></td><td>The guide button's light: its brightness, <code>0</code> off.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+
+      <DocSection id="pad-motor" title="MediusPadMotor" caption="Controller motor">
+        <pre class="api-signature">{`enum MediusPadMotor : uint8_t`}</pre>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Enumerator</th><th>Value</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>MEDIUS_PAD_MOTOR_LOW</code></td><td><code>0</code></td><td>The heavy motor.</td></tr>
+              <tr><td><code>MEDIUS_PAD_MOTOR_HIGH</code></td><td><code>1</code></td><td>The light motor.</td></tr>
+              <tr><td><code>MEDIUS_PAD_MOTOR_LEFT_TRIGGER</code></td><td><code>2</code></td><td>The motor in the left trigger.</td></tr>
+              <tr><td><code>MEDIUS_PAD_MOTOR_RIGHT_TRIGGER</code></td><td><code>3</code></td><td>The motor in the right trigger.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+
+      <DocSection id="pad-haptic" title="MediusPadHaptic" caption="Haptic, driven by audio">
+        <pre class="api-signature">{`enum MediusPadHaptic : uint8_t`}</pre>
+        <p>A haptic plays the PC's audio, so <code>medius_device_output</code> can't set one.</p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Enumerator</th><th>Value</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>MEDIUS_PAD_HAPTIC_LEFT</code></td><td><code>4</code></td><td>Left haptic.</td></tr>
+              <tr><td><code>MEDIUS_PAD_HAPTIC_RIGHT</code></td><td><code>5</code></td><td>Right haptic.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+
+      <DocSection id="pad-light" title="MediusPadLight" caption="Light on a controller">
+        <pre class="api-signature">{`enum MediusPadLight : uint8_t`}</pre>
+        <p><A href="/library/output#values">Output</A> lists what each one takes.</p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Enumerator</th><th>Value</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>MEDIUS_PAD_LIGHT_COLOUR</code></td><td><code>8</code></td><td>The colour light.</td></tr>
+              <tr><td><code>MEDIUS_PAD_LIGHT_PLAYER</code></td><td><code>9</code></td><td>The player lights.</td></tr>
+              <tr><td><code>MEDIUS_PAD_LIGHT_MUTE</code></td><td><code>10</code></td><td>The mute button's light.</td></tr>
+              <tr><td><code>MEDIUS_PAD_LIGHT_GUIDE</code></td><td><code>11</code></td><td>The guide button's light.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+
+      <DocSection id="key-light" title="MediusKeyLight" caption="Light on a keyboard">
+        <pre class="api-signature">{`enum MediusKeyLight : uint8_t`}</pre>
+        <p>A HID LED usage. Pass the usage itself for any other light, up to <code>63</code>; <A href="/bindings/c/types#kbd-caps"><code>MediusKbdCaps.lights</code></A> tells which the keyboard has.</p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Enumerator</th><th>Value</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>MEDIUS_KEY_LIGHT_NUM_LOCK</code></td><td><code>1</code></td><td>Num Lock.</td></tr>
+              <tr><td><code>MEDIUS_KEY_LIGHT_CAPS_LOCK</code></td><td><code>2</code></td><td>Caps Lock.</td></tr>
+              <tr><td><code>MEDIUS_KEY_LIGHT_SCROLL_LOCK</code></td><td><code>3</code></td><td>Scroll Lock.</td></tr>
+              <tr><td><code>MEDIUS_KEY_LIGHT_COMPOSE</code></td><td><code>4</code></td><td>Compose.</td></tr>
+              <tr><td><code>MEDIUS_KEY_LIGHT_KANA</code></td><td><code>5</code></td><td>Kana.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+
+      <DocSection id="pad-kind" title="MediusPadKind" caption="Kind of controller">
+        <pre class="api-signature">{`enum MediusPadKind : uint8_t`}</pre>
+        <p>The <code>kind</code> of a <A href="/bindings/c/types#pad-caps"><code>MediusPadCaps</code></A>.</p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Enumerator</th><th>Value</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>MEDIUS_PAD_KIND_NONE</code></td><td><code>0</code></td><td>No controller.</td></tr>
+              <tr><td><code>MEDIUS_PAD_KIND_GIP</code></td><td><code>1</code></td><td>An Xbox One or Xbox Series controller, or one licensed for them.</td></tr>
+              <tr><td><code>MEDIUS_PAD_KIND_XINPUT</code></td><td><code>2</code></td><td>An Xbox 360 controller, or one in that mode.</td></tr>
+              <tr><td><code>MEDIUS_PAD_KIND_DUAL_SENSE</code></td><td><code>3</code></td><td>A DualSense or DualSense Edge.</td></tr>
+              <tr><td><code>MEDIUS_PAD_KIND_DS4</code></td><td><code>4</code></td><td>A DualShock 4.</td></tr>
+              <tr><td><code>MEDIUS_PAD_KIND_SWITCH_PRO</code></td><td><code>5</code></td><td>A Switch Pro Controller.</td></tr>
+              <tr><td><code>MEDIUS_PAD_KIND_STEAM</code></td><td><code>6</code></td><td>A Steam Controller, 2015 or 2026.</td></tr>
+              <tr><td><code>MEDIUS_PAD_KIND_GENERIC</code></td><td><code>7</code></td><td>Any other HID joystick or controller.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+
+      <DocSection id="pad-effect-kind" title="MediusPadEffectKind" caption="Kind of trigger effect">
+        <pre class="api-signature">{`enum MediusPadEffectKind : uint8_t`}</pre>
+        <p>The <code>kind</code> of a <A href="/bindings/c/types#trigger-effect"><code>MediusTriggerEffect</code></A> or a <A href="/bindings/c/types#pad-output-event"><code>MediusPadEffect</code></A>.</p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Enumerator</th><th>Value</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>MEDIUS_PAD_EFFECT_KIND_OFF</code></td><td><code>0</code></td><td>No resistance.</td></tr>
+              <tr><td><code>MEDIUS_PAD_EFFECT_KIND_FEEDBACK</code></td><td><code>1</code></td><td>Resistance from <code>start</code> to <code>end</code>.</td></tr>
+              <tr><td><code>MEDIUS_PAD_EFFECT_KIND_WEAPON</code></td><td><code>2</code></td><td>Resistance from <code>start</code> that gives way at <code>end</code>.</td></tr>
+              <tr><td><code>MEDIUS_PAD_EFFECT_KIND_VIBRATION</code></td><td><code>3</code></td><td>Vibration from <code>start</code> to <code>end</code>, at <code>hz</code>.</td></tr>
+              <tr><td><code>MEDIUS_PAD_EFFECT_KIND_OTHER</code></td><td><code>255</code></td><td>Any other effect the PC sends, in <code>raw</code>.</td></tr>
             </tbody>
           </table>
         </div>
@@ -201,7 +452,7 @@ const Types: Component = () => {
         <pre class="api-signature">{`enum MediusMotionKind : uint8_t`}</pre>
         <p>
           Tags the <A href="/bindings/c/types#motion"><code>MediusMotion</code></A> you build with{' '}
-          <A href="/bindings/c/api#builders"><code>medius_motion_cursor/_wheel/_pan</code></A>. See <A href="/library/move">Move</A>.
+          <A href="/bindings/c/api#builders"><code>medius_motion_*</code></A>. See <A href="/library/move">Move</A>.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -210,12 +461,17 @@ const Types: Component = () => {
               <tr><td><code>MEDIUS_MOTION_KIND_CURSOR</code></td><td><code>0</code></td><td><code>dx</code>/<code>dy</code> apply.</td></tr>
               <tr><td><code>MEDIUS_MOTION_KIND_WHEEL</code></td><td><code>1</code></td><td><code>wheel</code> applies.</td></tr>
               <tr><td><code>MEDIUS_MOTION_KIND_PAN</code></td><td><code>2</code></td><td><code>pan</code> applies (AC Pan, horizontal scroll).</td></tr>
+              <tr><td><code>MEDIUS_MOTION_KIND_STICK</code></td><td><code>3</code></td><td><code>id</code>, <code>x</code> and <code>y</code> apply.</td></tr>
+              <tr><td><code>MEDIUS_MOTION_KIND_TRIGGER</code></td><td><code>4</code></td><td><code>id</code> applies, and <code>x</code> is the value.</td></tr>
+              <tr><td><code>MEDIUS_MOTION_KIND_GYRO</code></td><td><code>5</code></td><td><code>x</code>, <code>y</code> and <code>z</code> apply.</td></tr>
+              <tr><td><code>MEDIUS_MOTION_KIND_ACCEL</code></td><td><code>6</code></td><td><code>x</code>, <code>y</code> and <code>z</code> apply.</td></tr>
+              <tr><td><code>MEDIUS_MOTION_KIND_FINGER</code></td><td><code>7</code></td><td><code>id</code>, <code>x</code> and <code>y</code> apply.</td></tr>
             </tbody>
           </table>
         </div>
       </DocSection>
 
-      <DocSection id="lock-target-kind" title="MediusLockTargetKind" caption="Which input a MediusLockTarget addresses">
+      <DocSection id="lock-target-kind" title="MediusLockTargetKind" caption="Which control a MediusLockTarget addresses">
         <pre class="api-signature">{`enum MediusLockTargetKind : uint8_t`}</pre>
         <p>
           The <code>kind</code> of a <A href="/bindings/c/types#lock-target"><code>MediusLockTarget</code></A>.
@@ -230,6 +486,13 @@ const Types: Component = () => {
               <tr><td><code>MEDIUS_LOCK_TARGET_KIND_WHEEL</code></td><td><code>2</code></td><td>Scroll wheel.</td></tr>
               <tr><td><code>MEDIUS_LOCK_TARGET_KIND_PAN</code></td><td><code>3</code></td><td>AC Pan (horizontal scroll).</td></tr>
               <tr><td><code>MEDIUS_LOCK_TARGET_KIND_USAGE</code></td><td><code>4</code></td><td>A momentary usage (the struct's <code>usage</code> field selects which).</td></tr>
+              <tr><td><code>MEDIUS_LOCK_TARGET_KIND_PAD_AXIS</code></td><td><code>5</code></td><td>A stick axis or trigger (the struct's <code>id</code> field selects which).</td></tr>
+              <tr><td><code>MEDIUS_LOCK_TARGET_KIND_PAD_MOTION</code></td><td><code>6</code></td><td>A gyro or accelerometer axis.</td></tr>
+              <tr><td><code>MEDIUS_LOCK_TARGET_KIND_PAD_MOTOR</code></td><td><code>7</code></td><td>A motor.</td></tr>
+              <tr><td><code>MEDIUS_LOCK_TARGET_KIND_PAD_HAPTIC</code></td><td><code>8</code></td><td>A haptic.</td></tr>
+              <tr><td><code>MEDIUS_LOCK_TARGET_KIND_PAD_TOUCH_AXIS</code></td><td><code>9</code></td><td>One axis of a finger's position.</td></tr>
+              <tr><td><code>MEDIUS_LOCK_TARGET_KIND_PAD_LIGHT</code></td><td><code>10</code></td><td>A controller's light.</td></tr>
+              <tr><td><code>MEDIUS_LOCK_TARGET_KIND_PAD_EFFECT</code></td><td><code>11</code></td><td>The effect on a trigger.</td></tr>
             </tbody>
           </table>
         </div>
@@ -245,7 +508,7 @@ const Types: Component = () => {
         </p>
         <div class="table-scroll">
           <table class="api-params">
-            <thead><tr><th>Enumerator</th><th>Value</th><th>Axis or wheel</th><th>Button or key</th><th>Traffic-class filter</th></tr></thead>
+            <thead><tr><th>Enumerator</th><th>Value</th><th>Axis or value</th><th>Usage</th><th>Traffic-class filter</th></tr></thead>
             <tbody>
               <tr><td><code>MEDIUS_DIRECTION_BOTH</code></td><td><code>0</code></td><td>Both signs. A scale sets the two fixed signs and passes <code>WITH</code> / <code>AGAINST</code> in full.</td><td>Press and release.</td><td>Both directions.</td></tr>
               <tr><td><code>MEDIUS_DIRECTION_POSITIVE</code></td><td><code>1</code></td><td>Positive (<code>+</code>).</td><td>The press edge.</td><td>IN, device to PC.</td></tr>
@@ -256,10 +519,8 @@ const Types: Component = () => {
           </table>
         </div>
         <p>
-          Only an axis has a bearing, so <code>WITH</code> or <code>AGAINST</code> on a lock of
-          anything else is <code>MEDIUS_STATUS_ERR_RELATIVE_DIRECTION</code>. A media usage has no
-          edges: an edge named on one is sent as <code>MEDIUS_DIRECTION_BOTH</code>, and reads back
-          that way in <A href="/bindings/c/types#locks"><code>MediusLocks</code></A>.
+          Only an axis or value has a bearing, so <code>WITH</code> or <code>AGAINST</code> on a lock of
+          a usage is <code>MEDIUS_STATUS_ERR_RELATIVE_DIRECTION</code>.
         </p>
         <div class="api-response-label">UNNAMED DIRECTION BYTES</div>
         <p>
@@ -280,20 +541,20 @@ const Types: Component = () => {
         </div>
       </DocSection>
 
-      <DocSection id="edge" title="MediusEdge" caption="Which edge of a trigger usage fires a clip binding">
+      <DocSection id="edge" title="MediusEdge" caption="Which edge of a source fires a clip trigger">
         <pre class="api-signature">{`enum MediusEdge : uint8_t`}</pre>
         <p>
           The edge of a <A href="/bindings/c/types#clip-trigger"><code>MediusClipTrigger</code></A>'s{' '}
-          <code>on</code> usage that runs its action. Same wire values as{' '}
-          <A href="/bindings/c/types#direction"><code>MediusDirection</code></A>. See <A href="/library/clip">Clip</A>.
+          <code>on</code> source that runs its action. Same wire values as{' '}
+          <A href="/bindings/c/types#direction"><code>MediusDirection</code></A>. A mouse axis or bus event has one edge, which reads back as <code>PRESS</code>.
         </p>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Enumerator</th><th>Value</th><th>Meaning</th></tr></thead>
             <tbody>
-              <tr><td><code>MEDIUS_EDGE_BOTH</code></td><td><code>0</code></td><td>Both press and release.</td></tr>
-              <tr><td><code>MEDIUS_EDGE_PRESS</code></td><td><code>1</code></td><td>The press edge only.</td></tr>
-              <tr><td><code>MEDIUS_EDGE_RELEASE</code></td><td><code>2</code></td><td>The release edge only.</td></tr>
+              <tr><td><code>MEDIUS_EDGE_BOTH</code></td><td><code>0</code></td><td>Both edges.</td></tr>
+              <tr><td><code>MEDIUS_EDGE_PRESS</code></td><td><code>1</code></td><td>A usage goes down, or a value goes past <code>level</code>.</td></tr>
+              <tr><td><code>MEDIUS_EDGE_RELEASE</code></td><td><code>2</code></td><td>A usage comes up, or a value comes back from <code>level</code>.</td></tr>
             </tbody>
           </table>
         </div>
@@ -311,8 +572,8 @@ const Types: Component = () => {
             <thead><tr><th>Enumerator</th><th>Value</th><th>Meaning</th></tr></thead>
             <tbody>
               <tr><td><code>MEDIUS_CLIP_ACTION_START</code></td><td><code>0</code></td><td>Rewind and play (resume from a pause).</td></tr>
-              <tr><td><code>MEDIUS_CLIP_ACTION_STOP</code></td><td><code>1</code></td><td>Stop and release held input and the auto-lock.</td></tr>
-              <tr><td><code>MEDIUS_CLIP_ACTION_PAUSE</code></td><td><code>2</code></td><td>Halt mid-clip, retaining the cursor and held input.</td></tr>
+              <tr><td><code>MEDIUS_CLIP_ACTION_STOP</code></td><td><code>1</code></td><td>Stop and release what the clip holds and the auto-lock.</td></tr>
+              <tr><td><code>MEDIUS_CLIP_ACTION_PAUSE</code></td><td><code>2</code></td><td>Halt mid-clip, retaining the cursor and what the clip holds.</td></tr>
               <tr><td><code>MEDIUS_CLIP_ACTION_RESUME</code></td><td><code>3</code></td><td>Continue from the paused cursor.</td></tr>
               <tr><td><code>MEDIUS_CLIP_ACTION_RESTART</code></td><td><code>4</code></td><td>Force a rewind and play, even mid-playback.</td></tr>
               <tr><td><code>MEDIUS_CLIP_ACTION_TOGGLE</code></td><td><code>5</code></td><td>Play if idle/paused, stop if playing.</td></tr>
@@ -323,17 +584,23 @@ const Types: Component = () => {
 
       <DocSection id="blanket" title="MediusBlanket" caption="Whole-group lock selector">
         <pre class="api-signature">{`enum MediusBlanket : uint8_t`}</pre>
-        <p>A whole input group: what <A href="/bindings/c/api#lock"><code>medius_device_lock_all/_unlock_all</code></A> block in one call, and the scope <A href="/bindings/c/api#clip"><code>medius_clip_set_autolock</code></A> locks while a clip plays. See <A href="/library/lock">Lock</A>.</p>
-        <p>The values are ABI-local ordinals (matching the crate's <A href="/library/types/enums#blanket"><code>Blanket</code></A> order), not the <code>CLIP_LOCK_*</code> wire bits.</p>
+        <p>A whole group: what <A href="/bindings/c/api#lock"><code>medius_device_lock_all/_unlock_all</code></A> block in one call, and what <A href="/bindings/c/api#clip"><code>medius_clip_set_autolock</code></A> locks while a clip plays. See <A href="/library/lock">Lock</A>.</p>
+        <p>A clip's auto-lock scope is a mask of <code>1 &lt;&lt; MEDIUS_BLANKET_*</code> bits.</p>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Enumerator</th><th>Value</th><th>Meaning</th><th>Direction</th></tr></thead>
             <tbody>
-              <tr><td><code>MEDIUS_BLANKET_AIM</code></td><td><code>0</code></td><td>The X and Y cursor axes.</td><td>A sign, on each axis.</td></tr>
-              <tr><td><code>MEDIUS_BLANKET_WHEEL</code></td><td><code>1</code></td><td>The wheel.</td><td>A sign.</td></tr>
+              <tr><td><code>MEDIUS_BLANKET_AIM</code></td><td><code>0</code></td><td>The X and Y cursor axes.</td><td>A sign or the relative pair, on each axis.</td></tr>
+              <tr><td><code>MEDIUS_BLANKET_WHEEL</code></td><td><code>1</code></td><td>The wheel. A clip's auto-lock takes pan with it.</td><td>A sign or the relative pair.</td></tr>
               <tr><td><code>MEDIUS_BLANKET_BUTTONS</code></td><td><code>2</code></td><td>Every mouse button.</td><td>An edge, on each button.</td></tr>
               <tr><td><code>MEDIUS_BLANKET_KEYS</code></td><td><code>3</code></td><td>Every keyboard key and modifier.</td><td>An edge: <code>POSITIVE</code> blocks presses, <code>NEGATIVE</code> releases, <code>BOTH</code> both.</td></tr>
-              <tr><td><code>MEDIUS_BLANKET_MEDIA</code></td><td><code>4</code></td><td>Every media (Consumer) usage.</td><td>Nothing. Media has no edges.</td></tr>
+              <tr><td><code>MEDIUS_BLANKET_MEDIA</code></td><td><code>4</code></td><td>Every media (Consumer) usage.</td><td>An edge, as <code>KEYS</code>.</td></tr>
+              <tr><td><code>MEDIUS_BLANKET_PAD_BUTTONS</code></td><td><code>5</code></td><td>Every controller button.</td><td>An edge, on each button.</td></tr>
+              <tr><td><code>MEDIUS_BLANKET_PAD_AXES</code></td><td><code>6</code></td><td>Every stick axis and trigger.</td><td>A sign or the relative pair, on each axis.</td></tr>
+              <tr><td><code>MEDIUS_BLANKET_PAD_MOTION</code></td><td><code>7</code></td><td>Every gyro and accelerometer axis.</td><td>A sign or the relative pair, on each axis.</td></tr>
+              <tr><td><code>MEDIUS_BLANKET_PAD_TOUCH</code></td><td><code>8</code></td><td>Both fingers and their positions.</td><td>An edge on each finger, a sign on each position.</td></tr>
+              <tr><td><code>MEDIUS_BLANKET_PAD_OUTPUTS</code></td><td><code>9</code></td><td>Every motor, haptic, trigger effect and light on a controller.</td><td>A sign, on each output.</td></tr>
+              <tr><td><code>MEDIUS_BLANKET_KEY_LIGHTS</code></td><td><code>10</code></td><td>Every keyboard light.</td><td>An edge, on each light.</td></tr>
             </tbody>
           </table>
         </div>
@@ -435,8 +702,12 @@ const Types: Component = () => {
             <thead><tr><th>Enumerator</th><th>Value</th><th>Read</th><th>Raised by</th></tr></thead>
             <tbody>
               <tr><td><code>MEDIUS_CATCH_EVENT_KIND_MOTION</code></td><td><code>0</code></td><td><code>data.motion</code></td><td><code>AXIS</code></td></tr>
-              <tr><td><code>MEDIUS_CATCH_EVENT_KIND_USAGES</code></td><td><code>1</code></td><td><code>data.usages</code></td><td><code>BUTTON</code>, <code>KEY</code>, <code>MEDIA</code></td></tr>
+              <tr><td><code>MEDIUS_CATCH_EVENT_KIND_USAGES</code></td><td><code>1</code></td><td><code>data.usages</code></td><td><code>BTN</code>, <code>KEY</code>, <code>MEDIA</code>, <code>PAD_BTN</code>, <code>PAD_TOUCH</code>, <code>KEY_LIGHT</code></td></tr>
               <tr><td><code>MEDIUS_CATCH_EVENT_KIND_TRAFFIC</code></td><td><code>2</code></td><td><code>data.traffic</code></td><td><code>HID_IN</code>, <code>HID_OUT</code>, <code>VENDOR_INTERRUPT</code>, <code>VENDOR_BULK</code>, <code>CONTROL</code>, <code>EMIT</code>, <code>BUS</code>, <code>CLIP_TRANSFER</code></td></tr>
+              <tr><td><code>MEDIUS_CATCH_EVENT_KIND_PAD_AXES</code></td><td><code>3</code></td><td><code>data.pad_axes</code></td><td><code>PAD_AXIS</code></td></tr>
+              <tr><td><code>MEDIUS_CATCH_EVENT_KIND_PAD_MOTION</code></td><td><code>4</code></td><td><code>data.pad_motion</code></td><td><code>PAD_MOTION</code></td></tr>
+              <tr><td><code>MEDIUS_CATCH_EVENT_KIND_PAD_TOUCH</code></td><td><code>5</code></td><td><code>data.pad_touch</code></td><td><code>PAD_TOUCH</code></td></tr>
+              <tr><td><code>MEDIUS_CATCH_EVENT_KIND_PAD_OUTPUT</code></td><td><code>6</code></td><td><code>data.pad_output</code></td><td><code>PAD_OUTPUT</code></td></tr>
             </tbody>
           </table>
         </div>
@@ -457,8 +728,8 @@ const Types: Component = () => {
           <table class="api-params">
             <thead><tr><th>Enumerator</th><th>Value</th><th>Stamped</th><th>Carries</th></tr></thead>
             <tbody>
-              <tr><td><code>MEDIUS_CLOCK_DOMAIN_HOST_CHIP</code></td><td><code>0</code></td><td>In USB interrupt context on the host chip, when the real device's transfer completed.</td><td>Motion and usage events, <code>HID_IN</code>, and native IN traffic on <code>VENDOR_INTERRUPT</code> / <code>VENDOR_BULK</code>.</td></tr>
-              <tr><td><code>MEDIUS_CLOCK_DOMAIN_DEVICE_CHIP</code></td><td><code>1</code></td><td>At the tap on the device chip, the side facing the game PC.</td><td><code>HID_OUT</code>, OUT traffic on <code>VENDOR_INTERRUPT</code> / <code>VENDOR_BULK</code>, a raw packet on a vendor IN endpoint, <code>CONTROL</code>, <code>EMIT</code>, <code>BUS</code>, and <code>CLIP_TRANSFER</code>.</td></tr>
+              <tr><td><code>MEDIUS_CLOCK_DOMAIN_HOST_CHIP</code></td><td><code>0</code></td><td>In USB interrupt context on the host chip, when the real device's transfer completed.</td><td>Input events, <code>HID_IN</code>, and native IN traffic on <code>VENDOR_INTERRUPT</code> / <code>VENDOR_BULK</code>.</td></tr>
+              <tr><td><code>MEDIUS_CLOCK_DOMAIN_DEVICE_CHIP</code></td><td><code>1</code></td><td>At the tap on the device chip, the side facing the game PC.</td><td><code>HID_OUT</code>, <code>PAD_OUTPUT</code>, <code>KEY_LIGHT</code>, OUT traffic on <code>VENDOR_INTERRUPT</code> / <code>VENDOR_BULK</code>, a raw packet on a vendor IN endpoint, <code>CONTROL</code>, <code>EMIT</code>, <code>BUS</code>, <code>CLIP_TRANSFER</code>, and a <A href="/bindings/c/streams#start">starting state</A> the box sends.</td></tr>
             </tbody>
           </table>
         </div>
@@ -488,7 +759,10 @@ const Types: Component = () => {
             <tbody>
               <tr><td><code>MEDIUS_INPUT_KIND_PRESS</code></td><td><code>0</code></td><td><code>usage</code>: a momentary usage went down.</td></tr>
               <tr><td><code>MEDIUS_INPUT_KIND_RELEASE</code></td><td><code>1</code></td><td><code>usage</code>: a momentary usage came up.</td></tr>
-              <tr><td><code>MEDIUS_INPUT_KIND_MOTION</code></td><td><code>2</code></td><td><code>dx</code> / <code>dy</code> / <code>dz</code>: one relative-motion report.</td></tr>
+              <tr><td><code>MEDIUS_INPUT_KIND_MOTION</code></td><td><code>2</code></td><td><code>dx</code> / <code>dy</code> / <code>dz</code> / <code>pan</code>: one relative-motion report.</td></tr>
+              <tr><td><code>MEDIUS_INPUT_KIND_PAD_AXES</code></td><td><code>3</code></td><td><code>pad_axes</code>: the sticks and triggers.</td></tr>
+              <tr><td><code>MEDIUS_INPUT_KIND_PAD_MOTION</code></td><td><code>4</code></td><td><code>pad_motion</code>: the gyro and accelerometer.</td></tr>
+              <tr><td><code>MEDIUS_INPUT_KIND_PAD_TOUCH</code></td><td><code>5</code></td><td><code>pad_touch</code>: a finger's contact and position.</td></tr>
             </tbody>
           </table>
         </div>
@@ -520,10 +794,9 @@ const Types: Component = () => {
           <A href="/bindings/c/types#catch-state"><code>MediusCatchEntry</code></A>.
         </p>
         <p>
-          Classes <code>0</code> to{' '}
-          <code>3</code> are the same vocabulary <A href="/library/lock">Lock</A> uses; the rest
-          address USB interfaces, endpoints and the bus, and arrive as byte-oriented traffic. See{' '}
-          <A href="/library/catch">Catch</A>.
+          Classes <code>0</code> to <code>3</code> and <code>12</code> to <code>17</code> are the same
+          vocabulary <A href="/library/lock">Lock</A> uses; the rest address USB interfaces, endpoints and the bus, and arrive
+          as byte-oriented traffic. See <A href="/library/catch">Catch</A>.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -541,13 +814,19 @@ const Types: Component = () => {
               <tr><td><code>MEDIUS_CATCH_CLASS_EMIT</code></td><td><code>9</code></td><td>An emitting endpoint number.</td><td>Every emitting endpoint.</td></tr>
               <tr><td><code>MEDIUS_CATCH_CLASS_BUS</code></td><td><code>10</code></td><td>Nothing; pass <code>MEDIUS_CATCH_ID_ANY</code>.</td><td>Every bus event.</td></tr>
               <tr><td><code>MEDIUS_CATCH_CLASS_CLIP_TRANSFER</code></td><td><code>11</code></td><td>The control endpoint number (<code>0</code> is EP0) a <A href="/bindings/c/api#clip">clip</A>'s transfer ran on.</td><td>Every control endpoint.</td></tr>
+              <tr><td><code>MEDIUS_CATCH_CLASS_PAD_BTN</code></td><td><code>12</code></td><td>A <A href="/bindings/c/types#pad-button"><code>MediusPadButton</code></A>.</td><td>Every button.</td></tr>
+              <tr><td><code>MEDIUS_CATCH_CLASS_PAD_AXIS</code></td><td><code>13</code></td><td>A <A href="/bindings/c/types#pad-axis"><code>MediusPadAxis</code></A>: a stick axis or trigger.</td><td>Every stick axis and trigger.</td></tr>
+              <tr><td><code>MEDIUS_CATCH_CLASS_PAD_MOTION</code></td><td><code>14</code></td><td>A <A href="/bindings/c/types#pad-motion"><code>MediusPadMotion</code></A>: a gyro or accelerometer axis.</td><td>Every axis of both.</td></tr>
+              <tr><td><code>MEDIUS_CATCH_CLASS_PAD_TOUCH</code></td><td><code>15</code></td><td>A <A href="/bindings/c/types#pad-touch"><code>MediusPadTouch</code></A>: a finger.</td><td>Both fingers.</td></tr>
+              <tr><td><code>MEDIUS_CATCH_CLASS_PAD_OUTPUT</code></td><td><code>16</code></td><td>A <A href="/bindings/c/types#pad-output"><code>MediusPadOutput</code></A>: a motor, haptic, trigger effect or light.</td><td>Every output.</td></tr>
+              <tr><td><code>MEDIUS_CATCH_CLASS_KEY_LIGHT</code></td><td><code>17</code></td><td>A <A href="/bindings/c/types#key-light"><code>MediusKeyLight</code></A>.</td><td>Every light.</td></tr>
               <tr><td><code>MEDIUS_CATCH_CLASS_ANY</code></td><td><code>0xFF</code></td><td>Nothing; must be <code>MEDIUS_CATCH_ID_ANY</code>.</td><td>Every class at once.</td></tr>
             </tbody>
           </table>
         </div>
         <p>
           Test one with{' '}
-          <A href="/bindings/c/api#inspectors"><code>medius_catch_class_is_input</code></A> (the four
+          <A href="/bindings/c/api#inspectors"><code>medius_catch_class_is_input</code></A> (the eight
           parsed classes, which arrive decoded and carry no packet) or{' '}
           <A href="/bindings/c/api#inspectors"><code>medius_catch_class_is_traffic</code></A> (the
           eight byte-oriented ones).
@@ -583,8 +862,8 @@ const Types: Component = () => {
             <tbody>
               <tr><td><code>class_</code></td><td><A href="/bindings/c/types#catch-class"><code>MediusCatchClass</code></A></td><td>Which address space this entry subscribes in.</td></tr>
               <tr><td><code>id</code></td><td><code>uint16_t</code></td><td>The id inside that class, or <code>MEDIUS_CATCH_ID_ANY</code> for every id in it.</td></tr>
-              <tr><td><code>direction</code></td><td><code>uint8_t</code>, a <A href="/bindings/c/types#direction"><code>MEDIUS_DIRECTION_*</code></A> value</td><td>For an input class, the press/release edge, as for a lock. For a traffic class, the transfer direction: <code>POSITIVE</code> is IN (device to PC), <code>NEGATIVE</code> is OUT (PC to device). No class is both, so the byte is unambiguous.</td></tr>
-              <tr><td><code>capture</code></td><td><code>uint8_t</code></td><td>Bytes kept per event; <code>0</code> keeps the whole packet. Traffic classes only: an input class carries no packet, so a non-zero <code>capture</code> on one is refused with <code>MEDIUS_STATUS_ERR_CAPTURE_NOT_APPLICABLE</code>.</td></tr>
+              <tr><td><code>direction</code></td><td><code>uint8_t</code>, a <A href="/bindings/c/types#direction"><code>MEDIUS_DIRECTION_*</code></A> value</td><td>For an input class, the press/release edge or the sign, as for a lock. For a traffic class, the transfer direction: <code>POSITIVE</code> is IN (device to PC), <code>NEGATIVE</code> is OUT (PC to device). No class is both, so the byte is unambiguous.</td></tr>
+              <tr><td><code>capture</code></td><td><code>uint8_t</code></td><td>Bytes kept per event; <code>0</code> keeps the whole packet. Traffic classes only: any other class carries no packet, so a non-zero <code>capture</code> on one is refused with <code>MEDIUS_STATUS_ERR_CAPTURE_NOT_APPLICABLE</code>.</td></tr>
             </tbody>
           </table>
         </div>
@@ -605,15 +884,15 @@ const Types: Component = () => {
         </p>
         <p>
           The top-ranked matching entry's <code>capture</code> applies, so "everything at 16 bytes,
-          except endpoint <code>0x83</code> in full" is two entries. Ranking:{' '}
+          except endpoint <code>3</code> in full" is two entries. Ranking:{' '}
           <A href="/native/commands/catch#matching">The table</A>.
         </p>
-        <pre class="diagram">{`  a report arrives on VENDOR_INTERRUPT endpoint 0x83
+        <pre class="diagram">{`  a report arrives on VENDOR_INTERRUPT endpoint 3
           │
-          ├─ exact   { class_ = VENDOR_INTERRUPT, id = 0x0083 }  ──▶ resolves first
+          ├─ exact   { class_ = VENDOR_INTERRUPT, id = 3 }       ──▶ resolves first
           ├─ blanket { class_ = VENDOR_INTERRUPT, id = ID_ANY }  ──▶ used if no exact entry
           └─ any     { class_ = ANY,              id = ID_ANY }  ──▶ used if neither matched
-                     ties inside one tier go to the earlier entry in your array`}</pre>
+                     inside one tier: a named direction, then the earlier entry in your array`}</pre>
         <div class="api-response-label">EXAMPLE</div>
         <pre><code class="language-c">{`/* every class and id, first 16 bytes only */
 MediusCatchFilter blanket =
@@ -621,7 +900,7 @@ MediusCatchFilter blanket =
 
 /* except this endpoint's IN traffic, kept whole */
 MediusCatchFilter whole = medius_catch_filter_inbound(
-    medius_catch_filter_traffic(MEDIUS_CATCH_CLASS_VENDOR_INTERRUPT, 0x83));
+    medius_catch_filter_traffic(MEDIUS_CATCH_CLASS_VENDOR_INTERRUPT, 3));
 
 MediusCatchFilter filters[2] = { blanket, whole };
 MediusEventStream *events = NULL;
@@ -698,6 +977,11 @@ medius_device_catch_events(dev, filters, 2, &events);`}</code></pre>
               <tr><td><code>MEDIUS_FRAME_TYPE_LOG</code></td><td><code>8</code></td><td><code>MEDIUS_FRAME_TYPE_CLIP_CTRL</code></td><td><code>19</code></td></tr>
               <tr><td><code>MEDIUS_FRAME_TYPE_LED</code></td><td><code>9</code></td><td><code>MEDIUS_FRAME_TYPE_CLIP_SET</code></td><td><code>20</code></td></tr>
               <tr><td><code>MEDIUS_FRAME_TYPE_TRAFFIC_EVENT</code></td><td><code>22</code></td><td><code>MEDIUS_FRAME_TYPE_CLIP_TRIGGER</code></td><td><code>21</code></td></tr>
+              <tr><td><code>MEDIUS_FRAME_TYPE_UPDATE</code></td><td><code>23</code></td><td><code>MEDIUS_FRAME_TYPE_REWRITE</code></td><td><code>28</code></td></tr>
+              <tr><td><code>MEDIUS_FRAME_TYPE_UPDATE_RESP</code></td><td><code>24</code></td><td><code>MEDIUS_FRAME_TYPE_PATCH</code></td><td><code>29</code></td></tr>
+              <tr><td><code>MEDIUS_FRAME_TYPE_RAW</code></td><td><code>25</code></td><td><code>MEDIUS_FRAME_TYPE_TRANSFORM</code></td><td><code>30</code></td></tr>
+              <tr><td><code>MEDIUS_FRAME_TYPE_TRANSFER</code></td><td><code>26</code></td><td><code>MEDIUS_FRAME_TYPE_OUTPUT</code></td><td><code>31</code></td></tr>
+              <tr><td><code>MEDIUS_FRAME_TYPE_TRANSFER_RESP</code></td><td><code>27</code></td><td><code>MEDIUS_FRAME_TYPE_PAD_EVENT</code></td><td><code>32</code></td></tr>
             </tbody>
           </table>
         </div>
@@ -705,15 +989,15 @@ medius_device_catch_events(dev, filters, 2, &events);`}</code></pre>
 
       <DocSection id="arguments" title="Argument structs" caption="Tagged values you build, then pass in">
         <p>
-          Three PODs built with a helper and passed to a call; the <code>medius_*_*</code>{' '}
+          PODs built with a helper and passed to a call; the <code>medius_*_*</code>{' '}
           constructors set the <code>kind</code> tag and the matching field.
         </p>
       </DocSection>
 
-      <DocSection id="input" title="MediusUsage" caption="Momentary usage for inject">
+      <DocSection id="input" title="MediusUsage" caption="One momentary usage">
         <p>
-          What <A href="/bindings/c/api#inject"><code>medius_device_inject</code></A> drives. Build with{' '}
-          <A href="/bindings/c/api#builders"><code>medius_usage_button(...)</code></A>, <code>_key(...)</code>, or <code>_media(...)</code>;{' '}
+          A button, key, media key, finger or keyboard light, for inject, lock and catch. Build with{' '}
+          <A href="/bindings/c/api#builders"><code>medius_usage_button(...)</code></A>, <code>_key(...)</code>, <code>_media(...)</code>, <code>_pad_button(...)</code>, <code>_pad_touch(...)</code>, or <code>_key_light(...)</code>;{' '}
           <code>id</code> holds the button id or usage per <A href="/bindings/c/types#input-kind"><code>kind</code></A>.
           See <A href="/library/inject">Inject</A>.
         </p>
@@ -721,8 +1005,8 @@ medius_device_catch_events(dev, filters, 2, &events);`}</code></pre>
           <table class="api-params">
             <thead><tr><th>Field</th><th>C type</th><th>Meaning</th></tr></thead>
             <tbody>
-              <tr><td><code>kind</code></td><td><A href="/bindings/c/types#input-kind"><code>MediusClass</code></A></td><td>Which class <code>id</code> names.</td></tr>
-              <tr><td><code>id</code></td><td><code>uint16_t</code></td><td>Button id, key usage, or media usage.</td></tr>
+              <tr><td><code>kind</code></td><td><code>uint8_t</code></td><td>Which class <code>id</code> names, a <A href="/bindings/c/types#input-kind"><code>MediusClass</code></A> value.</td></tr>
+              <tr><td><code>id</code></td><td><code>uint16_t</code></td><td>Button id, key usage, media usage, finger, or keyboard light.</td></tr>
             </tbody>
           </table>
         </div>
@@ -732,14 +1016,15 @@ medius_device_catch_events(dev, filters, 2, &events);`}</code></pre>
         <pre class="api-signature">{`enum MediusMoveTiming : uint8_t`}</pre>
         <p>
           The <code>timing</code> argument of <A href="/bindings/c/api#move"><code>medius_device_move_axis</code></A>:
-          follow <A href="/library/options#set-movement-riding">movement riding</A> or bypass it. See <A href="/library/move">Move</A>.
+          follow <A href="/library/options#set-movement-riding">movement riding</A> and{' '}
+          <A href="/library/options#set-spread">spreading</A>, or bypass both. See <A href="/library/move">Move</A>.
         </p>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Enumerator</th><th>Value</th><th>Meaning</th></tr></thead>
             <tbody>
-              <tr><td><code>MEDIUS_MOVE_TIMING_RIDE</code></td><td><code>0</code></td><td>Follow movement riding: while it is on, wait for a native cursor move to carry the delta.</td></tr>
-              <tr><td><code>MEDIUS_MOVE_TIMING_NOW</code></td><td><code>1</code></td><td>Emit on the next mouse report, native or not, whatever movement riding is set to.</td></tr>
+              <tr><td><code>MEDIUS_MOVE_TIMING_RIDE</code></td><td><code>0</code></td><td>Follow both. While riding is on, wait for a native cursor move to carry the delta.</td></tr>
+              <tr><td><code>MEDIUS_MOVE_TIMING_NOW</code></td><td><code>1</code></td><td>Emit whole on the next report, native or not, whatever either is set to.</td></tr>
             </tbody>
           </table>
         </div>
@@ -749,7 +1034,7 @@ medius_device_catch_events(dev, filters, 2, &events);`}</code></pre>
         <pre class="api-signature">{`enum MediusPendingMotion : uint8_t`}</pre>
         <p>
           The <code>pending</code> argument of <A href="/bindings/c/api#move"><code>medius_device_move_axis</code></A>.
-          See <A href="/library/move">Move</A>.
+          <code>_FLUSH</code> and <code>_DISCARD</code> also skip <A href="/library/options#set-spread">spreading</A> for this move. See <A href="/library/move">Move</A>.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -763,38 +1048,109 @@ medius_device_catch_events(dev, filters, 2, &events);`}</code></pre>
         </div>
       </DocSection>
 
-      <DocSection id="motion" title="MediusMotion" caption="Relative axis for move_axis">
+      <DocSection id="motion" title="MediusMotion" caption="One control and its move for move_axis">
         <p>
-          What <A href="/bindings/c/api#move"><code>medius_device_move_axis</code></A> drives. Build with{' '}
-          <A href="/bindings/c/api#builders"><code>medius_motion_cursor(dx, dy)</code></A>, <code>medius_motion_wheel(delta)</code>, or <code>medius_motion_pan(delta)</code>. See{' '}
+          What <A href="/bindings/c/api#move"><code>medius_device_move_axis</code></A> moves. Build with a{' '}
+          <A href="/bindings/c/api#builders"><code>medius_motion_*</code></A> helper. See{' '}
           <A href="/library/move">Move</A>.
         </p>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Field</th><th>C type</th><th>Meaning</th></tr></thead>
             <tbody>
-              <tr><td><code>kind</code></td><td><A href="/bindings/c/types#motion-kind"><code>MediusMotionKind</code></A></td><td>Cursor, wheel, or pan.</td></tr>
+              <tr><td><code>kind</code></td><td><code>uint8_t</code></td><td>A <A href="/bindings/c/types#motion-kind"><code>MEDIUS_MOTION_KIND_*</code></A> value, which names the live fields.</td></tr>
               <tr><td><code>dx</code></td><td><code>int16_t</code></td><td>X motion (Cursor only).</td></tr>
               <tr><td><code>dy</code></td><td><code>int16_t</code></td><td>Y motion (Cursor only).</td></tr>
               <tr><td><code>wheel</code></td><td><code>int16_t</code></td><td>Scroll delta (Wheel only).</td></tr>
               <tr><td><code>pan</code></td><td><code>int16_t</code></td><td>AC Pan delta (Pan only).</td></tr>
+              <tr><td><code>id</code></td><td><code>uint8_t</code></td><td>The <A href="/bindings/c/types#pad-stick"><code>MediusPadStick</code></A>, <A href="/bindings/c/types#pad-trigger"><code>MediusPadTrigger</code></A> or <A href="/bindings/c/types#pad-touch"><code>MediusPadTouch</code></A> (Stick, Trigger and Finger only).</td></tr>
+              <tr><td><code>x</code>, <code>y</code>, <code>z</code></td><td><code>int32_t</code></td><td>The value of a stick, trigger (<code>x</code>), sensor or finger, in the units of <A href="/library/move">Move</A>.</td></tr>
             </tbody>
           </table>
         </div>
       </DocSection>
 
-      <DocSection id="lock-target" title="MediusLockTarget" caption="What a lock acts on">
+      <DocSection id="lock-target" title="MediusLockTarget" caption="What a lock or transform acts on">
         <p>
-          Passed to <A href="/bindings/c/api#lock"><code>medius_device_lock</code></A> / <code>_unlock</code>. Build it with{' '}
-          <A href="/bindings/c/api#builders"><code>medius_lock_target_axis</code></A> or <code>medius_lock_target_usage</code>;{' '}
-          <code>usage</code> is read only when <code>kind</code> is <code>USAGE</code>. See <A href="/library/lock">Lock</A>.
+          Passed to <A href="/bindings/c/api#lock"><code>medius_device_lock</code></A> / <code>_unlock</code> and the{' '}
+          <A href="/bindings/c/api#transforms">transform calls</A>. Build it with a{' '}
+          <A href="/bindings/c/api#builders"><code>medius_lock_target_*</code></A> helper. See <A href="/library/lock">Lock</A>.
         </p>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Field</th><th>C type</th><th>Meaning</th></tr></thead>
             <tbody>
-              <tr><td><code>kind</code></td><td><A href="/bindings/c/types#lock-target-kind"><code>MediusLockTargetKind</code></A></td><td>X, Y, Wheel, Pan, or Usage.</td></tr>
-              <tr><td><code>usage</code></td><td><A href="/bindings/c/types#input"><code>MediusUsage</code></A></td><td>The button, key, or media usage, when <code>kind == USAGE</code>.</td></tr>
+              <tr><td><code>kind</code></td><td><code>uint8_t</code></td><td>Which control, a <A href="/bindings/c/types#lock-target-kind"><code>MediusLockTargetKind</code></A> value.</td></tr>
+              <tr><td><code>usage</code></td><td><A href="/bindings/c/types#input"><code>MediusUsage</code></A></td><td>The momentary usage, when <code>kind == USAGE</code>.</td></tr>
+              <tr><td><code>id</code></td><td><code>uint16_t</code></td><td>The axis, motor, haptic, trigger or light, when <code>kind</code> is a <code>PAD</code> kind.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+
+      <DocSection id="output-target" title="MediusOutputTarget" caption="Which motor, trigger effect or light to set">
+        <p>
+          Passed to <A href="/bindings/c/api#inject"><code>medius_device_output</code></A> and{' '}
+          <code>medius_device_release_output</code>. Build it with a{' '}
+          <A href="/bindings/c/api#builders"><code>medius_output_target_*</code></A> helper.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Field</th><th>C type</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>kind</code></td><td><code>uint8_t</code></td><td>A <code>MEDIUS_OUTPUT_TARGET_KIND_*</code> value, below.</td></tr>
+              <tr><td><code>id</code></td><td><code>uint16_t</code></td><td>The control, in the ids <code>kind</code> names.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th><code>MEDIUS_OUTPUT_TARGET_KIND_*</code></th><th>Number</th><th><code>id</code></th><th>Takes</th></tr></thead>
+            <tbody>
+              <tr><td><code>_PAD_MOTOR</code></td><td><code>0</code></td><td><A href="/bindings/c/types#pad-motor"><code>MediusPadMotor</code></A></td><td>A level.</td></tr>
+              <tr><td><code>_PAD_TRIGGER</code></td><td><code>1</code></td><td><A href="/bindings/c/types#pad-trigger"><code>MediusPadTrigger</code></A></td><td>An effect.</td></tr>
+              <tr><td><code>_PAD_LIGHT</code></td><td><code>2</code></td><td><A href="/bindings/c/types#pad-light"><code>MediusPadLight</code></A></td><td>A colour for <code>_COLOUR</code>, a level for the others.</td></tr>
+              <tr><td><code>_KEY_LIGHT</code></td><td><code>3</code></td><td><A href="/bindings/c/types#key-light"><code>MediusKeyLight</code></A></td><td>On or off.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+
+      <DocSection id="output-value" title="MediusOutputValue" caption="What to set an output to">
+        <p>
+          Build it with a <A href="/bindings/c/api#builders"><code>medius_output_value_*</code></A>{' '}
+          helper, which fills the field <code>kind</code> names and sets the rest to <code>0</code>.
+          Each target's range is on <A href="/library/output#values">Output</A>.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Field</th><th>C type</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>kind</code></td><td><code>uint8_t</code></td><td>Which field is live: <code>MEDIUS_OUTPUT_VALUE_KIND_LEVEL</code> 0, <code>_ON</code> 1, <code>_COLOUR</code> 2 or <code>_EFFECT</code> 3.</td></tr>
+              <tr><td><code>level</code></td><td><code>int32_t</code></td><td>A motor's level, or a player, mute or guide light's value.</td></tr>
+              <tr><td><code>on</code></td><td><code>uint8_t</code></td><td>A keyboard light: 1 lit, 0 dark.</td></tr>
+              <tr><td><code>r</code>, <code>g</code>, <code>b</code></td><td><code>uint8_t</code></td><td>A colour light's red, green and blue.</td></tr>
+              <tr><td><code>effect</code></td><td><A href="/bindings/c/types#trigger-effect"><code>MediusTriggerEffect</code></A></td><td>A trigger's effect.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+
+      <DocSection id="trigger-effect" title="MediusTriggerEffect" caption="Trigger effect to set">
+        <p>
+          Build it with a <A href="/bindings/c/api#builders"><code>medius_trigger_effect_*</code></A>{' '}
+          helper. The effect the PC set is a{' '}
+          <A href="/bindings/c/types#pad-output-event"><code>MediusPadEffect</code></A>. The zones each
+          kind takes are on <A href="/library/output#trigger-effect">Output</A>.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Field</th><th>C type</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>kind</code></td><td><code>uint8_t</code></td><td>A <A href="/bindings/c/types#pad-effect-kind"><code>MediusPadEffectKind</code></A> value, any but <code>_OTHER</code>.</td></tr>
+              <tr><td><code>start</code>, <code>end</code></td><td><code>uint8_t</code></td><td>The effect's first and last zone. A zone is a tenth of the trigger's pull, <code>0</code> at rest.</td></tr>
+              <tr><td><code>strength</code></td><td><code>uint8_t</code></td><td><code>1</code> to <code>8</code>.</td></tr>
+              <tr><td><code>hz</code></td><td><code>uint8_t</code></td><td>A vibration's frequency, <code>1</code> to <code>255</code>.</td></tr>
             </tbody>
           </table>
         </div>
@@ -834,15 +1190,16 @@ medius_device_catch_events(dev, filters, 2, &events);`}</code></pre>
             <tbody>
               <tr><td><code>link_up</code></td><td><code>uint8_t</code></td><td>The link to the host chip is up.</td></tr>
               <tr><td><code>mouse_attached</code></td><td><code>uint8_t</code></td><td>A real mouse is plugged in.</td></tr>
-              <tr><td><code>clone_configured</code></td><td><code>uint8_t</code></td><td>The PC has set up the cloned mouse.</td></tr>
-              <tr><td><code>injection_active</code></td><td><code>uint8_t</code></td><td>At least one injected button or move is held.</td></tr>
-              <tr><td><code>rate_confident</code></td><td><code>uint8_t</code></td><td>A mouse is bound and the native-rate estimator window is full.</td></tr>
+              <tr><td><code>clone_configured</code></td><td><code>uint8_t</code></td><td>The PC has set up the clone.</td></tr>
+              <tr><td><code>injection_active</code></td><td><code>uint8_t</code></td><td>At least one injected press, move or output is held.</td></tr>
+              <tr><td><code>rate_confident</code></td><td><code>uint8_t</code></td><td>A mouse or controller is bound and the native-rate estimator window is full.</td></tr>
               <tr><td><code>lock_on</code></td><td><code>uint8_t</code></td><td>At least one input is not at a full pass (blocked or weighed).</td></tr>
               <tr><td><code>catch_on</code></td><td><code>uint8_t</code></td><td>A catch subscription is streaming.</td></tr>
               <tr><td><code>kbd_attached</code></td><td><code>uint8_t</code></td><td>A keyboard is attached, cloned, and injectable.</td></tr>
-              <tr><td><code>rewrite_on</code></td><td><code>uint8_t</code></td><td>The rewrite-rule table is non-empty (v3.4.0).</td></tr>
-              <tr><td><code>patch_on</code></td><td><code>uint8_t</code></td><td>A descriptor-patch set is applied to the clone (v3.4.0).</td></tr>
-              <tr><td><code>transform_on</code></td><td><code>uint8_t</code></td><td>A field transform is active (v3.4.0).</td></tr>
+              <tr><td><code>rewrite_on</code></td><td><code>uint8_t</code></td><td>The rewrite-rule table is non-empty.</td></tr>
+              <tr><td><code>patch_on</code></td><td><code>uint8_t</code></td><td>A descriptor-patch set is applied to the clone.</td></tr>
+              <tr><td><code>transform_on</code></td><td><code>uint8_t</code></td><td>A field transform is active.</td></tr>
+              <tr><td><code>pad_attached</code></td><td><code>uint8_t</code></td><td>A controller is attached. Behind a dongle, one is connected to it.</td></tr>
             </tbody>
           </table>
         </div>
@@ -860,7 +1217,7 @@ medius_device_catch_events(dev, filters, 2, &events);`}</code></pre>
               <tr><td><code>bcd_usb</code></td><td><code>uint16_t</code></td><td>USB version (bcdUSB), e.g. <code>0x0200</code>.</td></tr>
               <tr><td><code>has_serial</code></td><td><code>uint8_t</code></td><td>The clone serves a serial string.</td></tr>
               <tr><td><code>has_bos</code></td><td><code>uint8_t</code></td><td>The clone serves a BOS descriptor.</td></tr>
-              <tr><td><code>kind</code></td><td><A href="/bindings/c/types#device-kind"><code>MediusDeviceKind</code></A></td><td>The real device's primary kind, from its HID report descriptors.</td></tr>
+              <tr><td><code>kind</code></td><td><code>uint8_t</code></td><td>The real device's primary kind, a <A href="/bindings/c/types#device-kind"><code>MEDIUS_DEVICE_KIND_*</code></A> value.</td></tr>
               <tr><td><code>product</code></td><td><code>char[MEDIUS_MAX_PRODUCT]</code></td><td>The product string (NUL-terminated; empty when none).</td></tr>
             </tbody>
           </table>
@@ -869,25 +1226,26 @@ medius_device_catch_events(dev, filters, 2, &events);`}</code></pre>
 
       <DocSection id="caps" title="MediusCaps" caption="Whole cloned device's capabilities">
         <p>
-          From <A href="/bindings/c/api#queries"><code>medius_device_caps</code></A>: a mouse half and a keyboard half plus the per-class
+          From <A href="/bindings/c/api#queries"><code>medius_device_caps</code></A>: a mouse, a keyboard and a controller part plus the
           change-driven flags. Test it with <A href="/bindings/c/api#inspectors"><code>medius_caps_has_mouse</code></A>,{' '}
-          <A href="/bindings/c/api#inspectors"><code>medius_caps_has_keyboard</code></A>, <A href="/bindings/c/api#inspectors"><code>medius_caps_is_composite</code></A>.
+          <A href="/bindings/c/api#inspectors"><code>medius_caps_has_keyboard</code></A>, <A href="/bindings/c/api#inspectors"><code>medius_caps_has_pad</code></A>, <A href="/bindings/c/api#inspectors"><code>medius_caps_is_composite</code></A>.
         </p>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Field</th><th>C type</th><th>Meaning</th></tr></thead>
             <tbody>
-              <tr><td><code>mouse</code></td><td><A href="/bindings/c/types#mouse-caps"><code>MediusMouseCaps</code></A></td><td>The mouse half (all-zero when no mouse is bound).</td></tr>
-              <tr><td><code>keyboard</code></td><td><A href="/bindings/c/types#kbd-caps"><code>MediusKbdCaps</code></A></td><td>The keyboard half (all-zero when no keyboard is bound).</td></tr>
+              <tr><td><code>mouse</code></td><td><A href="/bindings/c/types#mouse-caps"><code>MediusMouseCaps</code></A></td><td>The mouse part (all-zero when no mouse is bound).</td></tr>
+              <tr><td><code>keyboard</code></td><td><A href="/bindings/c/types#kbd-caps"><code>MediusKbdCaps</code></A></td><td>The keyboard part (all-zero when no keyboard is bound).</td></tr>
               <tr><td><code>mouse_change_driven</code></td><td><code>uint8_t</code></td><td>Always 0: mouse motion is continuous, so it has a learned cadence.</td></tr>
               <tr><td><code>kbd_change_driven</code></td><td><code>uint8_t</code></td><td>1 when a keyboard is bound: it reports only on a key change.</td></tr>
+              <tr><td><code>pad</code></td><td><A href="/bindings/c/types#pad-caps"><code>MediusPadCaps</code></A></td><td>The controller part (all-zero when no controller is bound).</td></tr>
             </tbody>
           </table>
         </div>
       </DocSection>
 
       <DocSection id="mouse-caps" title="MediusMouseCaps" caption="What the cloned mouse can do">
-        <p>The mouse half of <A href="/bindings/c/types#caps"><code>MediusCaps</code></A>; all-zero when no mouse interface is bound.</p>
+        <p>The mouse part of <A href="/bindings/c/types#caps"><code>MediusCaps</code></A>; all-zero when no mouse interface is bound.</p>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Field</th><th>C type</th><th>Meaning</th></tr></thead>
@@ -906,7 +1264,7 @@ medius_device_catch_events(dev, filters, 2, &events);`}</code></pre>
 
       <DocSection id="kbd-caps" title="MediusKbdCaps" caption="What the cloned keyboard can do">
         <p>
-          The keyboard half of <A href="/bindings/c/types#caps"><code>MediusCaps</code></A>; all-zero
+          The keyboard part of <A href="/bindings/c/types#caps"><code>MediusCaps</code></A>; all-zero
           when no keyboard is bound. <code>n_keys == 0xFF</code> signals an NKRO bitmap.
         </p>
         <div class="table-scroll">
@@ -918,6 +1276,27 @@ medius_device_catch_events(dev, filters, 2, &events);`}</code></pre>
               <tr><td><code>has_consumer</code></td><td><code>uint8_t</code></td><td>A Consumer collection is present (media injectable).</td></tr>
               <tr><td><code>has_system</code></td><td><code>uint8_t</code></td><td>A system-control collection is present (relayed only).</td></tr>
               <tr><td><code>has_report_id</code></td><td><code>uint8_t</code></td><td>The keyboard report sits behind a HID report ID.</td></tr>
+              <tr><td><code>lights</code></td><td><code>uint64_t</code></td><td>The lights it has, one bit per <A href="/bindings/c/types#key-light"><code>MediusKeyLight</code></A>.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+
+      <DocSection id="pad-caps" title="MediusPadCaps" caption="What the cloned controller has">
+        <p>
+          The controller part of <A href="/bindings/c/types#caps"><code>MediusCaps</code></A>; all-zero when no controller is bound.
+          Each mask has one bit per id: <code>caps.pad.buttons &gt;&gt; MEDIUS_PAD_BUTTON_SOUTH &amp; 1</code>.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Field</th><th>C type</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>kind</code></td><td><code>uint8_t</code></td><td>Which kind of controller, a <A href="/bindings/c/types#pad-kind"><code>MediusPadKind</code></A> value.</td></tr>
+              <tr><td><code>buttons</code></td><td><code>uint64_t</code></td><td>The buttons it has, by <A href="/bindings/c/types#pad-button"><code>MediusPadButton</code></A>.</td></tr>
+              <tr><td><code>axes</code></td><td><code>uint8_t</code></td><td>The stick axes and triggers, by <A href="/bindings/c/types#pad-axis"><code>MediusPadAxis</code></A>.</td></tr>
+              <tr><td><code>motion</code></td><td><code>uint8_t</code></td><td>The gyro and accelerometer axes, by <A href="/bindings/c/types#pad-motion"><code>MediusPadMotion</code></A>.</td></tr>
+              <tr><td><code>touch</code></td><td><code>uint8_t</code></td><td>The fingers its touchpad reports, by <A href="/bindings/c/types#pad-touch"><code>MediusPadTouch</code></A>.</td></tr>
+              <tr><td><code>outputs</code></td><td><code>uint16_t</code></td><td>The motors, haptics, trigger effects and lights, by <A href="/bindings/c/types#pad-output"><code>MediusPadOutput</code></A>.</td></tr>
             </tbody>
           </table>
         </div>
@@ -936,7 +1315,7 @@ medius_device_catch_events(dev, filters, 2, &events);`}</code></pre>
               <tr><td><code>native_period_us</code></td><td><code>uint16_t</code></td><td>Realised native period in µs; <code>0</code> = not learned, or change-driven.</td></tr>
               <tr><td><code>poll_period_us</code></td><td><code>uint16_t</code></td><td>Poll period of the clone's inject endpoint, in µs.</td></tr>
               <tr><td><code>confident</code></td><td><code>uint8_t</code></td><td>The estimator window is full and the value is trustworthy.</td></tr>
-              <tr><td><code>change_driven</code></td><td><code>uint8_t</code></td><td>The active input is event-driven (keyboard/media), so there is no continuous cadence.</td></tr>
+              <tr><td><code>change_driven</code></td><td><code>uint8_t</code></td><td>The active input is event-driven (keyboard, media, or a controller that reports on change), so there is no continuous cadence.</td></tr>
             </tbody>
           </table>
         </div>
@@ -997,7 +1376,7 @@ medius_device_catch_events(dev, filters, 2, &events);`}</code></pre>
       </DocSection>
 
       <DocSection id="stats" title="MediusStats" caption="Box-side delivery / telemetry counters">
-        <p>From <A href="/bindings/c/api#queries"><code>medius_device_query_stats</code></A>. Nonzero <code>tx_drops</code> or <code>tx_wedges</code>: input was lost between the box and the game PC. Nonzero <code>link_rx_drops</code> or <code>host_rx_drops</code>: input was lost between the box's two chips. <code>relay_drops</code> counts relayed traffic and commands that went no further, never lost native input.</p>
+        <p>From <A href="/bindings/c/api#queries"><code>medius_device_query_stats</code></A>. Nonzero <code>tx_drops</code>: input was lost between the box and the game PC. Nonzero <code>tx_wedges</code>: an endpoint to the game PC stalled and the box recovered it. Nonzero <code>link_rx_drops</code> or <code>host_rx_drops</code>: input was lost between the box's two chips. <code>relay_drops</code> counts relayed traffic and commands that went no further, never lost native input.</p>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Field</th><th>C type</th><th>Meaning</th></tr></thead>
@@ -1010,11 +1389,13 @@ medius_device_catch_events(dev, filters, 2, &events);`}</code></pre>
               <tr><td><code>wakeups</code></td><td><code>uint16_t</code></td><td>Remote wakeups the clone signalled to the game PC, for the real device or an injection.</td></tr>
               <tr><td><code>reset_count</code></td><td><code>uint16_t</code></td><td>USB bus resets seen.</td></tr>
               <tr><td><code>config_count</code></td><td><code>uint16_t</code></td><td>SET_CONFIGURATION events (re-enumerations).</td></tr>
-              <tr><td><code>link_rx_drops</code></td><td><code>uint32_t</code></td><td>Input frames the device chip could not take off the link from the host chip (should stay 0).</td></tr>
+              <tr><td><code>link_rx_drops</code></td><td><code>uint32_t</code></td><td>Input frames the device chip could not take off the link from the host chip, and frames that came damaged (should stay 0).</td></tr>
               <tr><td><code>host_rx_drops</code></td><td><code>uint32_t</code></td><td>The same count on the host chip, relayed over the link (should stay 0).</td></tr>
-              <tr><td><code>relay_drops</code></td><td><code>uint32_t</code></td><td>Relayed traffic and commands that went no further, never native input. One count each for: a vendor IN packet the host chip's link would not carry, or whose endpoint queue was full of the control PC's <code>RAW</code> packets; a native zero-length packet answering a poll the PC never made (the box runs one poll ahead of a suspended PC); an OUT packet with no room in the queue, that failed three times on the real device's bus, or that a bus reset or <code>SET_INTERFACE</code> overtook; a <code>RAW</code> OUT packet with no room to wait; a relayed request, or a packet or step of one, the box could not queue (the request then ends, NAKed until the game PC gives up); a flagged <code>MOVE</code> the motion batch could not take; a frame other than native input that either chip's link receive ring dropped; a control-PC frame its receive ring had no room for. A control-port UART overrun counts once, however many frames it cost.</td></tr>
+              <tr><td><code>relay_drops</code></td><td><code>uint32_t</code></td><td>Relayed traffic and commands that went no further, none of it native input. See <A href="/native/commands/requests#relay-drops">what counts</A>.</td></tr>
               <tr><td><code>session</code></td><td><code>uint16_t</code></td><td>Times the box released some or all of the session state a host set. 0 at boot; it wraps, so compare for inequality. The library watches it for <A href="/library/lifecycle#restart">session recovery</A>.</td></tr>
               <tr><td><code>host_restarts</code></td><td><code>uint16_t</code></td><td>Restarts of the host chip since the device chip booted. A host-chip restart is too short to drop the inter-chip link, so nothing else counts it. Should stay 0 outside a <A href="/bindings/c/api#update"><code>medius_device_update_firmware</code></A> or a <A href="/bindings/c/api#led-admin-options"><code>medius_device_reboot</code></A>.</td></tr>
+              <tr><td><code>audio_in_drops</code></td><td><code>uint32_t</code></td><td>Audio packets lost from the real device to the PC, such as a controller's microphone. Should stay 0 with <A href="/library/options#set-exact-polling">exact polling</A> on.</td></tr>
+              <tr><td><code>audio_out_drops</code></td><td><code>uint32_t</code></td><td>Audio packets lost from the PC to the real device, such as a controller's speaker. Should stay 0 with exact polling on.</td></tr>
             </tbody>
           </table>
         </div>
@@ -1022,7 +1403,7 @@ medius_device_catch_events(dev, filters, 2, &events);`}</code></pre>
 
       <DocSection id="locks" title="MediusLocks & MediusLockEntry" caption="Active scales, as an entry list">
         <p>
-          From <A href="/bindings/c/api#queries"><code>medius_device_query_locks</code></A>: <code>entries[0..n]</code>, one per weighed direction. Read one with{' '}
+          From <A href="/bindings/c/api#queries"><code>medius_device_query_locks</code></A>: <code>entries[0..n]</code>. Read one with{' '}
           <A href="/bindings/c/api#inspectors"><code>medius_locks_scale_of(&amp;locks, target, dir)</code></A>, or test for an outright block with <code>medius_locks_is_locked</code>. Both take a covering whole-class (<code>is_blanket</code>) entry into account. Wire layout on the native{' '}
           <A href="/native/commands/requests#requests">LOCKS</A> reply.
         </p>
@@ -1040,7 +1421,7 @@ medius_device_catch_events(dev, filters, 2, &events);`}</code></pre>
             <thead><tr><th>Field</th><th>C type</th><th>Meaning</th></tr></thead>
             <tbody>
               <tr><td><code>n</code></td><td><code>uint16_t</code></td><td>Live entries in <code>entries</code>.</td></tr>
-              <tr><td><code>entries</code></td><td><code>MediusLockEntry[MEDIUS_MAX_LOCKS]</code></td><td>One per weighed direction of an axis or usage.</td></tr>
+              <tr><td><code>entries</code></td><td><code>MediusLockEntry[MEDIUS_MAX_LOCKS]</code></td><td>The weighed controls.</td></tr>
             </tbody>
           </table>
         </div>
@@ -1052,7 +1433,7 @@ medius_device_catch_events(dev, filters, 2, &events);`}</code></pre>
               <tr><td><code>MEDIUS_LOCK_SCALE_BLOCK</code></td><td><code>0</code></td><td>Keep none of the native value.</td></tr>
               <tr><td><code>MEDIUS_LOCK_SCALE_PASS</code></td><td><code>100</code></td><td>Keep all of it, untouched.</td></tr>
               <tr><td><code>MEDIUS_LOCK_SCALE_MAX</code></td><td><code>255</code></td><td>2.55×, the ceiling.</td></tr>
-              <tr><td><code>MEDIUS_LOCK_SCALE_MIN</code></td><td><code>-255</code></td><td>2.55× reversed, the floor. A negative reverses what it keeps (-100 inverts an axis); axes only.</td></tr>
+              <tr><td><code>MEDIUS_LOCK_SCALE_MIN</code></td><td><code>-255</code></td><td>2.55× reversed, the floor. A negative reverses what it keeps (-100 inverts an axis); usages refuse one.</td></tr>
             </tbody>
           </table>
         </div>
@@ -1061,7 +1442,7 @@ medius_device_catch_events(dev, filters, 2, &events);`}</code></pre>
           <table class="api-params">
             <thead><tr><th>Field</th><th>C type</th><th>Meaning</th></tr></thead>
             <tbody>
-              <tr><td><code>target</code></td><td><A href="/bindings/c/types#lock-target"><code>MediusLockTarget</code></A></td><td>The weighed axis or usage.</td></tr>
+              <tr><td><code>target</code></td><td><A href="/bindings/c/types#lock-target"><code>MediusLockTarget</code></A></td><td>The weighed control.</td></tr>
               <tr><td><code>is_blanket</code></td><td><code>bool</code></td><td>The entry covers a whole class; <code>target.usage.kind</code> names it and <code>target.usage.id</code> is unused.</td></tr>
               <tr><td><code>direction</code></td><td><code>uint8_t</code>, a <A href="/bindings/c/types#direction"><code>MEDIUS_DIRECTION_*</code></A> value</td><td>Which direction of the target this entry weighs.</td></tr>
               <tr><td><code>scale</code></td><td><code>int16_t</code></td><td>Percent of the native value kept; <code>0</code> is blocked and a negative reverses what it keeps. A momentary usage is one bit, so the box stores a block or a pass: never a value between, never negative.</td></tr>
@@ -1073,9 +1454,11 @@ medius_device_catch_events(dev, filters, 2, &events);`}</code></pre>
           <table class="api-params">
             <thead><tr><th>Case</th><th>Contents</th></tr></thead>
             <tbody>
-              <tr><td>A blanket key lock</td><td>One entry per blocked edge, never <code>MEDIUS_DIRECTION_BOTH</code>.</td></tr>
-              <tr><td>A media lock, blanket or specific</td><td><code>MEDIUS_DIRECTION_BOTH</code>, always.</td></tr>
-              <tr><td>A relative direction under <code>MEDIUS_BEARING_MODE_VECTOR</code></td><td>The effective scale, the lower of X's and Y's, on both axes.</td></tr>
+              <tr><td>A control with one scale on both fixed directions and a pass on the relative pair</td><td>One entry, <code>MEDIUS_DIRECTION_BOTH</code>.</td></tr>
+              <tr><td>Any other weighed control</td><td>One entry per weighed direction.</td></tr>
+              <tr><td>A blanket key or media lock</td><td>One entry with <code>is_blanket</code> set.</td></tr>
+              <tr><td>Any other blanket lock</td><td>One entry per control it covers.</td></tr>
+              <tr><td>A relative direction under <code>MEDIUS_BEARING_MODE_VECTOR</code></td><td>The effective scale, the lower of X's and Y's, on both axes of the cursor or a stick.</td></tr>
               <tr><td>The wire cap</td><td>One reply carries ≤85 entries, fewer than <code>MEDIUS_MAX_LOCKS</code>. Entries past 85 are left out, and nothing marks the cut. See the native <A href="/native/commands/requests#locks">LOCKS</A> budget.</td></tr>
               <tr><td>A <code>direction</code> byte no constant names</td><td>The entry is dropped and <code>n</code> excludes it.</td></tr>
             </tbody>
@@ -1189,8 +1572,8 @@ medius_device_catch_events(dev, filters, 2, &events);`}</code></pre>
             <thead><tr><th>Field</th><th>C type</th><th>True (1) when</th></tr></thead>
             <tbody>
               <tr><td><code>allowed</code></td><td><code>uint8_t</code></td><td>The opt-in toggle; cloning a device the box can't clone faithfully is allowed.</td></tr>
-              <tr><td><code>over_capacity</code></td><td><code>uint8_t</code></td><td>The real device has &gt;4 IN endpoints live at once (the box has four transmit FIFOs), &gt;6 HID interfaces, or runs at high speed.</td></tr>
-              <tr><td><code>clone_imperfect</code></td><td><code>uint8_t</code></td><td>The live clone is imperfect: an opted-in device the box can't clone faithfully, a forced rate, or an applied patch set.</td></tr>
+              <tr><td><code>over_capacity</code></td><td><code>uint8_t</code></td><td>The real device has &gt;4 IN endpoints live at once (the box has four transmit FIFOs), or &gt;6 HID interfaces.</td></tr>
+              <tr><td><code>clone_imperfect</code></td><td><code>uint8_t</code></td><td>The live clone is imperfect: an opted-in device the box can't clone faithfully, a forced rate, or an applied patch set. Also 1 while the box refuses a device it could only clone imperfectly.</td></tr>
             </tbody>
           </table>
         </div>
@@ -1248,7 +1631,7 @@ medius_device_catch_events(dev, filters, 2, &events);`}</code></pre>
             <tbody>
               <tr><td><code>frames_tx</code></td><td><code>uint64_t</code></td><td>Frames sent to the box.</td></tr>
               <tr><td><code>frames_rx</code></td><td><code>uint64_t</code></td><td>Frames received from the box.</td></tr>
-              <tr><td><code>crc_drops</code></td><td><code>uint64_t</code></td><td>Inbound frames dropped on a bad <A href="/native/frame">checksum</A>.</td></tr>
+              <tr><td><code>crc_drops</code></td><td><code>uint64_t</code></td><td>Inbound frames dropped as damaged: a failed <A href="/native/frame#crc">checksum</A>, or an end that never came.</td></tr>
               <tr><td><code>reconnects</code></td><td><code>uint64_t</code></td><td>Times the library reopened the port.</td></tr>
               <tr><td><code>restarts</code></td><td><code>uint64_t</code></td><td>Device-chip restarts the library recovered from by re-sending the state it holds. A session release (counted in <A href="/bindings/c/types#stats"><code>MediusStats.session</code></A>) does not count here. See <A href="/library/lifecycle#restart">session recovery</A>.</td></tr>
             </tbody>
@@ -1339,24 +1722,23 @@ for (uintptr_t i = 0; i < n; i++) {
 
       <DocSection id="usage-event" title="MediusUsageEvent" caption="One held-usage snapshot for a class">
         <p>
-          The held usages of one class (button, key, or media) in <code>usages[0..n]</code>, one
+          The held usages of one class in <code>usages[0..n]</code>, one
           shape for every class. Modifiers are key usages <code>0xE0 to 0xE7</code>. Test one with <A href="/bindings/c/api#inspectors"><code>medius_usage_event_is_held(&amp;event, usage)</code></A>.
           Raised by a <A href="/bindings/c/types#catch-class"><code>BTN</code></A>,{' '}
-          <code>KEY</code>, or <code>MEDIA</code> subscription.
+          <code>KEY</code>, <code>MEDIA</code>, <code>PAD_BTN</code>, <code>PAD_TOUCH</code>, or <code>KEY_LIGHT</code> subscription.
         </p>
         <p>
           Like motion, it is stamped by the enclosing event's <code>ts_us</code> and{' '}
-          <A href="/bindings/c/types#clock-domain"><code>clock</code></A>, always{' '}
-          <code>MEDIUS_CLOCK_DOMAIN_HOST_CHIP</code>.
+          <A href="/bindings/c/types#clock-domain"><code>clock</code></A>.
         </p>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Field</th><th>C type</th><th>Meaning</th></tr></thead>
             <tbody>
-              <tr><td><code>class_</code></td><td><A href="/bindings/c/types#input-kind"><code>MediusClass</code></A></td><td>Which class this snapshot is of; carried here because an <code>n == 0</code> snapshot has no entry to read it from.</td></tr>
-              <tr><td><code>direction</code></td><td><code>uint8_t</code>, a <A href="/bindings/c/types#direction"><code>MEDIUS_DIRECTION_*</code></A> value</td><td>The edge that produced it: the subscribed set grew (<code>POSITIVE</code>) or shrank (<code>NEGATIVE</code>).</td></tr>
+              <tr><td><code>class_</code></td><td><code>uint8_t</code></td><td>Which <A href="/bindings/c/types#input-kind"><code>MediusClass</code></A> this snapshot is of; carried here because an <code>n == 0</code> snapshot has no entry to read it from.</td></tr>
+              <tr><td><code>direction</code></td><td><code>uint8_t</code>, a <A href="/bindings/c/types#direction"><code>MEDIUS_DIRECTION_*</code></A> value</td><td>The edge that produced it: the subscribed set grew (<code>POSITIVE</code>) or shrank (<code>NEGATIVE</code>). <code>BOTH</code> is the <A href="/bindings/c/streams#start">starting state</A>.</td></tr>
               <tr><td><code>n</code></td><td><code>uint16_t</code></td><td>Live usages in <code>usages</code>.</td></tr>
-              <tr><td><code>usages</code></td><td><code>MediusUsage[MEDIUS_MAX_USAGES]</code></td><td>The held <A href="/bindings/c/types#input"><code>MediusUsage</code></A> usages (button, key, or media).</td></tr>
+              <tr><td><code>usages</code></td><td><code>MediusUsage[MEDIUS_MAX_USAGES]</code></td><td>The held <A href="/bindings/c/types#input"><code>MediusUsage</code></A> usages.</td></tr>
             </tbody>
           </table>
         </div>
@@ -1478,6 +1860,104 @@ for (uintptr_t i = 0; i < n; i++) {
         </p>
       </DocSection>
 
+      <DocSection id="pad-axis-event" title="MediusPadAxisEvent" caption="Sticks and triggers">
+        <p>
+          The <code>pad_axes</code> arm of a{' '}
+          <A href="/bindings/c/types#catch-event"><code>MediusCatchEvent</code></A>. It carries all six
+          whichever changed, <code>0</code> for one the controller lacks.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Field</th><th>C type</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>left_x</code>, <code>left_y</code></td><td><code>int16_t</code></td><td>The left stick (right and down positive).</td></tr>
+              <tr><td><code>right_x</code>, <code>right_y</code></td><td><code>int16_t</code></td><td>The right stick (right and down positive).</td></tr>
+              <tr><td><code>left_trigger</code>, <code>right_trigger</code></td><td><code>uint16_t</code></td><td>The triggers, <code>0</code> at rest to <code>65535</code> fully pulled.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+      <DocSection id="pad-motion-event" title="MediusPadMotionEvent" caption="Gyro and accelerometer of one report">
+        <p>
+          The <code>pad_motion</code> arm of a <A href="/bindings/c/types#catch-event"><code>MediusCatchEvent</code></A>, one per native
+          report.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Field</th><th>C type</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>gyro_x</code>, <code>gyro_y</code>, <code>gyro_z</code></td><td><code>int32_t</code></td><td>Turn rate, in thousandths of a degree a second.</td></tr>
+              <tr><td><code>accel_x</code>, <code>accel_y</code>, <code>accel_z</code></td><td><code>int32_t</code></td><td>Acceleration, in millionths of g.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+      <DocSection id="pad-touch-event" title="MediusPadTouchEvent" caption="One finger on the touchpad">
+        <p>
+          The <code>pad_touch</code> arm of a <A href="/bindings/c/types#catch-event"><code>MediusCatchEvent</code></A>. A finger landing or
+          lifting also raises a <A href="/bindings/c/types#usage-event"><code>MediusUsageEvent</code></A>.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Field</th><th>C type</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>finger</code></td><td><code>uint8_t</code></td><td>Which finger, a <A href="/bindings/c/types#pad-touch"><code>MediusPadTouch</code></A> value.</td></tr>
+              <tr><td><code>down</code></td><td><code>uint8_t</code></td><td>Whether the finger is on the touchpad.</td></tr>
+              <tr><td><code>x</code>, <code>y</code></td><td><code>uint16_t</code></td><td>Its position, <code>0</code> at the top left to <code>65535</code>; the last one once it lifts.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+      <DocSection id="pad-output-event" title="MediusPadOutputEvent & MediusPadEffect" caption="Motor, haptic, trigger effect or light the PC set">
+        <pre class="api-signature">{`struct MediusPadOutputEvent {
+    uint8_t         output;        /* MEDIUS_PAD_OUTPUT_*                  */
+    uint16_t        level;
+    uint16_t        duration_ms;   /* or MEDIUS_PAD_DURATION_NONE (65535)  */
+    uint8_t         r, g, b;
+    MediusPadEffect effect;
+};
+struct MediusPadEffect {
+    uint8_t kind;                  /* MEDIUS_PAD_EFFECT_KIND_* */
+    uint8_t start, end;
+    uint8_t strength;
+    uint8_t hz;
+    uint8_t raw[MEDIUS_PAD_EFFECT_BYTES];
+};`}</pre>
+        <p>
+          The <code>pad_output</code> arm of a <A href="/bindings/c/types#catch-event"><code>MediusCatchEvent</code></A>: what the PC set, before a
+          lock, transform or output changes it. <code>output</code> names the live fields, in the ranges{' '}
+          <A href="/bindings/c/types#pad-output"><code>MediusPadOutput</code></A> gives. A <code>duration_ms</code> of{' '}
+          <code>MEDIUS_PAD_DURATION_NONE</code> lasts until the PC changes it.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th><code>output</code></th><th>Read</th></tr></thead>
+            <tbody>
+              <tr><td><code>MEDIUS_PAD_OUTPUT_MOTOR_*</code></td><td><code>level</code>, <code>duration_ms</code></td></tr>
+              <tr><td><code>MEDIUS_PAD_OUTPUT_HAPTIC_*</code></td><td><code>level</code></td></tr>
+              <tr><td><code>MEDIUS_PAD_OUTPUT_EFFECT_*</code></td><td><code>effect</code></td></tr>
+              <tr><td><code>MEDIUS_PAD_OUTPUT_LIGHT_COLOUR</code></td><td><code>r</code>, <code>g</code>, <code>b</code></td></tr>
+              <tr><td><code>MEDIUS_PAD_OUTPUT_LIGHT_PLAYER</code></td><td><code>level</code></td></tr>
+              <tr><td><code>MEDIUS_PAD_OUTPUT_LIGHT_MUTE</code></td><td><code>level</code></td></tr>
+              <tr><td><code>MEDIUS_PAD_OUTPUT_LIGHT_GUIDE</code></td><td><code>level</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="api-response-label">MEDIUSPADEFFECT</div>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Field</th><th>C type</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>kind</code></td><td><code>uint8_t</code></td><td>A <A href="/bindings/c/types#pad-effect-kind"><code>MediusPadEffectKind</code></A> value.</td></tr>
+              <tr><td><code>start</code>, <code>end</code></td><td><code>uint8_t</code></td><td>The effect's first and last zone.</td></tr>
+              <tr><td><code>strength</code></td><td><code>uint8_t</code></td><td><code>1</code> to <code>8</code>, or <code>0</code> when the kind has none.</td></tr>
+              <tr><td><code>hz</code></td><td><code>uint8_t</code></td><td>A vibration's frequency.</td></tr>
+              <tr><td><code>raw</code></td><td><code>uint8_t[11]</code></td><td>The effect as the PC wrote it.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+
       <DocSection id="catch-event" title="MediusCatchEvent" caption="One catch-stream event (a tagged union)">
         <pre class="api-signature">{`struct MediusCatchEvent {
     MediusCatchEventKind kind;
@@ -1487,6 +1967,10 @@ for (uintptr_t i = 0; i < n; i++) {
         MediusMotionEvent  motion;
         MediusUsageEvent   usages;
         MediusTrafficEvent traffic;
+        MediusPadAxisEvent   pad_axes;
+        MediusPadMotionEvent pad_motion;
+        MediusPadTouchEvent  pad_touch;
+        MediusPadOutputEvent pad_output;
     } data;
 }`}</pre>
         <p>
@@ -1505,6 +1989,10 @@ for (uintptr_t i = 0; i < n; i++) {
               <tr><td><code>data.motion</code></td><td><A href="/bindings/c/types#motion-event"><code>MediusMotionEvent</code></A></td><td>Read when <code>kind == MOTION</code>.</td></tr>
               <tr><td><code>data.usages</code></td><td><A href="/bindings/c/types#usage-event"><code>MediusUsageEvent</code></A></td><td>Read when <code>kind == USAGES</code>.</td></tr>
               <tr><td><code>data.traffic</code></td><td><A href="/bindings/c/types#traffic-event"><code>MediusTrafficEvent</code></A></td><td>Read when <code>kind == TRAFFIC</code>.</td></tr>
+              <tr><td><code>data.pad_axes</code></td><td><A href="/bindings/c/types#pad-axis-event"><code>MediusPadAxisEvent</code></A></td><td>Read when <code>kind == PAD_AXES</code>.</td></tr>
+              <tr><td><code>data.pad_motion</code></td><td><A href="/bindings/c/types#pad-motion-event"><code>MediusPadMotionEvent</code></A></td><td>Read when <code>kind == PAD_MOTION</code>.</td></tr>
+              <tr><td><code>data.pad_touch</code></td><td><A href="/bindings/c/types#pad-touch-event"><code>MediusPadTouchEvent</code></A></td><td>Read when <code>kind == PAD_TOUCH</code>.</td></tr>
+              <tr><td><code>data.pad_output</code></td><td><A href="/bindings/c/types#pad-output-event"><code>MediusPadOutputEvent</code></A></td><td>Read when <code>kind == PAD_OUTPUT</code>.</td></tr>
             </tbody>
           </table>
         </div>
@@ -1541,13 +2029,16 @@ for (uintptr_t i = 0; i < n; i++) {
       </DocSection>
 
 
-      <DocSection id="input-event" title="MediusInputEvent" caption="One decoded press, release, or motion report">
+      <DocSection id="input-event" title="MediusInputEvent" caption="One decoded input">
         <pre class="api-signature">{`struct MediusInputEvent {
-    MediusInputKind   kind;    /* PRESS = 0, RELEASE = 1, MOTION = 2   */
+    MediusInputKind   kind;    /* names the live fields, below         */
     uint32_t          ts_us;
-    MediusClockDomain clock;   /* always HOST_CHIP for native input    */
-    MediusUsage       usage;   /* the edge's usage; zeroed for MOTION  */
-    int16_t           dx, dy, dz, pan;
+    MediusClockDomain clock;   /* which chip stamped ts_us             */
+    MediusUsage       usage;   /* PRESS and RELEASE                    */
+    int16_t           dx, dy, dz, pan;          /* MOTION     */
+    MediusPadAxisEvent   pad_axes;              /* PAD_AXES   */
+    MediusPadMotionEvent pad_motion;            /* PAD_MOTION */
+    MediusPadTouchEvent  pad_touch;             /* PAD_TOUCH  */
 };`}</pre>
         <p>
           Written by <A href="/bindings/c/streams#input"><code>medius_input_stream_recv</code></A> and
@@ -1559,9 +2050,12 @@ for (uintptr_t i = 0; i < n; i++) {
             <tbody>
               <tr><td><code>kind</code></td><td><A href="/bindings/c/types#input-event-kind"><code>MediusInputKind</code></A></td><td>Which fields are live.</td></tr>
               <tr><td><code>ts_us</code></td><td><code>uint32_t</code></td><td>The report's arrival stamp, in the <code>clock</code> chip's microseconds.</td></tr>
-              <tr><td><code>clock</code></td><td><A href="/bindings/c/types#clock-domain"><code>MediusClockDomain</code></A></td><td>Always <code>MEDIUS_CLOCK_DOMAIN_HOST_CHIP</code>: native input is stamped on the host chip.</td></tr>
-              <tr><td><code>usage</code></td><td><A href="/bindings/c/types#input"><code>MediusUsage</code></A></td><td>The button, key, or media usage that changed; zeroed for <code>MOTION</code>.</td></tr>
+              <tr><td><code>clock</code></td><td><A href="/bindings/c/types#clock-domain"><code>MediusClockDomain</code></A></td><td><code>MEDIUS_CLOCK_DOMAIN_HOST_CHIP</code>, or <code>_DEVICE_CHIP</code> for a <A href="/bindings/c/streams#start">starting state</A> the box sends.</td></tr>
+              <tr><td><code>usage</code></td><td><A href="/bindings/c/types#input"><code>MediusUsage</code></A></td><td>The usage that changed, for <code>PRESS</code> and <code>RELEASE</code>.</td></tr>
               <tr><td><code>dx</code>, <code>dy</code>, <code>dz</code>, <code>pan</code></td><td><code>int16_t</code></td><td>Relative X, Y, wheel, and AC Pan this report; zero unless <code>kind</code> is <code>MOTION</code>.</td></tr>
+              <tr><td><code>pad_axes</code></td><td><A href="/bindings/c/types#pad-axis-event"><code>MediusPadAxisEvent</code></A></td><td>The sticks and triggers, for <code>PAD_AXES</code>.</td></tr>
+              <tr><td><code>pad_motion</code></td><td><A href="/bindings/c/types#pad-motion-event"><code>MediusPadMotionEvent</code></A></td><td>The gyro and accelerometer, for <code>PAD_MOTION</code>.</td></tr>
+              <tr><td><code>pad_touch</code></td><td><A href="/bindings/c/types#pad-touch-event"><code>MediusPadTouchEvent</code></A></td><td>One finger, for <code>PAD_TOUCH</code>.</td></tr>
             </tbody>
           </table>
         </div>
@@ -1590,20 +2084,78 @@ for (uintptr_t i = 0; i < n; i++) {
         </div>
       </DocSection>
 
-      <DocSection id="clip-trigger" title="MediusClipTrigger" caption="One native-input binding that drives the clip">
+      <DocSection id="clip-trigger" title="MediusClipTrigger" caption="One control or bus event that drives the clip">
         <p>
-          A managed binding added with <A href="/bindings/c/api#clip"><code>medius_clip_bind</code></A>: when <code>on</code> hits <code>edge</code>,
-          the box runs <code>action</code> on the clip. Build <code>on</code> with the{' '}
-          <A href="/bindings/c/api#builders"><code>medius_usage_*</code></A> helpers. See <A href="/library/clip">Clip</A>.
+          Added with <A href="/bindings/c/api#clip"><code>medius_clip_bind</code></A>: when <code>on</code> hits <code>edge</code>,
+          the box runs <code>action</code> on the clip. See <A href="/library/clip#triggers">Clip</A>.
         </p>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Field</th><th>C type</th><th>Meaning</th></tr></thead>
             <tbody>
-              <tr><td><code>on</code></td><td><A href="/bindings/c/types#input"><code>MediusUsage</code></A></td><td>The native button, key, or media usage that fires the binding.</td></tr>
-              <tr><td><code>edge</code></td><td><A href="/bindings/c/types#edge"><code>MediusEdge</code></A></td><td>Which edge of <code>on</code> fires it.</td></tr>
-              <tr><td><code>action</code></td><td><A href="/bindings/c/types#clip-action"><code>MediusClipAction</code></A></td><td>What the binding does to the clip.</td></tr>
-              <tr><td><code>consume</code></td><td><code>uint8_t</code></td><td>1 hides the input from the game PC; 0 relays it.</td></tr>
+              <tr><td><code>on</code></td><td><A href="/bindings/c/types#clip-source"><code>MediusClipSource</code></A></td><td>The control or bus event that fires it.</td></tr>
+              <tr><td><code>level</code></td><td><code>int32_t</code></td><td>The level a value goes past, or the counts a mouse axis moves in one report; its sign picks the side. <code>0</code> for a usage or bus event.</td></tr>
+              <tr><td><code>edge</code></td><td><code>uint8_t</code></td><td>Which edge of <code>on</code> fires it, a <A href="/bindings/c/types#edge"><code>MEDIUS_EDGE_*</code></A> value.</td></tr>
+              <tr><td><code>action</code></td><td><code>uint8_t</code></td><td>What the trigger does to the clip, a <A href="/bindings/c/types#clip-action"><code>MEDIUS_CLIP_ACTION_*</code></A> value.</td></tr>
+              <tr><td><code>consume</code></td><td><code>uint8_t</code></td><td>1 hides the control from <code>PRESS</code> until it comes back; 0 relays it.</td></tr>
+              <tr><td><code>once_per_run</code></td><td><code>uint8_t</code></td><td>1 fires once for reports in a row that reach <code>level</code>; mouse axes only.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="api-response-label">EXAMPLE</div>
+        <pre><code class="language-c">{`/* right trigger pulled past 30000 starts the clip */
+MediusClipTrigger t = {
+    .on = medius_clip_source_pad_axis(MEDIUS_PAD_AXIS_RIGHT_TRIGGER),
+    .level = 30000,
+    .edge = MEDIUS_EDGE_PRESS,
+    .action = MEDIUS_CLIP_ACTION_START,
+};
+medius_clip_bind(clip, t);`}</code></pre>
+      </DocSection>
+
+      <DocSection id="clip-source" title="MediusClipSource" caption="What a clip trigger fires on">
+        <p>
+          Build it with a <A href="/bindings/c/api#builders"><code>medius_clip_source_*</code></A>{' '}
+          helper.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Field</th><th>C type</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>kind</code></td><td><code>uint8_t</code></td><td>A <code>MEDIUS_CLIP_SOURCE_KIND_*</code> value, below.</td></tr>
+              <tr><td><code>usage</code></td><td><A href="/bindings/c/types#input"><code>MediusUsage</code></A></td><td>The usage, when <code>kind == USAGE</code>. An <code>id</code> of <code>MEDIUS_CATCH_ID_ANY</code> is any of its class.</td></tr>
+              <tr><td><code>id</code></td><td><code>uint16_t</code></td><td>The control or event, for every other kind.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th><code>MEDIUS_CLIP_SOURCE_KIND_*</code></th><th>Number</th><th>Names</th></tr></thead>
+            <tbody>
+              <tr><td><code>_USAGE</code></td><td><code>0</code></td><td>A momentary usage, in <code>usage</code>.</td></tr>
+              <tr><td><code>_AXIS</code></td><td><code>1</code></td><td>A <A href="/bindings/c/types#axis"><code>MediusAxis</code></A>.</td></tr>
+              <tr><td><code>_PAD_AXIS</code></td><td><code>2</code></td><td>A <A href="/bindings/c/types#pad-axis"><code>MediusPadAxis</code></A>.</td></tr>
+              <tr><td><code>_PAD_MOTION</code></td><td><code>3</code></td><td>A <A href="/bindings/c/types#pad-motion"><code>MediusPadMotion</code></A>.</td></tr>
+              <tr><td><code>_PAD_TOUCH_AXIS</code></td><td><code>4</code></td><td>A <A href="/bindings/c/types#pad-touch-axis"><code>MediusPadTouchAxis</code></A>.</td></tr>
+              <tr><td><code>_PAD_OUTPUT</code></td><td><code>5</code></td><td>A <A href="/bindings/c/types#pad-output"><code>MediusPadOutput</code></A>.</td></tr>
+              <tr><td><code>_BUS</code></td><td><code>6</code></td><td>A <A href="/bindings/c/types#traffic-event"><code>MediusBusEventKind</code></A>.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+
+      <DocSection id="clip-triggers" title="MediusClipTriggers" caption="Clip triggers the box holds">
+        <p>
+          From <A href="/bindings/c/api#queries"><code>medius_device_query_clip_triggers</code></A>.
+          Packet triggers are in{' '}
+          <A href="/bindings/c/types#clip-settings"><code>MediusClipSettings</code></A>.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Field</th><th>C type</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>n</code></td><td><code>uint16_t</code></td><td>Valid entries in <code>entries</code>.</td></tr>
+              <tr><td><code>entries</code></td><td><A href="/bindings/c/types#clip-trigger"><code>MediusClipTrigger</code></A><code>[MEDIUS_CLIP_TRIG_MAX]</code></td><td>One entry per trigger.</td></tr>
             </tbody>
           </table>
         </div>
@@ -1662,13 +2214,11 @@ medius_clip_unbind_packet(clip, &held);   /* by key */`}</code></pre>
           <table class="api-params">
             <thead><tr><th>Field</th><th>C type</th><th>Meaning</th></tr></thead>
             <tbody>
-              <tr><td><code>autolock_bits</code></td><td><code>uint8_t</code></td><td>The auto-lock scope as <code>CLIP_LOCK_*</code> wire bits (set with <A href="/bindings/c/api#clip"><code>medius_clip_set_autolock</code></A>).</td></tr>
+              <tr><td><code>autolock_bits</code></td><td><code>uint16_t</code></td><td>The auto-lock scope, a bit <code>1 &lt;&lt; MEDIUS_BLANKET_*</code> for each group (set with <A href="/bindings/c/api#clip"><code>medius_clip_set_autolock</code></A>).</td></tr>
               <tr><td><code>loop_</code></td><td><code>uint8_t</code></td><td>Playback loops at the clip end (retained mode only).</td></tr>
               <tr><td><code>retain</code></td><td><code>uint8_t</code></td><td>The loaded clip is retained so it can rewind and replay (0 = streaming).</td></tr>
               <tr><td><code>finalized</code></td><td><code>uint8_t</code></td><td>A retained clip's end is fixed, so it can replay and loop.</td></tr>
               <tr><td><code>ride</code></td><td><code>uint8_t</code></td><td>The clip's motion waits for a native move under <A href="/library/options#set-movement-riding">movement riding</A>.</td></tr>
-              <tr><td><code>triggers</code></td><td><A href="/bindings/c/types#clip-trigger"><code>MediusClipTrigger</code></A><code>[MEDIUS_CLIP_TRIG_MAX]</code></td><td>The bound input triggers, <code>triggers[0..n]</code>.</td></tr>
-              <tr><td><code>n</code></td><td><code>uint8_t</code></td><td>Live entries in <code>triggers</code>.</td></tr>
               <tr><td><code>packet_triggers</code></td><td><A href="/bindings/c/types#clip-packet-trigger"><code>MediusClipPacketTrigger</code></A><code>[MEDIUS_CLIP_PKT_TRIG_MAX]</code></td><td>The bound packet triggers, <code>packet_triggers[0..packet_n]</code>, in the order the box holds them, each with its <code>hits</code>.</td></tr>
               <tr><td><code>packet_n</code></td><td><code>uint8_t</code></td><td>Live entries in <code>packet_triggers</code>.</td></tr>
             </tbody>
@@ -1685,7 +2235,7 @@ medius_clip_unbind_packet(clip, &held);   /* by key */`}</code></pre>
             <tbody>
               <tr><td><code>MEDIUS_CLIP_STATE_IDLE</code></td><td><code>0</code></td><td>No clip playing (empty, or a loaded clip parked at its start).</td></tr>
               <tr><td><code>MEDIUS_CLIP_STATE_PLAYING</code></td><td><code>1</code></td><td>Draining the ring, one entry per native frame.</td></tr>
-              <tr><td><code>MEDIUS_CLIP_STATE_PAUSED</code></td><td><code>2</code></td><td>Halted mid-clip; the cursor and any held usages are retained.</td></tr>
+              <tr><td><code>MEDIUS_CLIP_STATE_PAUSED</code></td><td><code>2</code></td><td>Halted mid-clip; the cursor and what the clip holds are retained.</td></tr>
               <tr><td><code>MEDIUS_CLIP_STATE_FAULTED</code></td><td><code>3</code></td><td>An append was dropped or the ring overflowed; recover with <A href="/bindings/c/api#clip"><code>medius_clip_clear</code></A>.</td></tr>
             </tbody>
           </table>
@@ -1695,7 +2245,7 @@ medius_clip_unbind_packet(clip, &held);   /* by key */`}</code></pre>
           <table class="api-params">
             <thead><tr><th>Field</th><th>C type</th><th>Meaning</th></tr></thead>
             <tbody>
-              <tr><td><code>state</code></td><td><code>MediusClipState</code></td><td>The lifecycle state.</td></tr>
+              <tr><td><code>state</code></td><td><code>uint8_t</code></td><td>The lifecycle state, a <code>MEDIUS_CLIP_STATE_*</code> value.</td></tr>
               <tr><td><code>free</code></td><td><code>uint32_t</code></td><td>Ring bytes free; pace top-ups off this.</td></tr>
               <tr><td><code>total</code></td><td><code>uint32_t</code></td><td>Retained: the clip size in bytes. Streaming: the bytes buffered but not yet played.</td></tr>
               <tr><td><code>played</code></td><td><code>uint32_t</code></td><td>Bytes played from the clip start (retained progress; ~0 while streaming).</td></tr>
@@ -1707,7 +2257,7 @@ medius_clip_unbind_packet(clip, &held);   /* by key */`}</code></pre>
               <tr><td><code>xfer_errs</code></td><td><code>uint16_t</code></td><td>Clip transfers that ended any other way: a refusal, no reply, no room in the box's queue, or dropped behind a transfer the real device did not reply to.</td></tr>
               <tr><td><code>gated</code></td><td><code>uint16_t</code></td><td>Raw reports and transfers the box discarded because the imperfect-clone opt-in was off.</td></tr>
               <tr><td><code>held_n</code></td><td><code>uint16_t</code></td><td>Held usages in <code>held</code>.</td></tr>
-              <tr><td><code>held</code></td><td><code>MediusUsage[MEDIUS_MAX_USAGES]</code></td><td>The buttons, keys, and media the clip is holding down; test one with <A href="/bindings/c/api#inspectors"><code>medius_clip_status_is_held</code></A>.</td></tr>
+              <tr><td><code>held</code></td><td><code>MediusUsage[MEDIUS_MAX_USAGES]</code></td><td>The usages the clip is holding down; test one with <A href="/bindings/c/api#inspectors"><code>medius_clip_status_is_held</code></A>.</td></tr>
             </tbody>
           </table>
         </div>
@@ -1793,7 +2343,9 @@ medius_clip_unbind_packet(clip, &held);   /* by key */`}</code></pre>
               <tr><td><code>action</code></td><td><code>uint8_t</code></td><td>A <code>MEDIUS_REWRITE_ACTION_*</code> value (see below).</td></tr>
               <tr><td><code>offset</code></td><td><code>uint16_t</code></td><td>Where a patching action writes.</td></tr>
               <tr><td><code>match_len</code>, <code>mask_len</code></td><td><code>uint16_t</code></td><td>Valid bytes in <code>match_bytes</code> / <code>mask</code> (equal).</td></tr>
-              <tr><td><code>match_bytes</code>, <code>mask</code>, <code>payload</code></td><td><code>uint8_t[]</code></td><td>The head compare and the action's payload.</td></tr>
+              <tr><td><code>payload_len</code></td><td><code>uint16_t</code></td><td>Valid bytes in <code>payload</code>.</td></tr>
+              <tr><td><code>match_bytes</code>, <code>mask</code></td><td><code>uint8_t[MEDIUS_MAX_REWRITE_MATCH]</code></td><td>The head compare.</td></tr>
+              <tr><td><code>payload</code></td><td><code>uint8_t[MEDIUS_MAX_DEV_PAYLOAD]</code></td><td>The action's payload.</td></tr>
             </tbody>
           </table>
         </div>
@@ -1814,7 +2366,7 @@ medius_clip_unbind_packet(clip, &held);   /* by key */`}</code></pre>
       </DocSection>
 
       <DocSection id="rewrite-table" title="MediusRewriteTable & MediusRewriteEntry" caption="Rewrite-table summary">
-        <p>Filled by <A href="/bindings/c/api#advanced"><code>medius_device_query_rewrite</code></A>: a full flag, a generation counter, and one <code>MediusRewriteEntry</code> per rule (address, action, <code>match_len</code>, <code>offset</code>, <code>payload_len</code>, and saturating <code>hits</code>) without the bytes.</p>
+        <p>Filled by <A href="/bindings/c/api#advanced"><code>medius_device_query_rewrite</code></A>: a full flag, a generation counter, and one <code>MediusRewriteEntry</code> per rule, without its bytes.</p>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Field</th><th>C type</th><th>Meaning</th></tr></thead>
@@ -1823,6 +2375,22 @@ medius_clip_unbind_packet(clip, &held);   /* by key */`}</code></pre>
               <tr><td><code>generation</code></td><td><code>uint8_t</code></td><td>Goes up by one on each change to the table, including a clear or silence that empties it; an identical re-send leaves it unchanged. Reset, detach, link loss, re-clone and opt-in off return it to 0. The keepalive re-sends every held rule whatever <code>generation</code> reads.</td></tr>
               <tr><td><code>n</code></td><td><code>uint16_t</code></td><td>Valid entries in <code>entries</code>.</td></tr>
               <tr><td><code>entries</code></td><td><code>MediusRewriteEntry[MEDIUS_MAX_REWRITE_ENTRIES]</code></td><td>One row per rule.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="api-response-label">MEDIUSREWRITEENTRY</div>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Field</th><th>C type</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>class_</code></td><td><code>uint8_t</code></td><td>As in <A href="/bindings/c/types#rewrite-rule"><code>MediusRewriteRule</code></A>.</td></tr>
+              <tr><td><code>id</code></td><td><code>uint16_t</code></td><td>As in <code>MediusRewriteRule</code>.</td></tr>
+              <tr><td><code>direction</code></td><td><code>uint8_t</code></td><td>As in <code>MediusRewriteRule</code>.</td></tr>
+              <tr><td><code>action</code></td><td><code>uint8_t</code></td><td>As in <code>MediusRewriteRule</code>.</td></tr>
+              <tr><td><code>match_len</code></td><td><code>uint8_t</code></td><td>Match and mask bytes the rule compares.</td></tr>
+              <tr><td><code>offset</code></td><td><code>uint16_t</code></td><td>As in <code>MediusRewriteRule</code>.</td></tr>
+              <tr><td><code>payload_len</code></td><td><code>uint16_t</code></td><td>Payload bytes the rule carries.</td></tr>
+              <tr><td><code>hits</code></td><td><code>uint16_t</code></td><td>Packets the rule matched as the top-ranked rule since it was installed or last overwritten. A <code>PASS</code> rule counts too. Saturating.</td></tr>
             </tbody>
           </table>
         </div>
@@ -1846,7 +2414,7 @@ medius_clip_unbind_packet(clip, &held);   /* by key */`}</code></pre>
       </DocSection>
 
       <DocSection id="patch-set" title="MediusPatchSet & MediusPatchEntry" caption="Stored patch set and its apply state">
-        <p>Filled by <A href="/bindings/c/api#advanced"><code>medius_device_query_patches</code></A>: the four apply-state flags and one <code>MediusPatchEntry</code> per patch (section, cfg, index, offset, len) without the bytes.</p>
+        <p>Filled by <A href="/bindings/c/api#advanced"><code>medius_device_query_patches</code></A>: the four apply-state flags and one <code>MediusPatchEntry</code> per patch, without its bytes.</p>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Field</th><th>C type</th><th>Set when</th></tr></thead>
@@ -1855,21 +2423,47 @@ medius_clip_unbind_packet(clip, &held);   /* by key */`}</code></pre>
               <tr><td><code>pending</code></td><td><code>uint8_t</code></td><td>The stored set differs from the one the clone serves: not applied yet, changed or emptied since, refused, or held back by the opt-in.</td></tr>
               <tr><td><code>refused</code></td><td><code>uint8_t</code></td><td>The stored set failed a clone or <A href="/native/commands/patch#ladder">consistency check</A> when last presented, and hasn't changed since. The clone is presented unpatched; the box log names the check.</td></tr>
               <tr><td><code>table_full</code></td><td><code>uint8_t</code></td><td>The box refused the last new patch or overwrite for lack of room: 16 patches, or the 1024-byte pool full. The next change to the set, or a clear, resets it.</td></tr>
-              <tr><td><code>n</code>, <code>entries</code></td><td><code>uint16_t</code>, <code>MediusPatchEntry[]</code></td><td>The stored patches.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Field</th><th>C type</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>n</code></td><td><code>uint16_t</code></td><td>Valid entries in <code>entries</code>.</td></tr>
+              <tr><td><code>entries</code></td><td><code>MediusPatchEntry[MEDIUS_MAX_PATCH_ENTRIES]</code></td><td>One row per stored patch.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="api-response-label">MEDIUSPATCHENTRY</div>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Field</th><th>C type</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>section</code>, <code>cfg</code>, <code>index</code></td><td><code>uint8_t</code></td><td>As in <A href="/bindings/c/types#patch"><code>MediusPatch</code></A>.</td></tr>
+              <tr><td><code>offset</code></td><td><code>uint16_t</code></td><td>As in <code>MediusPatch</code>.</td></tr>
+              <tr><td><code>len</code></td><td><code>uint16_t</code></td><td>Bytes the patch overwrites.</td></tr>
             </tbody>
           </table>
         </div>
       </DocSection>
 
-      <DocSection id="transform" title="MediusTransform" caption="One field transform">
-        <p>Passed to <A href="/bindings/c/api#transforms"><code>medius_device_transform</code></A> and returned in the query table. <code>source</code> and <code>dest</code> are <A href="/bindings/c/types#lock-target"><code>MediusLockTarget</code></A>s, and may not name the same field. To weigh or reverse a field, use <code>medius_device_scale</code> (signed percent). See <A href="/library/transform">Transform</A>.</p>
+      <DocSection id="transform" title="MediusTransform" caption="One control given to another">
+        <p>
+          Passed to <A href="/bindings/c/api#transforms"><code>medius_device_transform</code></A> and
+          returned in the query table. Build it with a{' '}
+          <A href="/bindings/c/api#builders"><code>medius_transform_*</code></A> helper; <A href="/library/transform#pairs">Transform</A> has
+          the level or amount each pair takes.
+        </p>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Field</th><th>C type</th><th>Meaning</th></tr></thead>
             <tbody>
-              <tr><td><code>op</code></td><td><code>uint8_t</code></td><td>A <code>MEDIUS_TRANSFORM_OP_*</code> value: <code>_REMAP</code> 0, <code>_SWAP</code> 1.</td></tr>
-              <tr><td><code>source</code></td><td><A href="/bindings/c/types#lock-target"><code>MediusLockTarget</code></A></td><td>The field the transform reads.</td></tr>
-              <tr><td><code>dest</code></td><td><A href="/bindings/c/types#lock-target"><code>MediusLockTarget</code></A></td><td>The field it writes.</td></tr>
+              <tr><td><code>op</code></td><td><code>uint8_t</code></td><td>A <code>MEDIUS_TRANSFORM_OP_*</code> value: <code>_REMAP</code> 0, <code>_SWAP</code> 1, <code>_COPY</code> 2.</td></tr>
+              <tr><td><code>source</code></td><td><A href="/bindings/c/types#lock-target"><code>MediusLockTarget</code></A></td><td>The control the transform reads.</td></tr>
+              <tr><td><code>dest</code></td><td><A href="/bindings/c/types#lock-target"><code>MediusLockTarget</code></A></td><td>The control it writes.</td></tr>
+              <tr><td><code>level</code></td><td><code>int32_t</code></td><td>How far a value goes before the switch is down, or a mouse axis's counts for each press; its sign picks the side.</td></tr>
+              <tr><td><code>amount</code></td><td><code>int32_t</code></td><td>What a switch gives while it's down, which you set, or a factor in 65536ths, which the helper sets to 1×.</td></tr>
             </tbody>
           </table>
         </div>
@@ -1881,7 +2475,7 @@ medius_clip_unbind_packet(clip, &held);   /* by key */`}</code></pre>
           <table class="api-params">
             <thead><tr><th>Field</th><th>C type</th><th>Meaning</th></tr></thead>
             <tbody>
-              <tr><td><code>table_full</code></td><td><code>uint8_t</code></td><td>A further entry was, or would be, refused.</td></tr>
+              <tr><td><code>table_full</code></td><td><code>uint8_t</code></td><td>The box refused an entry because the table was full.</td></tr>
               <tr><td><code>n</code></td><td><code>uint16_t</code></td><td>Valid entries in <code>entries</code>.</td></tr>
               <tr><td><code>entries</code></td><td><code>MediusTransform[MEDIUS_MAX_TRANSFORM_ENTRIES]</code></td><td>One entry per transform.</td></tr>
             </tbody>
@@ -1907,31 +2501,31 @@ medius_clip_unbind_packet(clip, &held);   /* by key */`}</code></pre>
               <tr><td><code>MEDIUS_STATUS_ERR_NO_REPLY</code></td><td><code>3</code></td><td>The box never replied to the version query during the <A href="/native/connection#handshake">handshake</A>.</td></tr>
               <tr><td><code>MEDIUS_STATUS_ERR_BAD_PROTO_VER</code></td><td><code>4</code></td><td>The box replied with an unexpected <code>proto_ver</code> (see <code>medius_last_error_proto_ver</code>), including a box the <A href="/bindings/c/api#discovery">discovery</A> openers matched.</td></tr>
               <tr><td><code>MEDIUS_STATUS_ERR_QUERY_TIMEOUT</code></td><td><code>5</code></td><td>A query waited past its timeout with no reply.</td></tr>
-              <tr><td><code>MEDIUS_STATUS_ERR_DISCONNECTED</code></td><td><code>6</code></td><td>The link dropped (also returned by a stream when it closes).</td></tr>
+              <tr><td><code>MEDIUS_STATUS_ERR_DISCONNECTED</code></td><td><code>6</code></td><td>A stream closed.</td></tr>
               <tr><td><code>MEDIUS_STATUS_ERR_FRAME_TOO_LONG</code></td><td><code>7</code></td><td>An outbound frame exceeded the wire limit.</td></tr>
               <tr><td><code>MEDIUS_STATUS_ERR_UPDATE</code></td><td><code>8</code></td><td>The box refused a <A href="/library/update">firmware update</A> op.</td></tr>
-              <tr><td><code>MEDIUS_STATUS_ERR_INVALID_ARG</code></td><td><code>9</code></td><td>A bad argument (e.g. a null required pointer).</td></tr>
+              <tr><td><code>MEDIUS_STATUS_ERR_INVALID_ARG</code></td><td><code>9</code></td><td>A bad argument (e.g. a null required pointer, or an output value its target doesn't take).</td></tr>
               <tr><td><code>MEDIUS_STATUS_ERR_PANIC</code></td><td><code>10</code></td><td>A Rust panic was caught at the boundary.</td></tr>
               <tr><td><code>MEDIUS_STATUS_ERR_UNKNOWN</code></td><td><code>11</code></td><td>An unclassified failure.</td></tr>
               <tr><td><code>MEDIUS_STATUS_ERR_CATCH_TABLE_FULL</code></td><td><code>12</code></td><td>The subscription needs more entries than the box's table holds.</td></tr>
               <tr><td><code>MEDIUS_STATUS_ERR_EMPTY_SUBSCRIPTION</code></td><td><code>13</code></td><td>A catch subscription with no filters, which would never yield an event.</td></tr>
               <tr><td><code>MEDIUS_STATUS_ERR_CAPTURE_NOT_APPLICABLE</code></td><td><code>14</code></td><td>A non-zero <code>capture</code> on an input class, which carries no packet.</td></tr>
-              <tr><td><code>MEDIUS_STATUS_ERR_NOT_AN_INPUT_FILTER</code></td><td><code>15</code></td><td>A traffic class passed to <code>medius_device_input_events</code>, which cannot decode one.</td></tr>
+              <tr><td><code>MEDIUS_STATUS_ERR_NOT_AN_INPUT_FILTER</code></td><td><code>15</code></td><td>A traffic or output class passed to <code>medius_device_input_events</code>, which decodes input alone.</td></tr>
               <tr><td><code>MEDIUS_STATUS_ERR_WILDCARD_NOT_INPUT</code></td><td><code>16</code></td><td>The everything filter passed to <code>medius_device_input_events</code>; it covers traffic too.</td></tr>
-              <tr><td><code>MEDIUS_STATUS_ERR_HALF_EDGE_INPUT_FILTER</code></td><td><code>17</code></td><td>An input filter narrowed to one edge, which cannot be decoded into press and release.</td></tr>
+              <tr><td><code>MEDIUS_STATUS_ERR_HALF_EDGE_INPUT_FILTER</code></td><td><code>17</code></td><td>An input filter narrowed to one direction; it must cover both.</td></tr>
               <tr><td><code>MEDIUS_STATUS_ERR_RESERVED_ID</code></td><td><code>18</code></td><td>An exact id equal to the blanket sentinel, which would address the whole class.</td></tr>
               <tr><td><code>MEDIUS_STATUS_ERR_RELATIVE_DIRECTION</code></td><td><code>19</code></td><td><code>MEDIUS_DIRECTION_WITH</code> or <code>_AGAINST</code> where only a fixed sign or edge can be addressed. They resolve against the <A href="/native/commands/lock#bearing">bearing</A> at emit time, after the call.</td></tr>
               <tr><td><code>MEDIUS_STATUS_ERR_LOCK_SCALE_RANGE</code></td><td><code>20</code></td><td>A lock scale outside <code>MEDIUS_LOCK_SCALE_MIN</code> to <code>MEDIUS_LOCK_SCALE_MAX</code>.</td></tr>
-              <tr><td><code>MEDIUS_STATUS_ERR_LOCK_SCALE_USAGE</code></td><td><code>21</code></td><td>A negative (reversing) lock scale on a button, key or media usage, which carries one bit and has nothing to reverse.</td></tr>
+              <tr><td><code>MEDIUS_STATUS_ERR_LOCK_SCALE_USAGE</code></td><td><code>21</code></td><td>A negative (reversing) lock scale on a usage, which carries one bit and has nothing to reverse.</td></tr>
               <tr><td><code>MEDIUS_STATUS_ERR_IMPERFECT_REQUIRED</code></td><td><code>22</code></td><td><code>medius_device_set_rewrite</code> or <code>medius_device_apply_patch</code> with the imperfect-clone opt-in off.</td></tr>
               <tr><td><code>MEDIUS_STATUS_ERR_REWRITE_MASK_LENGTH</code></td><td><code>23</code></td><td>A rewrite rule whose <code>match</code> and <code>mask</code> are different lengths.</td></tr>
               <tr><td><code>MEDIUS_STATUS_ERR_REWRITE_ACTION_CLASS</code></td><td><code>24</code></td><td>A rewrite action that is not valid for its class.</td></tr>
               <tr><td><code>MEDIUS_STATUS_ERR_REWRITE_PAYLOAD_TOO_LARGE</code></td><td><code>25</code></td><td>A rewrite payload larger than the head the box holds for its class.</td></tr>
               <tr><td><code>MEDIUS_STATUS_ERR_REWRITE_TABLE_FULL</code></td><td><code>26</code></td><td>A rewrite rule added to a table that already holds <code>MEDIUS_MAX_REWRITE_ENTRIES</code>.</td></tr>
-              <tr><td><code>MEDIUS_STATUS_ERR_TRANSFORM_OP_FIELDS</code></td><td><code>27</code></td><td>A transform op that cannot address its <code>source</code>/<code>dest</code> pair, or one field named as both.</td></tr>
+              <tr><td><code>MEDIUS_STATUS_ERR_TRANSFORM_OP_FIELDS</code></td><td><code>27</code></td><td>A transform with one control as both <code>source</code> and <code>dest</code>, or one that would set a haptic.</td></tr>
               <tr><td><code>MEDIUS_STATUS_ERR_TRANSFORM_TABLE_FULL</code></td><td><code>28</code></td><td>A transform added to a table that already holds <code>MEDIUS_MAX_TRANSFORM_ENTRIES</code>.</td></tr>
               <tr><td><code>MEDIUS_STATUS_ERR_RAW_DIRECTION</code></td><td><code>29</code></td><td>A raw injection direction other than <code>MEDIUS_DIRECTION_POSITIVE</code> (IN) or <code>MEDIUS_DIRECTION_NEGATIVE</code> (OUT).</td></tr>
-              <tr><td><code>MEDIUS_STATUS_ERR_CLIP_FRAME_COUNT</code></td><td><code>30</code></td><td>A clip frame with more than <code>MEDIUS_CLIP_EDGES_MAX</code> edges or <code>MEDIUS_CLIP_RAW_MAX</code> raw reports.</td></tr>
+              <tr><td><code>MEDIUS_STATUS_ERR_CLIP_FRAME_COUNT</code></td><td><code>30</code></td><td>A clip frame with more than <code>MEDIUS_CLIP_EDGES_MAX</code> edges, <code>MEDIUS_CLIP_RAW_MAX</code> raw reports, <code>MEDIUS_CLIP_MOVES_MAX</code> controller moves, or <code>MEDIUS_CLIP_OUTPUTS_MAX</code> outputs.</td></tr>
               <tr><td><code>MEDIUS_STATUS_ERR_CLIP_FRAME_TOO_LONG</code></td><td><code>31</code></td><td>A clip frame that encodes to more than <code>MEDIUS_CLIP_ENTRY_MAX</code> bytes.</td></tr>
               <tr><td><code>MEDIUS_STATUS_ERR_TRANSFER_DATA</code></td><td><code>32</code></td><td>A control transfer, or a clip's, whose data is not what its setup packet announces: <code>length</code> bytes for an OUT request, none for an IN one.</td></tr>
               <tr><td><code>MEDIUS_STATUS_ERR_CLIP_PACKET_TRIGGER</code></td><td><code>33</code></td><td>A <A href="/bindings/c/types#clip-packet-trigger"><code>MediusClipPacketTrigger</code></A> the box would refuse; <code>medius_last_error_message</code> says why.</td></tr>
@@ -1940,6 +2534,8 @@ medius_clip_unbind_packet(clip, &held);   /* by key */`}</code></pre>
               <tr><td><code>MEDIUS_STATUS_ERR_TRANSFER_TIMEOUT_RANGE</code></td><td><code>36</code></td><td>A transfer timeout outside 1-65535 ms.</td></tr>
               <tr><td><code>MEDIUS_STATUS_ERR_TRANSFER_REPLY_INCOMPLETE</code></td><td><code>37</code></td><td>A transfer reply that lost a chunk between the box's chips or on the control link.</td></tr>
               <tr><td><code>MEDIUS_STATUS_ERR_PORT_BUSY</code></td><td><code>38</code></td><td>On Linux, another process has the control port open. <code>medius_last_error_message</code> names each holder as <code>"name (pid N)"</code>.</td></tr>
+              <tr><td><code>MEDIUS_STATUS_ERR_TRANSFORM_VALUE</code></td><td><code>39</code></td><td>A transform missing the level or amount its pair needs, or with one it doesn't use.</td></tr>
+              <tr><td><code>MEDIUS_STATUS_ERR_CLIP_TRIGGER</code></td><td><code>40</code></td><td>A <A href="/bindings/c/types#clip-trigger"><code>MediusClipTrigger</code></A> the box would refuse: a <code>level</code> missing or not used, <code>consume</code> on a bus event, or <code>once_per_run</code> on anything but a mouse axis.</td></tr>
             </tbody>
           </table>
         </div>

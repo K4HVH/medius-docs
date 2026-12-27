@@ -33,7 +33,7 @@ device = "sim:counting-mouse-inject"
 section = "pass-relay"
 order = 1
 kind = "outcome"
-label = "Mouse reports reaching the PC"
+label = "Mouse reports"
 key = "Mouse"
 outcomes = ["All, once, in order", "Repeated or out of order", "Some lost"]
 
@@ -77,7 +77,7 @@ ptr = "/outcomes/pass-seq-500-long"
 section = "pass-relay"
 order = 3
 kind = "outcome"
-label = "Report bytes reaching the PC"
+label = "Report bytes"
 key = "Device"
 outcomes = ["Unchanged", "Changed"]
 
@@ -136,12 +136,12 @@ ptr = "/outcomes/pass-bytes-kbd-burst"
 section = "pass-timing"
 order = 1
 kind = "measure"
-label = "Mouse reports a poll early or late, in 15 s"
+label = "Early or late mouse reports"
 key = "Mouse"
 unit = "reports"
 better = "lower"
 layer = "wire"
-n = "3 runs of 15 s"
+n = "15 s"
 resolution = 1
 
 [[tables.rows]]
@@ -168,12 +168,12 @@ ptr = "/base/results/3/wire/poll_grid/early_late"
 section = "pass-timing"
 order = 2
 kind = "measure"
-label = "Gaps >1.5× the report interval, in 15 s"
+label = "Long gaps"
 key = "Mouse"
 unit = "gaps"
 better = "lower"
 layer = "wire"
-n = "3 runs of 15 s"
+n = "15 s"
 resolution = 1
 
 [[tables.rows]]
@@ -200,12 +200,12 @@ ptr = "/base/results/3/wire/gaps_over_1_5x"
 section = "pass-timing"
 order = 3
 kind = "measure"
-label = "Mouse reports a poll early or late, in 2 minutes"
+label = "Early or late, 2 minutes"
 key = "Mouse"
 unit = "reports"
 better = "lower"
 layer = "wire"
-n = "3 runs of 2 minutes"
+n = "2 minutes"
 resolution = 1
 
 [[tables.rows]]
@@ -217,12 +217,12 @@ ptr = "/500long/results/0/wire/poll_grid/early_late"
 section = "pass-timing"
 order = 4
 kind = "measure"
-label = "Gaps >1.5× the report interval, in 2 minutes"
+label = "Long gaps, 2 minutes"
 key = "Mouse"
 unit = "gaps"
 better = "lower"
 layer = "wire"
-n = "3 runs of 2 minutes"
+n = "2 minutes"
 resolution = 1
 
 [[tables.rows]]
@@ -234,12 +234,12 @@ ptr = "/500long/results/0/wire/gaps_over_1_5x"
 section = "pass-inject"
 order = 1
 kind = "measure"
-label = "Reports read from a 1 kHz mouse in ~15.5 s"
+label = "Reports read, 1 kHz mouse"
 key = "Load"
 unit = "reports"
 better = "higher"
 layer = "wire"
-n = "3 runs of 15.5 s"
+n = "15.5 s"
 commands = { stock = "km.move", medius = "MOVE" }
 resolution = 1
 
@@ -252,12 +252,12 @@ ptr = "/base/results/5/wire/reports"
 section = "inj-reports-emitted"
 order = 1
 kind = "measure"
-label = "Reports carrying only injected motion from 15,000 default moves"
+label = "Added reports, 15,000 moves"
 key = "Mouse"
 unit = "reports"
 better = "lower"
 layer = "hidraw"
-n = "15,000 moves a run, 3 runs"
+n = "15,000 moves"
 commands = { stock = "km.move", medius = "MOVE" }
 resolution = 1
 
@@ -270,12 +270,12 @@ ptr = "/base/results/5/box_reports"
 section = "inj-totals"
 order = 4
 kind = "measure"
-label = "Counts arriving from 15,000 default moves"
+label = "15,000 moves"
 key = "Mouse and moves"
 unit = "counts"
 better = "higher"
 layer = "hidraw"
-n = "15,000 moves a run, 3 runs"
+n = "15,000 moves"
 commands = { stock = "km.move", medius = "MOVE" }
 
 [[tables.rows]]

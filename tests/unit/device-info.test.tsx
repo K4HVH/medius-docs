@@ -35,28 +35,33 @@ vi.mock('../../src/app/pages/dashboard/context', () => {
 });
 
 import DeviceInfo from '../../src/app/pages/dashboard/DeviceInfo';
+import { NO_PAD, PadKind } from '../../src/dashboard/protocol';
 
 const health = (over: Partial<Record<string, boolean>> = {}) => ({
   linkUp: true, mouseAttached: false, cloneConfigured: true, injectionActive: false,
-  rateConfident: false, lockOn: false, catchOn: false, kbdAttached: false, ...over,
+  rateConfident: false, lockOn: false, catchOn: false, kbdAttached: false, padAttached: false, ...over,
 });
 const rate = { nativePeriodUs: 0, pollPeriodUs: 1000, confident: false, changeDriven: true };
 const stats = {
   injectEmits: 0, txDrops: 0, txMerges: 0, txMaxdepth: 0, txWedges: 0, wakeups: 0, resetCount: 0,
-  configCount: 0, linkRxDrops: 0, hostRxDrops: 0, relayDrops: 0, session: 0,
+  configCount: 0, linkRxDrops: 0, hostRxDrops: 0, relayDrops: 0, session: 0, audioInDrops: 0, audioOutDrops: 0,
 };
 
 afterEach(cleanup);
 
+// The value cell beside a row's label.
+const row = (container: HTMLElement, label: string) =>
+  [...container.querySelectorAll('tr')].find((tr) => tr.firstElementChild?.textContent === label)?.lastElementChild;
+
 describe('DeviceInfo: one Capabilities card', () => {
-  it('over-capacity keyboard: keyboard caps + a "Full clone: No" row, no prose card', async () => {
+  it('over-capacity keyboard: keyboard caps + a "Faithful: No" row, no prose card', async () => {
     mock.health = health({ kbdAttached: true });
     // kind 1 = keyboard.
     mock.mouse = { vid: 0x31e3, pid: 0x1232, bcdDevice: 0, bcdUsb: 0x0200, hasSerial: true, hasBos: false, kind: 1, product: 'Huntsman Mini' };
     mock.caps = {
       mouse: { nButtons: 0, hasX: false, hasY: false, hasWheel: false, hasReportId: false, nHid: 5 },
       keyboard: { nKeys: 0xff, nkro: true, hasConsumer: true, hasSystem: false, hasReportId: true },
-      mouseChangeDriven: false, kbdChangeDriven: true,
+      mouseChangeDriven: false, kbdChangeDriven: true, pad: NO_PAD, keyLights: 0b1110n,
     };
     mock.rate = rate; mock.stats = stats;
     mock.imperfect = { allowed: false, overCapacity: true, cloneImperfect: false };
@@ -64,13 +69,13 @@ describe('DeviceInfo: one Capabilities card', () => {
     const { findByText, queryByText, container } = render(() => <DeviceInfo />);
     await findByText('Capabilities');                 // one unified card
     await findByText('Rollover');                      // keyboard section (rollover row is keyboard-only)
-    await findByText('Media keys');                    // a capability chip
+    expect(row(container, 'Fields')?.textContent).toBe('Media keys, Report ID');
+    expect(row(container, 'Lights')?.textContent).toBe('Num Lock, Caps Lock, Scroll Lock');
     await findByText('Huntsman Mini');                  // the cloned device's product name
-    // the cloned device's kind, capitalised, shown as a chip (distinct from the section header):
-    expect([...container.querySelectorAll('.chip__label')].map((e) => e.textContent)).toContain('Keyboard');
+    expect(row(container, 'Kind')?.textContent).toBe('Keyboard');
     await findByText(/31E3:1232/);                     // the cloned device's USB id
-    await findByText('Full clone');                    // over-capacity as a terse row...
-    await findByText(/over box capacity, or high speed/i); // ...not a prose card
+    await findByText('Faithful');                    // over-capacity as a terse row...
+    await findByText(/over box capacity/i); // ...not a prose card
     // the junk I'm killing must be gone:
     expect(queryByText('Not a full copy')).toBeNull();
     expect(queryByText('Your mouse')).toBeNull();
@@ -78,14 +83,14 @@ describe('DeviceInfo: one Capabilities card', () => {
     expect(queryByText(/more separate inputs/)).toBeNull();
   });
 
-  it('plain mouse: Mouse row + "Full clone: Yes", no keyboard row', async () => {
+  it('plain mouse: Mouse row + "Faithful: Yes", no keyboard row', async () => {
     mock.health = health({ mouseAttached: true });
     // kind 2 = mouse.
     mock.mouse = { vid: 0x046d, pid: 0xc08b, bcdDevice: 0, bcdUsb: 0x0200, hasSerial: false, hasBos: false, kind: 2, product: 'G502 HERO' };
     mock.caps = {
       mouse: { nButtons: 5, hasX: true, hasY: true, hasWheel: true, hasReportId: false, nHid: 1 },
       keyboard: { nKeys: 0, nkro: false, hasConsumer: false, hasSystem: false, hasReportId: false },
-      mouseChangeDriven: false, kbdChangeDriven: false,
+      mouseChangeDriven: false, kbdChangeDriven: false, pad: NO_PAD, keyLights: 0b1110n,
     };
     mock.rate = { ...rate, nativePeriodUs: 1000, changeDriven: false, confident: true };
     mock.stats = stats;
@@ -94,13 +99,13 @@ describe('DeviceInfo: one Capabilities card', () => {
     const { findByText, queryByText, container } = render(() => <DeviceInfo />);
     await findByText('Capabilities');
     await findByText('Buttons');          // mouse section (buttons row is mouse-only)
-    await findByText('Wheel');            // a capability chip
+    expect(row(container, 'Fields')?.textContent).toBe('X axis, Y axis, Wheel');
     await findByText('G502 HERO');        // the cloned device's product name
-    // the cloned device's kind, capitalised, shown as a chip:
-    expect([...container.querySelectorAll('.chip__label')].map((e) => e.textContent)).toContain('Mouse');
+    expect(row(container, 'Kind')?.textContent).toBe('Mouse');
     await findByText(/046D:C08B/);
-    await findByText('Full clone');
-    await findByText('Yes');              // full-clone success chip
+    await findByText('Faithful');
+    await findByText('Yes');
+    expect(container.querySelector('#capabilities .chip')).toBeNull();
     expect(queryByText('Keyboard')).toBeNull();   // no keyboard section, and the kind isn't keyboard
   });
 });
@@ -109,7 +114,7 @@ describe('DeviceInfo: a clone with nothing to inject into', () => {
   const none = {
     mouse: { nButtons: 0, hasX: false, hasY: false, hasWheel: false, hasReportId: false, nHid: 0 },
     keyboard: { nKeys: 0, nkro: false, hasConsumer: false, hasSystem: false, hasReportId: false },
-    mouseChangeDriven: false, kbdChangeDriven: false,
+    mouseChangeDriven: false, kbdChangeDriven: false, pad: NO_PAD, keyLights: 0b1110n,
   };
 
   it('a device with no HID interface reads as cloned, with no input features', async () => {
@@ -139,7 +144,7 @@ describe('DeviceInfo: a clone with nothing to inject into', () => {
     const { findByText, queryByText } = render(() => <DeviceInfo />);
     await findByText('No device cloned yet.');
     expect(queryByText(/no input features/)).toBeNull();
-    expect(queryByText('Full clone')).toBeNull();
+    expect(queryByText('Faithful')).toBeNull();
     expect(queryByText('Serial number')).toBeNull();
   });
 
@@ -151,28 +156,41 @@ describe('DeviceInfo: a clone with nothing to inject into', () => {
     mock.imperfect = { allowed: false, overCapacity: true, cloneImperfect: false };
 
     const { findByText, queryByText } = render(() => <DeviceInfo />);
-    await findByText(/attached but not cloned/);
-    await findByText(/over box capacity, or high speed/i);
+    await findByText(/attached device isn't cloned/);
+    await findByText(/over box capacity/i);
     expect(queryByText('No device cloned yet.')).toBeNull();
     expect(queryByText('Serial number')).toBeNull();
+  });
+
+  it('a pad refused for its audio reads as refused, with the reason', async () => {
+    mock.health = health({ cloneConfigured: false });
+    mock.mouse = { vid: 0, pid: 0, bcdDevice: 0, bcdUsb: 0, hasSerial: false, hasBos: false, kind: 0, product: '' };
+    mock.caps = none;
+    mock.rate = rate; mock.stats = stats;
+    mock.imperfect = { allowed: false, overCapacity: false, cloneImperfect: true };
+
+    const { container } = render(() => <DeviceInfo />);
+    const rows = [...container.querySelectorAll('#capabilities tr')].map((r) => [...r.children].map((c) => c.textContent));
+    expect(rows).toEqual([['Faithful', 'No'], ['Reason', 'Only clones imperfectly']]);
+    expect(container.querySelector('#capabilities p')!.textContent).toBe("The attached device isn't cloned. The Log tab says why.");
   });
 });
 
 describe('DeviceInfo: an imperfect clone of a normal device', () => {
-  it('a patch set or forced rate reads "Full clone: No" without an over-capacity device', async () => {
+  it('a patch set or forced rate reads "Faithful: No" without an over-capacity device', async () => {
     mock.health = health({ mouseAttached: true });
     mock.mouse = { vid: 0x046d, pid: 0xc08b, bcdDevice: 0, bcdUsb: 0x0200, hasSerial: false, hasBos: false, kind: 2, product: 'G502 HERO' };
     mock.caps = {
       mouse: { nButtons: 5, hasX: true, hasY: true, hasWheel: true, hasReportId: false, nHid: 1 },
       keyboard: { nKeys: 0, nkro: false, hasConsumer: false, hasSystem: false, hasReportId: false },
-      mouseChangeDriven: false, kbdChangeDriven: false,
+      mouseChangeDriven: false, kbdChangeDriven: false, pad: NO_PAD, keyLights: 0b1110n,
     };
     mock.rate = { ...rate, nativePeriodUs: 1000, changeDriven: false, confident: true };
     mock.stats = stats;
     mock.imperfect = { allowed: true, overCapacity: false, cloneImperfect: true };
 
     const { findByText, queryByText } = render(() => <DeviceInfo />);
-    await findByText('Full clone');
+    await findByText('Faithful');
     await findByText('Imperfect clone');
     expect(queryByText('Yes')).toBeNull();
   });
@@ -185,26 +203,24 @@ describe('DeviceInfo: the Performance card', () => {
     mock.caps = {
       mouse: { nButtons: 5, hasX: true, hasY: true, hasWheel: true, hasReportId: false, nHid: 1 },
       keyboard: { nKeys: 0, nkro: false, hasConsumer: false, hasSystem: false, hasReportId: false },
-      mouseChangeDriven: false, kbdChangeDriven: false,
+      mouseChangeDriven: false, kbdChangeDriven: false, pad: NO_PAD, keyLights: 0b1110n,
     };
     mock.rate = { ...rate, nativePeriodUs: 1000, changeDriven: false, confident: true };
     mock.imperfect = { allowed: false, overCapacity: false, cloneImperfect: false };
   };
 
-  const chip = (container: HTMLElement, row: string) =>
-    [...container.querySelectorAll('tr')].find((tr) => tr.firstElementChild?.textContent === row)?.querySelector('.chip');
+  const chip = (container: HTMLElement, label: string) => row(container, label)?.querySelector('.chip');
 
-  it('a box losing nothing shows every counter at zero', async () => {
+  it('a box losing nothing shows every counter at zero, with no badge', async () => {
     mouse();
     mock.stats = stats;
     const { findByText, container } = render(() => <DeviceInfo />);
     await findByText('PC delivery');
-    expect(chip(container, 'PC delivery')?.textContent).toBe('0 dropped, 0 recovered');
-    expect(chip(container, 'Device link')?.textContent).toBe('0 dropped');
-    expect(chip(container, 'Host link')?.textContent).toBe('0 dropped');
-    expect(chip(container, 'Relay')?.textContent).toBe('0 dropped');
-    expect(container.querySelector('.chip--warning')).toBeNull();
-    expect(container.querySelector('.chip--info')).toBeNull();
+    expect(row(container, 'PC delivery')?.textContent).toBe('0 dropped, 0 recovered');
+    expect(row(container, 'Main link')?.textContent).toBe('0 dropped');
+    expect(row(container, 'USB3 chip link')?.textContent).toBe('0 dropped');
+    expect(row(container, 'Relay')?.textContent).toBe('0 dropped');
+    expect(container.querySelector('#performance .chip')).toBeNull();
   });
 
   it('each counter shows its count on a separate row', async () => {
@@ -213,8 +229,8 @@ describe('DeviceInfo: the Performance card', () => {
     const { findByText, container } = render(() => <DeviceInfo />);
     await findByText('PC delivery');
     expect(chip(container, 'PC delivery')?.textContent).toBe('3 dropped, 1 recovered');
-    expect(chip(container, 'Device link')?.textContent).toBe('4 dropped');
-    expect(chip(container, 'Host link')?.textContent).toBe('11 dropped');
+    expect(chip(container, 'Main link')?.textContent).toBe('4 dropped');
+    expect(chip(container, 'USB3 chip link')?.textContent).toBe('11 dropped');
     expect(chip(container, 'Relay')?.textContent).toBe('202 dropped');
   });
 

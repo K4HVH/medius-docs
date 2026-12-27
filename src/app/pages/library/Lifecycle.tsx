@@ -34,7 +34,9 @@ const Lifecycle: Component = () => {
         </p>
 
         <div class="api-response-label">EXAMPLE</div>
-        <pre><code class="language-rust">{`device.press(Button::LEFT)?;
+        <pre><code class="language-rust">{`use medius::Button;
+
+device.press(Button::LEFT)?;
 device.reapply()?; // re-assert the held override, e.g. after a box reset`}</code></pre>
 
         <div class="api-response-label">EXAMPLE</div>
@@ -44,11 +46,12 @@ device.reapply()?;`}</code></pre>
 
         <div class="callout callout--info">
           <p>
-            Overrides are keyed by{' '}
-            <A href="/library/types/structs#usage"><code>Usage</code></A> (button, key, or media).{' '}
-            <A href="/library/inject#inject"><code>press</code></A> and{' '}
-            <A href="/library/inject#inject"><code>force_release</code></A> add a held override.{' '}
-            <A href="/library/inject#inject"><code>release</code></A> and{' '}
+            An override is a held <A href="/library/types/structs#usage"><code>Usage</code></A>, controller
+            value or output. <A href="/library/inject#inject"><code>press</code></A>,{' '}
+            <A href="/library/inject#inject"><code>force_release</code></A>, the{' '}
+            <A href="/library/move#move-stick">controller moves</A> and{' '}
+            <A href="/library/output#output"><code>output</code></A> add one.{' '}
+            <A href="/library/inject#press"><code>release</code></A>, a stick, trigger or sensor move of <code>0</code> and{' '}
             <A href="/library/admin#reset"><code>reset</code></A> clear them.
           </p>
         </div>
@@ -60,8 +63,9 @@ device.reapply()?;`}</code></pre>
         <p><span class="api-badge api-badge--responded">Blocks</span></p>
 
         <p>
-          The reader thread auto-reconnects on any read error. Call this only to force a rescan. It
-          blocks while it rescans, reopens the port and matches the box's MAC from its version reply.
+          The reader thread auto-reconnects on any read error. Until the link is back, calls return{' '}
+          <A href="/library/types/errors"><code>Error::Io</code></A> and open streams stay open. Call this
+          only to force a rescan. It blocks while it rescans, reopens the port and matches the box's MAC from its version reply.
           It errors if the box can't be found or opened.
         </p>
         <p>On each call:</p>
@@ -116,7 +120,7 @@ assert!(after > before);`}</code></pre>
            ---- RESP(CAPS) --------------------------->  or, with none,
            <--- QUERY(DEVICE_INFO) --------------------  until a device is cloned
            ---- RESP(DEVICE_INFO) -------------------->
-           <--- INJECT, LOCK, CATCH -------------------  } the held state
+           <--- MOVE, INJECT, OUTPUT, LOCK, CATCH -----  } the held state
            <--- REWRITE, TRANSFORM --------------------  }
            <--- CLIP_SET, CLIP_TRIGGER ----------------  the clip's settings and triggers
            <--- QUERY(CLIP) ---------------------------
@@ -127,7 +131,7 @@ assert!(after > before);`}</code></pre>
             <thead><tr><th>Trigger</th><th>Detected by</th></tr></thead>
             <tbody>
               <tr><td>A device-chip restart</td><td>An unasked <A href="/native/connection#hello">ready hello</A> from the box after the handshake.</td></tr>
-              <tr><td>A session release: a <code>RESET</code> the library did not send, the inter-chip link dropping, the real device detaching, a re-clone (<A href="/library/advanced/patch#apply-patch"><code>apply_patch</code></A>, <A href="/library/advanced/patch#clear-patch"><code>clear_patch</code></A>, an <A href="/library/options#allow-imperfect-clones">opt-in</A> toggle that re-presents the clone, another real device), a configuration switch by the game PC that unbinds a role, control-PC silence, the opt-in turned off</td><td><code>Stats::session</code> moving. The keepalive reads it each tick while anything is held, and every 20 ms for 5 s after <code>apply_patch</code>, <code>clear_patch</code> or <code>allow_imperfect_clones</code>.</td></tr>
+              <tr><td>A session release: a <code>RESET</code> the library did not send, the inter-chip link dropping, the real device detaching, a re-clone (<A href="/library/advanced/patch#apply-patch"><code>apply_patch</code></A>, <A href="/library/advanced/patch#clear-patch"><code>clear_patch</code></A>, an <A href="/library/options#allow-imperfect-clones">opt-in</A> toggle that re-presents the clone, another real device), a configuration switch by the game PC that unbinds a role, a controller leaving or joining its dongle, control-PC silence, the opt-in turned off</td><td><code>Stats::session</code> moving. The keepalive reads it each tick while anything is held, and every 20 ms for 5 s after <code>apply_patch</code>, <code>clear_patch</code> or <code>allow_imperfect_clones</code>.</td></tr>
               <tr><td>The library's <A href="/library/admin#reset"><code>reset</code></A></td><td>Counted by the box. The library holds nothing after it, so nothing is re-sent.</td></tr>
             </tbody>
           </table>
@@ -136,8 +140,8 @@ assert!(after > before);`}</code></pre>
           <table class="api-params">
             <thead><tr><th>Held state</th><th>After a recovery</th></tr></thead>
             <tbody>
-              <tr><td>Held presses, locks and scales, catch subscriptions, rewrite rules, transforms</td><td>Re-sent once the clone is up: at once if it stayed up, or after a detach, when a device is cloned again.</td></tr>
-              <tr><td>Clip settings, input triggers and packet triggers</td><td>Re-sent.</td></tr>
+              <tr><td>Held presses, controller values, outputs, locks and scales, catch subscriptions, rewrite rules, transforms</td><td>Re-sent once the clone is up: at once if it stayed up, or after a detach, when a device is cloned again.</td></tr>
+              <tr><td>Clip settings, control triggers and packet triggers</td><td>Re-sent.</td></tr>
               <tr><td>Rewrite rules and consuming packet triggers, after <code>allow_imperfect_clones(false)</code></td><td>Dropped by the library as the box drops them.</td></tr>
               <tr><td>A loaded clip</td><td>Gone with the ring. <A href="/library/clip#lost"><code>ClipHandle::lost</code></A> reports it.</td></tr>
               <tr><td>An <A href="/library/led#led">LED</A> override</td><td>Not held, so not re-sent: call <code>led</code> again.</td></tr>

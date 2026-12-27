@@ -1,5 +1,17 @@
 """Fakes for the engine's unit tests: boxes, devices and a bench with no hardware."""
+import importlib.util
+import pathlib
+
 from medius_compare.devices import Presented
+
+
+def suite(name):
+    """A suite test's module, loaded from its file as the engine loads it."""
+    path = pathlib.Path(__file__).parents[1] / "suite" / name / "test.py"
+    spec = importlib.util.spec_from_file_location(name.replace("-", "_"), path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 class FakeBox:
@@ -15,7 +27,7 @@ class FakeBox:
             raise RuntimeError("the control port is closed")
 
     def firmware(self):
-        return {"version": "V4.122"} if self.kind == "stock" else {"device": "3.5.0+fake", "proto": 10}
+        return {"version": "V4.185"} if self.kind == "stock" else {"device": "3.6.0+fake", "proto": 12}
 
     def apply(self, settings):
         self._port()

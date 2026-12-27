@@ -195,7 +195,7 @@ const Changelog = () => {
             </div>
           </Match>
           <Match when={releases.error}>
-            <div class="callout callout--warning">Could not load the changelog.</div>
+            <div class="callout callout--warning">Couldn't load the changelog. Reload the page.</div>
           </Match>
           <Match when={releases.loading}>
             <div data-fill="changelog" data-search-skip><p class="mut">Loading...</p></div>

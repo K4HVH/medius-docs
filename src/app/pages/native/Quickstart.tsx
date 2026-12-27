@@ -10,7 +10,7 @@ const Quickstart: Component = () => {
         <p>
           The box sits between a USB device and a PC. It clones the device and relays its reports. A
           program injects over a USB-serial link: cursor and buttons for a mouse, keys and media for a
-          keyboard.
+          keyboard, sticks and buttons for a controller.
         </p>
         <p>
           The box speaks in <A href="/native/frame">frames</A>, fixed-shape packets of one command
@@ -23,10 +23,10 @@ const Quickstart: Component = () => {
         <ul>
           <li><code>USB1</code> (<A href="/native/hardware">clone</A>) → game PC</li>
           <li><code>USB2</code> (control) → control PC</li>
-          <li><code>USB3</code> (mouse) → real mouse</li>
+          <li><code>USB3</code> → real device</li>
         </ul>
         <p>
-          The clone copies the mouse's USB identity, so the game PC enumerates the same device as on a
+          The clone copies the real device's USB identity, so the game PC enumerates the same device as on a
           direct connection.
         </p>
         <div class="callout callout--danger">
@@ -60,7 +60,7 @@ const Quickstart: Component = () => {
             <code>VERSION</code> payload.
           </li>
           <li>
-            Check <code>proto_ver == 11</code> before trusting the commands here.
+            Check <code>proto_ver == 12</code> before trusting the commands here.
           </li>
         </ol>
       </DocSection>
@@ -108,7 +108,7 @@ port.write(frame)`}</code></pre>
           right, 0 down.
         </p>
         <p>
-          That builds <code>A5 01 00 06 00 00 64 00 00 00 00 &lt;crc&gt;</code>.
+          That builds <code>A5 01 00 06 00 00 64 00 00 00 00 6D 9E</code>.
         </p>
       </DocSection>
 

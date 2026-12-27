@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, cleanup, fireEvent, waitFor } from '@solidjs/testing-library';
 import { createSignal } from 'solid-js';
-import { DEVICE_KIND_MOUSE, EmitMode, ImageState } from '../../src/dashboard/protocol';
+import { DEVICE_KIND_MOUSE, DeviceKind, EmitMode, ImageState, PatchSection, TransferStatus, type PatchSet } from '../../src/dashboard/protocol';
 
 const box = vi.hoisted(() => ({
   state: null as null | {
@@ -17,6 +17,7 @@ const box = vi.hoisted(() => ({
     exact: () => unknown;
   },
   writes: [] as string[],
+  patches: null as unknown,
   rate: { nativePeriodUs: 8000, pollPeriodUs: 1000, confident: true, changeDriven: false },
   // Every value the panel subscribed to.
   asked: new Set<string>(),
@@ -37,7 +38,9 @@ vi.mock('../../src/app/pages/dashboard/context', () => ({
               ? box.rate
               : key === 'exactPolling'
                 ? box.state!.exact()
-                : null),
+                : key === 'patches'
+                  ? (box.patches as () => unknown)()
+                  : null),
     version: () => box.state!.version(),
     link: () => box.state!.link(),
     refreshPoll: () => {},
@@ -296,7 +299,7 @@ describe('DeviceFixes', () => {
     fast();
     setup({ device: late(), imperfect: noFlags, proto: 11, exact: true });
     const { container, getByRole } = render(() => <DeviceFixes />);
-    expect(container.querySelector('#device-fix h2')!.textContent).toBe('Mouse that clicks late');
+    expect(container.querySelector('#device-fix h2')!.textContent).toBe('Mouse clicking late?');
     expect(container.querySelector('#device-fix p')!.textContent?.trim()).toBe('It sends clicks late while Exact polling is on.');
     fireEvent.click(getByRole('button', { name: 'Turn off Exact polling' }));
     expect(container.querySelector('#device-fix [role="status"]')!.textContent).toBe('Turning Exact polling off.');
@@ -339,5 +342,53 @@ describe('DeviceFixes', () => {
     fireEvent.click(getByRole('button', { name: 'Turn off Exact polling' }));
     await waitFor(() => expect(container.textContent).toContain('nothing was changed'), { timeout: 3000 });
     expect(box.writes).toEqual([]);
+  });
+
+  it('patches the puck by the byte its descriptor gives, and reads patches for no other device', async () => {
+    setup({ device: late(), imperfect: noFlags });
+    render(() => <DeviceFixes />);
+    expect([...box.asked]).not.toContain('patches');
+    cleanup();
+
+    const [patches, setPatches] = createSignal<PatchSet>({ applied: false, pending: false, refused: false, tableFull: false, entries: [] });
+    box.patches = patches;
+    setup({ device: { ...mouse(0x28de, 0x1304), kind: DeviceKind.Pad }, imperfect: { allowed: true, overCapacity: true, cloneImperfect: true } });
+    Object.assign(box.state!.link() as object, {
+      queryPatches: async () => patches(),
+      transfer: async (...args: number[]) => {
+        box.writes.push(`transfer ${args.join(' ')}`);
+        return { ep: 0, status: TransferStatus.Ok, stage: 2, data: new Uint8Array([9, 2, 25, 0, 1, 1, 0, 0x80, 50, 9, 4, 6, 0, 1, 3, 0, 0, 0, 7, 5, 0x87, 3, 64, 0, 32]) };
+      },
+      setPatch: async (section: PatchSection, cfg: number, index: number, offset: number, bytes: Uint8Array) => {
+        box.writes.push(`patch ${section} ${cfg} ${index} ${offset} ${[...bytes]}`);
+        setPatches({ ...patches(), pending: true, entries: [{ section, cfg, index, offset, len: bytes.length }] });
+      },
+      applyPatch: async () => {
+        box.writes.push('apply');
+        setPatches({ ...patches(), applied: true, pending: false });
+      },
+    });
+    const { container, getByRole } = render(() => <DeviceFixes />);
+    expect(container.querySelector('#device-fix h2')!.textContent).toBe('Steam Controller puck disconnecting?');
+    fireEvent.click(getByRole('button', { name: 'Patch the puck' }));
+    await waitFor(() => expect(container.textContent).toContain('Done. The puck is patched.'), { timeout: 3000 });
+    expect(box.writes).toEqual(['transfer 0 128 6 512 0 4096', 'patch 1 0 0 14 255', 'apply']);
+    fireEvent.click(getByRole('button', { name: 'Close' }));
+    expect(container.querySelector('#device-fix')).toBeNull();
+  });
+
+  it("doesn't offer the patch again to a puck it showed doesn't need it", async () => {
+    const DeviceFixes = await freshPage();
+    box.patches = () => ({ applied: false, pending: false, refused: false, tableFull: false, entries: [] });
+    setup({ device: { ...mouse(0x28de, 0x1304), kind: DeviceKind.Pad }, imperfect: { allowed: true, overCapacity: true, cloneImperfect: true } });
+    Object.assign(box.state!.link() as object, {
+      queryPatches: async () => (box.patches as () => unknown)(),
+      transfer: async () => ({ ep: 0, status: TransferStatus.Ok, stage: 2, data: new Uint8Array([9, 2, 9, 0, 0, 1, 0, 0x80, 50]) }),
+    });
+    const { container, getByRole } = render(() => <DeviceFixes />);
+    fireEvent.click(getByRole('button', { name: 'Patch the puck' }));
+    await waitFor(() => expect(container.textContent).toContain("This puck doesn't need the patch"), { timeout: 3000 });
+    fireEvent.click(getByRole('button', { name: 'Close' }));
+    expect(container.querySelector('#device-fix')).toBeNull();
   });
 });

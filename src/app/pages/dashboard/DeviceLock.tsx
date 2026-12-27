@@ -1,17 +1,13 @@
-// Lock and Unlock are 0% and 100% on one signed scale; a negative scale inverts an axis. With, against
-// and reversal are offered on axes only: a one-bit input has no bearing and nothing to reverse.
+// Lock and Unlock are 0% and 100% on one signed scale; a negative scale reverses. A switch is down or up, so it
+// has no scale, bearing or reversal to offer. The box stores any direction, and this page offers those that act.
 
 import { Index, Show, createMemo, createSignal } from 'solid-js';
-import { A } from '@solidjs/router';
 import { Button } from '../../../components/inputs/Button';
 import { Chip } from '../../../components/display/Chip';
 import { Range } from '../../shell/Range';
 import {
-  type LockEntry,
-  type NamedUsage,
-  buttonsUpTo,
+  type LockTarget,
   Direction,
-  KEYS,
   LOCK_ID_ALL,
   LOCK_SCALE_BLOCK,
   LOCK_SCALE_MAX,
@@ -19,23 +15,20 @@ import {
   LOCK_SCALE_PASS,
   LockAxis,
   LockClass,
-  MEDIA,
-  isRelativeDirection,
-  usageName,
+  PAD_OUT,
+  PAD_TOUCH,
+  PadKind,
+  isPadHaptic,
+  isWeighed,
 } from '../../../dashboard/protocol';
 import { useDashboard } from './context';
 import { createCommand } from './action';
+import { controlName, edgeNames } from './controls';
 import { displayName } from './hex';
-import { UsagePicker, type PickerClass, type UsageValue } from './UsagePicker';
+import { createPad, valueSpan } from './pads';
+import { UsagePicker, offered, type PickerClass, type UsageValue } from './UsagePicker';
 import { Panel, Panels } from '../../shell/Panel';
 import { Select } from '../../shell/Select';
-
-const AXES: NamedUsage[] = [
-  { id: LockAxis.X, name: 'X (left/right)', group: 'Axes' },
-  { id: LockAxis.Y, name: 'Y (up/down)', group: 'Axes' },
-  { id: LockAxis.Wheel, name: 'Wheel', group: 'Axes' },
-  { id: LockAxis.Pan, name: 'Pan (horizontal scroll)', group: 'Axes' },
-];
 
 const BLANKET_NAMES: Record<number, string> = {
   [LockClass.Button]: 'buttons',
@@ -44,65 +37,76 @@ const BLANKET_NAMES: Record<number, string> = {
   [LockClass.Axis]: 'axes',
 };
 
-// An axis locks by sign, a button or key by edge. Both gets no direction word, and neither does media
-// (the box suppresses media whole and reports it at Both).
-const dirName = (cls: number, d: Direction): string => {
-  if (cls === LockClass.Media || d === Direction.Both) return '';
+const words = (t: LockTarget): [string, string] => (isWeighed(t) ? ['Positive', 'Negative'] : edgeNames(t.cls));
+
+const dirName = (t: LockTarget, d: Direction): string => {
+  if (d === Direction.Both) return '';
   if (d === Direction.With) return 'with injection';
   if (d === Direction.Against) return 'against injection';
-  if (cls === LockClass.Axis) return d === Direction.Positive ? 'positive' : 'negative';
-  return d === Direction.Positive ? 'press' : 'release';
+  return words(t)[d === Direction.Positive ? 0 : 1].toLowerCase();
 };
 
-const targetName = (cls: number, id: number): string => {
+const targetName = (cls: number, id: number, pad: PadKind): string => {
   if (id === LOCK_ID_ALL) return `all ${BLANKET_NAMES[cls] ?? 'inputs'}`;
-  if (cls === LockClass.Axis) return AXES.find((a) => a.id === id)?.name ?? `axis ${id}`;
-  return usageName(cls, id);
+  return controlName(cls, id, pad);
+};
+
+// A trigger, a motor or a light only goes up from rest, so Both covers it.
+const hasSides = ({ cls, id }: UsageValue): boolean => cls === PAD_TOUCH || isPadHaptic(cls, id) || valueSpan(cls, id).min < 0;
+const hasBearing = ({ cls }: UsageValue): boolean => cls !== PAD_OUT && cls !== PAD_TOUCH;
+
+// `of` is each control the target covers.
+const directionsOf = (t: LockTarget, of: UsageValue[]): { value: string; label: string }[] => {
+  const [up, down] = words(t);
+  return [
+    { value: String(Direction.Both), label: 'Both' },
+    ...(!isWeighed(t) || of.some(hasSides)
+      ? [
+          { value: String(Direction.Positive), label: up },
+          { value: String(Direction.Negative), label: down },
+        ]
+      : []),
+    ...(isWeighed(t) && of.some(hasBearing)
+      ? [
+          { value: String(Direction.With), label: 'With injection' },
+          { value: String(Direction.Against), label: 'Against injection' },
+        ]
+      : []),
+  ];
 };
 
 const DeviceLock = () => {
   const dash = useDashboard();
-  const [target, setTarget] = createSignal<UsageValue>({ cls: LockClass.Axis, id: LockAxis.X });
+  const [picked, setPicked] = createSignal<UsageValue>({ cls: LockClass.Axis, id: LockAxis.X });
   const [direction, setDirection] = createSignal(String(Direction.Both));
-  const [scale, setScale] = createSignal(LOCK_SCALE_PASS);
+  const [typed, setTyped] = createSignal(LOCK_SCALE_PASS);
   const locks = dash.poll('locks');
   const cmd = createCommand(() => dash.refreshPoll('locks'));
 
-  // Every button the clone declares (RESP(CAPS) n_buttons).
-  const caps = dash.poll('caps');
-  const classes = (): PickerClass[] => [
-    { value: LockClass.Axis, label: 'Axis', table: AXES, blanket: LOCK_ID_ALL, blanketLabel: 'Every axis', hideId: true },
-    { value: LockClass.Button, label: 'Button', table: buttonsUpTo(caps()?.mouse?.nButtons ?? 0), blanket: LOCK_ID_ALL, blanketLabel: 'Every button' },
-    { value: LockClass.Key, label: 'Key', table: KEYS, blanket: LOCK_ID_ALL, blanketLabel: 'Every key' },
-    { value: LockClass.Media, label: 'Media', table: MEDIA, blanket: LOCK_ID_ALL, blanketLabel: 'Every media key' },
-  ];
-
-  const dir = (): Direction => Number(direction()) as Direction;
-
-  // One frame per axis: the box expands a wildcard into the same per-axis entries anyway, and older
-  // firmware drops the axis wildcard.
-  const targets = (): { cls: LockClass; id: number }[] => {
-    const t = target();
-    if (t.cls === LockClass.Axis && t.id === LOCK_ID_ALL) {
-      return AXES.map((a) => ({ cls: LockClass.Axis, id: a.id }));
-    }
-    return [{ cls: t.cls as LockClass, id: t.id }];
+  const pad = createPad(dash.poll('caps'), dash.health);
+  const classes = (): PickerClass[] => pad.controls('axes').map((c) => ({ ...c, blanket: LOCK_ID_ALL }));
+  const target = (): LockTarget => offered(classes(), picked()) as LockTarget;
+  const covered = (): UsageValue[] => {
+    const { cls, id } = target();
+    return id === LOCK_ID_ALL ? (classes().find((c) => c.value === cls)?.table ?? []).map((u) => ({ cls, id: u.id })) : [{ cls, id }];
   };
+  const directions = () => directionsOf(target(), covered());
+  // What only goes up from rest has nothing to reverse to.
+  const lowest = () => (covered().some(hasSides) ? LOCK_SCALE_MIN : 0);
+  const scale = () => Math.max(lowest(), typed());
+  const weighed = () => isWeighed(target());
 
-  const applyScale = (scale: number) =>
-    cmd.run(async () => {
-      const link = dash.link()!;
-      for (const t of targets()) {
-        await link.scale(t, dir(), scale);
-      }
-    });
+  // The last target may have taken a direction that this one doesn't.
+  const dir = (): Direction =>
+    directions().some((o) => o.value === direction()) ? (Number(direction()) as Direction) : Direction.Both;
 
-  // One chip per weighed (target, direction) the box reports, whoever set it. A blanket key lock
-  // arrives as one entry per blocked edge.
+  const applyScale = (scale: number) => cmd.run(() => dash.link()!.scale(target(), dir(), scale));
+
+  // One chip per entry the box reports, whoever set it.
   const active = createMemo(() =>
-    (locks()?.entries ?? ([] as LockEntry[])).map((e) => {
-      const dn = dirName(e.cls, e.direction);
-      const head = displayName(dn ? `${targetName(e.cls, e.id)} ${dn}` : targetName(e.cls, e.id));
+    (locks()?.entries ?? []).map((e) => {
+      const dn = dirName(e, e.direction);
+      const head = displayName(`${targetName(e.cls, e.id, pad.kind())} ${dn}`.trimEnd());
       return {
         key: `${e.cls}:${e.id}:${e.direction}`,
         text:
@@ -116,99 +120,63 @@ const DeviceLock = () => {
     }),
   );
 
-  const isAxis = () => target().cls === LockClass.Axis;
-  const isMedia = () => target().cls === LockClass.Media;
-
-  // A new class may lack the selected direction, and a radio with no matching option keeps sending the
-  // old byte. So fall back to Both.
-  const chooseTarget = (v: UsageValue) => {
-    setTarget(v);
-    if (v.cls === LockClass.Media || (v.cls !== LockClass.Axis && isRelativeDirection(dir()))) {
-      setDirection(String(Direction.Both));
-    }
-  };
-
-  const dirLabel = () =>
-    isAxis()
-      ? [
-          { value: String(Direction.Both), label: 'Both' },
-          { value: String(Direction.Positive), label: 'Positive' },
-          { value: String(Direction.Negative), label: 'Negative' },
-          { value: String(Direction.With), label: 'With injection' },
-          { value: String(Direction.Against), label: 'Against injection' },
-        ]
-      : isMedia()
-        ? [{ value: String(Direction.Both), label: 'Both' }]
-        : [
-            { value: String(Direction.Both), label: 'Both' },
-            { value: String(Direction.Positive), label: 'Press' },
-            { value: String(Direction.Negative), label: 'Release' },
-          ];
-
   return (
     <Show when={dash.status() === 'connected'}>
       <Panels>
         <Panel id="input-locks" title="Lock">
-          <UsagePicker
-            classes={classes()}
-            name="lock-target"
-            value={target()}
-            onChange={chooseTarget}
-            usageLabel="Input"
-          />
+          <Show when={classes().length > 0} fallback={<p class="mut">Nothing cloned to lock.</p>}>
+            <UsagePicker
+              classes={classes()}
+              name="lock-target"
+              value={target()}
+              onChange={setPicked}
+            />
 
-          <div class="labelled">
-            <span class="field-l">Direction</span>
-            <Select label="Direction" value={direction()} onChange={setDirection} options={dirLabel()} />
-          </div>
-
-          <Show when={isAxis()}>
-            <div class="labelled">
-              <span class="field-l">Keep</span>
-              <Range
-                label="Keep"
-                value={scale()}
-                min={LOCK_SCALE_MIN}
-                max={LOCK_SCALE_MAX}
-                step={5}
-                zero={0}
-                format={(v) => `${v}%`}
-                onChange={setScale}
-              />
-            </div>
-            <p class="mut">
-              {scale() < 0 ? `Reverse native motion, keeping ${Math.abs(scale())}%` : `Keep ${scale()}% of native motion`}
-            </p>
-          </Show>
-
-          <Show when={isAxis() && isRelativeDirection(dir())}>
-            <p class="mut">
-              With and against follow the <A href="/native/commands/lock#bearing">bearing</A>: the injected
-              direction on that axis.
-            </p>
-          </Show>
-
-          <div class="acts">
-            <Show when={isAxis()}>
-              <Button variant="primary" disabled={cmd.busy()} onClick={() => applyScale(scale())}>
-                Apply <span data-search-skip>{scale()}%</span>
-              </Button>
+            <Show when={directions().length > 1}>
+              <div class="labelled">
+                <span class="field-l">Direction</span>
+                <Select label="Direction" value={String(dir())} onChange={setDirection} options={directions()} />
+              </div>
             </Show>
-            <Button
-              variant={isAxis() ? 'secondary' : 'primary'}
-              disabled={cmd.busy()}
-              onClick={() => applyScale(LOCK_SCALE_BLOCK)}
-            >
-              Lock
-            </Button>
-            <Button variant="secondary" disabled={cmd.busy()} onClick={() => applyScale(LOCK_SCALE_PASS)}>
-              Unlock
-            </Button>
-          </div>
-          <Show when={cmd.error()}>
-            <div class="callout callout--danger" role="alert">
-              {cmd.error()}
+
+            <Show when={weighed()}>
+              <div class="labelled">
+                <span class="field-l">Keep</span>
+                <Range
+                  label="Keep"
+                  value={scale()}
+                  min={lowest()}
+                  max={LOCK_SCALE_MAX}
+                  step={5}
+                  zero={0}
+                  format={(v) => `${v}%`}
+                  onChange={setTyped}
+                />
+              </div>
+            </Show>
+
+            <div class="acts">
+              <Show when={weighed()}>
+                <Button variant="primary" disabled={cmd.busy()} onClick={() => applyScale(scale())}>
+                  Apply <span data-search-skip>{scale()}%</span>
+                </Button>
+              </Show>
+              <Button
+                variant={weighed() ? 'secondary' : 'primary'}
+                disabled={cmd.busy()}
+                onClick={() => applyScale(LOCK_SCALE_BLOCK)}
+              >
+                Lock
+              </Button>
+              <Button variant="secondary" disabled={cmd.busy()} onClick={() => applyScale(LOCK_SCALE_PASS)}>
+                Unlock
+              </Button>
             </div>
+            <Show when={cmd.error()}>
+              <div class="callout callout--danger" role="alert">
+                {cmd.error()}
+              </div>
+            </Show>
           </Show>
         </Panel>
 

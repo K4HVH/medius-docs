@@ -46,6 +46,7 @@ async function startStaticServer(dir: string, port: number): Promise<Server> {
 
 interface Captured {
   rendered: boolean;
+  clipped: (string | null)[];
   contentHtml: string;
   outerHtml: string;
 }
@@ -119,6 +120,7 @@ async function main(): Promise<void> {
           const content = document.querySelector(sel);
           return {
             rendered: !!content?.querySelector('.page-header h1'),
+            clipped: [...(content?.querySelectorAll('.status') ?? [])].filter((e) => e.scrollWidth > e.clientWidth && e.clientWidth).map((e) => e.textContent),
             contentHtml: content ? content.innerHTML : '',
             outerHtml: '<!DOCTYPE html>\n' + document.documentElement.outerHTML,
           };
@@ -128,6 +130,7 @@ async function main(): Promise<void> {
 
       if (!cap.contentHtml.trim()) throw new Error(`Empty ${CONTENT} content for ${route.path}`);
       if (!cap.rendered) throw new Error(`No page header rendered for ${route.path}`);
+      if (cap.clipped.length) throw new Error(`${route.path}: "${cap.clipped[0]}" is wider than its cell`);
       const info = routeFor(route.path);
       if (!info) throw new Error(`${route.path} is not in the route registry`);
 

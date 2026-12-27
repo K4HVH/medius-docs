@@ -70,10 +70,10 @@ const Options: Component = () => {
         <div class="callout callout--info">
           <p>
             The box can't clone a real device faithfully if it: has &gt;4 IN endpoints live at once or
-            &gt;6 HID interfaces; runs at high speed; has configurations the box didn't capture; has a
-            vendor bulk endpoint or an isochronous one of ≤64 bytes (a wider endpoint is never cloned); has
-            a setting carrying more endpoint descriptors than it declares (what fits is cloned, the rest
-            left undriven); or has a report descriptor truncated or never captured.
+            &gt;6 HID interfaces; has configurations the box didn't capture; has a vendor bulk endpoint;
+            has <A href="/native/commands/option#audio">audio or video that doesn't fit the box</A> (it's
+            cloned silent); has a setting carrying more endpoint descriptors than it declares (what fits
+            is cloned, the rest left undriven); or has a report descriptor truncated or never captured.
           </p>
         </div>
         <div class="callout callout--warning">
@@ -105,14 +105,14 @@ device.allow_imperfect_clones(true)?;   // re-clones if the attached device need
         </p>
         <p>
           While riding is on, idle injection (motion while the mouse is still) needs{' '}
-          <A href="/library/move#move-rel-now"><code>move_rel_now</code></A>. Button, key and media
-          injection are unaffected.
+          <A href="/library/move#move-rel-now"><code>move_rel_now</code></A>. Every other
+          control is unaffected.
         </p>
         <div class="callout callout--warning">
           <p>
-            A change drops motion held for a ride and clears the standing{' '}
-            <A href="/native/commands/lock#bearing">bearing</A>, so every <code>With</code> /{' '}
-            <code>Against</code> scale stops applying at once.
+            A change drops motion held for a ride and clears every mouse axis's{' '}
+            <A href="/native/commands/lock#bearing">bearing</A>, so a <code>With</code> /{' '}
+            <code>Against</code> scale on one stops applying at once.
           </p>
         </div>
         <div class="table-scroll">
@@ -138,12 +138,12 @@ device.set_movement_riding(None)?;                             // back to gaples
         <pre class="api-signature">fn set_emit_pace(&self, pace: EmitPace, force_hz: Option&lt;u16&gt;) -&gt; Result&lt;()&gt;</pre>
         <p><span class="api-badge api-badge--executed">Fire-and-forget</span></p>
         <p>
-          <code>force_hz</code> writes a <code>bInterval</code> onto every HID interrupt-IN endpoint
-          the clone serves, and the box polls the real device at that interval. A mouse declaring
-          125 Hz can then run at 1 kHz. The rate resolves to a power-of-two <code>bInterval</code>:
-          1000/<code>force_hz</code> ms rounded to the nearest millisecond, then down to a power of
-          two (600 Hz gives 500 Hz). A low-speed clone floors at <code>bInterval</code> 16
-          (62 Hz).
+          <code>force_hz</code> writes a <code>bInterval</code> onto every interrupt-IN endpoint of
+          the clone's HID and Xbox controller interfaces, and the box polls the real device at that
+          interval. A mouse declaring 125 Hz can then run at 1 kHz. The rate resolves to a power-of-two{' '}
+          <code>bInterval</code>: 1000/<code>force_hz</code> ms rounded to the nearest millisecond, then
+          down to a power of two (600 Hz gives 500 Hz). A low-speed clone floors at{' '}
+          <code>bInterval</code> 16 (62 Hz).
         </p>
         <div class="callout callout--warning">
           <p>
@@ -159,7 +159,7 @@ device.set_movement_riding(None)?;                             // back to gaples
               <tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
             </thead>
             <tbody>
-              <tr><td><code>pace</code></td><td><A href="/library/types/enums#emit-pace"><code>EmitPace</code></A></td><td>Rate ceiling for injected motion.</td></tr>
+              <tr><td><code>pace</code></td><td><A href="/library/types/enums#emit-pace"><code>EmitPace</code></A></td><td>Rate ceiling for injected motion. A fixed one goes up to 1000 Hz (<code>EMIT_MAX_HZ</code>).</td></tr>
               <tr><td><code>force_hz</code></td><td><code>Option&lt;u16&gt;</code></td><td>The rate the clone advertises and the box polls the real device at. <code>None</code> keeps the native <code>bInterval</code>.</td></tr>
             </tbody>
           </table>
@@ -178,7 +178,7 @@ device.set_emit_pace(EmitPace::Learned, None)?;       // back to the default`}</
         <p>
           Sets the box's name, the readable partner to its{' '}
           <A href="/library/discovery#identity">MAC</A>. The firmware keeps the leading printable-ASCII
-          run, capped at 32 bytes. An empty string clears the name. It reads back on{' '}
+          run, capped at 32 bytes (<code>NAME_MAX</code>). An empty string clears the name. It reads back on{' '}
           <A href="/library/types/structs#version"><code>Version::name</code></A>.
         </p>
         <div class="table-scroll">
@@ -219,10 +219,9 @@ device.clear_name()?;                  // back to "Medius-XXXX"`}</code></pre>
         <p>
           Sets the <A href="/native/commands/lock#bearing">bearing</A>: the direction the box is
           injecting. <code>Direction::With</code> and <code>Direction::Against</code> in{' '}
-          <A href="/library/lock#scale"><code>scale</code></A> weigh against it. Each axis holds the
-          direction of its last injected delta until <code>window</code> passes with no injected
-          motion still owed. Then the axis has no bearing, and both relative directions stop
-          applying.
+          <A href="/library/lock#scale"><code>scale</code></A> weigh against it. Each control holds the
+          direction it was last injected in until <code>window</code> passes with no injected motion or
+          value left on it. Then both relative directions stop applying.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -246,7 +245,7 @@ device.clear_name()?;                  // back to "Medius-XXXX"`}</code></pre>
             horizontal flick can come out with its vertical share removed.
           </p>
           <p>
-            A change to either field drops the standing bearing and the box's banked fractions. While
+            A change to either field drops a mouse axis's bearing and the box's banked fractions. While
             a relative scale is live, this shows as a visible step.
           </p>
         </div>
@@ -313,13 +312,13 @@ device.set_render(RenderMode::Despiked, true)?;    // render native motion too
 device.set_render(RenderMode::Off, false)?;        // renderer out of the path, the paced fill`}</code></pre>
       </DocSection>
 
-      <DocSection id="set-spread" title="set_spread" caption="Injected-delta spread in time">
+      <DocSection id="set-spread" title="set_spread" caption="Injected motion spread in time">
         <pre class="api-signature">fn set_spread(&self, percent: u16) -&gt; Result&lt;()&gt;</pre>
         <p><span class="api-badge api-badge--executed">Fire-and-forget</span></p>
         <p>
-          A command loop slower than the native report rate sends deltas worth several native
+          A command loop slower than the native report rate sends moves worth several native
           reports. <code>percent</code> is the share of the command interval that the box spreads each
-          delta across. <code>0</code> emits the whole delta on the next report. <code>100</code>{' '}
+          move across. <code>0</code> emits the whole move on the next report. <code>100</code>{' '}
           spreads it evenly over one interval. Above <code>100</code> carries a standing backlog.
         </p>
         <div class="table-scroll">
@@ -339,10 +338,10 @@ device.set_render(RenderMode::Off, false)?;        // renderer out of the path, 
             whole, alone on one report.
           </p>
           <p>
-            <A href="/library/move#move-rel-now"><code>move_rel_now</code></A>,{' '}
-            <A href="/library/move#flush-motion"><code>flush_motion</code></A>,{' '}
-            <A href="/library/move#discard-motion"><code>discard_motion</code></A> and wheel motion are
-            never spread.
+            <A href="/library/move#move-rel-now"><code>move_rel_now</code></A> and the other{' '}
+            <code>_now</code> calls, <A href="/library/move#flush-motion"><code>flush_motion</code></A>,{' '}
+            <A href="/library/move#discard-motion"><code>discard_motion</code></A>, wheel motion and{' '}
+            <A href="/library/clip">clips</A> are never spread.
           </p>
         </div>
         <div class="api-response-label">EXAMPLE</div>
@@ -358,7 +357,8 @@ device.set_spread(0)?;     // off: the whole delta on the next report`}</code></
         <pre class="api-signature">fn set_exact_polling(&self, on: bool) -&gt; Result&lt;()&gt;</pre>
         <p><span class="api-badge api-badge--executed">Fire-and-forget</span></p>
         <p>
-          Applies at once, with no reboot. Turn it off if clicks arrive late.
+          Applies at once, with no reboot. Turn it off if clicks arrive late. A device's audio then loses or
+          repeats a packet now and then.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -384,15 +384,15 @@ device.set_exact_polling(true)?;    // the default: in step with the PC's reads`
         <p>
           Returns an{' '}
           <A href="/library/types/structs#imperfect-status"><code>ImperfectStatus</code></A>: the
-          opt-in toggle, whether the attached real device is over-capacity, and whether the live
-          clone is imperfect.
+          opt-in toggle, whether the attached real device is over-capacity, and whether the clone is
+          imperfect, or was refused because it would be.
         </p>
         <div class="api-response-label">EXAMPLE</div>
         <pre><code class="language-rust">{`use medius::Device;
 
 let device = Device::find()?;
 let status = device.query_imperfect()?;
-if status.over_capacity && !status.allowed {
+if status.clone_imperfect && !status.allowed {
     // the device was refused; opt in to clone it imperfectly
     device.allow_imperfect_clones(true)?;
 }`}</code></pre>
@@ -478,8 +478,8 @@ if !status.ready {
         <pre class="api-signature">fn query_spread(&self) -&gt; Result&lt;SpreadStatus&gt;</pre>
         <p><span class="api-badge api-badge--responded">Blocks</span></p>
         <p>
-          Returns a <A href="/library/types/structs#spread-status"><code>SpreadStatus</code></A>.{' '}
-          <code>span_us</code> is <code>0</code> in three cases: while <code>percent</code> is{' '}
+          Returns a <A href="/library/types/structs#spread-status"><code>SpreadStatus</code></A> for cursor
+          motion. <code>span_us</code> is <code>0</code> in three cases: while <code>percent</code> is{' '}
           <code>0</code>, until the box has learned the command interval, and while the box's two
           chips haven't yet agreed which one holds the motion. In each case the whole delta is emitted
           on the next report.

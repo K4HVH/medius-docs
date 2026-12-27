@@ -30,7 +30,7 @@ const st = vi.hoisted(() => ({
   make: () => {
     const [status, setStatus] = createSignal('connected');
     const [error, setError] = createSignal<string | null>(null);
-    const [version, setVersion] = createSignal({ protoVer: 11, fwMajor: 3, fwMinor: 5, fwPatch: 1, mac: [], name: 'Desk' });
+    const [version, setVersion] = createSignal({ protoVer: PROTO_VER, fwMajor: 3, fwMinor: 6, fwPatch: 0, mac: [], name: 'Desk' });
     const [firmwareInfo, setFirmwareInfo] = createSignal<unknown>(null);
     const [update, setUpdate] = createSignal<unknown>(null);
     return { status, setStatus, error, setError, version, setVersion, firmwareInfo, setFirmwareInfo, update, setUpdate };
@@ -215,32 +215,32 @@ describe('Advanced over USB2', () => {
     expect(r.queryByRole('button', { name: /^flash$/i })).toBeNull();
   });
 
-  it('offers both chips, the main chip or the mouse-side chip, both by default', async () => {
+  it('offers both chips, the main chip or the USB3 chip, both by default', async () => {
     const r = mount();
     expect(checked(r, 'Chip')).toBe('Both chips');
-    expect(radios(r, 'Chip').map((o) => o.textContent)).toEqual(['Both chips', 'Main chip', 'Mouse-side chip']);
+    expect(radios(r, 'Chip').map((o) => o.textContent)).toEqual(['Both chips', 'Main chip', 'USB3 chip']);
   });
 
-  it('with no mouse-side chip answering, offers the main chip alone and says where the other is flashed', async () => {
+  it('with no USB3 chip answering, offers the main chip alone and says where the other is flashed', async () => {
     mock.s!.setFirmwareInfo(info('3.4.2', null));
     const r = mount();
     await waitFor(() => expect(checked(r, 'Chip')).toBe('Main chip'));
-    expect(r.container.textContent).toContain("The mouse-side chip isn't answering. Flash it over USB3.");
+    expect(r.container.textContent).toContain("The USB3 chip isn't answering. Flash it over USB3.");
     const disabled = radios(r, 'Chip').filter((o) => o.disabled).map((o) => o.textContent);
-    expect(disabled).toEqual(['Both chips', 'Mouse-side chip']);
+    expect(disabled).toEqual(['Both chips', 'USB3 chip']);
     await waitFor(() => expect(flashButton(r)).not.toBeDisabled());
     flashButton(r).click();
     await waitFor(() => expect(mock.sent).toHaveLength(1));
     expect(mock.sent[0].images).toEqual({ device: DEVICE_345 });
   });
 
-  it('a mouse-side chip that comes back is offered again, from a read the form repeats', async () => {
+  it('a USB3 chip that comes back is offered again, from a read the form repeats', async () => {
     mock.s!.setFirmwareInfo(info('3.4.2', null));
     const r = mount();
-    await waitFor(() => expect(r.container.textContent).toContain("The mouse-side chip isn't answering."));
+    await waitFor(() => expect(r.container.textContent).toContain("The USB3 chip isn't answering."));
     await waitFor(() => expect(mock.firmwareReads).toBeGreaterThan(1), { timeout: 4000 });
     mock.s!.setFirmwareInfo(info('3.4.2', '3.4.2'));
-    await waitFor(() => expect(r.container.textContent).not.toContain("The mouse-side chip isn't answering."));
+    await waitFor(() => expect(r.container.textContent).not.toContain("The USB3 chip isn't answering."));
     await waitFor(() => expect(radios(r, 'Chip').filter((o) => o.disabled)).toEqual([]));
   });
 
@@ -265,18 +265,18 @@ describe('Advanced over USB2', () => {
   it('a release file that is missing is not counted as a version to come', async () => {
     mock.assets = mock.assets.filter((a) => a.name !== 'medius_host.bin');
     const r = mount();
-    await chips(r, /^Mouse-side chip$/);
+    await chips(r, /^USB3 chip$/);
     await waitFor(() => expect(r.container.textContent).toContain('No medius_host.bin in the latest release.'));
     // That warning alone: no split is judged against a file that isn't there.
     expect(r.container.querySelectorAll('.callout--warning')).toHaveLength(1);
   });
 
   it('a release missing a chip it needs says so, and Flash waits', async () => {
-    // The mouse-side chip already runs the release, so the main chip alone doesn't split them.
+    // The USB3 chip already runs the release, so the main chip alone doesn't split them.
     mock.s!.setFirmwareInfo(info('3.4.2', '3.4.5'));
     mock.assets = mock.assets.filter((a) => a.name !== 'medius_host.bin');
     const r = mount();
-    await waitFor(() => expect(r.container.textContent).toContain('No medius_host.bin in the latest release. Upload one.'));
+    await waitFor(() => expect(r.container.textContent).toContain('No medius_host.bin in the latest release. Choose File.'));
     expect(flashButton(r)).toBeDisabled();
     await chips(r, /^Main chip$/);
     await waitFor(() => expect(flashButton(r)).not.toBeDisabled());
@@ -294,8 +294,8 @@ describe('Advanced over USB2', () => {
     await upload(r);
     await waitFor(() => expect(inputs(r)).toHaveLength(2));
     expect(r.container.textContent).toContain('Main chip .bin');
-    expect(r.container.textContent).toContain('Mouse-side chip .bin');
-    await chips(r, /^Mouse-side chip$/);
+    expect(r.container.textContent).toContain('USB3 chip .bin');
+    await chips(r, /^USB3 chip$/);
     await waitFor(() => expect(inputs(r)).toHaveLength(1));
     expect(r.container.textContent).not.toContain('Main chip .bin');
   });
@@ -308,13 +308,13 @@ describe('Advanced over USB2', () => {
     // One version on both, so nothing but the refusals can hold Flash back.
     dropOn(main, HOST_345);
     dropOn(mouse, app('stock_fw', '3.4.5'));
-    await waitFor(() => expect(r.container.textContent).toContain("This is the mouse-side chip's image."));
+    await waitFor(() => expect(r.container.textContent).toContain("This is the USB3 chip's image."));
     expect(r.container.textContent).not.toMatch(/would run/);
     expect(r.container.textContent).toContain("This isn't Medius firmware. Flash it over USB3.");
     expect(flashButton(r)).toBeDisabled();
   });
 
-  it('a refused mouse-side file stops blocking once only the main chip is chosen, and is never sent', async () => {
+  it('a refused USB3 chip file stops blocking once only the main chip is chosen, and is never sent', async () => {
     const r = mount();
     await upload(r);
     await waitFor(() => expect(inputs(r)).toHaveLength(2));
@@ -324,7 +324,7 @@ describe('Advanced over USB2', () => {
     await waitFor(() => expect(r.container.textContent).toContain("This isn't Medius firmware."));
     expect(flashButton(r)).toBeDisabled();
     await chips(r, /^Main chip$/);
-    // The main chip alone at 3.4.5 over a 3.4.2 mouse-side chip splits them.
+    // The main chip alone at 3.4.5 over a 3.4.2 USB3 chip splits them.
     r.getByRole('checkbox', { name: /flash anyway/i }).click();
     await waitFor(() => expect(flashButton(r)).not.toBeDisabled());
     flashButton(r).click();
@@ -341,7 +341,7 @@ describe('Advanced over USB2', () => {
     await chips(r, /^Main chip$/);
     await waitFor(() =>
       expect(r.container.textContent).toContain(
-        "The main chip would run v3.4.5 and the mouse-side chip v3.4.2. If they can't talk to each other, your mouse stops working and the mouse-side chip can only be flashed over USB3.",
+        "The main chip would run v3.4.5 and the USB3 chip v3.4.2. If those versions don't work together, your device stops working and the USB3 chip can only be flashed over USB3.",
       ),
     );
     expect(flashButton(r)).toBeDisabled();
@@ -384,7 +384,7 @@ describe('Advanced over USB2', () => {
     await waitFor(() => expect(flashButton(r)).not.toBeDisabled());
     await pick(r, 'Source', /^older release$/i);
     await chips(r, /^Main chip$/);
-    await waitFor(() => expect(r.container.textContent).toContain('The main chip would run v3.4.4 and the mouse-side chip v3.4.2.'));
+    await waitFor(() => expect(r.container.textContent).toContain('The main chip would run v3.4.4 and the USB3 chip v3.4.2.'));
     expect(flashButton(r)).toBeDisabled();
   });
 
@@ -411,7 +411,7 @@ describe('Advanced over USB2', () => {
     await waitFor(() => expect(flashButton(r)).not.toBeDisabled());
     flashButton(r).click();
     await waitFor(() =>
-      expect(r.container.textContent).toContain('Flashed and verified.The main chip runs v3.4.5 and the mouse-side chip v3.4.5.'),
+      expect(r.container.textContent).toContain('Flashed and verified.The main chip runs v3.4.5 and the USB3 chip v3.4.5.'),
     );
     expect(r.container.textContent).not.toMatch(/protocol/);
   });
@@ -428,7 +428,7 @@ describe('Advanced over USB2', () => {
       ),
     );
     expect(r.container.textContent).not.toMatch(/verified/i);
-    expect(r.container.textContent).toContain('The mouse-side chip runs v3.4.5.');
+    expect(r.container.textContent).toContain('The USB3 chip runs v3.4.5.');
   });
 
   it('a box now on another protocol says the page can flash it but not control it', async () => {
@@ -439,7 +439,7 @@ describe('Advanced over USB2', () => {
     flashButton(r).click();
     await waitFor(() =>
       expect(r.container.textContent).toContain(
-        "This box speaks a different protocol from this page, so the page can flash it but not control it.",
+        "This page can flash the box but can't control it on this firmware.",
       ),
     );
   });
@@ -472,7 +472,7 @@ describe('Advanced over USB2', () => {
   it('a failed run whose reason went with a reconnect still says it did not finish', async () => {
     mock.s!.setUpdate({ device: true, host: false, page: 'advanced', outcome: 'failed' } satisfies Run);
     const r = mount();
-    await waitFor(() => expect(r.getByRole('alert').textContent).toBe("That flash didn't finish."));
+    await waitFor(() => expect(r.getByRole('alert').textContent).toBe("The flash didn't finish."));
   });
 
   it('Flash another goes back to the form, and Go to my box to Device', async () => {

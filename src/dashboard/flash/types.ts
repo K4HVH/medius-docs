@@ -11,7 +11,7 @@ export type FlashPhase = 'rebooting' | 'connecting' | 'erasing' | 'writing' | 'r
 
 export interface FlashProgress {
   phase: FlashPhase;
-  // Which chip an update over the control port is writing: the mouse-side chip first.
+  // Which chip an update over the control port is writing: the USB3 chip first.
   chip?: 'host' | 'device';
   written?: number;
   total?: number;
@@ -80,7 +80,7 @@ export function looksLikeWrongKind(image: Uint8Array, kind: FlashKind): boolean 
   return false;
 }
 
-export const CHIP_NAME: Record<FlashChip, string> = { device: 'main chip', host: 'mouse-side chip' };
+export const CHIP_NAME: Record<FlashChip, string> = { device: 'main chip', host: 'USB3 chip' };
 const CHIP_PORT: Record<FlashChip, string> = { device: 'USB1', host: 'USB3' };
 
 // The chip picked in the port list is some other Espressif part.

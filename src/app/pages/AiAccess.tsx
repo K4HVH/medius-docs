@@ -32,7 +32,7 @@ curl -H "Accept: text/markdown" https://medius.k4tech.net/library/clip`}</code><
           every page as a Markdown link, per the{' '}
           <a href="https://llmstxt.org/" target="_blank" rel="noreferrer">llms.txt</a> convention.{' '}
           <a href="https://medius.k4tech.net/llms-full.txt" target="_blank" rel="noreferrer">/llms-full.txt</a>{' '}
-          is every page in one file.
+          is every page but Changelog and Stats in one file.
         </p>
       </DocSection>
 
@@ -46,9 +46,17 @@ curl -H "Accept: text/markdown" https://medius.k4tech.net/library/clip`}</code><
         <div class="api-response-label">CLAUDE CODE</div>
         <pre><code class="language-bash">{`claude mcp add --transport http medius-docs https://medius.k4tech.net/mcp`}</code></pre>
         <div class="api-response-label">CURSOR / WINDSURF / VS CODE</div>
-        <pre><code class="language-json">{`{
+        <pre><code class="language-json">{`// Cursor, Windsurf
+{
   "mcpServers": {
     "medius-docs": { "url": "https://medius.k4tech.net/mcp" }
+  }
+}
+
+// VS Code
+{
+  "servers": {
+    "medius-docs": { "type": "http", "url": "https://medius.k4tech.net/mcp" }
   }
 }`}</code></pre>
         <div class="api-response-label">CLAUDE DESKTOP / CLAUDE.AI / CHATGPT</div>

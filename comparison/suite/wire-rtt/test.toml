@@ -19,19 +19,17 @@ unit = "µs"
 better = "lower"
 stat = "p50"
 layer = "wire"
-n = "3,000 queries a run, 3 runs"
+n = "3,000 queries"
 resolution = 1
 
 [[tables.rows]]
 id = "link-rtt-version-p50"
 label = "Version"
-note = "km.version against QUERY(VERSION), whose reply also carries the box's MAC and name"
 ptr = "/results/0/submit_to_reply/p50"
 
 [[tables.rows]]
 id = "link-rtt-status-p50"
 label = "Status"
-note = "km.moving against QUERY(HEALTH)"
 ptr = "/results/1/submit_to_reply/p50"
 
 [[tables]]
@@ -44,17 +42,15 @@ unit = "µs"
 better = "lower"
 stat = "p95"
 layer = "wire"
-n = "3,000 queries a run, 3 runs"
+n = "3,000 queries"
 resolution = 1
 
 [[tables.rows]]
 id = "link-rtt-version-p95"
 label = "Version"
-note = "km.version against QUERY(VERSION), whose reply also carries the box's MAC and name"
 ptr = "/results/0/submit_to_reply/p95"
 
 [[tables.rows]]
 id = "link-rtt-status-p95"
 label = "Status"
-note = "km.moving against QUERY(HEALTH)"
 ptr = "/results/1/submit_to_reply/p95"

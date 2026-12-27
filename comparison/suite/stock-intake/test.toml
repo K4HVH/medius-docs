@@ -13,12 +13,12 @@ device = "still-mouse"
 section = "link-one-write"
 order = 1
 kind = "measure"
-label = "Counts arriving from one write of moves, binary"
+label = "Counts arriving, binary"
 key = "Moves in the write"
 unit = "counts"
 better = "higher"
 layer = "evdev"
-n = "One write per row in each of 3 runs (1 on stock)"
+n = "One write per row"
 commands = { stock = "MOVE (0x18)", medius = "MOVE" }
 
 [[tables.rows]]
@@ -71,11 +71,10 @@ of = 30
 section = "link-one-write"
 order = 3
 kind = "outcome"
-label = "Parser after one write of binary moves"
+label = "Parser afterwards"
 key = "Write"
 commands = { stock = "MOVE (0x18)", medius = "MOVE" }
 outcomes = ["In step", "Sometimes one command behind until a power cycle", "One command behind until a power cycle"]
-varies = "Sometimes one command behind until a power cycle"
 
 [[tables.rows]]
 id = "link-write-parser-29"
@@ -91,12 +90,12 @@ ptr = "/outcomes/link-write-parser-30"
 section = "link-paced-fast"
 order = 1
 kind = "measure"
-label = "Counts arriving from 2 s of moves, binary"
+label = "Counts in 2 s, binary"
 key = "Moves/s"
 unit = "counts"
 better = "higher"
 layer = "wire"
-n = "One stream per row in each of 3 runs (1 on stock)"
+n = "One stream per row"
 commands = { stock = "MOVE (0x18)", medius = "MOVE" }
 
 [[tables.rows]]
@@ -133,17 +132,17 @@ of = 40000
 section = "link-paced-fast"
 order = 2
 kind = "measure"
-label = "Counts arriving from 2 s of moves, text"
+label = "Counts in 2 s, text"
 key = "Moves/s"
 unit = "counts"
 better = "higher"
 layer = "wire"
-n = "Three 2 s tries in each of 3 runs (1 on stock)"
+n = "Three 2 s tries"
 commands = { stock = "km.move", medius = "MOVE" }
 
 [[tables.rows]]
 id = "link-fast-text-8000"
-label = "8,000/s, 3 tries a run"
+label = "8,000/s, 3 tries"
 ptr = ["/results/19/delivered", "/results/20/delivered", "/results/21/delivered"]
 of = 16000
 
@@ -151,11 +150,10 @@ of = 16000
 section = "link-paced-fast"
 order = 3
 kind = "outcome"
-label = "Parser after 2 s of fast moves"
+label = "Parser afterwards"
 key = "Moves"
 commands = { stock = "MOVE (0x18), km.move", medius = "MOVE" }
 outcomes = ["In step", "Sometimes one command behind until a power cycle", "One command behind until a power cycle"]
-varies = "Sometimes one command behind until a power cycle"
 
 [[tables.rows]]
 id = "link-fast-parser-10000"
@@ -174,5 +172,5 @@ ptr = "/outcomes/link-fast-parser-20000"
 
 [[tables.rows]]
 id = "link-fast-parser-text-8000"
-label = "8,000 text moves/s, 3 tries a run"
+label = "8,000 text moves/s, 3 tries"
 ptr = "/outcomes/link-fast-parser-text-8000"

@@ -10,8 +10,6 @@ import {
   CLIP_PKT_MATCH_MAX,
   CLIP_PKT_MATCH_POOL,
   CLIP_PKT_TRIG_MAX,
-  CLIP_COND_ANY_CLASS,
-  CLIP_COND_ANY_ID,
   CLIP_EDGES_MAX,
   CLIP_ENTRY_MAX,
   CLIP_RAW_MAX,
@@ -381,26 +379,26 @@ describe('clip command payloads (§3.11)', () => {
   });
 
   it('CLIP_SET carries id then value', () => {
-    // Not LOOP alone: its id is 1, so a payload with the two bytes swapped reads the same and the
+    // Not LOOP alone: its id is 1, so a payload with the id and value swapped reads the same and the
     // test cannot fail.
-    expect(Array.from(clipSetPayload(CLIP_SET_AUTOLOCK, 0x1f))).toEqual([0x00, 0x1f]);
-    expect(Array.from(clipSetPayload(CLIP_SET_RETAIN, 1))).toEqual([0x02, 0x01]);
-    expect(Array.from(clipSetPayload(CLIP_SET_LOOP, 1))).toEqual([1, 1]);
+    expect(Array.from(clipSetPayload(CLIP_SET_AUTOLOCK, 0x07ff))).toEqual([0x00, 0xff, 0x07]);
+    expect(Array.from(clipSetPayload(CLIP_SET_RETAIN, 1))).toEqual([0x02, 0x01, 0x00]);
+    expect(Array.from(clipSetPayload(CLIP_SET_LOOP, 1))).toEqual([1, 1, 0]);
   });
 
   it('CLIP_TRIGGER sets PRESENT to add and clears it to remove', () => {
-    const t: ClipTrigger = { cls: 1, id: 0x3a, edge: Direction.Positive, action: ClipOp.Toggle, consume: true };
+    const t: ClipTrigger = { cls: 1, id: 0x3a, edge: Direction.Positive, action: ClipOp.Toggle, consume: true, oncePerRun: false, level: 0 };
     expect(Array.from(clipTriggerPayload(t, true))).toEqual([
       1, 0x3a, 0, Direction.Positive, ClipOp.Toggle, CLIP_TRIG_F_PRESENT | CLIP_TRIG_F_CONSUME,
     ]);
     expect(Array.from(clipTriggerPayload(t, false))[5]).toBe(CLIP_TRIG_F_CONSUME);
   });
 
-  it('sameTrigger keys on address alone, which is what the box overwrites on', () => {
-    const a: ClipTrigger = { cls: 1, id: 4, edge: Direction.Positive, action: ClipOp.Start, consume: false };
-    const b: ClipTrigger = { cls: 1, id: 4, edge: Direction.Positive, action: ClipOp.Stop, consume: true };
-    expect(sameTrigger(a, b)).toBe(true);
+  it("sameTrigger keys on the control, the edge and the level's side, which is what the box overwrites on", () => {
+    const a: ClipTrigger = { cls: 13, id: 0, edge: Direction.Positive, action: ClipOp.Start, consume: false, oncePerRun: false, level: 9000 };
+    expect(sameTrigger(a, { ...a, action: ClipOp.Stop, consume: true, level: 200 })).toBe(true);
     expect(sameTrigger(a, { ...a, edge: Direction.Negative })).toBe(false);
+    expect(sameTrigger(a, { ...a, level: -9000 })).toBe(false);
   });
 });
 
@@ -667,13 +665,11 @@ describe('RESP(CLIP) decoding (§4.15)', () => {
     nHeld,
   ];
 
-  it('decodes the scalar prefix, config, and triggers with no held usages', () => {
+  it('decodes the scalar prefix and config with no held usages', () => {
     const payload = new Uint8Array([
       ...header(ClipState.Playing, 0),
-      0x1f, // autolock: every class
+      0xff, 0x07, // autolock: every group
       0x0b, // loop + retain + ride
-      1, // one trigger
-      1, 0x3a, 0x00, Direction.Positive, ClipOp.Toggle, 1,
       0, // no packet triggers
     ]);
     const r = parseResp(payload);
@@ -691,14 +687,11 @@ describe('RESP(CLIP) decoding (§4.15)', () => {
       xferErrs: 5,
       gated: 6,
       held: [],
-      autolock: 0x1f,
+      autolock: 0x07ff,
       loop: true,
       retain: true,
       finalized: false,
       ride: true,
-      triggers: [
-        { cls: 1, id: 0x3a, edge: Direction.Positive, action: ClipOp.Toggle, consume: true },
-      ],
       packetTriggers: [],
     });
   });
@@ -710,7 +703,7 @@ describe('RESP(CLIP) decoding (§4.15)', () => {
       ...header(ClipState.Playing, 2),
       0, 0x01, 0x00,
       2, 0xe9, 0x00,
-      0x02, 0x01, 0,
+      0x02, 0x00, 0x01,
       0,
     ]);
     const r = parseResp(payload);
@@ -731,9 +724,8 @@ describe('RESP(CLIP) decoding (§4.15)', () => {
       ...header(ClipState.Paused, 2),
       0, 0x01, 0x00, // held: button 1
       1, 0x04, 0x00, // held: key 0x04
-      0x04, // autolock: buttons
+      0x04, 0x00, // autolock: buttons
       0x04, // finalized
-      0,
       0,
     ]);
     const r = parseResp(payload);
@@ -747,34 +739,8 @@ describe('RESP(CLIP) decoding (§4.15)', () => {
     expect(r!.kind === 'clip' && r.clip.ride).toBe(false);
   });
 
-  it('reads the trigger read-back byte 5 as consume, not as a flags byte', () => {
-    // On the write side that byte is flags (bit0 present, bit1 consume). Reading it as flags would
-    // decode a consuming trigger as non-consuming, and echoing it back would delete the binding.
-    const payload = new Uint8Array([
-      ...header(ClipState.Idle, 0),
-      0, 0, 2,
-      CLIP_COND_ANY_CLASS, 0xff, 0xff, Direction.Both, ClipOp.Start, 0,
-      1, 0x05, 0x00, Direction.Negative, ClipOp.Stop, 1,
-      0,
-    ]);
-    const r = parseResp(payload);
-    const trig = r!.kind === 'clip' ? r.clip.triggers : [];
-    expect(trig[0]).toEqual({
-      cls: CLIP_COND_ANY_CLASS,
-      id: CLIP_COND_ANY_ID,
-      edge: Direction.Both,
-      action: ClipOp.Start,
-      consume: false,
-    });
-    expect(trig[1].consume).toBe(true);
-  });
-
   it('rejects a reply truncated inside the config section', () => {
-    expect(parseResp(new Uint8Array([...header(ClipState.Idle, 0), 0x00, 0x00]))).toBeNull();
-  });
-
-  it('rejects a reply truncated inside the trigger list', () => {
-    expect(parseResp(new Uint8Array([...header(ClipState.Idle, 0), 0, 0, 1, 1, 2]))).toBeNull();
+    expect(parseResp(new Uint8Array([...header(ClipState.Idle, 0), 0x00, 0x00, 0x00]))).toBeNull();
   });
 
   it('rejects counts the box cannot have produced', () => {
@@ -783,14 +749,13 @@ describe('RESP(CLIP) decoding (§4.15)', () => {
     const overHeld = [...header(ClipState.Idle, 41), ...new Array(3 * 41).fill(0), 0, 0, 0, 0];
     expect(parseResp(new Uint8Array(overHeld))).toBeNull();
 
-    const overTrig = [...header(ClipState.Idle, 0), 0, 0, 9, ...new Array(6 * 9).fill(0), 0];
-    expect(parseResp(new Uint8Array(overTrig))).toBeNull();
+    expect(parseResp(new Uint8Array([17, 33, ...new Array(10 * 33).fill(0)]))).toBeNull();
+    expect(parseResp(new Uint8Array([17, 2, ...new Array(10 + 9).fill(0)]))).toBeNull();
 
     // The limits themselves are legal.
     const atHeld = [...header(ClipState.Idle, 40), ...new Array(3 * 40).fill(0), 0, 0, 0, 0];
     expect(parseResp(new Uint8Array(atHeld))?.kind).toBe('clip');
-    const atTrig = [...header(ClipState.Idle, 0), 0, 0, 8, ...new Array(6 * 8).fill(0), 0];
-    expect(parseResp(new Uint8Array(atTrig))?.kind).toBe('clip');
+    expect(parseResp(new Uint8Array([17, 32, ...new Array(10 * 32).fill(0)]))?.kind).toBe('clipTriggers');
   });
 
   it('rejects a reply one byte short of the fixed prefix', () => {
@@ -804,20 +769,17 @@ describe('RESP(CLIP) decoding (§4.15)', () => {
     t.selectorLen, t.match.length, hits & 0xff, hits >> 8,
     ...t.match, ...t.mask,
   ];
-  // Two held usages and two input bindings ahead of the packet triggers.
+  // Two held usages ahead of the packet triggers.
   const front = [
     ...header(ClipState.Playing, 2),
     0, 0x01, 0x00,
     1, 0x04, 0x00,
-    0x04, 0x02, 2,
-    1, 0x3a, 0x00, Direction.Positive, ClipOp.Toggle, 1,
-    0, 0x02, 0x00, Direction.Both, ClipOp.Stop, 0,
+    0x04, 0x00, 0x02,
   ];
   const packetTriggersOf = (payload: number[]) => {
     const r = parseResp(new Uint8Array(payload));
     if (r?.kind !== 'clip') throw new Error('expected clip');
     expect(r.clip.held).toHaveLength(2);
-    expect(r.clip.triggers).toHaveLength(2);
     return r.clip.packetTriggers;
   };
 
@@ -1030,7 +992,7 @@ describe('clipAppend on the link', () => {
     const mock = new MockSerialPort();
     const link = new SerialLink(asPort(mock));
     await link.open();
-    const t: ClipTrigger = { cls: 1, id: 0x3a, edge: Direction.Positive, action: ClipOp.Start, consume: false };
+    const t: ClipTrigger = { cls: 1, id: 0x3a, edge: Direction.Positive, action: ClipOp.Start, consume: false, oncePerRun: false, level: 0 };
     await link.clipTrigger(t);
     await link.clipUntrigger(t);
     const sent = mock.frames.filter((f) => f.ty === FrameType.ClipTrigger);

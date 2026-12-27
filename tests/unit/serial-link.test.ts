@@ -97,6 +97,21 @@ describe('SerialLink', () => {
     await link.close();
   });
 
+  it('reads the first version reply past a log line cut off before the port opened', async () => {
+    const mock = new MockSerialPort();
+    mock.push(encode(FrameType.Log, 0, new Uint8Array(200)).slice(0, 60));
+    mock.responder = (f) => {
+      if (f.ty === FrameType.Query && f.payload[0] === 0) {
+        mock.push(encode(FrameType.Resp, f.seq, new Uint8Array([0, PROTO_VER, 3, 4, 2, 1, 2, 3, 4, 5, 6])));
+      }
+    };
+    const link = new SerialLink(asPort(mock));
+    await link.open();
+    expect((await link.handshake()).mac).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(mock.written).toHaveLength(1); // one query, no flush
+    await link.close();
+  });
+
   it('flushes a wedged box decoder, then handshakes on retry', async () => {
     const mock = new MockSerialPort();
     const gotFlush = () =>
@@ -139,6 +154,7 @@ describe('SerialLink', () => {
       rewriteOn: false,
       patchOn: false,
       transformOn: false,
+      padAttached: false,
     });
     await link.close();
   });
@@ -165,6 +181,7 @@ describe('SerialLink', () => {
       rewriteOn: false,
       patchOn: false,
       transformOn: false,
+      padAttached: false,
     });
     await link.close();
   });
@@ -359,8 +376,8 @@ describe('SerialLink', () => {
     const mock = new MockSerialPort();
     mock.responder = (f) => {
       if (f.ty === FrameType.Query && f.payload[0] === 3) {
-        // no mouse; keyboard n_keys=6, kbd_flags=Consumer(0x02); keyboard class change-driven (0x02)
-        mock.push(encode(FrameType.Resp, f.seq, new Uint8Array([3, 0, 0, 0, 6, 0x02, 0x02])));
+        // no mouse; keyboard n_keys=6, kbd_flags=Consumer(0x02); keyboard class change-driven (0x02); no pad; a Caps Lock light
+        mock.push(encode(FrameType.Resp, f.seq, new Uint8Array([3, 0, 0, 0, 6, 0x02, 0x02, ...new Array(14).fill(0), 0x04, ...new Array(7).fill(0)])));
       }
     };
     const link = new SerialLink(asPort(mock));
@@ -374,6 +391,7 @@ describe('SerialLink', () => {
       hasReportId: false,
     });
     expect(caps.kbdChangeDriven).toBe(true);
+    expect(caps.keyLights).toBe(0b100n);
     await link.close();
   });
 
@@ -531,14 +549,14 @@ describe('SerialLink', () => {
     // One vendor interrupt endpoint, IN only, first 16 bytes captured.
     await link.catch({
       cls: CatchClass.VendorInterrupt,
-      id: 0x83,
+      id: 3,
       dir: Direction.Positive,
       capture: 16,
     });
     // Dropping one entry, rather than the whole table: state 0 with a real address.
     await link.unsubscribeCatch({
       cls: CatchClass.VendorInterrupt,
-      id: 0x83,
+      id: 3,
       dir: Direction.Positive,
       capture: 16,
     });
@@ -546,9 +564,9 @@ describe('SerialLink', () => {
     expect(mock.written).toHaveLength(3);
     // [SOF][TYPE][SEQ][LEN lo][LEN hi] then the payload.
     expect(mock.written[0][1]).toBe(FrameType.Catch);
-    expect(Array.from(mock.written[0].slice(5, 11))).toEqual([0x06, 0x83, 0x00, 0x01, 0x01, 0x10]);
+    expect(Array.from(mock.written[0].slice(5, 11))).toEqual([0x06, 0x03, 0x00, 0x01, 0x01, 0x10]);
     // The same address with state 0 removes just that entry, leaving the rest of the table.
-    expect(Array.from(mock.written[1].slice(5, 11))).toEqual([0x06, 0x83, 0x00, 0x01, 0x00, 0x10]);
+    expect(Array.from(mock.written[1].slice(5, 11))).toEqual([0x06, 0x03, 0x00, 0x01, 0x00, 0x10]);
     // uncatch is class 0xFF / id 0xFFFF / state 0: the whole table in one frame.
     expect(Array.from(mock.written[2].slice(5, 11))).toEqual([0xff, 0xff, 0xff, 0x00, 0x00, 0x00]);
     await link.close();

@@ -20,7 +20,7 @@ device = "sim:slow-out-device"
 section = "pass-pc-device"
 order = 3
 kind = "outcome"
-label = "OUT packets reaching the real device"
+label = "OUT packets delivered"
 key = "Writes"
 outcomes = ["All, once, in order", "Lost, merged or out of order"]
 
@@ -46,12 +46,12 @@ ptr = "/outcomes/pass-out-verdict-slow"
 section = "pass-pc-device"
 order = 4
 kind = "measure"
-label = "OUT packets taken, written at the PC's full rate"
+label = "OUT packets, full rate"
 key = "Endpoint"
 unit = "/s"
 better = "higher"
 layer = "host"
-n = "1,000 packets per endpoint, 3 runs"
+n = "1,000 packets per endpoint"
 resolution = 0.1
 
 [[tables.rows]]
@@ -88,12 +88,12 @@ ptr = "/base/results/5/per_second"
 section = "pass-pc-device"
 order = 5
 kind = "measure"
-label = "OUT packets taken, real device taking one every 5 ms"
+label = "OUT packets, slow device"
 key = "Endpoint"
 unit = "/s"
 better = "nearer"
 layer = "host"
-n = "100 packets per endpoint, 3 runs"
+n = "100 packets per endpoint"
 resolution = 0.1
 
 [[tables.rows]]

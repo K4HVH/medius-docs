@@ -1,24 +1,41 @@
 // Tracks every hold to release it on unmount: a hold whose pointerup never arrives (tab switch, drag
-// off the button, navigation) otherwise stays down on the game PC.
+// off the button, navigation) otherwise stays on the game PC.
 
-import { Index, Show, createEffect, createMemo, createSignal, onCleanup } from 'solid-js';
+import { Index, Show, createEffect, createMemo, createSignal, on, onCleanup, untrack } from 'solid-js';
 import { Button } from '../../../components/inputs/Button';
 import { Checkbox } from '../../../components/inputs/Checkbox';
 import { NumberInput } from '../../../components/inputs/NumberInput';
 import {
+  type NamedUsage,
   type Usage,
   Action,
+  INJ_AXIS,
   INJ_BTN,
   INJ_KEY,
   INJ_MEDIA,
-  KEYS,
-  MEDIA,
-  buttonsUpTo,
+  KEY_LIGHT,
+  LockAxis,
+  PAD_AXIS,
+  PAD_BTN,
+  PAD_MOTION,
+  PAD_OUT,
+  PAD_TOUCH,
+  PadAxis,
+  PadOut,
+  isPadClass,
+  isPadMotor,
+  isPadTrigger,
+  outputKind,
   usageName,
 } from '../../../dashboard/protocol';
 import { useDashboard } from './context';
+import { Dpad } from './Dpad';
+import { KeyLights, PadEffects, PadLights, PadMotionBars, PadMotors, PadSticks, PadTouchpad, PadTriggers } from './PadInject';
+import { type Setting, createPadValues, fingerAt, isMove, settingKey, settingText } from './padValues';
+import { createPad } from './pads';
+import { createDrag, whilePressed } from './press';
 import { createRefused } from './refused';
-import { UsageChips, UsagePicker, type PickerClass } from './UsagePicker';
+import { UsageChips, UsagePicker, offered, type PickerClass } from './UsagePicker';
 import { Panel, Panels, Stack } from '../../shell/Panel';
 
 // A usage being overridden, and which way.
@@ -27,16 +44,6 @@ interface Hold extends Usage {
 }
 
 const key = (u: Usage) => `${u.cls}:${u.id}`;
-
-const arrow = (turn: number) => () => (
-  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" style={{ transform: `rotate(${turn}deg)` }}>
-    <path d="M8 13V3M4 7l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.6" />
-  </svg>
-);
-const Up = arrow(0);
-const Left = arrow(-90);
-const Right = arrow(90);
-const Down = arrow(180);
 
 const DeviceInject = () => {
   const dash = useDashboard();
@@ -49,12 +56,9 @@ const DeviceInject = () => {
   // Every declared button (RESP(CAPS) n_buttons): injecting one the mouse declares but never wires
   // is descriptor-faithful.
   const caps = dash.poll('caps');
-  const buttons = () => buttonsUpTo(caps()?.mouse?.nButtons ?? 0);
-  const classes = (): PickerClass[] => [
-    { value: INJ_BTN, label: 'Button', table: buttons() },
-    { value: INJ_KEY, label: 'Key', table: KEYS },
-    { value: INJ_MEDIA, label: 'Media', table: MEDIA },
-  ];
+  const pad = createPad(caps, health);
+  const classes = (): PickerClass[] => pad.classes([INJ_BTN, INJ_KEY, INJ_MEDIA, ...(padOn() ? [PAD_BTN, PAD_TOUCH] : [])]);
+  const moves = (axis: number) => mouseReady() && pad.table(INJ_AXIS).some((a) => a.id === axis);
 
   const [step, setStep] = createSignal(20);
   const [detents, setDetents] = createSignal(1);
@@ -62,21 +66,25 @@ const DeviceInject = () => {
   // With riding on, a move waits to ride native motion. Bypass emits it on the box's next mouse report,
   // unspread and unrendered.
   const [bypass, setBypass] = createSignal(false);
-  const [pick, setPick] = createSignal<Usage>({ cls: INJ_BTN, id: 0 });
+  const [picked, setPick] = createSignal<Usage>({ cls: INJ_BTN, id: 0 });
+  const pick = (): Usage => offered(classes(), picked());
   const [holds, setHolds] = createSignal<Hold[]>([]);
-  const [dragging, setDragging] = createSignal(false);
   const [moved, setMoved] = createSignal({ dx: 0, dy: 0 });
   const { actedIn, report, clear, Refused } = createRefused(
-    ['cursor', 'any-input', 'inject-buttons', 'inject-held', 'inject-wheel', 'inject-pan'],
-    'cursor',
+    [
+      'cursor', 'any-input', 'inject-buttons', 'inject-held', 'inject-wheel', 'inject-pan',
+      'pad-sticks', 'pad-buttons', 'pad-triggers', 'pad-touch', 'pad-motion', 'pad-motors',
+      'pad-effects', 'pad-lights', 'key-lights',
+    ],
+    'any-input',
   );
-  const [dropped, setDropped] = createSignal(false);
+  const [dropped, setDropped] = createSignal<'all' | 'pad' | null>(null);
 
   const link = () => dash.link();
 
-  const send = async (cls: number, id: number, action: Action): Promise<boolean> => {
+  const attempt = async (sent: Promise<unknown> | undefined): Promise<boolean> => {
     try {
-      await link()?.inject(cls, id, action);
+      await sent;
       clear();
       return true;
     } catch (e) {
@@ -84,16 +92,36 @@ const DeviceInject = () => {
       return false;
     }
   };
+  const send = (cls: number, id: number, action: Action) => attempt(link()?.inject(cls, id, action));
+
+  // The next health read can be older than a new hold, so it can't show that hold released.
+  let fresh = false;
+  const holding = (k: string) => {
+    fresh = true;
+    suspects?.delete(k);
+    setDropped(null);
+  };
+  const values = createPadValues((s: Setting) => {
+    if (isMove(s) ? s.values.some((v) => v !== 0) : s.value) holding(settingKey(s));
+    return attempt(isMove(s) ? link()?.movePad(s) : link()?.output(s));
+  });
 
   const drop = (u: Usage) => setHolds((prev) => prev.filter((h) => key(h) !== key(u)));
 
   // Recorded before the send resolves and undone on failure, so a click faster than the round trip
   // still finds its hold at pointerup.
   const hold = (u: Usage, action: Action.Press | Action.ForceRelease) => {
+    holding(key(u));
     setHolds((prev) => [...prev.filter((h) => key(h) !== key(u)), { ...u, action }]);
     void send(u.cls, u.id, action).then((ok) => {
       if (!ok) drop(u);
     });
+  };
+
+  // A finger goes down where MOVE last put it, so its position goes first.
+  const press = (u: Usage) => {
+    if (u.cls === PAD_TOUCH) values.setNow(fingerAt(u.id, values.finger(u.id)));
+    hold(u, Action.Press);
   };
 
   const release = (u: Usage) => {
@@ -101,93 +129,130 @@ const DeviceInject = () => {
     void send(u.cls, u.id, Action.SoftRelease);
   };
 
+  const letGo = (k: string) => {
+    const h = holds().find((x) => key(x) === k);
+    if (h) release(h);
+    else values.letGoOf(k);
+  };
+
   // Soft-release per usage: a RESET would also drop every lock, the catch subscription and the clip.
   const releaseAll = () => {
     const held = holds();
     setHolds([]);
     for (const h of held) void send(h.cls, h.id, Action.SoftRelease);
+    values.letGo(() => true);
   };
 
-  onCleanup(() => {
-    const l = link();
-    for (const h of holds()) void l?.inject(h.cls, h.id, Action.SoftRelease)?.catch(() => {});
-  });
+  onCleanup(releaseAll);
 
-  // The box drops every injected usage after 1 s of control-link silence. Only true to false counts:
-  // the polled flag reads false for up to one interval after a press.
+  const heldItems = createMemo(() => [
+    ...holds().map((h) => ({
+      key: key(h),
+      text: `${usageName(h.cls, h.id, pad.kind())}${h.action === Action.ForceRelease ? ' (masked)' : ''}`,
+    })),
+    ...values.list().map((s) => ({ key: settingKey(s), text: settingText(s, pad) })),
+  ]);
+  const anyHeld = () => heldItems().length > 0;
+
+  // Turned off only after the controller's holds are dropped, or its panels would release them again as they unmount.
+  const [padOn, setPadOn] = createSignal(health()?.padAttached === true);
   let sawActive = false;
+  // A release between two health reads shows only in STATS `session`; `suspects` then waits for the next health read.
+  const stats = dash.poll('stats');
+  let session: number | undefined;
+  let suspects: Set<string> | null = null;
+  // Health already showed the release, so the `session` move that counts it marks no suspects.
+  let noticed = false;
   createEffect(() => {
-    const active = health()?.injectionActive;
-    if (active === true) {
-      sawActive = true;
-      return;
-    }
-    if (active === false && sawActive) {
-      sawActive = false;
-      if (holds().length > 0) {
+    const now = stats()?.session;
+    if (now === undefined) return;
+    if (session !== undefined && now !== session && !noticed) suspects = new Set(untrack(heldItems).map((i) => i.key));
+    noticed = false;
+    session = now;
+  });
+  createEffect(
+    on(
+      dash.clears,
+      () => {
         setHolds([]);
-        setDropped(true);
+        values.forget(() => true);
+        setDropped(null);
+        sawActive = false;
+        suspects = null;
+        session = undefined;
+      },
+      { defer: true },
+    ),
+  );
+  createEffect(
+    on(health, (h) => {
+      if (!h) return;
+      if (!h.padAttached && padOn()) {
+        const kept = holds().filter((x) => !isPadClass(x.cls));
+        if (kept.length < holds().length || values.any(isPadClass)) {
+          setDropped('pad');
+          noticed = !suspects;
+          suspects = null;
+        }
+        setHolds(kept);
+        values.forget(isPadClass);
       }
-    }
-  });
+      setPadOn(h.padAttached);
+      const gone = heldItems().filter((i) => suspects?.has(i.key));
+      suspects = null;
+      if (gone.length) {
+        // The box still holds one pressed after its release, so release each here too.
+        gone.forEach((i) => letGo(i.key));
+        setDropped('all');
+      }
+      const settled = !fresh;
+      fresh = false;
+      if (h.injectionActive) sawActive = true;
+      else if (sawActive && settled) {
+        sawActive = false;
+        if (anyHeld()) {
+          setHolds([]);
+          values.forget(() => true);
+          setDropped('all');
+          noticed = true;
+        }
+      }
+    }),
+  );
 
-  const holdWhilePressed = (u: Usage) => ({
-    onPointerDown: () => void hold(u, Action.Press),
-    onPointerUp: () => {
-      if (holds().some((h) => key(h) === key(u))) release(u);
-    },
-    onPointerLeave: () => {
-      if (holds().some((h) => key(h) === key(u))) release(u);
-    },
-  });
-
-  // Latched at pointerdown, so the picker changing under a held pointer releases the pressed usage.
-  let picked: Usage | null = null;
-  const holdPicked = {
-    onPointerDown: () => {
-      picked = pick();
-      hold(picked, Action.Press);
-    },
-    onPointerUp: () => {
-      if (picked) release(picked);
-      picked = null;
-    },
-    onPointerLeave: () => {
-      if (picked) release(picked);
-      picked = null;
-    },
+  const heldNow = (u: Usage) => holds().some((h) => key(h) === key(u));
+  // Latched at the press, so a usage that changes under a held pointer still releases the pressed one.
+  const holdWhilePressed = (usage: () => Usage) => {
+    let pressed: Usage;
+    return whilePressed(
+      () => press((pressed = usage())),
+      () => {
+        if (heldNow(pressed)) release(pressed);
+      },
+    );
   };
-
-  let last: { x: number; y: number } | null = null;
-
-  const onPadDown = (e: PointerEvent & { currentTarget: HTMLDivElement }) => {
-    e.currentTarget.setPointerCapture(e.pointerId);
-    last = { x: e.clientX, y: e.clientY };
-    setDragging(true);
-    setMoved({ dx: 0, dy: 0 });
+  const holdPicked = holdWhilePressed(pick);
+  const HoldButton = (p: { cls: number; button: NamedUsage }) => {
+    const press = holdWhilePressed(() => ({ cls: p.cls, id: p.button.id }));
+    return (
+      <Button variant="secondary" {...press}>
+        {p.button.name}
+      </Button>
+    );
   };
 
   // One delta per delivered move: the box accumulates and paces, so splitting coalesced points only
   // adds frames.
-  const onPadMove = (e: PointerEvent) => {
-    if (!last) return;
-    // No button down: capture was lost without a pointerup, so stop before a passing cursor injects.
-    if (e.buttons === 0) {
-      endDrag();
-      return;
-    }
-    const dx = e.clientX - last.x;
-    const dy = e.clientY - last.y;
-    last = { x: e.clientX, y: e.clientY };
-    if (dx === 0 && dy === 0) return;
-    setMoved((m) => ({ dx: m.dx + dx, dy: m.dy + dy }));
-    void moveCursor(dx, dy);
-  };
-
-  const endDrag = () => {
-    last = null;
-    setDragging(false);
-  };
+  const cursor = createDrag({
+    begin: () => setMoved({ dx: 0, dy: 0 }),
+    move: (dx, dy) => {
+      const was = moved();
+      if (dx === was.dx && dy === was.dy) return;
+      setMoved({ dx, dy });
+      void moveCursor(dx - was.dx, dy - was.dy);
+    },
+    end: () => {},
+  });
 
   // Every other send clears a refusal when it lands, and shows one when refused.
   const settle = (p: Promise<unknown> | undefined) => p?.then(clear, report);
@@ -205,118 +270,136 @@ const DeviceInject = () => {
 
   const panScroll = (dpan: number) => settle(bypass() ? link()?.panNow(dpan) : link()?.pan(dpan));
 
-  const onPadUp = (e: PointerEvent & { currentTarget: HTMLDivElement }) => {
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-      e.currentTarget.releasePointerCapture(e.pointerId);
-    }
-    endDrag();
-  };
+  const pickName = () => usageName(pick().cls, pick().id, pad.kind());
 
-  const heldItems = createMemo(() =>
-    holds().map((h) => ({
-      key: key(h),
-      text: `${usageName(h.cls, h.id)}${h.action === Action.ForceRelease ? ' (masked)' : ''}`,
-    })),
+  const panel = { pad, values, Refused };
+  const padReady = () => pad.cloned() && padOn();
+  const has = (cls: number, takes = (_cls: number, _id: number) => true) =>
+    (cls === KEY_LIGHT ? kbdReady() : padReady()) && pad.ids(cls).some((id) => takes(cls, id));
+
+  const AnyInput = () => (
+    <Show when={classes().length > 0}>
+      <Panel id="any-input" title="Any input">
+        <Show when={kbdReady() || mouseReady() || padReady()} fallback={<p class="mut">Nothing cloned to inject into.</p>}>
+          <Show when={!kbdReady() && pad.table(INJ_KEY).length > 0}>
+            <p class="mut">No keyboard attached: the box discards key and media holds.</p>
+          </Show>
+          <UsagePicker name="inject-usage" classes={classes()} value={pick()} onChange={setPick} />
+          <div class="acts">
+            <Button variant="secondary" {...holdPicked}>
+              Hold {pickName()}
+            </Button>
+            <Button variant="primary" onClick={() => press(pick())}>
+              Press
+            </Button>
+            <Button variant="secondary" onClick={() => hold(pick(), Action.ForceRelease)}>
+              Mask
+            </Button>
+            <Button variant="secondary" onClick={() => release(pick())}>
+              Release
+            </Button>
+          </div>
+        </Show>
+        <Refused panel="any-input" />
+      </Panel>
+    </Show>
   );
-
-  const pickName = () => usageName(pick().cls, pick().id);
 
   return (
     <Show when={dash.status() === 'connected'}>
       <div onPointerDown={actedIn} onKeyDown={actedIn} onClick={actedIn}>
         <Panels>
           <Stack>
-            <Panel id="cursor" title="Cursor">
-              <Show when={mouseReady()} fallback={<p class="mut">No mouse cloned.</p>}>
-                <div
-                  class="drag-pad"
-                  classList={{ on: dragging() }}
-                  onPointerDown={onPadDown}
-                  onPointerMove={onPadMove}
-                  onPointerUp={onPadUp}
-                  onPointerCancel={onPadUp}
-                  onLostPointerCapture={endDrag}
-                  role="application"
-                  aria-label="Cursor drag pad. The buttons below move by a fixed step."
-                >
-                  <span class="caps">
-                    <Show when={dragging()} fallback="Drag to move the cursor">
-                      {moved().dx}, {moved().dy}
-                    </Show>
-                  </span>
-                </div>
-                <div class="nudge">
-                  <div class="dpad">
-                    <Button variant="secondary" icon={Up} aria-label="Move up" onClick={() => void moveCursor(0, -step())} />
-                    <Button variant="secondary" icon={Left} aria-label="Move left" onClick={() => void moveCursor(-step(), 0)} />
-                    <Button variant="secondary" icon={Right} aria-label="Move right" onClick={() => void moveCursor(step(), 0)} />
-                    <Button variant="secondary" icon={Down} aria-label="Move down" onClick={() => void moveCursor(0, step())} />
-                    <span class="dpad-c caps" aria-live="polite">
-                      {sent().x}, {sent().y}
+            <Show when={pad.cloned() && !padReady()}>
+              <Panel id="pad-off" title="Controller" transient>
+                <p class="mut">No controller connected. Turn it on.</p>
+              </Panel>
+            </Show>
+
+            <Show when={has(PAD_AXIS, (_, id) => id < PadAxis.LeftTrigger)}>
+              <PadSticks {...panel} />
+            </Show>
+            <Show when={has(PAD_AXIS, isPadTrigger)}>
+              <PadTriggers {...panel} />
+            </Show>
+            <Show when={has(PAD_TOUCH)}>
+              <PadTouchpad
+                {...panel}
+                down={(id) => holds().some((h) => h.cls === PAD_TOUCH && h.id === id && h.action === Action.Press)}
+                press={(id) => hold({ cls: PAD_TOUCH, id }, Action.Press)}
+                lift={(id) => release({ cls: PAD_TOUCH, id })}
+              />
+            </Show>
+            <Show when={has(PAD_MOTION)}>
+              <PadMotionBars {...panel} />
+            </Show>
+
+            <Show when={pad.offersMouse()}>
+              <Panel id="cursor" title="Cursor">
+                <Show when={mouseReady()} fallback={<p class="mut">No mouse cloned.</p>}>
+                  <div
+                    class="drag-pad"
+                    classList={{ on: cursor.dragging() }}
+                    {...cursor.handlers}
+                    role="application"
+                    aria-label="Cursor drag pad. The buttons below move by a fixed step."
+                  >
+                    <span class="caps">
+                      <Show when={cursor.dragging()} fallback="Drag to move the cursor">
+                        {moved().dx}, {moved().dy}
+                      </Show>
                     </span>
                   </div>
-                  <div class="nudge-c">
-                    <div class="fw-s">
-                      <NumberInput
-                        label="Step"
-                        value={step()}
-                        min={1}
-                        max={32767}
-                        precision={0}
-                        onChange={(v) => setStep(v ?? 1)}
-                      />
-                    </div>
-                    <Checkbox label="Bypass movement riding" checked={bypass()} onChange={setBypass} />
-                    <div class="acts">
-                      <Button variant="secondary" onClick={() => void settle(link()?.flushMotion())}>
-                        Send held motion
-                      </Button>
-                      <Button variant="secondary" onClick={() => void settle(link()?.discardMotion())}>
-                        Drop held motion
-                      </Button>
+                  <div class="nudge">
+                    <Dpad verb="Move" on={(dx, dy) => ({ onClick: () => void moveCursor(dx * step(), dy * step()) })}>
+                      {sent().x}, {sent().y}
+                    </Dpad>
+                    <div class="nudge-c">
+                      <div class="fw-s">
+                        <NumberInput
+                          label="Step"
+                          value={step()}
+                          min={1}
+                          max={32767}
+                          precision={0}
+                          onChange={(v) => setStep(v ?? 1)}
+                        />
+                      </div>
+                      <Checkbox label="Bypass movement riding" checked={bypass()} onChange={setBypass} />
+                      <div class="acts">
+                        <Button variant="secondary" onClick={() => void settle(link()?.flushMotion())}>
+                          Send held motion
+                        </Button>
+                        <Button variant="secondary" onClick={() => void settle(link()?.discardMotion())}>
+                          Drop held motion
+                        </Button>
+                      </div>
                     </div>
                   </div>
-                </div>
-              </Show>
-              <Refused panel="cursor" />
-            </Panel>
-
-            <Panel id="any-input" title="Any input">
-              <Show when={kbdReady() || mouseReady()} fallback={<p class="mut">Nothing cloned to inject into.</p>}>
-                <Show when={!kbdReady()}>
-                  <p class="mut">No keyboard attached: the box discards key and media holds.</p>
                 </Show>
-                <UsagePicker name="inject-usage" classes={classes()} value={pick()} onChange={setPick} />
-                <div class="acts">
-                  <Button variant="secondary" {...holdPicked}>
-                    Hold {pickName()}
-                  </Button>
-                  <Button variant="primary" onClick={() => hold(pick(), Action.Press)}>
-                    Press
-                  </Button>
-                  <Button variant="secondary" onClick={() => hold(pick(), Action.ForceRelease)}>
-                    Mask
-                  </Button>
-                  <Button variant="secondary" onClick={() => release(pick())}>
-                    Release
-                  </Button>
-                </div>
-              </Show>
-              <Refused panel="any-input" />
-            </Panel>
+                <Refused panel="cursor" />
+              </Panel>
+            </Show>
+
+            <Show when={!pad.cloned()}>
+              <AnyInput />
+            </Show>
+
           </Stack>
 
           <Stack>
-            <Show when={mouseReady()}>
+            <Show when={has(PAD_BTN)}>
+              <Panel id="pad-buttons" title="Controller buttons" transient>
+                <div class="acts">
+                  <Index each={pad.table(PAD_BTN)}>{(b) => <HoldButton cls={PAD_BTN} button={b()} />}</Index>
+                </div>
+                <Refused panel="pad-buttons" />
+              </Panel>
+            </Show>
+            <Show when={mouseReady() && pad.table(INJ_BTN).length > 0}>
               <Panel id="inject-buttons" title="Buttons">
                 <div class="acts">
-                  <Index each={buttons()}>
-                    {(b) => (
-                      <Button variant="secondary" {...holdWhilePressed({ cls: INJ_BTN, id: b().id })}>
-                        {b().name}
-                      </Button>
-                    )}
-                  </Index>
+                  <Index each={pad.table(INJ_BTN)}>{(b) => <HoldButton cls={INJ_BTN} button={b()} />}</Index>
                 </div>
                 <Refused panel="inject-buttons" />
               </Panel>
@@ -328,7 +411,7 @@ const DeviceInject = () => {
               aside={
                 <Button
                   variant="subtle"
-                  style={{ visibility: holds().length > 0 ? 'visible' : 'hidden' }}
+                  style={{ visibility: anyHeld() ? 'visible' : 'hidden' }}
                   onClick={releaseAll}
                 >
                   Release all
@@ -337,31 +420,50 @@ const DeviceInject = () => {
             >
               <Show when={dropped()}>
                 <div class="callout callout--warning">
-                  The box cleared every injected hold because this page sent nothing for 1 s (a background tab
-                  can cause this).
+                  <Show
+                    when={dropped() === 'pad'}
+                    fallback="The box cleared every injected hold because the device was unplugged, or because this page sent nothing for 1 s."
+                  >
+                    The box cleared every hold on the controller because it disconnected.
+                  </Show>
                 </div>
               </Show>
-              <Show
-                when={holds().length > 0}
-                fallback={
-                  <p class="mut held-none" data-search-skip>
-                    Nothing held.
-                  </p>
-                }
-              >
-                <UsageChips
-                  items={heldItems()}
-                  variant="warning"
-                  onRemove={(k) => {
-                    const h = holds().find((x) => key(x) === k);
-                    if (h) release(h);
-                  }}
-                />
-              </Show>
+              <div classList={{ 'held-two': pad.cloned() }}>
+                <Show
+                  when={anyHeld()}
+                  fallback={
+                    <p class="mut held-none" data-search-skip>
+                      Nothing held.
+                    </p>
+                  }
+                >
+                  <UsageChips
+                    items={heldItems()}
+                    variant="warning"
+                    onRemove={letGo}
+                  />
+                </Show>
+              </div>
               <Refused panel="inject-held" />
             </Panel>
 
-            <Show when={mouseReady()}>
+            <Show when={has(PAD_OUT, isPadMotor)}>
+              <PadMotors {...panel} />
+            </Show>
+            <Show when={has(PAD_OUT, (cls, id) => outputKind(cls, id) === 'effect')}>
+              <PadEffects {...panel} />
+            </Show>
+            <Show when={has(PAD_OUT, (_, id) => id >= PadOut.LightColour)}>
+              <PadLights {...panel} />
+            </Show>
+            <Show when={has(KEY_LIGHT)}>
+              <KeyLights {...panel} />
+            </Show>
+            <Show when={pad.cloned()}>
+              <AnyInput />
+            </Show>
+
+            <Show when={moves(LockAxis.Wheel)}>
               <Panel id="inject-wheel" title="Wheel">
                 <div class="acts">
                   <div class="fw-s">
@@ -383,7 +485,9 @@ const DeviceInject = () => {
                 </div>
                 <Refused panel="inject-wheel" />
               </Panel>
+            </Show>
 
+            <Show when={moves(LockAxis.Pan)}>
               <Panel id="inject-pan" title="Pan">
                 <div class="acts">
                   <div class="fw-s">

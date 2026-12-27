@@ -1,6 +1,5 @@
 import { checkResults } from './check';
-import { leadOf, type RunStat, SE_FACTOR } from './lead';
-import { showValue } from './result';
+import { resultOf, showValue } from './result';
 import type { Box, Category, Defect, FeatureTable, MeasureRow, OutcomeRow, Pending, Ref, Results, SettingsRow, Table, Value } from './types';
 
 type Ptr = string | string[];
@@ -38,7 +37,6 @@ export interface TableDecl {
   commands?: Record<Box, string>;
   outcomes?: string[];
   // The outcome a row reads when its runs disagree; otherwise the worst run's.
-  varies?: string;
   ranked?: false;
   columns?: { id: string; label: string; unit: string; better?: 'lower' | 'higher' }[];
   rows: RowDecl[];
@@ -50,8 +48,6 @@ export interface TestDecl {
   category: string;
   layout: string;
   boxes: RunBox[];
-  // Each stock run of it needs power cycles by hand, so stock runs it once.
-  jams_stock?: boolean;
   legs?: { id: string; device: string }[];
   tables: TableDecl[];
 }
@@ -84,7 +80,7 @@ export interface FactTable {
 export interface CategoryDecl {
   id: string;
   title: string;
-  sections: { id: string; title: string; about: string }[];
+  sections: { id: string; title: string; about?: string }[];
 }
 
 export interface GenerateInput {
@@ -100,7 +96,6 @@ export interface GenerateInput {
 
 export interface Generated {
   results: Results;
-  varied: string[];
   faults: string[];
 }
 
@@ -109,35 +104,15 @@ export interface ToolTest {
   id: string;
   devices: string[];
   sections: string[];
-  jamsStock: boolean;
 }
 
-// What the Method page lists that the results don't carry: the tool's tests, run files and stock's power cycles.
+// What the Method page lists that the results don't carry: the tool's tests and run files.
 export interface ToolData {
   tests: ToolTest[];
   runs: { box: RunBox; file: string }[];
-  stockCycles: { inside: number; tests: number };
 }
 
 // The power cycles stock's runs needed inside its tests, and how many tests needed one.
-export function stockCycles(input: GenerateInput): { inside: number; tests: number } {
-  const latest = new Map<string, unknown>();
-  for (const { doc } of [...input.runs].sort((a, b) => a.path.localeCompare(b.path)))
-    if (doc.box === 'stock') for (const [id, entry] of Object.entries(doc.tests)) latest.set(id, entry);
-  const count = (x: unknown): number =>
-    Array.isArray(x) ? x.reduce((a: number, y) => a + count(y), 0)
-    : x && typeof x === 'object' ? Object.entries(x).reduce((a, [k, y]) => a + (k === 'cycled_before' && y === true ? 1 : count(y)), 0)
-    : 0;
-  let inside = 0, tests = 0;
-  for (const entry of latest.values()) {
-    const n = count(entry);
-    inside += n;
-    if (n) tests++;
-  }
-  return { inside, tests };
-}
-
-const RUNS = 3;
 const TIME: Record<string, number> = { us: 1e-6, µs: 1e-6, ms: 1e-3, s: 1 };
 const BOXES: Box[] = ['stock', 'medius'];
 
@@ -163,7 +138,6 @@ interface Picked {
 
 export function generate(input: GenerateInput): Generated {
   const faults: string[] = [];
-  const varied: string[] = [];
   const tests = new Map(input.tests.map((t) => [t.id, t]));
 
   for (const { path, doc } of input.runs) {
@@ -195,24 +169,20 @@ export function generate(input: GenerateInput): Generated {
       faults.push(`${where}: test ${test} on ${box} ran version ${p.entry.version}; the declaration is version ${decl.version}`);
       return undefined;
     }
-    const need = decl.jams_stock && box === 'stock' ? 1 : RUNS;
-    if (p.entry.runs.length < need) {
-      faults.push(`${where}: test ${test} on ${box} has ${p.entry.runs.length} runs; it needs ${need}`);
+    if (p.entry.runs.length !== 1) {
+      faults.push(`${where}: test ${test} on ${box} has ${p.entry.runs.length} runs; it needs 1`);
       return undefined;
     }
     return p;
   };
 
   const reads = (p: Picked, test: string, ptrs: Ptr | undefined, unit: string | undefined, where: string) => {
-    const out: { ref: Ref; v: unknown; run: number }[] = [];
-    p.entry.runs.forEach((raw, k) => {
-      for (const ptr of list(ptrs)) {
-        const v = resolve(raw, ptr);
-        if (v === undefined) faults.push(`${where}: ${p.path} has nothing at /tests/${test}/runs/${k}${ptr}`);
-        out.push({ ref: { file: p.path, ptr: `/tests/${test}/runs/${k}${ptr}`, ...(unit ? { unit } : {}) }, v, run: k });
-      }
+    return list(ptrs).map((ptr) => {
+      const v = resolve(p.entry.runs[0], ptr);
+      const at = `/tests/${test}/runs/0${ptr}`;
+      if (v === undefined) faults.push(`${where}: ${p.path} has nothing at ${at}`);
+      return { ref: { file: p.path, ptr: at, ...(unit ? { unit } : {}) } as Ref, v };
     });
-    return out;
   };
 
   const value = (p: Picked, test: string, row: RowDecl, ptrs: Ptr | undefined, tableUnit: string | undefined, res: number | undefined, where: string): Value | undefined => {
@@ -244,31 +214,6 @@ export function generate(input: GenerateInput): Generated {
     return lo === hi ? { value: lo, src } : { lo, hi, src };
   };
 
-  // A row's pointers within one run average into one value: as separate values they would read as runs.
-  const runStats = (p: Picked, row: RowDecl, ptrs: Ptr | undefined, tableUnit: string | undefined): RunStat[] => {
-    const scale = row.unit ? (TIME[row.unit] ?? NaN) / (TIME[tableUnit ?? ''] ?? NaN) : 1;
-    if (Number.isNaN(scale)) return [];
-    const out: RunStat[] = [];
-    for (const raw of p.entry.runs) {
-      const got: RunStat[] = [];
-      for (const ptr of list(ptrs)) {
-        const y = resolve(raw, ptr);
-        if (typeof y !== 'number' || !Number.isFinite(y)) continue;
-        const cut = ptr.lastIndexOf('/');
-        const f = SE_FACTOR[ptr.slice(cut + 1)];
-        const at = resolve(raw, ptr.slice(0, cut));
-        const { n, sd } = (at && typeof at === 'object' ? at : {}) as { n?: unknown; sd?: unknown };
-        const known = f !== undefined && typeof n === 'number' && n > 0 && typeof sd === 'number' && sd >= 0;
-        got.push(known ? { y: y * scale, v: (f * (sd as number) * scale) ** 2 / (n as number) } : { y: y * scale });
-      }
-      if (!got.length) continue;
-      const y = got.reduce((a, g) => a + g.y, 0) / got.length;
-      const allKnown = got.every((g) => g.v !== undefined);
-      out.push(allKnown ? { y, v: got.reduce((a, g) => a + (g.v as number), 0) / got.length ** 2 } : { y });
-    }
-    return out;
-  };
-
   const outcome = (p: Picked, test: string, row: RowDecl, outcomes: string[], where: string) => {
     const got = reads(p, test, row.ptr, undefined, where);
     const bad = got.find((g) => typeof g.v !== 'string' || !outcomes.includes(g.v));
@@ -276,9 +221,8 @@ export function generate(input: GenerateInput): Generated {
       faults.push(`${where}: ${bad.ref.ptr} is ${JSON.stringify(bad.v)}, not one of the table's outcomes`);
       return undefined;
     }
-    const seen = got.map((g) => g.v as string);
-    const worst = seen.reduce((a, b) => (outcomes.indexOf(b) > outcomes.indexOf(a) ? b : a));
-    return { is: worst, src: got.map((g) => g.ref), varied: new Set(seen).size > 1 };
+    const worst = got.map((g) => g.v as string).reduce((a, b) => (outcomes.indexOf(b) > outcomes.indexOf(a) ? b : a));
+    return { is: worst, src: got.map((g) => g.ref) };
   };
 
   const placed = new Map<string, { order: number; table: Table }[]>();
@@ -309,17 +253,6 @@ export function generate(input: GenerateInput): Generated {
             else if (got.every(Boolean)) vals.native = span(got as Value[]);
           }
           if (!vals.stock || !vals.medius) continue;
-          const counted = (v: Value) => !('lo' in v) && v.of !== undefined;
-          let result: Box | 'equal' | undefined;
-          if (td.better && picks.stock && picks.medius && !counted(vals.stock) && !counted(vals.medius)) {
-            const s = runStats(picks.stock, r, r.ptr, td.unit);
-            const m = runStats(picks.medius, r, r.ptr, td.unit);
-            const ref = td.better !== 'nearer' ? undefined
-              : r.target !== undefined ? { target: r.target }
-              : { runs: beside ? [...runStats(picks.stock, r, r.native_ptr, td.unit), ...runStats(picks.medius, r, r.native_ptr, td.unit)]
-                  : picks.native ? runStats(picks.native, r, r.native_ptr, td.unit) : [] };
-            if (s.length && m.length) result = leadOf(td.better, s, m, ref);
-          }
           rows.push({
             id: r.id,
             label: r.label,
@@ -328,7 +261,6 @@ export function generate(input: GenerateInput): Generated {
             medius: vals.medius,
             ...(vals.native ? { native: vals.native } : {}),
             ...(r.target !== undefined ? { target: r.target } : {}),
-            ...(result ? { result } : {}),
           });
         }
         place(td.section, td.order, {
@@ -352,9 +284,7 @@ export function generate(input: GenerateInput): Generated {
           for (const b of BOXES) {
             const p = picked(test, b, where(r.id));
             const o = p && outcome(p, test, r, outcomes, `${where(r.id)}, ${b}`);
-            if (!o) continue;
-            if (o.varied) varied.push(`${r.id}:${b}`);
-            got[b] = { is: o.varied && td.varies ? td.varies : o.is, src: o.src };
+            if (o) got[b] = o;
           }
           if (got.stock && got.medius) rows.push({ id: r.id, label: r.label, ...(r.note ? { note: r.note } : {}), stock: got.stock, medius: got.medius });
         }
@@ -420,24 +350,26 @@ export function generate(input: GenerateInput): Generated {
       }
       return 'is' in v ? v.is : showValue(v, at.table.kind === 'measure' ? at.table.unit : '');
     });
-    for (const id of d.rows) if (!rowsById.has(id)) faults.push(`defect ${d.id}: row ${id} is not in the comparison`);
-    const first = rowsById.get(d.rows[0]);
-    if (first && !shows(first.table, first.row, d.box)) faults.push(`defect ${d.id}: row ${d.rows[0]} no longer shows ${d.box} short of the best`);
+    for (const [n, id] of d.rows.entries()) {
+      const at = rowsById.get(id);
+      if (!at) faults.push(`defect ${d.id}: row ${id} is not in the comparison`);
+      else if (n === 0 && !short(at.table, at.row, d.box) && resultOf(at.table, at.row) !== OTHER[d.box]) faults.push(`defect ${d.id}: row ${id} no longer shows ${d.box} short of the best`);
+      else if (short(at.table, at.row, OTHER[d.box])) faults.push(`defect ${d.id}: row ${id} shows ${OTHER[d.box]} short of the best too`);
+    }
     return { ...d, text };
   });
 
   const results: Results = {
-    format: 2,
+    format: 3,
     firmware: input.site.firmware,
     rig: input.site.rig,
     layers: input.layers,
     categories,
     defects,
     pending: input.pending,
-    once: input.tests.filter((t) => t.jams_stock).map((t) => t.id).sort(),
   };
   faults.push(...checkResults(results));
-  return { results, varied, faults };
+  return { results, faults };
 }
 
 const STILL = ['still-mouse', 'still-keyboard', 'still-composite'];
@@ -453,13 +385,11 @@ export function toolTests(tests: TestDecl[], results: Results): ToolTest[] {
         id: t.id,
         devices: [...new Set((t.legs ?? []).map((l) => l.device).filter((d) => STILL.includes(d)))],
         sections: order.filter((s) => fed.has(s)),
-        jamsStock: !!t.jams_stock,
       };
     })
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 
-const middle = (v: Value) => ('lo' in v ? (v.lo + v.hi) / 2 : v.value);
 
 function span(vs: Value[]): Value {
   const lo = Math.min(...vs.map((v) => ('lo' in v ? v.lo : v.value)));
@@ -468,18 +398,14 @@ function span(vs: Value[]): Value {
   return lo === hi ? { value: lo, src } : { lo, hi, src };
 }
 
-function shows(table: Table, row: MeasureRow | OutcomeRow, box: Box): boolean {
-  const other: Box = box === 'stock' ? 'medius' : 'stock';
-  if (table.kind === 'outcome') return (row as OutcomeRow)[box].is !== table.outcomes[0];
-  if (table.kind !== 'measure') return true;
+const OTHER: Record<Box, Box> = { stock: 'medius', medius: 'stock' };
+
+// Whether a box misses the best its row can show: the first outcome, the whole count, or the real device's figure.
+function short(table: Table, row: MeasureRow | OutcomeRow, box: Box): boolean {
+  if (table.kind === 'outcome') return table.ranked !== false && (row as OutcomeRow)[box].is !== table.outcomes[0];
+  if (table.kind !== 'measure' || !table.better) return false;
   const r = row as MeasureRow;
   const v = r[box];
-  if (!('lo' in v) && v.of !== undefined) return v.value < v.of;
-  if (!table.better) return true;
-  if (r.result) return r.result === other;
-  const [mine, theirs] = [middle(v), middle(r[other])];
-  if (table.better === 'lower') return mine > theirs;
-  if (table.better === 'higher') return mine < theirs;
-  const ref = r.native ? middle(r.native) : (r.target ?? 0);
-  return Math.abs(mine - ref) > Math.abs(theirs - ref);
+  if (!('lo' in v) && v.of !== undefined) return table.better === 'lower' ? v.value > 0 : v.value < v.of;
+  return !!r.native && resultOf(table, { ...r, stock: v, medius: r.native }) === 'medius';
 }

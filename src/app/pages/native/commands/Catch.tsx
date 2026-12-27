@@ -10,26 +10,21 @@ const Catch: Component = () => {
     <>
       <PageHeader>
         <p>
-          <A href="/native/commands/catch#catch"><code>CATCH</code></A> subscribes to traffic through
-          the box: native input, vendor-interface endpoints, proxied control transactions, raw
-          bytes of HID interfaces the semantic model doesn't parse, what the clone emitted, bus
-          lifecycle, and the control transfers a <A href="/native/commands/clip#items">clip</A> runs.
+          <A href="/native/commands/catch#catch"><code>CATCH</code></A> streams what crosses the box:
+          native input, what the clone emitted, what the PC wrote, and the traffic on any endpoint.
+          The box pushes an event for each packet or change that an entry in its table matches.
         </p>
-        <p>
-          A subscription is a <strong>table of <code>(class, id, dir)</code> entries</strong>,
-          addressed like a <A href="/native/commands/lock"><code>LOCK</code></A>.
-        </p>
-        <p>
-          While subscribed, the box pushes a{' '}
-          <A href="/native/commands/catch#motion-event"><code>MOTION_EVENT</code></A> for cursor
-          motion, the wheel, and pan, a{' '}
-          <A href="/native/commands/catch#usage-event"><code>USAGE_EVENT</code></A> for buttons, keys
-          and media, and a{' '}
-          <A href="/native/commands/catch#traffic-event"><code>TRAFFIC_EVENT</code></A> for everything
-          byte-oriented. Subscribing is{' '}
-          <A href="/native/injection#fire-and-forget">fire-and-forget</A>. The box streams until
-          unsubscribed.
-        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Event</th><th>Carries</th></tr></thead>
+            <tbody>
+              <tr><td><A href="/native/commands/catch#motion-event"><code>MOTION_EVENT</code></A></td><td>cursor motion, the wheel and pan</td></tr>
+              <tr><td><A href="/native/commands/catch#usage-event"><code>USAGE_EVENT</code></A></td><td>held buttons, keys, media usages, fingers and lit keyboard lights</td></tr>
+              <tr><td><A href="/native/commands/catch#pad-event"><code>PAD_EVENT</code></A></td><td>a controller's sticks, triggers, motion sensors, finger positions and outputs</td></tr>
+              <tr><td><A href="/native/commands/catch#traffic-event"><code>TRAFFIC_EVENT</code></A></td><td>reports, vendor packets, control transfers and bus events</td></tr>
+            </tbody>
+          </table>
+        </div>
         <div class="api-response-label">TAP POINTS</div>
         <pre class="diagram">{`  real device --USB3--> HOST chip ----link----> DEVICE chip --USB1--> game PC
                         |                       |
@@ -38,13 +33,15 @@ const Catch: Component = () => {
                         +- HID_IN               +- HID_OUT, every OUT direction
                         +- VEND_INTR  IN        +- CONTROL, CLIP_XFER
                         +- VEND_BULK  IN        +- EMIT   (after inject + lock)
-                        +- BTN KEY MEDIA AXIS   +- BUS
-                           at the merge point,  +- VEND_INTR, VEND_BULK  IN
-                           before the lock scale   from RAW or a clip raw entry
+                        +- BTN KEY MEDIA AXIS   +- BUS, PAD_OUT, KEY_LIGHT
+                        +- PAD_BTN PAD_AXIS     +- VEND_INTR, VEND_BULK  IN
+                        +- PAD_MOTION PAD_TOUCH    from RAW or a clip raw entry
+                           at the merge point,
+                           before the lock scale
                            and before injection`}</pre>
         <p>
-          Addressing is the filter. The control link runs at 6&nbsp;Mbaud, and vendor bulk alone
-          measures ~525&nbsp;KiB/s through the box, so every class at once can't be delivered.
+          The control link runs at 6&nbsp;Mbaud, and vendor bulk alone
+          measures ~630&nbsp;kB/s through the box, so every class at once can't be delivered.
         </p>
       </PageHeader>
 
@@ -65,17 +62,13 @@ const Catch: Component = () => {
             <tbody>
               <tr><td>0</td><td><code>class</code></td><td><code>u8</code></td><td>address class (table below), or <code>0xFF</code> = every class</td></tr>
               <tr><td>1</td><td><code>id</code></td><td><code>u16</code></td><td>class-specific, or <code>0xFFFF</code> = every id in that class, little-endian</td></tr>
-              <tr><td>3</td><td><code>dir</code></td><td><code>u8</code></td><td>0 <code>BOTH</code>, 1 <code>POS</code>/IN, 2 <code>NEG</code>/OUT (the <A href="/native/commands/lock"><code>LOCK</code></A> direction byte)</td></tr>
+              <tr><td>3</td><td><code>dir</code></td><td><code>u8</code></td><td>0 <code>BOTH</code>, 1 <code>POS</code>/IN, 2 <code>NEG</code>/OUT, as in <A href="/native/commands/lock"><code>LOCK</code></A></td></tr>
               <tr><td>4</td><td><code>state</code></td><td><code>u8</code></td><td><code>1</code> = subscribe, <code>0</code> = unsubscribe</td></tr>
-              <tr><td>5</td><td><code>snaplen</code></td><td><code>u8</code></td><td>bytes captured per event; <code>0</code> = the whole packet</td></tr>
+              <tr><td>5</td><td><code>snaplen</code></td><td><code>u8</code></td><td>bytes captured per event, for this entry alone; <code>0</code> = the whole packet. A cut capture still carries the real length in <A href="/native/commands/catch#traffic-event"><code>true_len</code></A></td></tr>
             </tbody>
           </table>
         </div>
         <div class="api-response-label">ADDRESS CLASSES</div>
-        <p>
-          Classes 0-3 are the <A href="/native/commands/lock"><code>LOCK</code></A> classes. Classes
-          ≥4 are byte-oriented traffic.
-        </p>
         <div class="table-scroll">
           <table class="api-params">
             <thead>
@@ -94,6 +87,12 @@ const Catch: Component = () => {
               <tr><td><code>EMIT</code></td><td><code>9</code></td><td>endpoint number</td><td>every emitting endpoint</td></tr>
               <tr><td><code>BUS</code></td><td><code>10</code></td><td>unused</td><td>-</td></tr>
               <tr><td><code>CLIP_XFER</code></td><td><code>11</code></td><td>endpoint number (<code>0</code> = EP0)</td><td>every control endpoint</td></tr>
+              <tr><td><code>PAD_BTN</code></td><td><code>12</code></td><td><A href="/native/commands/usage#pad-buttons">controller button id</A></td><td>every controller button</td></tr>
+              <tr><td><code>PAD_AXIS</code></td><td><code>13</code></td><td><A href="/native/commands/usage#pad-axes">stick or trigger id</A></td><td>every stick axis and trigger</td></tr>
+              <tr><td><code>PAD_MOTION</code></td><td><code>14</code></td><td><A href="/native/commands/usage#pad-motion">gyro or accelerometer axis</A></td><td>every axis of both</td></tr>
+              <tr><td><code>PAD_TOUCH</code></td><td><code>15</code></td><td><A href="/native/commands/usage#pad-touch">finger</A>, <code>0</code> or <code>1</code></td><td>both fingers</td></tr>
+              <tr><td><code>PAD_OUT</code></td><td><code>16</code></td><td><A href="/native/commands/usage#pad-outputs">motor, haptic, trigger effect or light</A></td><td>every output</td></tr>
+              <tr><td><code>KEY_LIGHT</code></td><td><code>17</code></td><td><A href="/native/commands/usage#key-lights">HID LED usage</A></td><td>every keyboard light</td></tr>
               <tr><td><code>ANY</code></td><td><code>0xFF</code></td><td>must be <code>0xFFFF</code></td><td>every class</td></tr>
             </tbody>
           </table>
@@ -102,35 +101,50 @@ const Catch: Component = () => {
         <div class="table-scroll">
           <table class="api-params">
             <thead>
-              <tr><th>Value</th><th>Input classes (0-3)</th><th>Traffic classes (4-11)</th></tr>
+              <tr><th>Value</th><th>Input classes (0-3, 12-17)</th><th>Traffic classes (4-11)</th></tr>
             </thead>
             <tbody>
-              <tr><td><code>0</code> <code>BOTH</code></td><td>press and release</td><td>IN and OUT</td></tr>
-              <tr><td><code>1</code> <code>POS</code></td><td>the press edge, or the <code>+</code> sign of an axis</td><td>IN: device to PC</td></tr>
-              <tr><td><code>2</code> <code>NEG</code></td><td>the release edge, or the <code>-</code> sign of an axis</td><td>OUT: PC to device</td></tr>
+              <tr><td><code>0</code> <code>BOTH</code></td><td>press and release, or every event; a finger's slide goes to this one alone</td><td>IN and OUT</td></tr>
+              <tr><td><code>1</code> <code>POS</code></td><td>the press edge, the <code>+</code> sign of an axis, or a value above 0 now or in the event before</td><td>IN: device to PC</td></tr>
+              <tr><td><code>2</code> <code>NEG</code></td><td>the release edge, the <code>-</code> sign of an axis, or a value below 0 now or in the event before</td><td>OUT: PC to device</td></tr>
             </tbody>
           </table>
         </div>
-        <div class="api-response-label">SNAPLEN</div>
-        <p>
-          <code>snaplen</code> is per entry: one subscription can take a 64-byte report whole while
-          another cuts a bulk pipe to 16. A cut capture still carries the real length in{' '}
-          <A href="/native/commands/catch#traffic-event"><code>true_len</code></A>.
-        </p>
+        <Anchor id="start" label="STARTING STATE">
+          <p>
+            An entry new to the table first sends what its classes hold now, whatever its <code>dir</code>.
+          </p>
+          <div class="table-scroll">
+            <table class="api-params">
+              <thead><tr><th>Classes</th><th>Sent</th></tr></thead>
+              <tbody>
+                <tr><td><code class="nw">0-2</code>, <code>12</code>, <code>15</code>, <code>17</code></td><td>a <A href="/native/commands/catch#usage-event"><code>USAGE_EVENT</code></A> a class with <code>dir = 0</code>, its <code>n = 0</code> when none is held</td></tr>
+                <tr><td><code>13</code>, <code class="nw">15-16</code></td><td>a <A href="/native/commands/catch#pad-event"><code>PAD_EVENT</code></A> with <code>clk = 1</code> for both sticks and triggers, for each finger, and for each output the PC has set</td></tr>
+                <tr><td><code class="nw">3-11</code>, <code>14</code>, a haptic</td><td>nothing: they hold no state</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </Anchor>
         <div class="api-response-label">CAPTURE POINT</div>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Classes</th><th>Captured</th></tr></thead>
+            <tbody>
+              <tr><td>native input, <code class="nw">0-3</code> and <code class="nw">12-15</code></td><td>before any <A href="/native/commands/lock#scale"><code>LOCK</code> scale</A> or <A href="/native/injection">injection</A>, so a locked control still reports its native value</td></tr>
+              <tr><td><code>PAD_OUT</code>, <code>KEY_LIGHT</code></td><td>what the PC wrote, before any lock, transform or <A href="/native/commands/output"><code>OUTPUT</code></A></td></tr>
+              <tr><td><code>EMIT</code></td><td>what the clone emitted, after injection, locks and the suppression gate</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="api-response-label">EFFECT</div>
         <p>
-          Input classes are captured at the emission merge point <em>before</em> any{' '}
-          <A href="/native/commands/lock#scale"><code>LOCK</code> scale</A> or{' '}
-          <A href="/native/injection">injection</A>, so a weighed or blocked input still reports
-          its full native value.
-        </p>
-        <p>
-          <code>EMIT</code> is what the clone emitted <em>after</em> injection, locks, and
-          the suppression gate.
+          The box streams the entry's events until it's removed. A blanket (<code>id = 0xFFFF</code>)
+          stays one entry. Library binding:{' '}
+          <A href="/library/catch#catch-events"><code>catch_events</code></A>.
         </p>
         <div class="api-response-label">EXAMPLE</div>
         <p>
-          Subscribe to every vendor interrupt endpoint, both directions, capturing the first 32
+          Every vendor interrupt endpoint, both directions, the first 32
           bytes of each packet (<code>class = 6</code>, <code>id = 0xFFFF</code>,{' '}
           <code>snaplen = 32</code>):
         </p>
@@ -149,9 +163,8 @@ const Catch: Component = () => {
           ]}
         />
         <p>
-          Subscribe to everything: <code>class=0xFF, id=0xFFFF, dir=BOTH, state=1</code>.
-          Unsubscribe everything: the same with <code>state=0</code>, which clears the whole table
-          in one frame:
+          The whole table cleared (<code>class = 0xFF</code>, <code>id = 0xFFFF</code>,{' '}
+          <code>dir = 0</code>, <code>state = 0</code>; <code>state = 1</code> subscribes to everything):
         </p>
         <ByteStrip
           fields={[
@@ -167,31 +180,25 @@ const Catch: Component = () => {
             { value: 'lo hi', name: 'CRC16' },
           ]}
         />
-        <p>
-          A blanket (<code>id = 0xFFFF</code>) stays one wildcard entry, unlike a{' '}
-          <A href="/native/commands/lock#blanket"><code>LOCK</code> button or axis blanket</A>,
-          which expands per member. Library binding:{' '}
-          <A href="/library/catch#catch-events"><code>catch_events</code></A>.
-        </p>
       </DocSection>
 
       <DocSection id="matching" title="Table" caption="Matching, capacity, refusals">
         <p>
           Rank: an exact <code>(class, id)</code> entry, then a class blanket, then{' '}
-          <code>class = 0xFF</code>. Ties go to the earlier entry. The highest-ranked entry supplies the{' '}
-          <code>snaplen</code>.
+          <code>class = 0xFF</code>, and within each a named <code>dir</code> over <code>0</code>. Ties go
+          to the earlier entry. The highest-ranked entry supplies the <code>snaplen</code>.
         </p>
         <pre class="diagram">{`  table (insertion order)
     #0  class = ANY        id = ALL     snaplen = 16
     #1  class = VEND_INTR  id = ALL     snaplen = 32
-    #2  class = VEND_INTR  id = 0x83    snaplen = 0
+    #2  class = VEND_INTR  id = 3       snaplen = 0
 
-  a 64-byte packet on vendor interrupt endpoint 0x83
+  a 64-byte packet on vendor interrupt endpoint 3
     +- exact (class, id)?   #2  HIT  --> snaplen 0   -> all 64 bytes captured
     +- class blanket?       #1  (not reached)
     +- class = ANY?         #0  (not reached)
 
-  the same 64-byte packet on endpoint 0x81
+  the same 64-byte packet on endpoint 1
     +- exact (class, id)?       miss
     +- class blanket?       #1  HIT  --> snaplen 32  -> 32 bytes, true_len = 64
     +- class = ANY?         #0  (not reached)
@@ -202,9 +209,8 @@ const Catch: Component = () => {
     +- class = ANY?         #0  HIT  --> snaplen 16`}</pre>
         <div class="api-response-label">CAPACITY</div>
         <p>
-          The table holds <strong>32</strong> entries. No reply. A refused entry is absent from{' '}
-          <A href="/native/commands/requests#catch"><code>RESP(CATCH)</code></A>, whose header
-          carries the table-full flag.
+          The table holds 32 entries. A refused entry is absent from{' '}
+          <A href="/native/commands/requests#catch"><code>RESP(CATCH)</code></A>.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -220,27 +226,25 @@ const Catch: Component = () => {
           </table>
         </div>
         <div class="api-response-label">LIFECYCLE</div>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Event</th><th>Table</th></tr></thead>
+            <tbody>
+              <tr><td>control-PC silence (~1&nbsp;s), a <A href="/native/commands/admin#reset"><code>RESET</code></A>, a device detach, a <A href="/native/commands/patch#presentation">re-clone</A>, inter-chip link loss</td><td>cleared, and <A href="/native/commands/requests#stats"><code>session</code></A> counts it</td></tr>
+              <tr><td>an unsubscribe</td><td>that entry removed; <code>session</code> doesn't move</td></tr>
+              <tr><td>any entry left</td><td>HEALTH <A href="/native/commands/requests#health"><code>CATCH_ON</code></A> set</td></tr>
+            </tbody>
+          </table>
+        </div>
         <p>
-          A subscription is PC-owned state, cleared by control-PC silence (the ~1&nbsp;s timeout), a{' '}
-          <A href="/native/commands/admin#reset"><code>RESET</code></A>, a mouse detach, a{' '}
-          <A href="/native/commands/patch#presentation">re-clone</A>, inter-chip link loss, or an
-          explicit unsubscribe. Every clear except the unsubscribe moves the{' '}
-          <A href="/native/commands/requests#stats"><code>session</code></A> count.
-        </p>
-        <p>
-          The library's injection keepalive holds an open table past the silence timeout. The library
-          re-asserts the whole table after the box clears it and across a control-link reconnect. The
-          library's <code>RESET</code> ends the event stream.
-        </p>
-        <p>
-          The HEALTH <A href="/native/commands/requests#health"><code>CATCH_ON</code></A> bit means
-          the table is non-empty.
+          The library re-sends the table after the box clears it and across a control-link reconnect.
+          The library's <code>RESET</code> ends the event stream.
         </p>
       </DocSection>
 
       <DocSection id="clocks" title="clk byte" caption="Which chip's clock stamped an event">
         <p>
-          All three event frames lead with <code>ts_us</code> then <code>clk</code>. The two
+          All four event frames lead with <code>ts_us</code> then <code>clk</code>. The two
           ESP32-S3s boot independently with unrelated timers, so a stamp compares only against
           another from the same domain.
         </p>
@@ -250,8 +254,8 @@ const Catch: Component = () => {
               <tr><th><code>clk</code></th><th>Stamped by</th><th>Classes</th></tr>
             </thead>
             <tbody>
-              <tr><td><code>0</code></td><td>the <strong>host</strong> chip, in USB interrupt context, when the real device's transfer completed</td><td><code>MOTION</code> / <code>USAGE</code>, <code>HID_IN</code>, native <code>VEND_INTR</code> / <code>VEND_BULK</code> IN</td></tr>
-              <tr><td><code>1</code></td><td>the <strong>device</strong> chip, at the tap</td><td><code>HID_OUT</code>, <code>VEND_INTR</code>/<code>VEND_BULK</code> OUT, a vendor IN packet from <A href="/native/commands/raw#catch"><code>RAW</code></A> or a <A href="/native/commands/clip#items">clip raw entry</A>, <code>CONTROL</code>, <code>CLIP_XFER</code>, <code>EMIT</code>, <code>BUS</code></td></tr>
+              <tr><td><code>0</code></td><td>the <strong>host</strong> chip, in USB interrupt context, when the real device's transfer completed</td><td><code>MOTION</code> / <code>USAGE</code> / <code>PAD</code>, <code>HID_IN</code>, native <code>VEND_INTR</code> / <code>VEND_BULK</code> IN</td></tr>
+              <tr><td><code>1</code></td><td>the <strong>device</strong> chip, at the tap</td><td><code>HID_OUT</code>, <code>VEND_INTR</code>/<code>VEND_BULK</code> OUT, a vendor IN packet from <A href="/native/commands/raw#catch"><code>RAW</code></A> or a <A href="/native/commands/clip#items">clip raw entry</A>, <code>CONTROL</code>, <code>CLIP_XFER</code>, <code>EMIT</code>, <code>BUS</code>, <code>PAD_OUT</code>, <code>KEY_LIGHT</code>, every <A href="/native/commands/catch#start">starting state</A>, and a release the game PC's bus reset caused</td></tr>
             </tbody>
           </table>
         </div>
@@ -295,7 +299,8 @@ const Catch: Component = () => {
         </p>
         <p>
           <A href="/native/frame#seq"><code>SEQ</code></A> is a rolling per-event counter shared
-          with <A href="/native/commands/catch#usage-event"><code>USAGE_EVENT</code></A> and{' '}
+          with <A href="/native/commands/catch#usage-event"><code>USAGE_EVENT</code></A>,{' '}
+          <A href="/native/commands/catch#pad-event"><code>PAD_EVENT</code></A> and{' '}
           <A href="/native/commands/catch#traffic-event"><code>TRAFFIC_EVENT</code></A>, stamped as
           each event is sent, so it orders a mixed stream.
         </p>
@@ -347,9 +352,10 @@ const Catch: Component = () => {
 
       <DocSection id="usage-event" title="USAGE_EVENT" caption="One native held-usage snapshot, box → PC">
         <p>
-          While a <code>BTN</code>, <code>KEY</code>, or <code>MEDIA</code> subscription is active,
-          the box pushes a <code>USAGE_EVENT</code> when that class changes. The event is a
-          class-tagged snapshot of the usages currently held.{' '}
+          While a <code>BTN</code>, <code>KEY</code>, <code>MEDIA</code>, <code>PAD_BTN</code>,{' '}
+          <code>PAD_TOUCH</code> or <code>KEY_LIGHT</code> subscription is active, the box pushes a{' '}
+          <code>USAGE_EVENT</code> when that class changes. The event is a class-tagged snapshot of the
+          usages currently held.{' '}
           <A href="/native/frame#opcodes">Opcode</A> <code>0x0F</code>.
         </p>
         <p>
@@ -364,23 +370,24 @@ const Catch: Component = () => {
               <tr><th>Offset</th><th>Field</th><th>Type</th><th>Notes</th></tr>
             </thead>
             <tbody>
-              <tr><td>0</td><td><code>ts_us</code></td><td><code>u32</code></td><td>report arrival time in box microseconds, little-endian</td></tr>
-              <tr><td>4</td><td><code>clk</code></td><td><code>u8</code></td><td>always <code>0</code> (host chip); see <A href="/native/commands/catch#clocks">the clk byte</A></td></tr>
-              <tr><td>5</td><td><code>cls</code></td><td><code>u8</code></td><td>snapshot class: 0=button 1=key 2=media</td></tr>
-              <tr><td>6</td><td><code>dir</code></td><td><code>u8</code></td><td>the edge that produced it: <code>POS</code> the set grew, <code>NEG</code> it shrank</td></tr>
+              <tr><td>0</td><td><code>ts_us</code></td><td><code>u32</code></td><td>when the report arrived or the PC wrote the light, in box microseconds, little-endian</td></tr>
+              <tr><td>4</td><td><code>clk</code></td><td><code>u8</code></td><td>stamping chip's clock; see <A href="/native/commands/catch#clocks">the clk byte</A></td></tr>
+              <tr><td>5</td><td><code>cls</code></td><td><code>u8</code></td><td>snapshot class: 0=button 1=key 2=media 12=controller button 15=finger 17=keyboard light, held while lit</td></tr>
+              <tr><td>6</td><td><code>dir</code></td><td><code>u8</code></td><td>the edge that produced it: <code>POS</code> the set grew, <code>NEG</code> it shrank, <code>0</code> a <A href="/native/commands/catch#start">starting state</A></td></tr>
               <tr><td>7</td><td><code>n</code></td><td><code>u8</code></td><td>number of held usages that follow</td></tr>
-              <tr><td>+</td><td><code>class</code></td><td><code>u8</code></td><td>per usage: same vocabulary as <code>cls</code> (as <A href="/native/commands/inject#inject"><code>INJECT</code></A>)</td></tr>
-              <tr><td>+</td><td><code>id</code></td><td><code>u16</code></td><td>held usage id (a button id, HID keycode with 0xE0-0xE7 modifiers, or Consumer usage), little-endian</td></tr>
+              <tr><td>+</td><td><code>class</code></td><td><code>u8</code></td><td>per usage: same vocabulary as <code>cls</code></td></tr>
+              <tr><td>+</td><td><code>id</code></td><td><code>u16</code></td><td>held usage id (a button id, HID keycode with 0xE0-0xE7 modifiers, Consumer usage, controller button, finger or LED usage), little-endian</td></tr>
             </tbody>
           </table>
         </div>
         <div class="api-response-label">SNAPSHOT</div>
         <p>
-          Each entry is 3 bytes, and the snapshot is <code>n</code> of them. All are one class, since
-          one native report is one class.
+          Each entry is 3 bytes, and the snapshot is <code>n</code> of them, all in class{' '}
+          <code>cls</code>.
         </p>
         <p>
-          Only held usages that match the table appear. If none match, no event is sent.
+          Only held usages that match the table appear, so <code>n</code> is <code>0</code> once the
+          last of them is released.
         </p>
         <p>
           A snapshot lists what is currently <em>held</em>, so the release of a usage is the
@@ -388,9 +395,8 @@ const Catch: Component = () => {
           "all keys released" are the same bytes.
         </p>
         <p>
-          The box resolves each usage against its entry's direction. While another subscriber holds a
-          wider entry, though, the box sends an event on both edges, and only <code>dir</code> tells
-          them apart.
+          The box lists each usage by its entry's direction, but sends the event on both edges
+          whatever the direction, so only <code>dir</code> tells them apart.
         </p>
         <p>
           Route by <strong>class</strong>, not by the usages present, and diff successive snapshots
@@ -417,6 +423,86 @@ const Catch: Component = () => {
         />
       </DocSection>
 
+      <DocSection id="pad-event" title="PAD_EVENT" caption="One controller value, box → PC">
+        <p>
+          The box pushes a <code>PAD_EVENT</code> when a subscribed stick, trigger, finger or output
+          changes, and for each native report with motion sensor readings in it.{' '}
+          <A href="/native/frame#opcodes">Opcode</A> <code>0x20</code>.
+        </p>
+        <pre class="api-signature">PAD_EVENT  0x20  ·  payload 8 to 31 bytes</pre>
+        <p><span class="api-badge api-badge--warning">Unsolicited</span></p>
+        <div class="api-response-label">PAYLOAD</div>
+        <div class="table-scroll">
+          <table class="byte-table">
+            <thead>
+              <tr><th>Offset</th><th>Field</th><th>Type</th><th>Notes</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>0</td><td><code>ts_us</code></td><td><code>u32</code></td><td>when the report arrived or the PC wrote the output, in box microseconds, little-endian</td></tr>
+              <tr><td>4</td><td><code>clk</code></td><td><code>u8</code></td><td>stamping chip's clock; see <A href="/native/commands/catch#clocks">the clk byte</A></td></tr>
+              <tr><td>5</td><td><code>class</code></td><td><code>u8</code></td><td>13=stick or trigger 14=gyro and accelerometer 15=finger 16=output</td></tr>
+              <tr><td>6</td><td><code>id</code></td><td><code>u8</code></td><td>finger or <A href="/native/commands/usage#pad-outputs">controller output id</A>; <code>0</code> for classes 13 and 14</td></tr>
+              <tr><td>7</td><td><code>data</code></td><td>varies</td><td>by class and id (table below), in the units <A href="/native/commands/move#move"><code>MOVE</code></A> and <A href="/native/commands/output#output"><code>OUTPUT</code></A> take, little-endian; <code>0</code> for a value the controller lacks</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="api-response-label">DATA</div>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead>
+              <tr><th>Class, id</th><th><code>data</code></th><th>Carries</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>13</code>, <code>0</code></td><td><code>[lx i16][ly i16][rx i16][ry i16][lt u16][rt u16]</code></td><td>both sticks and both triggers, whichever changed</td></tr>
+              <tr><td><code>14</code>, <code>0</code></td><td><code>[gx i32][gy i32][gz i32][ax i32][ay i32][az i32]</code></td><td>the gyro, then the accelerometer</td></tr>
+              <tr><td><code>15</code>, <code class="nw">0-1</code></td><td><code>[down u8][x u16][y u16]</code></td><td>the finger's contact and position; a lifted finger keeps its last position</td></tr>
+              <tr><td><code>16</code>, <code class="nw">0-3</code></td><td><code>[level u16][ms u16]</code></td><td>a motor's level and how long it lasts, <code>65535</code> = until the PC changes it</td></tr>
+              <tr><td><code>16</code>, <code class="nw">4-5</code></td><td><code>[peak u16]</code></td><td>a haptic's loudest sample since its last event, <code>0</code> to <code>32768</code></td></tr>
+              <tr><td><code>16</code>, <code class="nw">6-7</code></td><td><code>[type u8][start u8][end u8][strength u8][hz u8][effect u8 x 11]</code></td><td>a trigger effect in <A href="/native/commands/output#effects"><code>OUTPUT</code></A>'s fields, <code>type</code> <code>255</code> = one it has no name for, then the 11 bytes the PC wrote</td></tr>
+              <tr><td><code>16</code>, <code>8</code></td><td><code>[r u8][g u8][b u8]</code></td><td>the colour light</td></tr>
+              <tr><td><code>16</code>, <code class="nw">9-11</code></td><td><code>[value u8]</code></td><td>the player lights, mute light or guide light, as <A href="/native/commands/output#lights"><code>OUTPUT</code></A> takes them</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="api-response-label">EXAMPLE</div>
+        <p>Left stick at <code>4200, -900</code> with the right trigger fully pulled:</p>
+        <ByteStrip
+          fields={[
+            { value: 'A5', name: 'SOF' },
+            { value: '20', name: 'TYPE' },
+            { value: '2D', name: 'SEQ' },
+            { value: '13 00', name: 'LEN' },
+            { value: '40 42 0F 00', name: 'ts_us' },
+            { value: '00', name: 'clk' },
+            { value: '0D', name: 'class' },
+            { value: '00', name: 'id' },
+            { value: '68 10', name: 'lx' },
+            { value: '7C FC', name: 'ly' },
+            { value: '00 00', name: 'rx' },
+            { value: '00 00', name: 'ry' },
+            { value: '00 00', name: 'lt' },
+            { value: 'FF FF', name: 'rt' },
+            { value: 'lo hi', name: 'CRC16' },
+          ]}
+        />
+        <p>The PC sets the heavy motor to full strength until it changes it (<code>class = 16</code>, <code>id = 0</code>):</p>
+        <ByteStrip
+          fields={[
+            { value: 'A5', name: 'SOF' },
+            { value: '20', name: 'TYPE' },
+            { value: '2E', name: 'SEQ' },
+            { value: '0B 00', name: 'LEN' },
+            { value: '40 42 0F 00', name: 'ts_us' },
+            { value: '01', name: 'clk' },
+            { value: '10', name: 'class' },
+            { value: '00', name: 'id' },
+            { value: 'FF FF', name: 'level' },
+            { value: 'FF FF', name: 'ms' },
+            { value: 'lo hi', name: 'CRC16' },
+          ]}
+        />
+      </DocSection>
+
       <DocSection id="traffic-event" title="TRAFFIC_EVENT" caption="Byte-oriented class traffic, box → PC">
         <p>
           One frame type carries every{' '}
@@ -434,10 +520,10 @@ const Catch: Component = () => {
             <tbody>
               <tr><td>0</td><td><code>ts_us</code></td><td><code>u32</code></td><td>when the tap fired, little-endian</td></tr>
               <tr><td>4</td><td><code>clk</code></td><td><code>u8</code></td><td>stamping chip's clock; see <A href="/native/commands/catch#clocks">the clk byte</A></td></tr>
-              <tr><td>5</td><td><code>class</code></td><td><code>u8</code></td><td>address class (<A href="/native/commands/catch#catch">table above</A>)</td></tr>
+              <tr><td>5</td><td><code>class</code></td><td><code>u8</code></td><td>the <A href="/native/commands/catch#catch">address class</A></td></tr>
               <tr><td>6</td><td><code>id</code></td><td><code>u16</code></td><td>endpoint number or interface number, little-endian</td></tr>
               <tr><td>8</td><td><code>dir</code></td><td><code>u8</code></td><td><code>1</code> = IN (device to PC), <code>2</code> = OUT (PC to device), <code>0</code> for <code>BUS</code>, which is not a transfer</td></tr>
-              <tr><td>9</td><td><code>flags</code></td><td><code>u8</code></td><td>class-specific (table below)</td></tr>
+              <tr><td>9</td><td><code>flags</code></td><td><code>u8</code></td><td>class-specific, as below</td></tr>
               <tr><td>10</td><td><code>true_len</code></td><td><code>u16</code></td><td>packet length <em>before</em> truncation (by <code>snaplen</code> or the 172-byte control data-stage cap), little-endian; <code>65535</code> for a control transfer of ≥65535 bytes</td></tr>
               <tr><td>12</td><td><code>bytes</code></td><td><code>u8[]</code></td><td>up to <code>snaplen</code> bytes; the frame <A href="/native/frame#layout"><code>LEN</code></A> gives how many arrived</td></tr>
             </tbody>
@@ -583,42 +669,43 @@ const Catch: Component = () => {
           Only a transfer the box sent raises an event. The rest are counted in{' '}
           <A href="/native/commands/requests#clip"><code>RESP(CLIP)</code></A>.
         </p>
-        <div class="api-response-label">BUS EVENT KINDS</div>
-        <p>
-          <code>BUS</code> carries <code>[a][b]</code> in <code>bytes</code> with the kind in{' '}
-          <code>flags</code>, and <code>true_len</code> is the operand count.
-        </p>
-        <p>
-          The same events drive <A href="/native/commands/requests#health">HEALTH</A> bits and{' '}
-          <A href="/native/commands/requests#stats">STATS</A> counters. Here they carry a timestamp
-          and their place in the stream.
-        </p>
-        <div class="table-scroll">
-          <table class="api-params">
-            <thead>
-              <tr><th>Kind</th><th>Meaning</th><th><code>a</code>, <code>b</code></th></tr>
-            </thead>
-            <tbody>
-              <tr><td><code>0</code></td><td><code>RESET</code></td><td>-</td></tr>
-              <tr><td><code>1</code></td><td><code>SUSPEND</code></td><td>-</td></tr>
-              <tr><td><code>2</code></td><td><code>RESUME</code></td><td>-</td></tr>
-              <tr><td><code>3</code></td><td><code>CONFIGURED</code></td><td>configuration index</td></tr>
-              <tr><td><code>4</code></td><td><code>DECONFIGURED</code></td><td>-</td></tr>
-              <tr><td><code>5</code></td><td><code>SET_INTERFACE</code></td><td>interface, alternate setting</td></tr>
-              <tr><td><code>6</code></td><td><code>DEV_ATTACHED</code></td><td>-</td></tr>
-              <tr><td><code>7</code></td><td><code>DEV_DETACHED</code></td><td>-</td></tr>
-              <tr><td><code>8</code></td><td><code>CLONE_UP</code></td><td>-</td></tr>
-              <tr><td><code>9</code></td><td><code>CLONE_DOWN</code></td><td>-</td></tr>
-            </tbody>
-          </table>
-        </div>
+        <Anchor id="bus-kinds" label="BUS EVENT KINDS">
+          <p>
+            <code>BUS</code> carries <code>[a][b]</code> in <code>bytes</code> with the kind in{' '}
+            <code>flags</code>, and <code>true_len</code> is the operand count.
+          </p>
+          <p>
+            The same events drive <A href="/native/commands/requests#health">HEALTH</A> bits and{' '}
+            <A href="/native/commands/requests#stats">STATS</A> counters. Here they carry a timestamp
+            and their place in the stream.
+          </p>
+          <div class="table-scroll">
+            <table class="api-params">
+              <thead>
+                <tr><th>Kind</th><th>Meaning</th><th><code>a</code>, <code>b</code></th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>0</code></td><td><code>RESET</code></td><td>-</td></tr>
+                <tr><td><code>1</code></td><td><code>SUSPEND</code></td><td>-</td></tr>
+                <tr><td><code>2</code></td><td><code>RESUME</code></td><td>-</td></tr>
+                <tr><td><code>3</code></td><td><code>CONFIGURED</code></td><td>configuration index</td></tr>
+                <tr><td><code>4</code></td><td><code>DECONFIGURED</code></td><td>-</td></tr>
+                <tr><td><code>5</code></td><td><code>SET_INTERFACE</code></td><td>interface, alternate setting</td></tr>
+                <tr><td><code>6</code></td><td><code>DEV_ATTACHED</code></td><td>-</td></tr>
+                <tr><td><code>7</code></td><td><code>DEV_DETACHED</code></td><td>-</td></tr>
+                <tr><td><code>8</code></td><td><code>CLONE_UP</code></td><td>-</td></tr>
+                <tr><td><code>9</code></td><td><code>CLONE_DOWN</code></td><td>-</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </Anchor>
         <p>
           The box suspends the real device on <code>SUSPEND</code> and resumes it on{' '}
           <code>RESUME</code>. A device the PC armed for remote wakeup wakes the PC through the clone.
         </p>
         <div class="api-response-label">EXAMPLE</div>
         <p>
-          A 64-byte vendor interrupt report arriving IN on endpoint <code>0x83</code>, captured
+          A 64-byte vendor interrupt report arriving IN on endpoint <code>3</code>, captured
           under a <code>snaplen = 16</code> entry (16 bytes present, so payload{' '}
           <code>LEN = 28</code>):
         </p>
@@ -631,7 +718,7 @@ const Catch: Component = () => {
             { value: '40 42 0F 00', name: 'ts_us' },
             { value: '00', name: 'clk' },
             { value: '06', name: 'class' },
-            { value: '83 00', name: 'id' },
+            { value: '03 00', name: 'id' },
             { value: '01', name: 'dir' },
             { value: '00', name: 'flags' },
             { value: '40 00', name: 'true_len' },
@@ -726,7 +813,8 @@ const Catch: Component = () => {
         <p>
           Events drain through strict-priority queues.
         </p>
-        <pre class="diagram">{`  BTN KEY MEDIA AXIS BUS    -->  [ queue 0 ]  --+
+        <pre class="diagram">{`  BTN KEY MEDIA AXIS BUS
+  PAD_* KEY_LIGHT           -->  [ queue 0 ]  --+
   HID_IN HID_OUT                                |
   VEND_INTR EMIT            -->  [ queue 1 ]  --+--->  control link, 6 Mbaud
   CONTROL CLIP_XFER         -->  [ queue 2 ]  --+

@@ -17,7 +17,7 @@ label = "Replug times, p50"
 key = "Interval"
 unit = "s"
 better = "lower"
-n = "10 cycles a run, 3 runs"
+n = "10 cycles"
 resolution = 0.01
 
 [[tables.rows]]

@@ -161,7 +161,7 @@ describe('flashStock', () => {
     expect(ops(told.c, OP.FLASH_DEFL_BEGIN)).toHaveLength(2);
   });
 
-  it("refuses a blank chip picked as the mouse-side chip when its MAC is a box's main chip", async () => {
+  it("refuses a blank chip picked as the USB3 chip when its MAC is a box's main chip", async () => {
     const known = (m: string) => m === '588c81df1e28';
     await expect(stock('host', {}, { knownMain: known }).done).rejects.toMatchObject({ found: 'device', sure: true });
     await stock('device', {}, { knownMain: known }).done;
@@ -262,6 +262,6 @@ describe('flashNativePort', () => {
 
 describe('WrongChipError', () => {
   it("names the chip picked when MAKCU's bootloader names the other less surely", () => {
-    expect(new WrongChipError('host', false).message).toBe("MAKCU's bootloader on this chip is the mouse-side chip's, not the main chip's.");
+    expect(new WrongChipError('host', false).message).toBe("MAKCU's bootloader on this chip is the USB3 chip's, not the main chip's.");
   });
 });

@@ -33,7 +33,7 @@ device = "sim:builtin:multiconfig"
 section = "pass-pc-device"
 order = 1
 kind = "outcome"
-label = "PC traffic reaching the real device"
+label = "Requests relayed"
 key = "PC sends"
 outcomes = ["Passed on", "Clone reconnects instead"]
 
@@ -79,7 +79,7 @@ ptr = "/outcomes/pass-pc-hid-out"
 section = "pass-pc-device"
 order = 2
 kind = "outcome"
-label = "Resets the real device gets"
+label = "Bus resets"
 key = "PC sends"
 outcomes = ["Once", "Twice"]
 ranked = false
@@ -100,7 +100,7 @@ ptr = "/outcomes/pass-pc-port-off"
 section = "pass-device-pc"
 order = 1
 kind = "outcome"
-label = "Native traffic reaching the PC"
+label = "Native traffic"
 key = "Real device sends"
 outcomes = ["Reaches the PC", "Hidden"]
 

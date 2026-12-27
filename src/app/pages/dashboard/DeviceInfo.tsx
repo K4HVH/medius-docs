@@ -5,14 +5,28 @@ import {
   deviceKindLabel,
   hasKeyboard,
   hasMouse,
+  hasPad,
+  imperfectReason,
+  PAD_AXIS,
+  PAD_MOTION,
+  PAD_OUT,
+  PAD_TOUCH,
+  PadAxis,
+  PadOut,
+  type PadCaps,
   isCloned,
   isComposite,
+  keyLightIds,
+  keyLightName,
   macHex,
   nativeHz,
+  padIds,
+  padKindLabel,
   vidPid,
 } from '../../../dashboard/protocol';
 import { Panel } from '../../shell/Panel';
 import { useDashboard } from './context';
+import { touchName } from './pads';
 
 // bcdUSB is binary-coded decimal: 0x0200 -> "2.00", 0x0201 -> "2.01".
 const bcd = (n: number) => `${n >> 8}.${(n >> 4) & 0xf}${n & 0xf}`;
@@ -25,9 +39,34 @@ const Row = (props: { label: string; children: JSX.Element }) => (
   </tr>
 );
 
-const CapChip = (props: { on: boolean; children: JSX.Element }) => (
-  <Chip variant={props.on ? 'success' : 'neutral'}>{props.children}</Chip>
+type Parts = [name: string, on: boolean][];
+
+// What a device has, as one line.
+const Has = (props: { parts: Parts }) => <>{props.parts.filter(([, on]) => on).map(([name]) => name).join(', ') || 'None'}</>;
+
+// A count of losses is a badge only when there are some.
+const Drops = (props: { lost: boolean; variant?: 'info'; children: JSX.Element }) => (
+  <Show when={props.lost} fallback={props.children}>
+    <Chip variant={props.variant ?? 'warning'}>{props.children}</Chip>
+  </Show>
 );
+
+const padParts = (pad: PadCaps): Parts => {
+  const any = (cls: number, from: number, to: number) => padIds(pad, cls).some((id) => id >= from && id <= to);
+  return [
+    ['Left stick', any(PAD_AXIS, PadAxis.LeftX, PadAxis.LeftY)],
+    ['Right stick', any(PAD_AXIS, PadAxis.RightX, PadAxis.RightY)],
+    ['Triggers', any(PAD_AXIS, PadAxis.LeftTrigger, PadAxis.RightTrigger)],
+    ['Gyro', any(PAD_MOTION, 0, 2)],
+    ['Accelerometer', any(PAD_MOTION, 3, 5)],
+    [touchName(pad.kind), any(PAD_TOUCH, 0, 1)],
+    ['Motors', any(PAD_OUT, PadOut.MotorLow, PadOut.MotorHigh)],
+    ['Trigger motors', any(PAD_OUT, PadOut.MotorLeftTrigger, PadOut.MotorRightTrigger)],
+    ['Haptics', any(PAD_OUT, PadOut.HapticLeft, PadOut.HapticRight)],
+    ['Trigger effects', any(PAD_OUT, PadOut.EffectLeft, PadOut.EffectRight)],
+    ['Lights', any(PAD_OUT, PadOut.LightColour, PadOut.LightGuide)],
+  ];
+};
 
 export const CapabilitiesPanel = () => {
   const dash = useDashboard();
@@ -36,6 +75,7 @@ export const CapabilitiesPanel = () => {
   const device = dash.poll('deviceInfo');
   const caps = dash.poll('caps');
   const imperfect = dash.poll('imperfect');
+  const reason = () => (imperfect() ? imperfectReason(imperfect()!) : null);
 
   return (
     <Panel id="capabilities" title="Capabilities">
@@ -44,7 +84,7 @@ export const CapabilitiesPanel = () => {
           <>
             <Show when={device() && !isCloned(device()!)}>
               <p class="mut">
-                {mouseAttached() ? 'A device is attached but not cloned; the box log says why.' : 'No device cloned yet.'}
+                {mouseAttached() || reason() ? "The attached device isn't cloned. The Log tab says why." : 'No device cloned yet.'}
               </p>
             </Show>
             <table class="vals">
@@ -54,7 +94,7 @@ export const CapabilitiesPanel = () => {
                 </Show>
                 <Show when={device() && device()!.kind !== DeviceKind.Unknown}>
                   <Row label="Kind">
-                    <Chip variant="neutral">{deviceKindLabel(device()!.kind)}</Chip>
+                    {deviceKindLabel(device()!.kind)}
                   </Row>
                 </Show>
                 <Show when={device() && isCloned(device()!)}>
@@ -73,7 +113,7 @@ export const CapabilitiesPanel = () => {
                     <code>{dash.version()!.name}</code>
                   </Row>
                 </Show>
-                <Show when={device() && isCloned(device()!) && !hasMouse(c()) && !hasKeyboard(c())}>
+                <Show when={device() && isCloned(device()!) && !hasMouse(c()) && !hasKeyboard(c()) && !hasPad(c())}>
                   <Row label="Input">
                     <span class="mut">Cloned, with no input features to inject into</span>
                   </Row>
@@ -91,13 +131,15 @@ export const CapabilitiesPanel = () => {
                     {isComposite(c().mouse) ? ' · composite' : ''}
                   </Row>
                   <Row label="Fields">
-                    <div class="chips">
-                      <CapChip on={c().mouse.hasX}>X axis</CapChip>
-                      <CapChip on={c().mouse.hasY}>Y axis</CapChip>
-                      <CapChip on={c().mouse.hasWheel}>Wheel</CapChip>
-                      <CapChip on={c().mouse.hasPan}>Pan</CapChip>
-                      <CapChip on={c().mouse.hasReportId}>Report ID</CapChip>
-                    </div>
+                    <Has
+                      parts={[
+                        ['X axis', c().mouse.hasX],
+                        ['Y axis', c().mouse.hasY],
+                        ['Wheel', c().mouse.hasWheel],
+                        ['Pan', c().mouse.hasPan],
+                        ['Report ID', c().mouse.hasReportId],
+                      ]}
+                    />
                   </Row>
                 </tbody>
               </table>
@@ -109,46 +151,52 @@ export const CapabilitiesPanel = () => {
                 <tbody>
                   <Row label="Rollover">{c().keyboard.nkro ? 'NKRO' : `${c().keyboard.nKeys}-key`}</Row>
                   <Row label="Fields">
-                    <div class="chips">
-                      <CapChip on={c().keyboard.hasConsumer}>Media keys</CapChip>
-                      <CapChip on={c().keyboard.hasSystem}>System keys</CapChip>
-                      <CapChip on={c().keyboard.hasReportId}>Report ID</CapChip>
-                    </div>
+                    <Has
+                      parts={[
+                        ['Media keys', c().keyboard.hasConsumer],
+                        ['System keys', c().keyboard.hasSystem],
+                        ['Report ID', c().keyboard.hasReportId],
+                      ]}
+                    />
+                  </Row>
+                  <Row label="Lights">
+                    <Has parts={keyLightIds(c().keyLights).map((id) => [keyLightName(id).replace(/ light$/, ''), true])} />
                   </Row>
                 </tbody>
               </table>
             </Show>
 
-            <Show when={imperfect()}>
-              {(imp) => (
-                <Show when={(device() && isCloned(device()!)) || imp().overCapacity}>
-                  <p class="sublabel">Clone</p>
-                  <table class="vals">
-                    <tbody>
-                      <Row label="Full clone">
-                        <Show
-                          when={imp().overCapacity || imp().cloneImperfect}
-                          fallback={<Chip variant="success">Yes</Chip>}
-                        >
-                          <Chip variant="warning">No</Chip>
-                        </Show>
-                      </Row>
-                      <Show when={imp().overCapacity || imp().cloneImperfect}>
-                        <Row label="Reason">
-                          {imp().overCapacity ? 'Over box capacity, or high speed' : 'Imperfect clone'}
-                        </Row>
-                      </Show>
-                      <Show when={device() && isCloned(device()!)}>
-                        <Row label="Serial number">
-                          <Chip variant={device()?.hasSerial ? 'success' : 'neutral'}>
-                            {device()?.hasSerial ? 'Cloned' : 'None'}
-                          </Chip>
-                        </Row>
-                      </Show>
-                    </tbody>
-                  </table>
-                </Show>
-              )}
+            <Show when={hasPad(c())}>
+              <p class="sublabel">Controller</p>
+              <table class="vals">
+                <tbody>
+                  <Row label="Type">{padKindLabel(c().pad.kind)}</Row>
+                  <Row label="Fields">
+                    <Has parts={padParts(c().pad)} />
+                  </Row>
+                </tbody>
+              </table>
+            </Show>
+
+            <Show when={imperfect() && ((device() && isCloned(device()!)) || reason())}>
+              <p class="sublabel">Clone</p>
+              <table class="vals">
+                <tbody>
+                  <Row label="Faithful">
+                    <Show when={reason()} fallback="Yes">
+                      <Chip variant="warning">No</Chip>
+                    </Show>
+                  </Row>
+                  <Show when={reason()}>
+                    <Row label="Reason">{reason()}</Row>
+                  </Show>
+                  <Show when={device() && isCloned(device()!)}>
+                    <Row label="Serial number">
+                      {device()?.hasSerial ? 'Cloned' : 'None'}
+                    </Row>
+                  </Show>
+                </tbody>
+              </table>
             </Show>
           </>
         )}
@@ -159,7 +207,10 @@ export const CapabilitiesPanel = () => {
 
 export const PerformancePanel = () => {
   const dash = useDashboard();
-  const mouseAttached = () => dash.health()?.mouseAttached === true;
+  // RATE describes the controller on a controller's clone, else the mouse or keyboard.
+  const device = dash.poll('deviceInfo');
+  const isPad = () => device()?.kind === DeviceKind.Pad;
+  const attached = () => (isPad() ? dash.health()?.padAttached : dash.health()?.mouseAttached) === true;
   const rate = dash.poll('rate');
   const stats = dash.poll('stats');
 
@@ -172,9 +223,9 @@ export const PerformancePanel = () => {
               <Row label="Report rate">
                 <Show
                   when={!r().changeDriven}
-                  fallback={<span class="mut">On key change (~{Math.round(1_000_000 / r().pollPeriodUs)} Hz polled)</span>}
+                  fallback={<span class="mut">{isPad() ? 'On change' : 'On key change'} (~{Math.round(1_000_000 / r().pollPeriodUs)} Hz polled)</span>}
                 >
-                  <Show when={mouseAttached()} fallback={<span class="mut">No mouse</span>}>
+                  <Show when={attached()} fallback={<span class="mut">{isPad() ? 'No controller' : 'No mouse'}</span>}>
                     <Show when={nativeHz(r()) !== null} fallback={<span class="mut">Waiting...</span>}>
                       {nativeHz(r())} Hz
                     </Show>
@@ -187,20 +238,28 @@ export const PerformancePanel = () => {
             {(s) => (
               <>
                 <Row label="PC delivery">
-                  <Chip variant={s().txDrops > 0 || s().txWedges > 0 ? 'warning' : 'success'}>
+                  <Drops lost={s().txDrops > 0 || s().txWedges > 0}>
                     {s().txDrops} dropped, {s().txWedges} recovered
-                  </Chip>
+                  </Drops>
                 </Row>
-                <Row label="Device link">
-                  <Chip variant={s().linkRxDrops > 0 ? 'warning' : 'success'}>{s().linkRxDrops} dropped</Chip>
+                <Row label="Main link">
+                  <Drops lost={s().linkRxDrops > 0}>{s().linkRxDrops} dropped</Drops>
                 </Row>
-                <Row label="Host link">
-                  <Chip variant={s().hostRxDrops > 0 ? 'warning' : 'success'}>{s().hostRxDrops} dropped</Chip>
+                <Row label="USB3 chip link">
+                  <Drops lost={s().hostRxDrops > 0}>{s().hostRxDrops} dropped</Drops>
                 </Row>
                 {/* Relay drops are stream load, so info rather than warning. */}
                 <Row label="Relay">
-                  <Chip variant={s().relayDrops > 0 ? 'info' : 'success'}>{s().relayDrops} dropped</Chip>
+                  <Drops lost={s().relayDrops > 0} variant="info">{s().relayDrops} dropped</Drops>
                 </Row>
+                <Show when={s().audioInDrops > 0 || s().audioOutDrops > 0}>
+                  <Row label="Audio to PC">
+                    <Drops lost={s().audioInDrops > 0}>{s().audioInDrops} dropped</Drops>
+                  </Row>
+                  <Row label="Audio to device">
+                    <Drops lost={s().audioOutDrops > 0}>{s().audioOutDrops} dropped</Drops>
+                  </Row>
+                </Show>
               </>
             )}
           </Show>

@@ -17,13 +17,13 @@ device = "sim:busy-mouse"
 section = "recovery-pc-restart"
 order = 1
 kind = "measure"
-label = "Time until the clone is back, min to max"
+label = "Time to return, min to max"
 key = "PC action"
 unit = "s"
 better = "lower"
 stat = "min to max"
 layer = "host"
-n = "5 cycles a run, 3 runs"
+n = "5 cycles"
 resolution = 0.001
 
 [[tables.rows]]
@@ -40,7 +40,7 @@ ptr = ["/base/results/5/back_s", "/base/results/6/back_s", "/base/results/7/back
 section = "recovery-pc-restart"
 order = 2
 kind = "outcome"
-label = "First move after the clone is back"
+label = "First move"
 key = "PC action"
 commands = { stock = "km.move_now", medius = "MOVE(NOW)" }
 outcomes = ["Arrives at once", "Sometimes held >1 s"]
@@ -59,13 +59,13 @@ ptr = "/outcomes/recovery-restart-move-reconfigure"
 section = "recovery-pc-restart"
 order = 3
 kind = "measure"
-label = "First move latency after the clone is back, mouse reporting every 8 ms, min to max"
+label = "First move latency, min to max"
 key = "PC action"
 unit = "ms"
 better = "lower"
 stat = "min to max"
 layer = "evdev"
-n = "5 cycles each a run, 3 runs"
+n = "5 cycles each"
 commands = { stock = "km.move_now", medius = "MOVE(NOW)" }
 resolution = 0.01
 

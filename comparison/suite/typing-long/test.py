@@ -6,7 +6,7 @@ symbols, doubled ones among them, without , ( ) ' " and backslash, which delimit
   string       stock only: km.string("..."), 150 characters a command, the next once these arrive or go 2 s quiet
   host_paced   key down and up per character, inside left shift where shifted, one change every 10, 4 and 2 ms
                (stock km.down/km.up, Medius INJECT press and soft-release)
-  host_burst   Medius only: every change back to back (stock's parser falls one command behind at this rate)
+  host_burst   the same, every change back to back
 Per leg, decoded with the shift state at each press: missing, extra and replaced characters (and replaced ones that
 are the right key with the wrong shift), presses with ctrl, alt or gui held, keys held after the leg and after
 cleanup (stock km.init(), Medius RESET), and the time to the last key edge. Stock: ERR replies, and whether its
@@ -254,10 +254,7 @@ def _legs(box, cap, node):
         yield "string", None
     for g in GAPS_S:
         yield f"host_paced_{g * 1e3:g}ms", lambda g=g: _host(box, cap, node, g, f"host_paced_{g * 1e3:g}ms")
-    if box.kind == "medius":
-        yield "host_burst", lambda: _host(box, cap, node, 0.0, "host_burst")
-    else:
-        yield "host_burst", None
+    yield "host_burst", lambda: _host(box, cap, node, 0.0, "host_burst")
 
 
 def run(ctx):
@@ -277,9 +274,8 @@ def run(ctx):
     try:
         for leg, go in _legs(box, cap, node):
             if go is None:
-                results.append({"leg": leg, "command": None, "skipped":
-                                "no string command; the PC types through INJECT" if leg == "string" else
-                                "commands back to back at this rate leave stock's parser one command behind"})
+                results.append({"leg": leg, "command": None,
+                                "skipped": "no string command; the PC types through INJECT"})
                 continue
             rec = go()
             rec["held_after_cleanup"] = _cleanup(box, node)

@@ -43,7 +43,7 @@ vi.mock('../../src/app/pages/dashboard/context', () => {
       updateOnly: () => false,
       health: () => null,
       link: () => link,
-      poll: () => () => ({ entries: mock.entries }),
+      poll: (key: string) => () => (key === 'locks' ? { entries: mock.entries } : null),
       refreshPoll: () => {},
     }),
   };
@@ -68,8 +68,7 @@ describe('DeviceLock', () => {
   });
 
   it('picking a class selects a real usage, never the class wildcard', async () => {
-    // Defaulting the picker to the wildcard made the Lock button act on every usage in the class,
-    // and on firmware that predates the axis blanket it made the axis case do nothing at all.
+    // Defaulting the picker to the wildcard made the Lock button act on every usage in the class.
     const { getByText, container } = render(() => <DeviceLock />);
     for (const cls of ['Button', 'Key', 'Media', 'Axis']) {
       mock.sent = [];
@@ -83,12 +82,9 @@ describe('DeviceLock', () => {
 
   // The Input list, left open.
   const openOptions = async (container: HTMLElement): Promise<string[]> =>
-    open(container, 'Input').map((o) => o.textContent ?? '');
+    open(container, 'Control').map((o) => o.textContent ?? '');
 
-  it('sends every-axis as one frame per axis, not as the class wildcard', async () => {
-    // The box has no blanket representation for the mouse classes: it expands one into per-target
-    // bits. Firmware that predates the axis blanket drops the wildcard on arrival, so the three
-    // frames are both equivalent and the only form that works everywhere.
+  it('sends every-axis as the class blanket', async () => {
     const { getByText, container } = render(() => <DeviceLock />);
     fireEvent.click(getByText('Axis'));
     const options = await openOptions(container);
@@ -97,13 +93,7 @@ describe('DeviceLock', () => {
     mock.sent = [];
     fireEvent.click(await findByTextIn(container, 'Lock'));
     await settle();
-    expect(mock.sent).toEqual([
-      { cls: LockClass.Axis, id: LockAxis.X, dir: 0, scale: LOCK_SCALE_BLOCK },
-      { cls: LockClass.Axis, id: LockAxis.Y, dir: 0, scale: LOCK_SCALE_BLOCK },
-      { cls: LockClass.Axis, id: LockAxis.Wheel, dir: 0, scale: LOCK_SCALE_BLOCK },
-      { cls: LockClass.Axis, id: LockAxis.Pan, dir: 0, scale: LOCK_SCALE_BLOCK },
-    ]);
-    expect(mock.sent.some((f) => f.id === LOCK_ID_ALL)).toBe(false);
+    expect(mock.sent).toEqual([{ cls: LockClass.Axis, id: LOCK_ID_ALL, dir: 0, scale: LOCK_SCALE_BLOCK }]);
   });
 
   it('offers AC Pan as a lockable axis alongside X, Y and the wheel', async () => {
@@ -175,15 +165,6 @@ describe('DeviceLock', () => {
     ]);
   });
 
-  it('offers no edge to name on a media usage', async () => {
-    // Media is the one class with no press and release: the box suppresses the usage whole and
-    // ignores the direction byte, so offering Press here would promise a distinction it does not make.
-    const { getByText, container } = render(() => <DeviceLock />);
-    fireEvent.click(getByText('Media'));
-    await settle();
-    expect(optionsOf(container, 'Direction')).toEqual(['Both']);
-  });
-
   it('drops a direction the newly picked class cannot address', async () => {
     // A choice whose selected value is no longer among its options keeps the old byte, so switching
     // from an axis on Against to a key would have sent a relative direction the box refuses.
@@ -198,9 +179,7 @@ describe('DeviceLock', () => {
     expect(mock.sent[0].dir).toBe(Direction.Both);
   });
 
-  it('renders a blanket key lock as one chip per blocked edge, and media with no edge at all', async () => {
-    // RESP(LOCKS) reports a key blanket as the commands that would rebuild it, one entry per edge,
-    // and reports every media entry at Both because media has none.
+  it('names the edge of a lock on one edge, and none for a lock on both', async () => {
     mock.entries = [
       { cls: LockClass.Key, id: LOCK_ID_ALL, direction: Direction.Positive, scale: LOCK_SCALE_BLOCK },
       { cls: LockClass.Media, id: 0xe9, direction: Direction.Both, scale: LOCK_SCALE_BLOCK },
@@ -226,9 +205,11 @@ describe('DeviceLock', () => {
   it('offers the bearing-relative directions on an axis and not on a usage', async () => {
     const { getByText, container } = render(() => <DeviceLock />);
     expect(optionsOf(container, 'Direction')).toEqual(['Both', 'Positive', 'Negative', 'With injection', 'Against injection']);
-    fireEvent.click(getByText('Button'));
-    await settle();
-    // A button has no bearing to be with or against, so the list drops back to the two edges.
-    expect(optionsOf(container, 'Direction')).toEqual(['Both', 'Press', 'Release']);
+    // A usage has no bearing to be with or against, so the list drops back to the two edges.
+    for (const cls of ['Button', 'Key', 'Media']) {
+      fireEvent.click(getByText(cls));
+      await settle();
+      expect(optionsOf(container, 'Direction')).toEqual(['Both', 'Press', 'Release']);
+    }
   });
 });

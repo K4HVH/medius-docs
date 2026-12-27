@@ -219,7 +219,7 @@ tr.search-highlight > td:first-child { box-shadow: inset 2px 0 var(--accent); an
 .ln-a { color: var(--text); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 4px; transition: text-decoration-color 0.25s; }
 .ln-a:hover { color: var(--text); text-decoration-color: var(--accent); }
 .status { display: inline-flex; align-items: center; gap: 8px; color: var(--text-2); white-space: nowrap; }
-.status::before { content: ""; width: 6px; height: 6px; background: var(--dim); }
+.status::before { content: ""; flex: none; width: 6px; height: 6px; background: var(--dim); }
 .status.ok::before { background: var(--ok); }
 .status.warn::before { background: var(--warn); }
 .status.bad::before { background: var(--bad); }
@@ -352,7 +352,7 @@ a.status:hover { color: var(--text); }
 @container stack (min-width: 660px) {
   .api-params.pair { table-layout: fixed; }
   .api-params.pair th:first-child { width: 36%; }
-  .api-params.pair th.res { width: 132px; }
+  .api-params.pair th.res { width: 144px; }
   .api-params.pair td:first-child { overflow-wrap: break-word; }
   /* The settings table: the box narrow, the setting beside it, and its measures sharing the rest, their names
      wrapped over their values. */

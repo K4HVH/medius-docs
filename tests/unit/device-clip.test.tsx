@@ -18,6 +18,7 @@ import {
 
 const mock = vi.hoisted(() => ({
   setClip: (_v: unknown) => {},
+  setTriggers: (_t: unknown[]) => {},
   setImperfect: (_on: boolean) => {},
   setHealth: (_over: Record<string, boolean>) => {},
   setUnreadable: (_on: boolean) => {},
@@ -35,6 +36,8 @@ vi.mock('../../src/app/pages/dashboard/context', async () => {
   const { createSignal } = await import('solid-js');
   const [clip, setClip] = createSignal<unknown>(null);
   mock.setClip = setClip;
+  const [triggers, setTriggers] = createSignal<unknown[]>([]);
+  mock.setTriggers = (entries) => setTriggers(entries);
   const [imperfect, setImperfect] = createSignal(false);
   mock.setImperfect = setImperfect;
   const [unreadable, setUnreadable] = createSignal(false);
@@ -79,6 +82,7 @@ vi.mock('../../src/app/pages/dashboard/context', async () => {
   };
   const values: Record<string, () => unknown> = {
     clip,
+    clipTriggers: triggers,
     moveRide: () => 0,
     imperfect: () => ({ allowed: imperfect(), overCapacity: false, cloneImperfect: false }),
   };
@@ -126,9 +130,12 @@ const status = (over: Record<string, unknown> = {}) => ({
   loop: false,
   retain: false,
   finalized: false,
-  triggers: [],
   packetTriggers: [],
   ...over,
+});
+// F1 going down toggles, and is hidden from the PC.
+const binding = (over: Record<string, unknown> = {}) => ({
+  cls: 1, id: 0x3a, edge: Direction.Positive, action: ClipOp.Toggle, consume: true, oncePerRun: false, level: 0, ...over,
 });
 
 const settle = () => new Promise((r) => setTimeout(r, 20));
@@ -151,6 +158,7 @@ afterEach(() => {
   mock.setImperfect(false);
   mock.setUnreadable(false);
   mock.setHealth({});
+  mock.setTriggers([]);
 });
 
 // The trigger edge radio and the consume checkbox constrain each other, so both are reached the
@@ -179,18 +187,13 @@ describe('DeviceClip trigger edge and consume', () => {
   });
 
   it('opens on the first class in the list, like every other picker', async () => {
-    // The trigger picker opened on Key while Button sat at the top of the class radio, so the
-    // selection did not match the option the list led with.
+    // The trigger picker opened on Key while Button sat at the top of the list, so the selection did
+    // not match the option the list led with.
     mock.setClip(status());
     const { container } = render(() => <DeviceClip />);
-    const classes = [...container.querySelectorAll('[role="radio"]')].filter((b) =>
-      ['Button', 'Key', 'Media', 'Anything'].includes(b.textContent?.trim() ?? ''),
-    ) as HTMLButtonElement[];
-    // The build section has a class radio first, so the trigger picker's is the later set.
-    const trigger = classes.slice(-4);
-    expect(trigger).toHaveLength(4);
-    expect(trigger[0].textContent?.trim()).toBe('Button');
-    expect(on(trigger[0])).toBe(true);
+    const triggers = container.querySelector<HTMLElement>('#clip-triggers')!;
+    expect(shownIn(triggers, 'Class')).toBe('Button');
+    expect(optionsOf(triggers, 'Class')).toEqual(['Button', 'Axis', 'Key', 'Media', 'Bus event', 'Anything']);
   });
 
   it('places no restriction between the edge and consume', async () => {
@@ -213,15 +216,12 @@ describe('DeviceClip trigger edge and consume', () => {
   it('claims the lock in the list only for a binding that can take one', async () => {
     // The box installs it on the press branch only, so saying "locks input" against a release
     // binding would be the readout describing something that never happens.
-    mock.setClip(
-      status({
-        triggers: [
-          { cls: 1, id: 0x3a, edge: Direction.Positive, action: 5, consume: true },
-          { cls: 1, id: 0x3b, edge: Direction.Both, action: 5, consume: true },
-          { cls: 1, id: 0x3c, edge: Direction.Negative, action: 5, consume: true },
-        ],
-      }),
-    );
+    mock.setClip(status());
+    mock.setTriggers([
+      binding({ edge: Direction.Positive }),
+      binding({ id: 0x3b, edge: Direction.Both }),
+      binding({ id: 0x3c, edge: Direction.Negative }),
+    ]);
     const { container } = render(() => <DeviceClip />);
     const chips = [...container.querySelectorAll('.chip__label')].map((e) => e.textContent ?? '');
     const find = (name: string) => chips.find((c) => c.startsWith(name)) ?? '';
@@ -626,7 +626,7 @@ describe('DeviceClip packet triggers', () => {
   it('opens on an input, and swaps the input fields for the packet fields', async () => {
     mock.setClip(status());
     const { container, queryByLabelText } = render(() => <DeviceClip />);
-    expect(on(radio(container, 'Input'))).toBe(true);
+    expect(on(radio(container, 'Control'))).toBe(true);
     expect(hasRadio(container, 'Press')).toBe(true);
     expect(queryByLabelText('Match (hex)')).toBeNull();
     fireEvent.click(radio(container, 'Packet'));
@@ -668,7 +668,7 @@ describe('DeviceClip packet triggers', () => {
   });
 
   it('disables Consume the packet while imperfect clones are off, and says why', async () => {
-    const why = "Consuming a packet needs imperfect clones, on Device's Options tab. Watching one does not.";
+    const why = "Consuming a packet needs imperfect clones, on Device's Options tab.";
     const { container, queryByText } = await mount();
     expect(box(container, 'Consume the packet').disabled).toBe(true);
     expect(queryByText(why)).toBeTruthy();
@@ -935,7 +935,6 @@ describe('DeviceClip packet triggers', () => {
   it('lists both kinds, each packet trigger with its hits and read back in words', async () => {
     mock.setClip(
       status({
-        triggers: [{ cls: 1, id: 0x3a, edge: Direction.Positive, action: ClipOp.Toggle, consume: true }],
         packetTriggers: [
           packet({ hits: 3 }),
           packet({
@@ -954,13 +953,14 @@ describe('DeviceClip packet triggers', () => {
         ],
       }),
     );
+    mock.setTriggers([binding()]);
     const { container, queryByText } = render(() => <DeviceClip />);
     const chipText = [...container.querySelectorAll('.chip__label')].map((e) => e.textContent ?? '');
     expect(chipText).toContain('F1 press -> Toggle (consume)');
     expect(chipText).toContain('Start HID in 2');
     expect(chipText).toContain('Toggle vendor interrupt any');
     expect(chipText).toContain('Stop control 0');
-    expect(queryByText('Inputs (1/8)')).toBeTruthy();
+    expect(queryByText('Controls (1/32)')).toBeTruthy();
     expect(queryByText(/Packets \(3\/8, 4\/112 match\s+bytes\)/)).toBeTruthy();
 
     const rows = [...container.querySelectorAll('[data-packet-trigger]')].map((r) => ({
@@ -1021,10 +1021,10 @@ describe('DeviceClip packet triggers', () => {
   it('clears both kinds with one frame', async () => {
     mock.setClip(
       status({
-        triggers: [{ cls: 1, id: 0x3a, edge: Direction.Positive, action: ClipOp.Toggle, consume: false }],
         packetTriggers: [packet(), packet({ id: 3 })],
       }),
     );
+    mock.setTriggers([binding()]);
     const { container } = render(() => <DeviceClip />);
     fireEvent.click(button(container, 'Clear all'));
     await settle();
@@ -1038,7 +1038,8 @@ describe('DeviceClip packet triggers', () => {
     mock.setClip(status({ packetTriggers: [packet()] }));
     await settle();
     expect(button(container, 'Clear all').disabled).toBe(false);
-    mock.setClip(status({ triggers: [{ cls: 1, id: 0x3a, edge: Direction.Positive, action: ClipOp.Toggle, consume: false }] }));
+    mock.setClip(status());
+    mock.setTriggers([binding()]);
     await settle();
     expect(button(container, 'Clear all').disabled).toBe(false);
   });
@@ -1060,9 +1061,8 @@ describe('DeviceClip packet triggers', () => {
   });
 
   it('says the any-input binding takes the packet triggers with it', async () => {
-    mock.setClip(
-      status({ triggers: [{ cls: 0xff, id: 0xffff, edge: Direction.Both, action: ClipOp.Stop, consume: false }] }),
-    );
+    mock.setClip(status());
+    mock.setTriggers([binding({ cls: 0xff, id: 0xffff, edge: Direction.Both, action: ClipOp.Stop, consume: false })]);
     const { queryByText } = render(() => <DeviceClip />);
     expect(queryByText(/clears every trigger, packet triggers included/)).toBeTruthy();
   });

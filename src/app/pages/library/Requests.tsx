@@ -19,7 +19,8 @@ const Requests: Component = () => {
           <A href="/library/requests#query-rate"><code>query_rate</code></A>,{' '}
           <A href="/library/requests#query-stats"><code>query_stats</code></A>,{' '}
           <A href="/library/requests#query-locks"><code>query_locks</code></A>,{' '}
-          <A href="/library/requests#query-catch"><code>query_catch</code></A>, and{' '}
+          <A href="/library/requests#query-catch"><code>query_catch</code></A>,{' '}
+          <A href="/library/requests#query-clip-triggers"><code>query_clip_triggers</code></A>, and{' '}
           <A href="/library/requests#firmware-info"><code>firmware_info</code></A>, plus{' '}
           <A href="/library/requests#clip-status"><code>query_status</code></A> and{' '}
           <A href="/library/requests#clip-config"><code>query_config</code></A> on the{' '}
@@ -41,8 +42,8 @@ const Requests: Component = () => {
 
 let device = Device::find()?;          // or Device::open("/dev/ttyACM0")?
 let v = device.query_version()?;
-println!("{v}");                       // fw 3.5.1
-println!("proto {}", v.proto_ver);     // proto 11
+println!("{v}");                       // fw 3.6.0
+println!("proto {}", v.proto_ver);     // proto 12
 println!("name {}", v.name);           // Loki`}</code></pre>
 
         <div class="callout callout--info">
@@ -58,10 +59,10 @@ println!("name {}", v.name);           // Loki`}</code></pre>
         <p><span class="api-badge api-badge--responded">Blocks</span></p>
 
         <p>
-          Returns a <A href="/library/types/structs#health"><code>Health</code></A>, eleven booleans from
-          one <code>u16</code> flags word. <code>link_up</code>, <code>mouse_attached</code>, and{' '}
-          <code>clone_configured</code> must all be true for{' '}
-          <A href="/native/injection">injected input</A> to be emitted.
+          Returns a <A href="/library/types/structs#health"><code>Health</code></A>, twelve booleans from
+          one <code>u16</code> flags word. <code>link_up</code>, <code>clone_configured</code>, and one of{' '}
+          <code>mouse_attached</code>, <code>kbd_attached</code> and <code>pad_attached</code> must be
+          true for <A href="/native/injection">injected input</A> to be emitted.
         </p>
 
         <div class="api-response-label">EXAMPLE</div>
@@ -69,7 +70,7 @@ println!("name {}", v.name);           // Loki`}</code></pre>
 
 let device = Device::find()?;
 let h = device.query_health()?;
-if h.link_up && h.mouse_attached && h.clone_configured {
+if h.link_up && h.clone_configured && (h.mouse_attached || h.kbd_attached || h.pad_attached) {
     // chain is live, safe to inject
 } else {
     eprintln!("not ready: {h:?}");
@@ -111,12 +112,14 @@ if d.vid == 0 {
 
         <p>
           Returns a <A href="/library/types/structs#caps"><code>Caps</code></A>: a{' '}
-          <A href="/library/types/structs#mouse-caps"><code>mouse</code></A> half, a{' '}
-          <A href="/library/types/structs#kbd-caps"><code>keyboard</code></A> half, and the per-class
-          change-driven flags. An absent class reads all-zero. <code>has_mouse()</code> and{' '}
-          <code>has_keyboard()</code> say which are bound. An{' '}
-          <A href="/library/inject#inject"><code>inject</code></A> for a usage the clone lacks is
-          dropped with no error, so check here first.
+          <A href="/library/types/structs#mouse-caps"><code>mouse</code></A>, a{' '}
+          <A href="/library/types/structs#kbd-caps"><code>keyboard</code></A> and a{' '}
+          <A href="/library/types/structs#pad-caps"><code>pad</code></A> part, and the per-class
+          change-driven flags. An absent class reads all-zero. <code>has_mouse()</code>,{' '}
+          <code>has_keyboard()</code> and <code>has_pad()</code> say which are bound.
+        </p>
+        <p>
+          A command for a control the clone lacks is dropped with no error, so check here first.
         </p>
 
         <div class="api-response-label">EXAMPLE</div>
@@ -130,6 +133,9 @@ if caps.mouse.has_wheel {
 }
 if caps.has_keyboard() && caps.keyboard.has_consumer {
     device.press(medius::MediaKey::MUTE)?;
+}
+if caps.has_pad() && caps.pad.has_axis(medius::PadAxis::RightX) {
+    device.move_stick(medius::PadStick::Right, 4200, 0)?;
 }`}</code></pre>
       </DocSection>
 
@@ -140,8 +146,8 @@ if caps.has_keyboard() && caps.keyboard.has_consumer {
         <p>
           Returns a <A href="/library/types/structs#rate"><code>Rate</code></A>.{' '}
           <code>native_hz()</code> converts the period to hertz. It returns <code>None</code> while{' '}
-          <code>native_period_us</code> is <code>0</code> (not learned yet). <code>confident</code> is
-          true once the estimator window is full.
+          <code>native_period_us</code> is <code>0</code>: not learned yet, or a device that reports only
+          on change. <code>confident</code> is true once the estimator window is full.
         </p>
 
         <div class="api-response-label">EXAMPLE</div>
@@ -152,6 +158,7 @@ let r = device.query_rate()?;
 match r.native_hz() {
     Some(hz) if r.confident => println!("{hz:.0} Hz"),
     Some(hz)                => println!("{hz:.0} Hz (still settling)"),
+    None if r.change_driven => println!("reports only on change"),
     None                    => println!("rate not learned yet"),
 }`}</code></pre>
       </DocSection>
@@ -164,12 +171,13 @@ match r.native_hz() {
           Returns a <A href="/library/types/structs#stats"><code>Stats</code></A>. Nonzero{' '}
           <code>tx_drops</code> or <code>tx_wedges</code> means native input was lost on the way to the
           PC. Nonzero <code>link_rx_drops</code> or <code>host_rx_drops</code> means it was lost between
-          the box's two chips.
+          the box's two chips. <code>audio_in_drops</code> and <code>audio_out_drops</code> count audio
+          packets lost from and to the real device.
         </p>
         <p>
           <code>relay_drops</code> counts relayed traffic and commands that went no further (none of it
           native input). The narrowed counters saturate instead of wrapping. <code>link_rx_drops</code>,{' '}
-          <code>host_rx_drops</code> and <code>relay_drops</code> are full width. <code>session</code>{' '}
+          <code>host_rx_drops</code>, <code>relay_drops</code> and the audio pair are full width. <code>session</code>{' '}
           moves each time the box releases some or all of what a host set. The library watches it for <A href="/library/lifecycle#restart">session recovery</A>.
         </p>
 
@@ -191,7 +199,7 @@ if s.relay_drops > 0 {
 }`}</code></pre>
       </DocSection>
 
-      <DocSection id="query-locks" title="query_locks" caption="Active input scales">
+      <DocSection id="query-locks" title="query_locks" caption="Active scales">
         <pre class="api-signature">fn query_locks(&self) -&gt; Result&lt;Locks&gt;</pre>
         <p><span class="api-badge api-badge--responded">Blocks</span></p>
 
@@ -200,8 +208,8 @@ if s.relay_drops > 0 {
           <A href="/library/lock#scale"><code>scale</code></A> currently weighs.{' '}
           <code>scale_of(target, direction)</code> reads the percentage in effect, and{' '}
           <code>is_locked(target, direction)</code> reports a full block.{' '}
-          <A href="/library/types/structs#locks">Locks</A> lists what a blanket, a media usage, and a
-          vector-mode relative direction report.
+          <A href="/library/types/structs#locks">Locks</A> lists what a blanket and a vector-mode
+          relative direction report.
         </p>
 
         <div class="api-response-label">EXAMPLE</div>
@@ -231,7 +239,8 @@ println!("opposing the injection at {}%", locks.scale_of(Axis::X, Direction::Aga
           <A href="/library/catch#catch-events"><code>catch_events</code></A> gets no reply. To confirm
           each filter was accepted, compare the entries (the{' '}
           <code>class / id / direction / capture</code> the box accepted) with the{' '}
-          <A href="/library/types/structs#catch-filter">filters</A> sent.
+          <A href="/library/types/structs#catch-filter">filters</A> sent. A filter on one usage
+          reads back as its whole class.
         </p>
         <p>
           A missing filter was refused. <code>table_full</code> says whether the cause was a full
@@ -301,8 +310,9 @@ println!("{} free, {} played", s.free, s.played);`}</code></pre>
           the same <A href="/native/commands/requests#clip"><code>QUERY(CLIP)</code></A> frame as{' '}
           <A href="/library/requests#clip-status"><code>query_status</code></A>. Returns a{' '}
           <A href="/library/types/structs#clip-settings"><code>ClipSettings</code></A>: auto-lock, loop,
-          retain, ride, the finalized flag, and both <A href="/library/clip#triggers">trigger</A> sets
-          (each packet trigger with its <code>hits</code>). Every setting round-trips.
+          retain, ride, the finalized flag, and the{' '}
+          <A href="/library/clip#packet-triggers">packet triggers</A>, each with its <code>hits</code>.
+          Every setting round-trips.
         </p>
 
         <div class="api-response-label">EXAMPLE</div>
@@ -310,8 +320,26 @@ println!("{} free, {} played", s.free, s.played);`}</code></pre>
 
 let device = Device::find()?;
 let cfg = device.clip().query_config()?;
-println!("{} input triggers, {} packet triggers, loop={}",
-    cfg.triggers.len(), cfg.packet_triggers.len(), cfg.loop_);`}</code></pre>
+println!("{} packet triggers, loop={}", cfg.packet_triggers.len(), cfg.loop_);`}</code></pre>
+      </DocSection>
+
+      <DocSection id="query-clip-triggers" title="query_clip_triggers" caption="Control triggers the box holds">
+        <pre class="api-signature">fn query_clip_triggers(&self) -&gt; Result&lt;Vec&lt;ClipTrigger&gt;&gt;</pre>
+        <p><span class="api-badge api-badge--responded">Blocks</span></p>
+
+        <p>
+          Returns each <A href="/library/types/structs#clip-trigger"><code>ClipTrigger</code></A> the box
+          holds, in the order they were bound (backs{' '}
+          <A href="/native/commands/requests#clip-triggers"><code>QUERY(CLIP_TRIGGERS)</code></A>).
+        </p>
+
+        <div class="api-response-label">EXAMPLE</div>
+        <pre><code class="language-rust">{`use medius::Device;
+
+let device = Device::find()?;
+for t in device.query_clip_triggers()? {
+    println!("{:?} {:?}, level {} -> {:?}", t.on, t.edge, t.level, t.action);
+}`}</code></pre>
       </DocSection>
 
       <DocSection id="firmware-info" title="firmware_info" caption="Both chips' versions, slots, staged images">
@@ -345,10 +373,15 @@ match fw.host {
         <pre class="api-signature">async fn query_stats(&self) -&gt; Result&lt;Stats&gt;</pre>
         <pre class="api-signature">async fn query_locks(&self) -&gt; Result&lt;Locks&gt;</pre>
         <pre class="api-signature">async fn query_catch(&self) -&gt; Result&lt;CatchState&gt;</pre>
+        <pre class="api-signature">async fn query_clip_triggers(&self) -&gt; Result&lt;Vec&lt;ClipTrigger&gt;&gt;</pre>
         <pre class="api-signature">async fn query_imperfect(&self) -&gt; Result&lt;ImperfectStatus&gt;</pre>
         <pre class="api-signature">async fn query_movement_riding(&self) -&gt; Result&lt;Option&lt;Duration&gt;&gt;</pre>
         <pre class="api-signature">async fn query_bearing(&self) -&gt; Result&lt;Bearing&gt;</pre>
         <pre class="api-signature">async fn query_emit_pace(&self) -&gt; Result&lt;EmitPaceStatus&gt;</pre>
+        <pre class="api-signature">async fn query_render(&self) -&gt; Result&lt;RenderStatus&gt;</pre>
+        <pre class="api-signature">async fn query_spread(&self) -&gt; Result&lt;SpreadStatus&gt;</pre>
+        <pre class="api-signature">async fn query_exact_polling(&self) -&gt; Result&lt;bool&gt;</pre>
+        <pre class="api-signature">async fn query_transforms(&self) -&gt; Result&lt;Transforms&gt;</pre>
         <pre class="api-signature">async fn query_status(&self) -&gt; Result&lt;ClipStatus&gt;</pre>
         <pre class="api-signature">async fn query_config(&self) -&gt; Result&lt;ClipSettings&gt;</pre>
         <pre class="api-signature">async fn firmware_info(&self) -&gt; Result&lt;FirmwareInfo&gt;</pre>
@@ -359,7 +392,7 @@ match fw.host {
         <p>
           With the <code>async</code> feature, <code>Device::into_async()</code> yields an{' '}
           <A href="/library/features/async"><code>AsyncDevice</code></A> whose queries are futures.
-          Other methods stay synchronous. Any executor drives them (no tokio needed), such as{' '}
+          Any executor drives them (no tokio needed), such as{' '}
           <a
             href="https://docs.rs/futures/latest/futures/executor/fn.block_on.html"
             target="_blank"

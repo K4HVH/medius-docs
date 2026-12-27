@@ -13,12 +13,12 @@ device = "still-mouse"
 section = "link-one-write"
 order = 2
 kind = "measure"
-label = "Counts arriving from one write of moves, text"
+label = "Counts arriving, text"
 key = "Moves in the write"
 unit = "counts"
 better = "higher"
 layer = "evdev"
-n = "One write per row in each of 3 runs (1 on stock)"
+n = "One write per row"
 commands = { stock = "km.move", medius = "MOVE" }
 
 [[tables.rows]]

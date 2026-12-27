@@ -2,24 +2,27 @@ import type { Component } from 'solid-js';
 import { A } from '@solidjs/router';
 import { PageHeader } from '../../shell/PageHeader';
 import { DocSection } from '../../shell/DocSection';
+import { Anchor } from '../../shell/Anchor';
 
 const Injection: Component = () => {
   return (
     <>
       <PageHeader>
         <p>
-          A device is a set of <em>fields</em>, each an <em>Axis</em> (relative motion: X, Y, wheel)
-          or a <em>Usage</em> (a momentary button, key, or media control).
+          A device is a set of <em>fields</em>, each an <em>Axis</em> (relative motion: X, Y, wheel),
+          a <em>Usage</em> (a momentary button, key, finger, or media control), a <em>Value</em> (a
+          stick, trigger, or sensor), or an <em>Output</em> (a motor or a light).
         </p>
         <div class="table-scroll">
           <table class="api-params">
             <thead>
-              <tr><th>Device</th><th>Axes (<A href="/native/commands/move#move"><code>MOVE</code></A>)</th><th>Momentary (<A href="/native/commands/inject#inject"><code>INJECT</code></A>)</th></tr>
+              <tr><th>Device</th><th>Axes, values (<A href="/native/commands/move"><code>MOVE</code></A>)</th><th>Momentary (<A href="/native/commands/inject#inject"><code>INJECT</code></A>)</th><th>Outputs (<A href="/native/commands/output"><code>OUTPUT</code></A>)</th></tr>
             </thead>
             <tbody>
-              <tr><td>mouse</td><td>cursor X/Y, wheel</td><td>buttons</td></tr>
-              <tr><td>keyboard</td><td>none</td><td>keys, modifiers</td></tr>
-              <tr><td>media</td><td>none</td><td>volume, play/pause, ...</td></tr>
+              <tr><td>mouse</td><td>cursor X/Y, wheel</td><td>buttons</td><td>none</td></tr>
+              <tr><td>keyboard</td><td>none</td><td>keys, modifiers</td><td>lights</td></tr>
+              <tr><td>media</td><td>none</td><td>volume, play/pause, ...</td><td>none</td></tr>
+              <tr><td>controller</td><td>sticks, triggers, gyro, accelerometer, finger positions</td><td>buttons, touchpad fingers</td><td>motors, trigger effects, lights</td></tr>
             </tbody>
           </table>
         </div>
@@ -36,17 +39,25 @@ const Injection: Component = () => {
             </thead>
             <tbody>
               <tr><td>a <code>MOVE</code> while the mouse moves</td><td>The sum of both.</td></tr>
+              <tr><td>a <code>MOVE</code> on a stick that's already tilted</td><td>The sum of both, clamped to the stick's range.</td></tr>
               <tr><td>an <code>INJECT</code> press with nothing held on the real device</td><td>The injected press.</td></tr>
               <tr><td>nothing</td><td>Native input only.</td></tr>
             </tbody>
           </table>
         </div>
+        <p>
+          An <code>OUTPUT</code> goes the other way, to the real device, and replaces what the PC wrote.
+        </p>
         <div class="callout callout--info">
           <p>
             <A href="/native/commands/inject#inject"><code>INJECT</code></A>,{' '}
-            <A href="/native/commands/lock#lock"><code>LOCK</code></A>, and{' '}
-            <A href="/native/commands/catch#catch"><code>CATCH</code></A> share the Axis and Usage
-            vocabulary: one <code>(class, id)</code> works across all three.
+            <A href="/native/commands/output#output"><code>OUTPUT</code></A>,{' '}
+            <A href="/native/commands/lock#lock"><code>LOCK</code></A>,{' '}
+            <A href="/native/commands/catch#catch"><code>CATCH</code></A>, and{' '}
+            <A href="/native/commands/transform#transform"><code>TRANSFORM</code></A> name a
+            control by the same <A href="/native/commands/usage"><code>(class, id)</code></A>. <code>INJECT</code>{' '}
+            takes buttons, keys, media and fingers, <code>OUTPUT</code> takes motors, trigger effects and lights,
+            and the rest take every class.
           </p>
         </div>
       </PageHeader>
@@ -82,12 +93,12 @@ const Injection: Component = () => {
             </tbody>
           </table>
         </div>
-        <p>A lost <code>MOVE</code> frame costs one millisecond of motion.</p>
+        <p>A lost <code>MOVE</code> frame costs one millisecond of motion, or leaves a stick where the last one put it.</p>
       </DocSection>
 
-      <DocSection id="state" title="Tracked state" caption="Pending motion and held usages">
+      <DocSection id="state" title="Tracked state" caption="Pending motion, held usages, values and outputs">
         <p>
-          Pending values the box carries between reports, separate from native input.
+          Pending state the box carries between reports, separate from native input.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -118,9 +129,23 @@ const Injection: Component = () => {
               <tr>
                 <td>usage override</td>
                 <td>
-                  Per usage (button, key, or media): forced active, forced inactive, or left native.
+                  Per usage (button, key, media, or finger): forced active, forced inactive, or left native.
                   Set by <A href="/native/commands/inject#inject"><code>INJECT</code></A> actions:
                   press forces active, force-release forces inactive, soft-release clears both.
+                </td>
+              </tr>
+              <tr>
+                <td>value</td>
+                <td>
+                  The last <A href="/native/commands/move#stick"><code>MOVE</code></A> for each stick,
+                  trigger, sensor and finger, held until the next one.
+                </td>
+              </tr>
+              <tr>
+                <td>output</td>
+                <td>
+                  The last <A href="/native/commands/output#output"><code>OUTPUT</code></A> for each motor,
+                  trigger effect and light, held until it's released.
                 </td>
               </tr>
             </tbody>
@@ -141,8 +166,12 @@ const Injection: Component = () => {
             </thead>
             <tbody>
               <tr>
-                <td>the mouse reported</td>
+                <td>a mouse reported</td>
                 <td>Native motion plus the drained accumulator. Buttons combine native state and overrides.</td>
+              </tr>
+              <tr>
+                <td>a keyboard or controller reported</td>
+                <td>The native report, with injected input merged in.</td>
               </tr>
               <tr>
                 <td>the mouse was still, with motion pending</td>
@@ -152,55 +181,69 @@ const Injection: Component = () => {
                 <td>an <A href="/native/commands/inject#inject"><code>INJECT</code></A> or <A href="/native/commands/admin#reset"><code>RESET</code></A> changed a usage</td>
                 <td>One report with the new state.</td>
               </tr>
+              <tr>
+                <td>a <A href="/native/commands/move"><code>MOVE</code></A> changed a held value</td>
+                <td>Native reports carry it, <A href="/native/commands/option#spread">spread</A> across the command interval by default. If the real device reports only on change, the box emits the reports.</td>
+              </tr>
+              <tr>
+                <td>nothing changed, and the real device is silent</td>
+                <td>Nothing. A held usage is one report, the edge, until it changes.</td>
+              </tr>
+              <tr>
+                <td>the game PC has the clone suspended</td>
+                <td>An injection wakes the PC if the PC armed remote wakeup, counted in <A href="/native/commands/requests#stats"><code>wakeups</code></A>.</td>
+              </tr>
             </tbody>
           </table>
         </div>
         <p>
-          Otherwise the box emits nothing. A held usage is a single report (the edge), then
-          silence until it changes.
+          <A href="/native/commands/option#emit"><code>OPTION(EMIT)</code></A> paces the reports the box
+          makes while the mouse is still, by default at the learnt native report rate.{' '}
+          <A href="/native/commands/option#render"><code>OPTION(RENDER)</code></A>, on by default, shapes
+          motion through a live per-device model.
         </p>
+        <div class="api-response-label">ORDER</div>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>A report from the box is waiting, and</th><th>The next poll takes</th></tr></thead>
+            <tbody>
+              <tr><td>no native report can be ready for the poll</td><td>The box's report, so no native report moves to a later poll.</td></tr>
+              <tr><td>a native report arrives first</td><td>The native report, carrying the box's motion and button changes.</td></tr>
+              <tr><td>that native report already carries injected motion</td><td>The native report. The box's report takes a <A href="/native/injection#separate-poll">separate poll</A>, so two injections don't share one report.</td></tr>
+              <tr><td>two of the box's reports are already waiting</td><td>The native report, carrying both.</td></tr>
+              <tr><td>the box's report spans several packets</td><td>The box's report, once the real device has been still for 12 ms.</td></tr>
+              <tr><td>native reports arrive under another report ID on the endpoint</td><td>Theirs for ≤2 polls. While they fill every poll, the box's report takes the next one and they keep 2 polls in 3.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <Anchor id="separate-poll" label="SEPARATE POLL">
+          <p>
+            The box's report takes a separate poll when all of these hold. Otherwise the native report
+            carries it.
+          </p>
+          <ul>
+            <li>The real device reports less often than every poll.</li>
+            <li>No other report ID has reported in the last 12 ms.</li>
+            <li>The report fits one packet.</li>
+            <li>The box's report matches the native one in everything but motion.</li>
+          </ul>
+        </Anchor>
+        <div class="api-response-label">WAITING CHANGES</div>
         <p>
-          The box emits its report on the first poll no native report can be ready for, so no native
-          report moves to a later poll. If a native report reaches the box first, it carries the box's
-          motion and button changes.
+          A change waits until the PC collects the report carrying the previous one, so a press and its
+          release never cancel and changes arrive in the order sent. Past these limits the oldest change
+          goes ahead of the report it waits for, and order and final state still hold.
         </p>
-        <p>
-          If that native report already carries injected motion, it goes first instead. The box's
-          report then takes a separate poll, so two injections don't share one report.
-        </p>
-        <p>
-          The separate poll needs the real device to leave polls free (it reports less often than every
-          poll, no other report ID has reported in the last 12 ms, and the report fits one packet). The
-          box's waiting report must also match the native one in everything but motion. If two of the
-          box's reports are already waiting, the native report carries them.
-        </p>
-        <p>
-          A multi-packet report from the box is emitted once the real device has been still for 12 ms.
-        </p>
-        <p>
-          Native reports under another report ID on the same endpoint go ahead of the box's report
-          for ≤2 polls. While they fill every poll, the box's report takes the next poll, and they keep
-          2 polls in 3.
-        </p>
-        <p>
-          A change waits until the PC collects the report carrying the previous changes. A press and
-          its release never cancel, and changes arrive in the order sent.
-        </p>
-        <p>
-          Up to 160 key changes wait (80 characters sent at once, 2 changes each; a capital typed with
-          Shift takes 4), and 16 button or media changes. Past that, the oldest change goes ahead of
-          the report it waits for. Order and final state still hold.
-        </p>
-        <p>
-          While the game PC has the clone suspended, an injection wakes the PC if the PC armed remote
-          wakeup. <A href="/native/commands/requests#stats"><code>wakeups</code></A> counts each wake.
-        </p>
-        <p>
-          <A href="/native/commands/option#emit"><code>OPTION(EMIT)</code></A> paces the middle row
-          (mouse still, motion pending). Default: the learnt native report rate.{' '}
-          <A href="/native/commands/option#render"><code>OPTION(RENDER)</code></A> (on by default)
-          shapes motion through a live per-device model. It can render native motion too.
-        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Changes</th><th>Limit</th></tr></thead>
+            <tbody>
+              <tr><td>keys</td><td>160: 80 characters at 2 changes each, or 4 for a capital typed with Shift</td></tr>
+              <tr><td>controller buttons and fingers</td><td>160</td></tr>
+              <tr><td>mouse buttons and media</td><td>16</td></tr>
+            </tbody>
+          </table>
+        </div>
       </DocSection>
 
       <DocSection id="safety" title="Safety" caption="Injected state never sticks">
@@ -209,7 +252,7 @@ const Injection: Component = () => {
           injected hold and masks a native press.
         </p>
         <p>
-          The box clears all injection (every override and pending move) and returns to passthrough
+          The box clears all injection (every override, value, output and pending move) and returns to passthrough
           on any of these:
         </p>
         <div class="table-scroll">
@@ -220,15 +263,15 @@ const Injection: Component = () => {
             <tbody>
               <tr>
                 <td>silence timeout</td>
-                <td>No valid frame within the timeout (default <code>1000 ms</code>). If a program crashes holding a button, the button releases a second later.</td>
+                <td>No valid frame for <code>1000 ms</code>. If a program crashes holding a button, the button releases a second later.</td>
               </tr>
               <tr>
                 <td>link drop</td>
                 <td>The host-chip link drops.</td>
               </tr>
               <tr>
-                <td>mouse unplugged</td>
-                <td>The mouse detaches.</td>
+                <td>device unplugged</td>
+                <td>The real device detaches. A controller that leaves its dongle clears the injection on it alone.</td>
               </tr>
               <tr>
                 <td>re-clone</td>

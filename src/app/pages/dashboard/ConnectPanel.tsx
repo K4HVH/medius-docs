@@ -8,8 +8,8 @@ import { NEW_BOX, useBoxes, useDashboard } from './context';
 import { WiringPorts } from './PortDiagram';
 
 // Shared by every page that gates on these two conditions.
-export const BAD_BROWSER = "This browser can't talk to your box. Open this page in Chrome.";
-export const BAD_CONTEXT = "This page isn't secure. Open it again from the link you were given.";
+export const BAD_BROWSER = "This browser can't talk to your box. Open this page in Chrome or Edge on a computer.";
+export const BAD_CONTEXT = "This page isn't secure. Open medius.k4tech.net/dashboard instead.";
 
 // Why a port a page tried didn't connect as a box, in the connect card's words where the card has them.
 const NOT_CONNECTED: Partial<Record<ConnectVerdict['kind'], (at: string) => string>> = {
@@ -22,7 +22,7 @@ const NOT_CONNECTED: Partial<Record<ConnectVerdict['kind'], (at: string) => stri
   flashing: () => 'Wait for the flash to finish.',
   unreadable: (at) => `This computer can't read from the box${at}. Unplug USB2 and plug it back in.`,
   'needs-click': () => 'The browser needs one more click before it asks.',
-  other: (at) => `That didn't work${at && ` on the port${at}`}. Unplug everything and plug it back in.`,
+  other: (at) => `Couldn't connect${at && ` on the port${at}`}. Unplug the box's cables and plug them back in.`,
 };
 
 // The failed port's USB IDs in brackets, for a verdict from a port the user picked: ` (1a86:55d3)` or ` (no USB IDs)`.
@@ -189,10 +189,10 @@ export const ConnectView = (props: ConnectViewProps) => {
             return (
               <>
                 <div class="callout callout--danger" role="alert">
-                  <Show when={ver} fallback="This box is too old to update from here.">
+                  <Show when={ver} fallback="This box's firmware is too old to update from here.">
                     {(x) => <>This box runs v{versionString(x())}, too old to update from here.</>}
                   </Show>{' '}
-                  Set it up once over USB; after that it updates in one click.
+                  Set it up once with the installer. After that it updates in one click.
                 </div>
                 <div class="acts">
                   <Button variant="primary" onClick={setup}>

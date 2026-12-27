@@ -21,7 +21,7 @@ device = "sim:x-big"
 section = "input-lock-leak"
 order = 1
 kind = "outcome"
-label = "Native input reaching the PC"
+label = "Native input while locked"
 key = "Lock"
 outcomes = ["None", "Some"]
 
@@ -65,12 +65,12 @@ ptr = "/outcomes/input-leak-left-inject-y"
 section = "input-lock-leak"
 order = 7
 kind = "measure"
-label = "Injected counts arriving while a lock is held"
+label = "Injected counts while locked"
 key = "Lock and injection"
 unit = "counts"
 better = "higher"
 layer = "evdev"
-n = "10 s of injection per row, 3 runs"
+n = "10 s of injection per row"
 commands = { stock = "km.move", medius = "MOVE" }
 
 [[tables.rows]]

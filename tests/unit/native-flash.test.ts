@@ -41,7 +41,7 @@ describe('a ROM flash that fails', () => {
     }
     const f = createRoot(() => createNativeFlash());
     await f.flash(port, image, 'factory', { page: 'setup', chip: 'host', source: 'release' });
-    expect(f.error()).toBe("The chip stopped answering. The mouse-side chip may not start until it's flashed again. Replug it with the button held, then try again.");
+    expect(f.error()).toBe("The chip stopped answering. The USB3 chip may not start until it's flashed again. Replug it with the button held, then try again.");
   });
 
   it('before anything was written, says only what to do', async () => {

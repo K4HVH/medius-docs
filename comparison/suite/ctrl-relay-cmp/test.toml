@@ -13,11 +13,11 @@ device = "sim:fresh_mouse"
 section = "devices-control-relay"
 order = 1
 kind = "measure"
-label = "Endpoint 0 requests given the native reply"
+label = "Native replies, endpoint 0"
 key = "Request"
 unit = "requests"
 better = "higher"
-n = "47 requests a run, 3 runs"
+n = "47 requests"
 
 [[tables.rows]]
 id = "devices-relay-ep0-reads"
@@ -101,11 +101,11 @@ of = 2
 section = "devices-control-relay"
 order = 2
 kind = "measure"
-label = "Second control endpoint requests given the native reply"
+label = "Native replies, second endpoint"
 key = "Request"
 unit = "requests"
 better = "higher"
-n = "49 requests a run, 3 runs"
+n = "49 requests"
 
 [[tables.rows]]
 id = "devices-relay-ep2-reads"

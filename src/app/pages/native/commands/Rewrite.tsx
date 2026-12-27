@@ -300,7 +300,7 @@ const Rewrite: Component = () => {
             </thead>
             <tbody>
               <tr><td><A href="/native/commands/clip#packet-triggers">packet triggers</A></td><td>A packet can fire a trigger and then match a rule. A report a trigger consumes reaches no rule and counts no hit.</td></tr>
-              <tr><td><code>HID_IN</code></td><td>Buttons, keys, media and a secondary mouse's report are read from the rewritten bytes by <A href="/native/commands/lock"><code>LOCK</code></A>, <A href="/native/commands/transform#order"><code>TRANSFORM</code></A> and injection. A <code>DROP</code> removes the native report. Injection still emits on the frame clock.</td></tr>
+              <tr><td><code>HID_IN</code></td><td>Buttons, keys, media, and a secondary mouse's or a controller's report are read from the rewritten bytes by <A href="/native/commands/lock"><code>LOCK</code></A>, <A href="/native/commands/transform#order"><code>TRANSFORM</code></A> and injection. A <code>DROP</code> removes the native report. Injection still emits on the frame clock.</td></tr>
               <tr><td><code>EMIT</code></td><td>Acts last, on native, injected and rendered reports and a clip's entries. A rewritten report with no change from the last one emitted is suppressed, unless the real device reports every poll.</td></tr>
               <tr><td><A href="/native/commands/raw"><code>RAW</code></A></td><td>Goes straight to the endpoint, past every rule and trigger, as a clip's <A href="/native/commands/clip#items">raw items</A> do.</td></tr>
               <tr><td><A href="/native/commands/transfer"><code>TRANSFER</code></A></td><td>Runs on dedicated messages to the real device, past every rule.</td></tr>
@@ -309,7 +309,7 @@ const Rewrite: Component = () => {
         </div>
         <div class="callout callout--warning">
           <p>
-            The host chip weighs the bound mouse's relative axes from the report as it arrived.
+            The host chip <A href="/native/commands/lock#scale">weighs</A> the bound mouse's relative axes from the report as it arrived.
             Whenever a scale, injection or rendering changes them, the host chip's values replace a{' '}
             <code>HID_IN</code> rewrite of those bytes. Rewrite motion at <code>EMIT</code>.
           </p>

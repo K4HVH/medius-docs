@@ -25,9 +25,8 @@ const Flashing: Component = () => {
           </p>
           <p>
             An app image alone keeps the chip's existing layout. A one-slot chip replies{' '}
-            <code>NOSLOT</code> to <A href="/native/commands/update"><code>UPDATE</code></A>. The two
-            slots are a partition-table change, so each chip needs one flash from this page, once in
-            the box's life.
+            <code>NOSLOT</code> to <A href="/native/commands/update"><code>UPDATE</code></A>. The
+            partition table sets the two slots, so a one-slot chip needs one full flash from this page.
           </p>
         </div>
       </PageHeader>
@@ -51,7 +50,7 @@ const Flashing: Component = () => {
               <tr>
                 <td><A href="/native/architecture">Host chip</A></td>
                 <td><code>target = 1</code></td>
-                <td><code>USB3</code>. The device chip relays the reboot over the inter-chip link.</td>
+                <td><code>USB3</code>, with <A href="/native/hardware"><code>USB1</code> unplugged from that computer</A>. The device chip relays the reboot over the inter-chip link.</td>
               </tr>
             </tbody>
           </table>
@@ -60,8 +59,7 @@ const Flashing: Component = () => {
 
       <DocSection id="version" title="Version scheme" caption="major.minor.patch">
         <p>
-          Both chips carry the same firmware version, stamped into their app descriptors from one
-          source. Binary and tag can't drift.
+          Each release stamps one version, the same as its tag, into both chips' app descriptors.
         </p>
         <p>
           The <A href="/native/connection#handshake">protocol version</A> is a separate byte that a
@@ -76,15 +74,16 @@ const Flashing: Component = () => {
           <code>DTR</code>/<code>RTS</code> aren't wired to reset on this board.
         </p>
         <p>
-          After a download reboot the port stays in the ROM bootloader (plain ASCII the{' '}
-          <A href="/native/frame">frame decoder</A> ignores) until flashing finishes or the
-          box is power-cycled. Persisted per-box data survives an app reflash.
+          After a download reboot the chip stays in the ROM bootloader until flashing finishes or the
+          box is power-cycled. The bootloader prints plain ASCII, which the{' '}
+          <A href="/native/frame">frame decoder</A> ignores. The box's stored settings survive an app
+          flash.
         </p>
         <div class="callout callout--warning">
           <p>
             <A href="/native/commands/admin#reboot"><code>REBOOT</code></A> needs working firmware
-            to receive the frame. For a chip with no firmware or a bad image, hold its BOOT button
-            while resetting or powering on the box.
+            to receive the frame. For a chip with no firmware or a bad image, unplug every cable, then
+            hold the button next to the chip's port while plugging that port in.
           </p>
         </div>
         <div class="callout callout--info">

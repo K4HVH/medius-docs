@@ -44,7 +44,9 @@ const Admin: Component = () => {
         <p>
           Releases all PC-owned state in one frame: both{' '}
           <A href="/native/injection#state">accumulators</A>, every{' '}
-          <A href="/native/commands/inject"><code>INJECT</code></A> override, every{' '}
+          <A href="/native/commands/inject"><code>INJECT</code></A> override, every value{' '}
+          <A href="/native/commands/move"><code>MOVE</code></A> or{' '}
+          <A href="/native/commands/output"><code>OUTPUT</code></A> holds, every{' '}
           <A href="/native/commands/lock"><code>LOCK</code></A> scale and the{' '}
           <A href="/native/commands/lock#bearing">bearing</A>, the{' '}
           <A href="/native/commands/catch"><code>CATCH</code></A> subscription table, the{' '}
@@ -130,8 +132,8 @@ const Admin: Component = () => {
         </div>
         <div class="api-response-label">EFFECT</div>
         <p>
-          Reboot-to-run (<code>2</code> or <code>3</code>) is the board's only software cold-reboot.
-          DTR/RTS auto-reset isn't wired. No reply. Library binding:{' '}
+          Reboot-to-run (<code>2</code> or <code>3</code>) is the board's only software cold-reboot:{' '}
+          <A href="/native/transport#usb-identity">DTR and RTS</A> don't reset it. No reply. Library binding:{' '}
           <A href="/library/admin#reboot"><code>reboot</code></A>.
         </p>
         <div class="api-response-label">EXAMPLE</div>
@@ -184,15 +186,9 @@ const Admin: Component = () => {
         </div>
         <div class="api-response-label">EFFECT</div>
         <p>
-          Sent once a control PC has sent a frame since boot, and a connecting host gets the kept lines
-          below first, oldest first. The box's other outbound frames are{' '}
-          <A href="/native/commands/requests#resp"><code>RESP</code></A>,{' '}
-          <A href="/native/commands/transfer#transfer-resp"><code>TRANSFER_RESP</code></A>,{' '}
-          <A href="/native/commands/update#resp"><code>UPDATE_RESP</code></A>, and the catch events{' '}
-          <A href="/native/commands/catch#motion-event"><code>MOTION_EVENT</code></A>,{' '}
-          <A href="/native/commands/catch#usage-event"><code>USAGE_EVENT</code></A> and{' '}
-          <A href="/native/commands/catch#traffic-event"><code>TRAFFIC_EVENT</code></A>. Library
-          binding: <A href="/library/diagnostics#logs"><code>logs</code></A>.
+          The box sends no <code>LOG</code> until a control PC has sent a frame since boot. A connecting
+          host gets the kept lines below first. Library binding:{' '}
+          <A href="/library/diagnostics#logs"><code>logs</code></A>.
         </p>
         <div class="api-response-label">KEPT LINES</div>
         <div class="table-scroll">

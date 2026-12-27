@@ -3,6 +3,7 @@ import { A } from '@solidjs/router';
 import { PageHeader } from '../../../shell/PageHeader';
 import { DocSection } from '../../../shell/DocSection';
 import { ByteStrip } from '../../../shell/ByteStrip';
+import { Anchor } from '../../../shell/Anchor';
 
 const Clip: Component = () => {
   return (
@@ -11,27 +12,41 @@ const Clip: Component = () => {
         <p>
           A clip is a ring of per-frame entries on the box. The box drains one entry per native frame
           into the same <A href="/native/injection#state">injection state</A> that{' '}
-          <A href="/native/commands/inject"><code>INJECT</code></A> and{' '}
-          <A href="/native/commands/move"><code>MOVE</code></A> feed.
+          <A href="/native/commands/inject"><code>INJECT</code></A>,{' '}
+          <A href="/native/commands/move"><code>MOVE</code></A> and{' '}
+          <A href="/native/commands/output"><code>OUTPUT</code></A> feed.
         </p>
         <p>
           Playback is box-clocked, independent of host send timing.
         </p>
         <p>
           Like <A href="/native/commands/inject"><code>INJECT</code></A>, a clip is field-generic and{' '}
-          <A href="/native/injection#state">additive</A>. One clip mixes mouse motion, buttons,
-          keyboard and media, each routed to the matching interface, at{' '}
-          <A href="/native/commands/option#emit">the emit rate</A>.
+          <A href="/native/injection#state">additive</A>. One clip mixes motion, buttons, keys,
+          media, sticks, triggers, motors and lights, each routed to the matching interface.
         </p>
-        <p>
-          A clip plays on any clone. One tick is the cloned mouse's native frame. With no mouse, a
-          tick is the rate <A href="/native/commands/option#emit"><code>OPTION(EMIT)</code></A>{' '}
-          fixes, or 1&nbsp;ms if it fixes none. A field for a class with no interface on the clone is
-          discarded.
-        </p>
+        <Anchor id="tick" label="TICK">
+          <p>
+            A clip plays on any clone. A field for a control the clone lacks is discarded.
+          </p>
+          <div class="table-scroll">
+            <table class="api-params">
+              <thead>
+                <tr><th>Clone</th><th>One tick</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Mouse</td><td>The mouse's native frame</td></tr>
+                <tr><td>Controller</td><td>The controller's report interval</td></tr>
+                <tr><td>Mouse or keyboard that is also a controller</td><td>As a controller, from the first tick of each pass with a controller field or raw report</td></tr>
+                <tr><td>Neither</td><td>The rate <A href="/native/commands/option#emit"><code>OPTION(EMIT)</code></A> fixes, or 1&nbsp;ms if it fixes none</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </Anchor>
         <p>
           <A href="/native/commands/requests#clip"><code>QUERY(CLIP)</code></A> reads back ring depth,
-          playback state, and settings.
+          playback state, and settings, and{' '}
+          <A href="/native/commands/requests#clip-triggers"><code>QUERY(CLIP_TRIGGERS)</code></A> the
+          bindings.
         </p>
         <div class="api-response-label">MODES</div>
         <p>
@@ -68,6 +83,8 @@ const Clip: Component = () => {
       |  CLIP_CTRL START      |  injection state --> mouse    report    |
       | --------------------> |                  --> keyboard report    |
       |                       |                  --> media    report    |
+      |                       |                  --> controller report  |
+      |                       |                  --> motors and lights  |
       |  QUERY(CLIP)          |                                         |
       | --------------------> |  ring depth + state + settings          |
       | <-------------------- |                                         |
@@ -80,7 +97,7 @@ const Clip: Component = () => {
             <tr><td><code>0x12</code></td><td><A href="/native/commands/clip#append"><code>CLIP_APPEND</code></A></td><td>PC→box</td><td>append a batch of entries to the ring</td></tr>
             <tr><td><code>0x13</code></td><td><A href="/native/commands/clip#ctrl"><code>CLIP_CTRL</code></A></td><td>PC→box</td><td>drive the playback engine (start, stop, pause, ...)</td></tr>
             <tr><td><code>0x14</code></td><td><A href="/native/commands/clip#set"><code>CLIP_SET</code></A></td><td>PC→box</td><td>set a clip setting (auto-lock, loop, retain, ride)</td></tr>
-            <tr><td><code>0x15</code></td><td><A href="/native/commands/clip#trigger"><code>CLIP_TRIGGER</code></A></td><td>PC→box</td><td>bind a native edge or a matched packet to an engine verb</td></tr>
+            <tr><td><code>0x15</code></td><td><A href="/native/commands/clip#trigger"><code>CLIP_TRIGGER</code></A></td><td>PC→box</td><td>bind a control, a bus event or a matched packet to an engine verb</td></tr>
           </tbody>
         </table>
         </div>
@@ -100,14 +117,14 @@ const Clip: Component = () => {
             </thead>
             <tbody>
               <tr><td>0</td><td><code>tag</code></td><td><code>u8</code></td><td><code>0x00</code></td></tr>
-              <tr><td>1</td><td><code>count</code></td><td><code>u16</code></td><td>frames the endpoint NAKs, byte-identical to an idle mouse; little-endian</td></tr>
+              <tr><td>1</td><td><code>count</code></td><td><code>u16</code></td><td>frames the clip changes nothing for, little-endian</td></tr>
             </tbody>
           </table>
         </div>
         <div class="api-response-label">CONTENT TICK</div>
         <p>
-          Motion, edges, raw reports and control transfers applied on one frame. <code>flags</code>{' '}
-          selects which fields follow.
+          Motion, edges, raw reports, control transfers, values and outputs applied on one frame.{' '}
+          <code>flags</code> selects which fields follow.
         </p>
         <div class="table-scroll">
           <table class="byte-table">
@@ -115,7 +132,7 @@ const Clip: Component = () => {
               <tr><th>Offset</th><th>Field</th><th>Type</th><th>Present when</th></tr>
             </thead>
             <tbody>
-              <tr><td>0</td><td><code>flags</code></td><td><code>u8</code></td><td>always; OR of the bits below, <code>0x40</code> and <code>0x80</code> reserved</td></tr>
+              <tr><td>0</td><td><code>flags</code></td><td><code>u8</code></td><td>always; OR of the bits below</td></tr>
               <tr><td>+</td><td><code>dx</code>, <code>dy</code></td><td><code>i16 x 2</code></td><td><code>flags &amp; XY (0x01)</code>, per-frame cursor delta</td></tr>
               <tr><td>+</td><td><code>wheel</code></td><td><code>i16</code></td><td><code>flags &amp; WHEEL (0x02)</code>, per-frame delta</td></tr>
               <tr><td>+</td><td><code>pan</code></td><td><code>i16</code></td><td><code>flags &amp; PAN (0x08)</code>, per-frame delta</td></tr>
@@ -125,6 +142,10 @@ const Clip: Component = () => {
               <tr><td>+</td><td><code>raw</code></td><td><code>n items</code></td><td>each a <A href="/native/commands/clip#items">raw item</A></td></tr>
               <tr><td>+</td><td><code>n</code></td><td><code>u8</code></td><td><code>flags &amp; XFER (0x20)</code>, transfer item count (≥1)</td></tr>
               <tr><td>+</td><td><code>xfer</code></td><td><code>n items</code></td><td>each a <A href="/native/commands/clip#items">transfer item</A></td></tr>
+              <tr><td>+</td><td><code>n</code></td><td><code>u8</code></td><td><code>flags &amp; MOVES (0x40)</code>, value count (1-16)</td></tr>
+              <tr><td>+</td><td><code>moves</code></td><td><code>n items</code></td><td>each a <A href="/native/commands/move"><code>MOVE</code></A> payload with <code>motion</code> 3-10, without its <code>flags</code> byte and applied as with <code>NOW</code></td></tr>
+              <tr><td>+</td><td><code>n</code></td><td><code>u8</code></td><td><code>flags &amp; OUTPUTS (0x80)</code>, output count (1-16)</td></tr>
+              <tr><td>+</td><td><code>outputs</code></td><td><code>n items</code></td><td>each an <A href="/native/commands/output"><code>OUTPUT</code></A> payload</td></tr>
             </tbody>
           </table>
         </div>
@@ -133,8 +154,8 @@ const Clip: Component = () => {
           <A href="/native/commands/clip#append"><code>CLIP_APPEND</code></A> payload.
         </p>
         <p>
-          An invalid entry (a reserved bit, a count out of range, a length &gt;512 bytes) faults
-          the clip when playback reaches it.
+          An invalid entry (a count out of range, a length &gt;512 bytes, a <code>MOVE</code> or{' '}
+          <code>OUTPUT</code> the box would refuse) faults the clip when playback reaches it.
         </p>
         <div class="api-response-label">EDGES</div>
         <p>
@@ -151,6 +172,8 @@ const Clip: Component = () => {
               <tr><td>button</td><td><code>0</code></td><td>a <A href="/native/commands/usage#buttons">button id</A> (0=Left .. 4=Side2)</td></tr>
               <tr><td>key</td><td><code>1</code></td><td>a <A href="/native/commands/usage#keycodes">HID keycode</A> (0xE0-0xE7 = modifier)</td></tr>
               <tr><td>media</td><td><code>2</code></td><td>a 16-bit <A href="/native/commands/usage#consumer">Consumer usage</A></td></tr>
+              <tr><td>controller button</td><td><code>12</code></td><td>a <A href="/native/commands/usage#pad-buttons">controller button id</A></td></tr>
+              <tr><td>finger</td><td><code>15</code></td><td>a <A href="/native/commands/usage#pad-touch">finger</A>, <code>0</code> or <code>1</code></td></tr>
             </tbody>
           </table>
         </div>
@@ -167,8 +190,7 @@ const Clip: Component = () => {
           </table>
         </div>
         <p>
-          An edge is a level: it holds until a later tick changes it, and the box NAKs while the
-          level is unchanged.
+          An edge, a value or an output is a level: it holds until a later tick changes it.
         </p>
         <div class="api-response-label">COMBINED TICK</div>
         <p>
@@ -186,7 +208,7 @@ const Clip: Component = () => {
             <tbody>
               <tr><td><code>0</code></td><td>motion</td><td>cursor moves</td></tr>
               <tr><td><code>1</code></td><td>Left press</td><td>left button down</td></tr>
-              <tr><td><code>2-4</code></td><td>gap 3</td><td>nothing emitted (NAK); left stays down</td></tr>
+              <tr><td><code>2-4</code></td><td>gap 3</td><td>nothing from the clip; left stays down</td></tr>
               <tr><td><code>5</code></td><td>Left release</td><td>left button up</td></tr>
               <tr><td><code>6</code></td><td>motion</td><td>cursor moves</td></tr>
               <tr><td><code>7</code></td><td>key <code>A</code> press</td><td><code>A</code> down</td></tr>
@@ -197,7 +219,15 @@ const Clip: Component = () => {
         <p>Move up-right, press <code>A</code>, idle 5 frames.</p>
         <pre class="diagram">{`01 0A 00 F6 FF        flags=XY,   dx=+10  dy=-10
 04 01 01 04 00 01     flags=EDGES n=1  edge[class=1 key, id=0x04 'A', action=1 press]
-00 05 00              tag=gap,    count=5  (NAK 5 frames)`}</pre>
+00 05 00              tag=gap,    count=5`}</pre>
+        <p>
+          Press <code>LEFT_SHOULDER</code>, pull the right trigger fully and set the heavy motor to
+          30000, in one tick.
+        </p>
+        <pre class="diagram">{`C4 01 0C 09 00 01  01 06 FF FF 00 00  01 10 00 00 01 30 75
+   flags=EDGES|MOVES|OUTPUTS   n=1   edge[class=12 controller button, id=9, action=1 press]
+                               n=1   move[motion=6 right trigger, v=65535]
+                               n=1   output[class=16, id=0 heavy motor, action=1 set, level=30000]`}</pre>
       </DocSection>
 
       <DocSection id="items" title="Raw and transfer items" caption="Raw reports and control transfers on a content tick">
@@ -264,7 +294,7 @@ const Clip: Component = () => {
               <tr><th>Report</th><th>On release</th></tr>
             </thead>
             <tbody>
-              <tr><td>a raw IN item on the mouse, keyboard or media report the box injects into</td><td>emitted once in its native state, if that differs from the raw bytes outside the relative fields</td></tr>
+              <tr><td>a raw IN item on a mouse, keyboard, media or controller report</td><td>goes back to its native state, in the next native report or one from the box</td></tr>
               <tr><td>a raw IN item on any other report</td><td>stays as sent, as after a <A href="/native/commands/raw#raw"><code>RAW</code></A> command</td></tr>
             </tbody>
           </table>
@@ -308,6 +338,7 @@ const Clip: Component = () => {
         <p>
           The frame <A href="/native/frame#seq"><code>SEQ</code></A> doubles as an append sequence
           number: the box expects each <code>CLIP_APPEND</code> to be the previous <code>SEQ</code> plus one.
+          The first append after a <code>CLEAR</code> takes any <code>SEQ</code>.
         </p>
         <p>
           The link is <A href="/native/injection#fire-and-forget">fire-and-forget</A>, so a lost frame
@@ -379,21 +410,21 @@ const Clip: Component = () => {
               <tr><th>op</th><th>Name</th><th>Effect</th></tr>
             </thead>
             <tbody>
-              <tr><td><code>0</code></td><td><code>START</code></td><td>play from the ring head, applying the <code>autolock</code> setting</td></tr>
+              <tr><td><code>0</code></td><td><code>START</code></td><td>play from the ring head, applying the <code>autolock</code> setting, or resume a paused clip</td></tr>
               <tr><td><code>1</code></td><td><code>STOP</code></td><td>halt playback and release the clip's auto-lock; buffered entries survive in retained mode</td></tr>
               <tr><td><code>2</code></td><td><code>PAUSE</code></td><td>freeze the playhead; held levels stay down, motion stops</td></tr>
               <tr><td><code>3</code></td><td><code>RESUME</code></td><td>continue a paused clip</td></tr>
               <tr><td><code>4</code></td><td><code>RESTART</code></td><td>play from the head (retained clip)</td></tr>
-              <tr><td><code>5</code></td><td><code>TOGGLE</code></td><td>start if stopped, stop if playing</td></tr>
+              <tr><td><code>5</code></td><td><code>TOGGLE</code></td><td>start if stopped, stop if playing, resume if paused</td></tr>
               <tr><td><code>6</code></td><td><code>CLEAR</code></td><td>stop and empty the ring, dropping every buffered entry and clearing a fault</td></tr>
-              <tr><td><code>7</code></td><td><code>FINALIZE</code></td><td>mark the buffered clip complete; the box stops treating an emptied ring as an underrun</td></tr>
+              <tr><td><code>7</code></td><td><code>FINALIZE</code></td><td>mark a retained clip complete; the box stops treating an emptied ring as an underrun</td></tr>
             </tbody>
           </table>
         </div>
         <p>
           Ops <code>0</code>-<code>5</code> (<code>START</code> through <code>TOGGLE</code>) double as the{' '}
           <code>action</code> byte a <A href="/native/commands/clip#trigger"><code>CLIP_TRIGGER</code></A> fires
-          on a native edge or a <A href="/native/commands/clip#packet-triggers">matched packet</A>.{' '}
+          on a control, a bus event or a <A href="/native/commands/clip#packet-triggers">matched packet</A>.{' '}
           <code>CLEAR</code> and <code>FINALIZE</code> are host-only.
         </p>
         <div class="api-response-label">STATE</div>
@@ -413,8 +444,8 @@ const Clip: Component = () => {
         </div>
         <div class="api-response-label">UNDERRUN</div>
         <p>
-          In streaming mode, if the ring drains with no <code>FINALIZE</code>, the box idles (NAKs, holding
-          its levels) and stays <code>playing</code> until refilled. A topping-up host or any keepalive
+          If the ring drains with no <code>FINALIZE</code>, the box idles (holding its levels) and stays{' '}
+          <code>playing</code> until refilled. A topping-up host or any keepalive
           resets the 1 s silence timer.
         </p>
         <p>
@@ -429,7 +460,8 @@ detach      the real device unplugs
 link loss   the inter-chip link drops
 re-clone    the box clones a device again`}</pre>
         <p>
-          Each halts playback and releases the clip's lock. A hard stop (<code>silence</code>,{' '}
+          Each halts playback, releases the clip's lock, and returns every control the clip set to what
+          the control PC last sent for it, or to its native state. A hard stop (<code>silence</code>,{' '}
           <A href="/native/commands/admin#reset"><code>RESET</code></A>, detach, link loss,{' '}
           <A href="/native/commands/patch#presentation">re-clone</A>) also clears the ring, settings
           and trigger set, which a host reloads.
@@ -457,7 +489,7 @@ re-clone    the box clones a device again`}</pre>
           <A href="/native/commands/requests#clip"><code>QUERY(CLIP)</code></A> reads them all back.{' '}
           <A href="/native/frame#opcodes">Opcode</A> <code>0x14</code>.
         </p>
-        <pre class="api-signature">CLIP_SET  0x14  ·  payload [id u8][value u8]</pre>
+        <pre class="api-signature">CLIP_SET  0x14  ·  payload [id u8][value u16]</pre>
         <p><span class="api-badge api-badge--executed">Fire-and-forget</span></p>
         <div class="api-response-label">PAYLOAD</div>
         <div class="table-scroll">
@@ -467,7 +499,7 @@ re-clone    the box clones a device again`}</pre>
             </thead>
             <tbody>
               <tr><td>0</td><td><code>id</code></td><td><code>u8</code></td><td>setting (table below)</td></tr>
-              <tr><td>1</td><td><code>value</code></td><td><code>u8</code></td><td>new value</td></tr>
+              <tr><td>1</td><td><code>value</code></td><td><code>u16</code></td><td>new value, little-endian</td></tr>
             </tbody>
           </table>
         </div>
@@ -478,31 +510,38 @@ re-clone    the box clones a device again`}</pre>
               <tr><th>id</th><th>Setting</th><th>value</th><th>Effect</th></tr>
             </thead>
             <tbody>
-              <tr><td><code>0</code></td><td><code>autolock</code></td><td>class bitmask</td><td>the native-input classes <code>START</code> locks while playing (below)</td></tr>
+              <tr><td><code>0</code></td><td><code>autolock</code></td><td>class bitmask</td><td>the classes <code>START</code> locks while playing (below)</td></tr>
               <tr><td><code>1</code></td><td><code>loop</code></td><td><code>0</code> / <code>1</code></td><td>a finalized clip replays from the head instead of ending</td></tr>
-              <tr><td><code>2</code></td><td><code>retain</code></td><td><code>0</code> / <code>1</code></td><td>keep entries after playing so <code>START</code> / <code>RESTART</code> can replay them</td></tr>
+              <tr><td><code>2</code></td><td><code>retain</code></td><td><code>0</code> / <code>1</code></td><td>keep entries after playing so <code>START</code> / <code>RESTART</code> can replay them; set it before the first append</td></tr>
               <tr><td><code>3</code></td><td><code>ride</code></td><td><code>0</code> / <code>1</code></td><td>the clip's motion waits to ride a native report; <code>0</code> (the default) plays it on the box's clock (below)</td></tr>
             </tbody>
           </table>
         </div>
-        <div class="api-response-label">AUTO-LOCK</div>
-        <p>
-          <code>autolock</code> locks are clip-owned and released on <code>STOP</code>. A host{' '}
-          <A href="/native/commands/lock"><code>LOCK</code></A> is untouched. <code>0</code> = no
-          auto-lock; <code>0x1F</code> = every class.
-        </p>
-        <div class="table-scroll">
-          <table class="api-params">
-            <thead><tr><th>Bit</th><th>Mask</th><th>Locks</th></tr></thead>
-            <tbody>
-              <tr><td><code>b0</code></td><td><code>0x01</code></td><td>the X and Y cursor axes</td></tr>
-              <tr><td><code>b1</code></td><td><code>0x02</code></td><td>the wheel and pan</td></tr>
-              <tr><td><code>b2</code></td><td><code>0x04</code></td><td>every mouse button</td></tr>
-              <tr><td><code>b3</code></td><td><code>0x08</code></td><td>every keyboard key</td></tr>
-              <tr><td><code>b4</code></td><td><code>0x10</code></td><td>every media usage</td></tr>
-            </tbody>
-          </table>
-        </div>
+        <Anchor id="autolock" label="AUTO-LOCK">
+          <p>
+            <code>autolock</code> locks are clip-owned and released on <code>STOP</code>. A host{' '}
+            <A href="/native/commands/lock"><code>LOCK</code></A> is untouched. <code>0</code> = no
+            auto-lock; <code>0x07FF</code> = every class.
+          </p>
+          <div class="table-scroll">
+            <table class="api-params">
+              <thead><tr><th>Bit</th><th>Mask</th><th>Locks</th></tr></thead>
+              <tbody>
+                <tr><td><code>b0</code></td><td><code>0x0001</code></td><td>the X and Y cursor axes</td></tr>
+                <tr><td><code>b1</code></td><td><code>0x0002</code></td><td>the wheel and pan</td></tr>
+                <tr><td><code>b2</code></td><td><code>0x0004</code></td><td>every mouse button</td></tr>
+                <tr><td><code>b3</code></td><td><code>0x0008</code></td><td>every keyboard key</td></tr>
+                <tr><td><code>b4</code></td><td><code>0x0010</code></td><td>every media usage</td></tr>
+                <tr><td><code>b5</code></td><td><code>0x0020</code></td><td>every controller button</td></tr>
+                <tr><td><code>b6</code></td><td><code>0x0040</code></td><td>the sticks and triggers</td></tr>
+                <tr><td><code>b7</code></td><td><code>0x0080</code></td><td>the gyro and accelerometer</td></tr>
+                <tr><td><code>b8</code></td><td><code>0x0100</code></td><td>the touchpad fingers and their positions</td></tr>
+                <tr><td><code>b9</code></td><td><code>0x0200</code></td><td>every motor, haptic, trigger effect and light</td></tr>
+                <tr><td><code>b10</code></td><td><code>0x0400</code></td><td>every keyboard light</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </Anchor>
         <div class="api-response-label">RIDE</div>
         <p>
           A clip's motion bypasses <A href="/native/commands/option#move-ride">movement riding</A> by
@@ -522,35 +561,28 @@ re-clone    the box clones a device again`}</pre>
           <A href="/library/clip#handle"><code>set_ride</code></A>.
         </p>
         <div class="api-response-label">EXAMPLE</div>
-        <p>Turn looping on (<code>id = 1</code>, <code>value = 1</code>, so <code>LEN = 2</code>):</p>
+        <p>Turn looping on (<code>id = 1</code>, <code>value = 1</code>, so <code>LEN = 3</code>):</p>
         <ByteStrip
           fields={[
             { value: 'A5', name: 'SOF' },
             { value: '14', name: 'TYPE' },
             { value: '00', name: 'SEQ' },
-            { value: '02 00', name: 'LEN' },
+            { value: '03 00', name: 'LEN' },
             { value: '01', name: 'id' },
-            { value: '01', name: 'value' },
+            { value: '01 00', name: 'value' },
             { value: 'lo hi', name: 'CRC16' },
           ]}
         />
       </DocSection>
 
-      <DocSection id="trigger" title="CLIP_TRIGGER" caption="Bind a native edge or a matched packet to an engine verb">
+      <DocSection id="trigger" title="CLIP_TRIGGER" caption="Bind a control, a bus event or a matched packet to an engine verb">
         <p>
-          Fires a <A href="/native/commands/clip#ctrl"><code>CLIP_CTRL</code></A> verb on the box from a
-          native edge (as <A href="/native/commands/catch"><code>CATCH</code></A> reports it) or a
-          matched packet, with no host round-trip, so even the first emitted report is box-timed.
+          <code>CLIP_TRIGGER</code> makes a control, a bus event or a{' '}
+          <A href="/native/commands/clip#packet-triggers">matched packet</A> run a{' '}
+          <A href="/native/commands/clip#ctrl"><code>CLIP_CTRL</code></A> verb on the box, with no host
+          round-trip. <A href="/native/frame#opcodes">Opcode</A> <code>0x15</code>.
         </p>
-        <p>
-          Triggers are a{' '}
-          <A href="/native/commands/lock"><code>LOCK</code></A>-shaped managed set. The{' '}
-          <code>class</code> byte picks the kind. An input class makes one of up to 8 bindings, keyed
-          by <code>(class, id, edge)</code>. A traffic class makes one of up to 8{' '}
-          <A href="/native/commands/clip#packet-triggers">packet triggers</A>.{' '}
-          <A href="/native/frame#opcodes">Opcode</A> <code>0x15</code>.
-        </p>
-        <pre class="api-signature">CLIP_TRIGGER  0x15  ·  payload [class u8][id u16][edge u8][action u8][flags u8]</pre>
+        <pre class="api-signature">CLIP_TRIGGER  0x15  ·  payload 6 bytes, or 10 with a level</pre>
         <p><span class="api-badge api-badge--executed">Fire-and-forget</span></p>
         <div class="api-response-label">PAYLOAD</div>
         <div class="table-scroll">
@@ -559,33 +591,43 @@ re-clone    the box clones a device again`}</pre>
               <tr><th>Offset</th><th>Field</th><th>Type</th><th>Notes</th></tr>
             </thead>
             <tbody>
-              <tr><td>0</td><td><code>class</code></td><td><code>u8</code></td><td>input class (below)</td></tr>
-              <tr><td>1</td><td><code>id</code></td><td><code>u16</code></td><td>usage within the class, little-endian; <code>0xFFFF</code> = any</td></tr>
-              <tr><td>3</td><td><code>edge</code></td><td><code>u8</code></td><td>firing edge (below)</td></tr>
+              <tr><td>0</td><td><code>class</code></td><td><code>u8</code></td><td>control class or <code>BUS</code> (below)</td></tr>
+              <tr><td>1</td><td><code>id</code></td><td><code>u16</code></td><td>control or event within the class, little-endian; <code>0xFFFF</code> = any button, key, media usage, finger or keyboard light of the class</td></tr>
+              <tr><td>3</td><td><code>edge</code></td><td><code>u8</code></td><td>firing edge (below); an axis or a bus event has one, read back as <code>1</code></td></tr>
               <tr><td>4</td><td><code>action</code></td><td><code>u8</code></td><td>the <A href="/native/commands/clip#ctrl"><code>CLIP_CTRL</code></A> op to fire, <code>0</code>-<code>5</code></td></tr>
-              <tr><td>5</td><td><code>flags</code></td><td><code>u8</code></td><td>bit0 present, bit1 consume (below)</td></tr>
+              <tr><td>5</td><td><code>flags</code></td><td><code>u8</code></td><td>bit0 present, bit1 consume, bit2 <code>RUN</code> (below)</td></tr>
+              <tr><td>6</td><td><code>level</code></td><td><code>i32</code></td><td>the 10-byte form: how far from 0 the value fires, on the side of its sign, little-endian; never <code>0</code></td></tr>
             </tbody>
           </table>
         </div>
         <div class="api-response-label">CLASS</div>
         <div class="table-scroll">
           <table class="api-params">
-            <thead><tr><th>Name</th><th>Value</th><th><code>id</code> is</th></tr></thead>
+            <thead><tr><th>Name</th><th>Value</th><th><code>id</code> is</th><th><code>level</code> is</th></tr></thead>
             <tbody>
-              <tr><td>button</td><td><code>0</code></td><td>a <A href="/native/commands/usage#buttons">button id</A></td></tr>
-              <tr><td>key</td><td><code>1</code></td><td>a <A href="/native/commands/usage#keycodes">HID keycode</A></td></tr>
-              <tr><td>media</td><td><code>2</code></td><td>a <A href="/native/commands/usage#consumer">Consumer usage</A></td></tr>
-              <tr><td>any</td><td><code>0xFF</code></td><td>ignored (any input fires)</td></tr>
+              <tr><td>button</td><td><code>0</code></td><td>a <A href="/native/commands/usage#buttons">button id</A></td><td>-</td></tr>
+              <tr><td>key</td><td><code>1</code></td><td>a <A href="/native/commands/usage#keycodes">HID keycode</A></td><td>-</td></tr>
+              <tr><td>media</td><td><code>2</code></td><td>a <A href="/native/commands/usage#consumer">Consumer usage</A></td><td>-</td></tr>
+              <tr><td>axis</td><td><code>3</code></td><td>0=X 1=Y 2=wheel 3=pan</td><td>counts in one native report</td></tr>
+              <tr><td>bus event</td><td><code>10</code></td><td>the event's <A href="/native/commands/catch#bus-kinds">kind</A>; kinds 6-9 also clear the clip</td><td>-</td></tr>
+              <tr><td>controller button</td><td><code>12</code></td><td>a <A href="/native/commands/usage#pad-buttons">controller button id</A></td><td>-</td></tr>
+              <tr><td>stick, trigger</td><td><code>13</code></td><td>a <A href="/native/commands/usage#pad-axes">stick or trigger id</A></td><td>its position</td></tr>
+              <tr><td>gyro, accelerometer</td><td><code>14</code></td><td>a <A href="/native/commands/usage#pad-motion">gyro or accelerometer id</A></td><td>its reading</td></tr>
+              <tr><td>finger</td><td><code>15</code></td><td>a <A href="/native/commands/usage#pad-touch">finger</A>, <code>0</code> or <code>1</code></td><td>-</td></tr>
+              <tr><td>finger position</td><td><code>15</code></td><td>a <A href="/native/commands/usage#pad-touch">finger's X or Y</A>, <code class="nw">2-5</code></td><td>its offset from the touchpad's centre</td></tr>
+              <tr><td>motor, haptic, trigger effect, light</td><td><code>16</code></td><td>a <A href="/native/commands/usage#pad-outputs">controller output id</A></td><td>a motor's level, a haptic's loudest sample, an effect's strength, the brightest part of a colour, or a light's value</td></tr>
+              <tr><td>keyboard light</td><td><code>17</code></td><td>a <A href="/native/commands/usage#key-lights">HID LED usage</A></td><td>-</td></tr>
+              <tr><td>any</td><td><code>0xFF</code></td><td>ignored (any button, key, media usage, finger or keyboard light fires)</td><td>-</td></tr>
             </tbody>
           </table>
         </div>
         <div class="table-scroll">
           <table class="api-params">
-            <thead><tr><th>Edge</th><th>Value</th><th>Fires on</th></tr></thead>
+            <thead><tr><th>Edge</th><th>Value</th><th>Fires on</th><th>With a <code>level</code></th></tr></thead>
             <tbody>
-              <tr><td>both</td><td><code>0</code></td><td>press and release</td></tr>
-              <tr><td>press</td><td><code>1</code></td><td>the native press</td></tr>
-              <tr><td>release</td><td><code>2</code></td><td>the native release</td></tr>
+              <tr><td>both</td><td><code>0</code></td><td>press and release</td><td>going past it and coming back</td></tr>
+              <tr><td>press</td><td><code>1</code></td><td>the native press, or a light turning on</td><td>going past it</td></tr>
+              <tr><td>release</td><td><code>2</code></td><td>the native release, or a light turning off</td><td>coming back under 15/16 of it</td></tr>
             </tbody>
           </table>
         </div>
@@ -595,39 +637,39 @@ re-clone    the box clones a device again`}</pre>
             <thead><tr><th>Bit</th><th>Mask</th><th>Effect</th></tr></thead>
             <tbody>
               <tr><td><code>b0</code></td><td><code>0x01</code></td><td>present: set to add or replace the binding, clear to remove it</td></tr>
-              <tr><td><code>b1</code></td><td><code>0x02</code></td><td>consume: lock the trigger usage while it stays active. Press edge only: a release-edge binding stores the flag and never acts on it</td></tr>
+              <tr><td><code>b1</code></td><td><code>0x02</code></td><td>consume: hide the control while it stays active or past <code>level</code>, from the PC, or from the real device for an output or a light. Press edge only: a release-edge binding stores the flag and never acts on it. A bus event refuses it</td></tr>
+              <tr><td><code>b2</code></td><td><code>0x04</code></td><td><code>RUN</code>, on an axis: fire on the first of a run of native reports that reach <code>level</code>, not on each</td></tr>
             </tbody>
           </table>
         </div>
         <div class="api-response-label">KINDS</div>
-        <pre class="diagram">{`  class 0..2, 0xFF                          class 4..9
-  a native edge                             a packet on a traffic surface
-  button, key, media                        HID_IN, HID_OUT, VEND_INTR, VEND_BULK, CONTROL, EMIT
+        <pre class="diagram">{`  class 0..3, 10, 12..17, 0xFF              class 4..9
+  a control or a bus event                  a packet on a traffic surface
+  native input, outputs, lights, BUS        HID_IN, HID_OUT, VEND_INTR, VEND_BULK, CONTROL, EMIT
           |                                         |
           v                                         v
-  [ 8 input bindings ]                      [ 8 packet triggers ]
-    key (class, id, edge)                     key (class, id, dir, mlen, match, mask)
+  [ 32 bindings ]                           [ 8 packet triggers ]
+    key (class, id, edge, sign of level)      key (class, id, dir, mlen, match, mask)
     the most specific acts on the edge        the most specific acts on the packet
           |                                         |
           +------------> one CLIP_CTRL op <---------+
                          0 START .. 5 TOGGLE, run on the box`}</pre>
+        <div class="api-response-label">EFFECT</div>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Frame</th><th>Result</th></tr></thead>
+            <tbody>
+              <tr><td>a key already bound</td><td>Replaces that binding.</td></tr>
+              <tr><td><code>present</code> clear</td><td>Removes the binding. The 6-byte form removes both signs of <code>level</code>.</td></tr>
+              <tr><td><code>class = 0xFF</code>, <code>id = 0xFFFF</code>, <code>edge = 0</code>, <code>flags = 0</code></td><td>Removes every binding and packet trigger.</td></tr>
+            </tbody>
+          </table>
+        </div>
         <p>
-          Re-sending the same <code>(class, id, edge)</code> key replaces that binding. Clearing{' '}
-          <code>present</code> removes it.
-        </p>
-        <p>
-          The clear-all sentinel wipes the whole set, input bindings and packet triggers alike:{' '}
-          <code>class = 0xFF</code>, <code>id = 0xFFFF</code>, <code>edge = 0</code> (both),{' '}
-          <code>flags = 0</code>.
-        </p>
-        <p>
-          Preload the ring (and{' '}
-          <A href="/native/commands/clip#ctrl"><code>FINALIZE</code></A> it for a replayable macro)
-          before binding.
-        </p>
-        <p>
-          Library binding: <A href="/library/clip#handle"><code>bind</code></A>,{' '}
+          <A href="/native/commands/requests#clip-triggers"><code>QUERY(CLIP_TRIGGERS)</code></A> reads
+          the bindings back. Library binding: <A href="/library/clip#handle"><code>bind</code></A>,{' '}
           <A href="/library/clip#handle"><code>unbind</code></A>,{' '}
+          <A href="/library/clip#handle"><code>unbind_past</code></A>,{' '}
           <A href="/library/clip#handle"><code>clear_triggers</code></A>.
         </p>
         <div class="api-response-label">EXAMPLE</div>
@@ -647,6 +689,25 @@ re-clone    the box clones a device again`}</pre>
             { value: '01', name: 'edge' },
             { value: '00', name: 'action' },
             { value: '01', name: 'flags' },
+            { value: 'lo hi', name: 'CRC16' },
+          ]}
+        />
+        <p>
+          Bind the right trigger going past halfway to <code>START</code> (<code>class = 13</code>,{' '}
+          <code>id = 5</code>, <code>level = 32768</code>, so <code>LEN = 10</code>):
+        </p>
+        <ByteStrip
+          fields={[
+            { value: 'A5', name: 'SOF' },
+            { value: '15', name: 'TYPE' },
+            { value: '00', name: 'SEQ' },
+            { value: '0A 00', name: 'LEN' },
+            { value: '0D', name: 'class' },
+            { value: '05 00', name: 'id' },
+            { value: '01', name: 'edge' },
+            { value: '00', name: 'action' },
+            { value: '01', name: 'flags' },
+            { value: '00 80 00 00', name: 'level' },
             { value: 'lo hi', name: 'CRC16' },
           ]}
         />
@@ -708,7 +769,7 @@ re-clone    the box clones a device again`}</pre>
         <p>
           The key is <code>(class, id, dir, mlen, match, mask)</code>. The same key overwrites, and
           the same key with <code>present</code> clear removes. The box holds 8 packet triggers
-          beside the 8 bindings, with 112 match bytes between them.
+          beside the 32 bindings, with 112 match bytes between them.
         </p>
         <div class="api-response-label">PACKET PATH</div>
         <pre class="diagram">{`  packet at a surface

@@ -266,7 +266,9 @@ device.update_firmware(UpdateTarget::Device, &image, &mut |p| {
           </table>
         </div>
         <div class="api-response-label">EXAMPLE</div>
-        <pre><code class="language-rust">{`device.update_firmware(UpdateTarget::Device, &image, &mut |_| {})?;
+        <pre><code class="language-rust">{`use medius::UpdateTarget;
+
+device.update_firmware(UpdateTarget::Device, &image, &mut |_| {})?;
 let fw = device.wait_firmware_confirmed()?;
 println!("now on ota_{} ({})", fw.device.slot, fw.device.state);`}</code></pre>
       </DocSection>
@@ -274,10 +276,10 @@ println!("now on ota_{} ({})", fw.device.slot, fw.device.state);`}</code></pre>
       <DocSection id="async" title="On AsyncDevice" caption="Same calls, awaitable">
         <pre class="api-signature">fn AsyncDevice::open_for_update(path: impl AsRef&lt;Path&gt;) -&gt; Result&lt;AsyncDevice&gt;</pre>
         <pre class="api-signature">fn is_update_only(&amp;self) -&gt; bool</pre>
-        <pre class="api-signature">async fn stage_firmware(&self, target: UpdateTarget, image: &amp;[u8], progress: &amp;mut dyn FnMut(UpdateProgress)) -&gt; Result&lt;u32&gt;</pre>
+        <pre class="api-signature">async fn stage_firmware(&self, target: UpdateTarget, image: Vec&lt;u8&gt;, progress: impl FnMut(UpdateProgress) + Send + 'static) -&gt; Result&lt;u32&gt;</pre>
         <pre class="api-signature">async fn activate_firmware(&self) -&gt; Result&lt;()&gt;</pre>
         <pre class="api-signature">async fn abort_update(&self, target: UpdateTarget) -&gt; Result&lt;()&gt;</pre>
-        <pre class="api-signature">async fn update_firmware(&self, target: UpdateTarget, image: &amp;[u8], progress: &amp;mut dyn FnMut(UpdateProgress)) -&gt; Result&lt;()&gt;</pre>
+        <pre class="api-signature">async fn update_firmware(&self, target: UpdateTarget, image: Vec&lt;u8&gt;, progress: impl FnMut(UpdateProgress) + Send + 'static) -&gt; Result&lt;()&gt;</pre>
         <pre class="api-signature">async fn wait_firmware_confirmed(&self) -&gt; Result&lt;FirmwareInfo&gt;</pre>
         <p><span class="api-badge api-badge--responded">Blocks</span></p>
         <pre><code class="language-bash">cargo add medius --features async</code></pre>
@@ -292,7 +294,7 @@ use medius::{Device, UpdateTarget};
 
 let device = Device::find()?.into_async();
 let image = std::fs::read("medius_device.bin")?;
-block_on(device.update_firmware(UpdateTarget::Device, &image, &mut |_| {}))?;`}</code></pre>
+block_on(device.update_firmware(UpdateTarget::Device, image, |_| {}))?;`}</code></pre>
       </DocSection>
     </>
   );

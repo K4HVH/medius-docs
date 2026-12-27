@@ -61,7 +61,7 @@ describe('helpCard', () => {
     const c = helpCard(item);
     expect(c.crumb).toBe('Guide / Help');
     expect(c.title).toBe(item.q);
-    expect(c.description).toBe("A stopped flash can't lock out a chip: download mode lives in ROM.");
+    expect(c.description).toBe("A stopped flash can't lock out a chip: its download mode is in ROM, which a flash can't change.");
     expect(c.address).toBe(`medius.k4tech.net/guide/help/${item.id}`);
     expect(c.fact).toEqual(['MAKCU', 'firmware']);
   });

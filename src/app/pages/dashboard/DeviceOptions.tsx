@@ -15,6 +15,7 @@ import {
   RenderMode,
   NAME_MAX,
   PROTO_VER,
+  imperfectReason,
 } from '../../../dashboard/protocol';
 import { useDashboard } from './context';
 import { createCommand } from './action';
@@ -87,7 +88,7 @@ const EXACT_BLURB = {
 const SPREAD_PERCENTS: Record<string, number> = { off: 0, half: 50, full: 100 };
 
 const SPREAD_BLURB: Record<string, string> = {
-  off: 'The whole delta, emitted on the next report.',
+  off: 'The whole move, emitted on the next report.',
   half: 'Over half the command interval.',
   full: 'Over the whole command interval.',
 };
@@ -331,9 +332,7 @@ const DeviceOptions = (props: { proto?: number }) => {
               <Chip variant={s().allowed ? 'success' : 'neutral'}>
                 {s().allowed ? 'Allowed' : 'Faithful only'}
               </Chip>
-              <Show when={s().overCapacity}>
-                <Chip variant="warning">Over capacity or high speed</Chip>
-              </Show>
+              <Show when={imperfectReason(s())}>{(why) => <Chip variant="warning">{why()}</Chip>}</Show>
             </div>
           )}
         </Show>
@@ -525,8 +524,7 @@ const DeviceOptions = (props: { proto?: number }) => {
 
       <Panel id="spread" title="Spread" aside={<GuideLink id="spread" />}>
         <p>
-          Spreads each command's delta across the command interval, so no single report carries all of
-          it.
+          Spreads each move across the command interval, so no single report carries all of it.
         </p>
         <Segmented
           name="spread-percent"

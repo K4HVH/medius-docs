@@ -60,6 +60,10 @@ const Transport: Component = () => {
                 <td><code>8N1</code></td>
               </tr>
               <tr>
+                <td>DTR, RTS</td>
+                <td>Not wired to reset the box. <A href="/native/commands/admin#reboot"><code>REBOOT</code></A> restarts a chip.</td>
+              </tr>
+              <tr>
                 <td>Linux path</td>
                 <td><code>/dev/ttyACM*</code></td>
               </tr>

@@ -1,5 +1,7 @@
 """Tests for medius_compare.engine, on fake boxes, devices and bench."""
+import itertools
 import json
+import struct
 from pathlib import Path
 
 from fakes import FakeBench, FakeBox, FakeDevices
@@ -59,7 +61,7 @@ def test_records_what_it_ran_on(tmp_path):
     paths = engine(tmp_path).run(Selection(tests=["fake-test"], boxes=["medius"]), runs=1)
     f = load(paths, "medius")
     assert f["host"]["kernel"] and f["tool"]["version"] and f["tool"]["entry"] == "sim"
-    assert f["firmware"] == {"device": "3.5.0+fake", "proto": 10}
+    assert f["firmware"] == {"device": "3.6.0+fake", "proto": 12}
     entry = f["tests"]["fake-test"]
     assert entry["layout"] == "main" and entry["version"] == 2
     assert entry["devices"][0]["descriptor_sha256"] == "ab" * 32
@@ -94,6 +96,20 @@ def test_an_empty_selection_is_refused(tmp_path):
     assert bench.moves == [] and not any(tmp_path.iterdir())
 
 
+def test_a_pc_kept_busy_by_other_programs_fails_the_test_and_a_resume_takes_it_again(tmp_path, monkeypatch):
+    from medius_compare import integrity
+    spent = itertools.count(100.0, 60.0)
+    monkeypatch.setattr(integrity, "BUSY_LEAST_S", 0)
+    monkeypatch.setattr(integrity, "_others_s", lambda: next(spent))
+    [first] = engine(tmp_path).run(Selection(tests=["fake-test"], boxes=["medius"]), runs=1)
+    entry = load([first], "medius")["tests"]["fake-test"]
+    assert entry["runs"] == [] and "of the PC's cores busy" in entry["failed"]
+    monkeypatch.setattr(integrity, "_others_s", lambda: 100.0)
+    [again] = engine(tmp_path).run(Selection(tests=["fake-test"], boxes=["medius"]), runs=1, resume=first.stem)
+    entry = load([again], "medius")["tests"]["fake-test"]
+    assert len(entry["runs"]) == 1 and not entry.get("failed")
+
+
 def test_a_capture_that_lost_data_fails_the_test(tmp_path, monkeypatch):
     from medius_compare import integrity
 
@@ -107,6 +123,20 @@ def test_a_capture_that_lost_data_fails_the_test(tmp_path, monkeypatch):
     paths = engine(tmp_path).run(Selection(tests=["fake-test"]), runs=3)
     entry = load(paths, "medius")["tests"]["fake-test"]
     assert "usbmon_lost 2" in entry["failed"] and entry["runs"] == []
+
+
+def test_the_cpus_are_kept_out_of_deep_idle_while_a_test_runs(tmp_path, monkeypatch, cpu_latency):
+    asked = []
+
+    class Reads:
+        @staticmethod
+        def run(ctx):
+            asked.append(cpu_latency.read_bytes())
+            return {"value": 1}
+
+    monkeypatch.setattr(Engine, "_module", lambda self, t: Reads)
+    engine(tmp_path).run(Selection(tests=["fake-test"], boxes=["medius"]), runs=1)
+    assert asked == [struct.pack("<i", 1)]
 
 
 def test_each_box_runs_in_its_own_native_cabling_with_no_extra_moves(tmp_path):
@@ -404,17 +434,6 @@ def test_a_failed_test_says_so_and_how_to_run_it_again(tmp_path, capsys):
     err = capsys.readouterr().err
     assert "[medius] fake-test failed: TimeoutError: query timed out" in err
     assert f"--resume {path.stem}" in err
-
-
-def test_a_test_that_jams_stock_runs_the_stock_jam_count_on_stock_only(tmp_path):
-    import dataclasses
-    suite = load_suite(FIXTURES)
-    suite["fake-test"] = dataclasses.replace(suite["fake-test"], jams_stock=True)
-    paths = Engine(entry="sim", bench=FakeBench(), devices=FakeDevices(),
-                   boxes={"stock": FakeBox("stock"), "medius": FakeBox("medius")}, suite=suite,
-                   out_dir=tmp_path).run(Selection(tests=["fake-test"]), runs=3, stock_jam_runs=1)
-    assert len(load(paths, "stock")["tests"]["fake-test"]["runs"]) == 1
-    assert len(load(paths, "medius")["tests"]["fake-test"]["runs"]) == 3
 
 
 def test_a_test_can_ask_for_a_power_cycle_of_a_stock_box_that_is_not_behind(tmp_path, monkeypatch):

@@ -13,12 +13,12 @@ device = "sim:rest"
 section = "input-box-timed"
 order = 1
 kind = "measure"
-label = "Shortest 50 ms click hold"
+label = "Shortest 50 ms click"
 key = "Timed by"
 unit = "ms"
 better = "nearer"
 layer = "wire"
-n = "5 sets of 10 clicks a run, 3 runs"
+n = "5 sets of 10 clicks"
 commands = { stock = "km.click", medius = "CLIP" }
 resolution = 0.1
 
@@ -40,12 +40,12 @@ target = 50
 section = "input-box-timed"
 order = 2
 kind = "measure"
-label = "Longest 50 ms click hold"
+label = "Longest 50 ms click"
 key = "Timed by"
 unit = "ms"
 better = "nearer"
 layer = "wire"
-n = "5 sets of 10 clicks a run, 3 runs"
+n = "5 sets of 10 clicks"
 commands = { stock = "km.click", medius = "CLIP" }
 resolution = 0.1
 
@@ -67,7 +67,7 @@ target = 50
 section = "input-box-timed"
 order = 3
 kind = "outcome"
-label = "30 characters the box typed"
+label = "30 characters, typed by the box"
 key = "String"
 commands = { stock = "km.string", medius = "CLIP" }
 outcomes = ["Exact", "Changed"]
@@ -82,12 +82,12 @@ ptr = "/outcomes/input-typing-box-exact"
 section = "input-box-timed"
 order = 4
 kind = "measure"
-label = "Time to type 30 characters"
+label = "Typing time, 30 characters"
 key = "String"
 unit = "ms"
 better = "lower"
 layer = "wire"
-n = "5 strings a run, 3 runs"
+n = "5 strings"
 commands = { stock = "km.string", medius = "CLIP" }
 resolution = 0.1
 

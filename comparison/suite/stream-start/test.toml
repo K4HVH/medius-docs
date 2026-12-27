@@ -1,0 +1,46 @@
+id = "stream-start"
+version = 1
+category = "input"
+layout = "main"
+boxes = ["stock", "medius"]
+jams_stock = false
+
+[[legs]]
+id = "mouse"
+device = "sim:mouse-holding"
+
+[[legs]]
+id = "keyboard"
+device = "sim:keyboard-holding"
+
+[[legs]]
+id = "pad"
+device = "sim:pad-holding"
+
+[[tables]]
+section = "input-stream-start"
+order = 1
+kind = "outcome"
+label = "Held control"
+key = "Control"
+outcomes = ["Sent as the stream opens", "Sent at the next change", "Press and release both missed"]
+
+[[tables.rows]]
+id = "input-stream-start-button"
+label = "Mouse button"
+ptr = "/button/outcome"
+
+[[tables.rows]]
+id = "input-stream-start-key"
+label = "Key"
+ptr = "/key/outcome"
+
+[[tables.rows]]
+id = "input-stream-start-pad-button"
+label = "Controller button"
+ptr = "/pad-button/outcome"
+
+[[tables.rows]]
+id = "input-stream-start-pad-stick"
+label = "Controller stick"
+ptr = "/pad-stick/outcome"

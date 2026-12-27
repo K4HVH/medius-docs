@@ -13,7 +13,7 @@ device = "sim:fresh_mouse"
 section = "devices-endpoint-data"
 order = 1
 kind = "outcome"
-label = "Endpoints delivering"
+label = "Default settings"
 key = "Device"
 outcomes = ["Every endpoint at the native rate", "Not cloned", "An endpoint sends nothing"]
 
@@ -60,19 +60,16 @@ ptr = "/outcomes/devices-ep-data-hidtwoin"
 [[tables.rows]]
 id = "devices-ep-data-vendbulkhigh"
 label = "Vendor bulk IN numbered 0x85"
-note = "Medius refuses bulk unless imperfect clones are on. It relays bulk below the native rate (see Bulk packets relayed)"
 ptr = "/outcomes/devices-ep-data-vendbulkhigh"
 
 [[tables.rows]]
 id = "devices-ep-data-hidbulkin"
 label = "HID interface with a bulk IN"
-note = "Medius refuses bulk unless imperfect clones are on. It relays bulk below the native rate (see Bulk packets relayed)"
 ptr = "/outcomes/devices-ep-data-hidbulkin"
 
 [[tables.rows]]
 id = "devices-ep-data-vendorbulk-1000-0"
 label = "Vendor bulk pair"
-note = "Medius refuses bulk unless imperfect clones are on. It relays bulk below the native rate (see Bulk packets relayed)"
 ptr = "/outcomes/devices-ep-data-vendorbulk-1000-0"
 
 [[tables.rows]]
@@ -107,7 +104,7 @@ ptr = "/outcomes/devices-ep-data-high-interface"
 
 [[tables.rows]]
 id = "devices-ep-data-xinput"
-label = "XInput pad, four INs"
+label = "Xbox 360 controller, four INs"
 ptr = "/outcomes/devices-ep-data-xinput"
 
 [[tables.rows]]
@@ -119,7 +116,7 @@ ptr = "/outcomes/devices-ep-data-five-hid"
 section = "devices-endpoint-data"
 order = 2
 kind = "outcome"
-label = "Endpoints delivering, Medius with imperfect clones on"
+label = "Imperfect clones on"
 key = "Device"
 outcomes = ["Every endpoint at the native rate", "Not cloned", "An endpoint sends nothing"]
 
@@ -210,7 +207,7 @@ ptr = "/outcomes/devices-ep-data-imp-high-interface"
 
 [[tables.rows]]
 id = "devices-ep-data-imp-xinput"
-label = "XInput pad, four INs"
+label = "Xbox 360 controller, four INs"
 ptr = "/outcomes/devices-ep-data-imp-xinput"
 
 [[tables.rows]]

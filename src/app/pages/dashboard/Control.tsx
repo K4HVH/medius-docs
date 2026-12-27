@@ -30,23 +30,22 @@ const TABS = [
   { key: 'advanced', label: 'Advanced' },
 ];
 
+// STATS too: the Injection tab compares its release count, which this clear moves.
+const RESET_CLEARS = ['locks', 'catch', 'clip', 'clipTriggers', 'transforms', 'rewrite', 'stats'] as const;
+
 // Everything here except the Advanced tab's patches is momentary: the box drops it after 1 s of
 // control-link silence. Persistent options live on the Device page.
 const Control = () => {
   const dash = useDashboard();
   const navigate = useNavigate();
   const [cleared, setCleared] = createSignal(false);
-  const cmd = createCommand(() => {
-    dash.refreshPoll('locks');
-    dash.refreshPoll('catch');
-    dash.refreshPoll('clip');
-  });
+  const cmd = createCommand(() => RESET_CLEARS.forEach(dash.refreshPoll));
   const full = () => dash.status() === 'connected' && !dash.updateOnly();
 
   const safetyClear = () => {
     setCleared(false);
     cmd.run(async () => {
-      await dash.link()!.reset();
+      await dash.clearAll();
       setCleared(true);
       setTimeout(() => setCleared(false), 3000);
     });
@@ -60,14 +59,19 @@ const Control = () => {
             <div class="safety" id="safety-clear" data-search-target data-search-title="Clear everything">
               <span class="safety-row">
                 <CopyLink id="safety-clear" label="Clear everything" />
-                <Button variant="danger" disabled={cmd.busy()} onClick={safetyClear}>
+                <Button
+                  variant="danger"
+                  title="Resets every control here except patches"
+                  disabled={cmd.busy()}
+                  onClick={safetyClear}
+                >
                   Clear everything
                 </Button>
               </span>
-              {/* One line: what it clears, what it did, or why it didn't, so the header never changes height. */}
+              {/* Holds one line for what it did or why it didn't, so the header never changes height. */}
               <Switch
                 fallback={
-                  <p class="sub2">Resets every control here except patches</p>
+                  <p class="sub2" aria-hidden="true">&nbsp;</p>
                 }
               >
                 <Match when={cmd.error()}>

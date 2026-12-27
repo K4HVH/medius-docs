@@ -7,6 +7,7 @@ import type {
   Caps,
   CatchState,
   ClipStatus,
+  ClipTrigger,
   DeviceInfo,
   EmitPace,
   Render,
@@ -40,6 +41,7 @@ export interface PollValues {
   spread: Spread;
   exactPolling: boolean;
   clip: ClipStatus;
+  clipTriggers: ClipTrigger[];
   rewrite: RewriteTable;
   patches: PatchSet;
   transforms: TransformTable;
@@ -64,6 +66,7 @@ const RUN: { [K in PollKey]: (l: SerialLink) => Promise<PollValues[K]> } = {
   spread: (l) => l.querySpread(),
   exactPolling: (l) => l.queryExactPolling(),
   clip: (l) => l.queryClip(),
+  clipTriggers: (l) => l.queryClipTriggers(),
   rewrite: (l) => l.queryRewrite(),
   patches: (l) => l.queryPatches(),
   transforms: (l) => l.queryTransforms(),
@@ -94,6 +97,7 @@ const DEFAULT_MS: Record<PollKey, number> = {
   spread: 4000,
   exactPolling: 4000,
   clip: 1000,
+  clipTriggers: 1000,
   // Session state a safety clear releases, so the editors poll fast.
   rewrite: 1000,
   transforms: 1000,
@@ -102,6 +106,13 @@ const DEFAULT_MS: Record<PollKey, number> = {
 };
 
 const MIN_MS = 100;
+
+// A browser holds a hidden page's timers to about one a second, as long as the box waits. A worker's keep their rate.
+const steadily = (ms: number, fn: () => void): (() => void) => {
+  const worker = new Worker(`data:text/javascript,setInterval(()=>postMessage(0),${ms})`);
+  worker.onmessage = fn;
+  return () => worker.terminate();
+};
 
 interface Slot {
   read: Accessor<unknown>;
@@ -236,6 +247,12 @@ export function createPoller(
     const key = keepalive();
     untrack(() => subscribe(key, KEEPALIVE_MS));
   });
+  onCleanup(
+    steadily(KEEPALIVE_MS, () => {
+      const l = link();
+      if (l) void RUN[keepalive()](l).catch(() => undefined);
+    }),
+  );
 
   // A microtask later, so a reset made with the new link restarts each slot once, not twice.
   createRenderEffect(

@@ -24,6 +24,16 @@ export interface UsageValue {
 }
 
 const MAX_OPTIONS = 60;
+const MAX_SEGMENTS = 4;
+
+// `v`, or the first usage offered when this clone lacks it (another device can replace the one it was picked on).
+export function offered(classes: PickerClass[], v: UsageValue): UsageValue {
+  if (!classes.length) return v;
+  const c = classes.find((x) => x.value === v.cls);
+  if (c && (!c.table.length || v.id === c.blanket || c.table.some((u) => u.id === v.id))) return v;
+  const to = c ?? classes[0];
+  return { cls: to.value, id: to.table[0]?.id ?? to.blanket ?? 0 };
+}
 
 export const UsagePicker = (props: {
   classes: PickerClass[];
@@ -31,9 +41,11 @@ export const UsagePicker = (props: {
   onChange: (v: UsageValue) => void;
   name: string;
   classLabel?: string;
-  usageLabel?: string;
+  // Both dropdowns on one line. With one class there is one dropdown, under `classLabel`.
+  row?: boolean;
 }) => {
   const [filter, setFilter] = createSignal('');
+  const classOptions = () => props.classes.map((c) => ({ value: String(c.value), label: c.label }));
 
   const current = (): PickerClass =>
     props.classes.find((c) => c.value === props.value.cls) ?? props.classes[0];
@@ -74,22 +86,29 @@ export const UsagePicker = (props: {
     props.onChange({ cls: c.value, id: c.table[0]?.id ?? c.blanket ?? 0 });
   };
 
-  return (
+  const pickers = (
     <>
       <Show when={props.classes.length > 1}>
         <div class="labelled">
           <span class="field-l">{props.classLabel ?? 'Class'}</span>
-          <Segmented
-            name={props.name}
-            label={props.classLabel ?? 'Class'}
-            value={String(props.value.cls)}
-            onChange={pickClass}
-            options={props.classes.map((c) => ({ value: String(c.value), label: c.label }))}
-          />
+          <Show
+            when={props.row || props.classes.length > MAX_SEGMENTS}
+            fallback={
+              <Segmented
+                name={props.name}
+                label={props.classLabel ?? 'Class'}
+                value={String(props.value.cls)}
+                onChange={pickClass}
+                options={classOptions()}
+              />
+            }
+          >
+            <Select label={props.row ? `${props.classLabel} class` : (props.classLabel ?? 'Class')} value={String(props.value.cls)} onChange={pickClass} options={classOptions()} />
+          </Show>
         </div>
       </Show>
       <div class="labelled">
-        <span class="field-l">{props.usageLabel ?? 'Input'}</span>
+        <span class="field-l">{props.row && props.classes.length === 1 ? props.classLabel : 'Control'}</span>
         <Select
           value={String(props.value.id)}
           options={shown()}
@@ -98,11 +117,12 @@ export const UsagePicker = (props: {
           query={filter()}
           onQuery={setFilter}
           footer={cut() > 0 ? `${cut()} more ${cut() === 1 ? 'match' : 'matches'}. Narrow the filter.` : undefined}
-          label={props.usageLabel ?? 'Input'}
+          label={props.row ? `${props.classLabel} control` : 'Control'}
         />
       </div>
     </>
   );
+  return props.row ? <div class="fields picker-row">{pickers}</div> : pickers;
 };
 
 // Removable chips for the inputs a card holds.

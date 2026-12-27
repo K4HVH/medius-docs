@@ -9,7 +9,7 @@ import { ROUTES } from '../../src/app/routes';
 
 const value = (v: number) => ({ value: v, src: [{ file: 'a.json', ptr: '/a' }] });
 const DATA: Results = {
-  format: 2,
+  format: 3,
   firmware: { stock: 'V4.094', medius: '3.4.6' },
   rig: 'Two boxes',
   layers: {},
@@ -37,7 +37,6 @@ const DATA: Results = {
   ],
   defects: [],
   pending: [],
-  once: [],
 };
 const PAGES: ComparisonPage[] = [
   { path: '/comparison', categories: [], own: ['injection-results', 'devices-results', 'defects'] },

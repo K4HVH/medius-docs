@@ -31,7 +31,7 @@ unit = "ms"
 better = "lower"
 stat = "p50"
 layer = "wire"
-n = "200 moves a run, 3 runs"
+n = "200 moves"
 commands = { stock = "km.move", medius = "MOVE" }
 resolution = 0.01
 
@@ -63,7 +63,7 @@ unit = "ms"
 better = "lower"
 stat = "p95"
 layer = "wire"
-n = "200 moves a run, 3 runs"
+n = "200 moves"
 commands = { stock = "km.move", medius = "MOVE" }
 resolution = 0.01
 
@@ -95,7 +95,7 @@ unit = "ms"
 better = "lower"
 stat = "p50"
 layer = "wire"
-n = "200 moves a run, 3 runs"
+n = "200 moves"
 commands = { stock = "km.move_now", medius = "MOVE(NOW)" }
 resolution = 0.001
 
@@ -145,7 +145,7 @@ unit = "ms"
 better = "lower"
 stat = "p95"
 layer = "wire"
-n = "200 moves a run, 3 runs"
+n = "200 moves"
 commands = { stock = "km.move_now", medius = "MOVE(NOW)" }
 resolution = 0.01
 
@@ -189,12 +189,12 @@ unit = "us"
 section = "inj-latency"
 order = 5
 kind = "measure"
-label = "Default moves with their first count within 0.5 s"
+label = "Moves started within 0.5 s"
 key = "Mouse and move"
 unit = "moves"
 better = "higher"
 layer = "evdev"
-n = "200 moves a run, 3 runs"
+n = "200 moves"
 commands = { stock = "km.move", medius = "MOVE" }
 
 [[tables.rows]]
@@ -237,12 +237,12 @@ of = 200
 section = "inj-latency"
 order = 6
 kind = "measure"
-label = "Default moves arriving in full before the next"
+label = "Moves finished before the next"
 key = "Mouse and move"
 unit = "moves"
 better = "higher"
 layer = "evdev"
-n = "200 moves a run, 3 runs"
+n = "200 moves"
 commands = { stock = "km.move", medius = "MOVE" }
 
 [[tables.rows]]
@@ -285,13 +285,13 @@ of = 200
 section = "inj-latency"
 order = 8
 kind = "measure"
-label = "Default move latency counting every move, p95"
+label = "Time to finish a move, p95"
 key = "Mouse and move"
 unit = "ms"
 better = "lower"
 stat = "p95"
 layer = "evdev"
-n = "200 moves a run, 3 runs"
+n = "200 moves"
 commands = { stock = "km.move", medius = "MOVE" }
 resolution = 0.01
 

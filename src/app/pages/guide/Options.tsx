@@ -83,12 +83,12 @@ const Options: Component = () => (
       />
       <Details
         rows={[
-          ['Limits', 'A device with >4 IN endpoints in use at once, >6 HID interfaces (input functions such as a mouse or a keyboard), a vendor bulk endpoint, an isochronous endpoint of ≤64 bytes, or high speed (480 Mbit/s).'],
-          ['Never cloned', 'A device with an endpoint numbered ≥7, or one >64 bytes wide (most isochronous endpoints, a headset\'s audio among them).'],
+          ['Limits', 'A device with >4 IN endpoints in use at once, >6 HID interfaces (input functions such as a mouse or a keyboard), a vendor bulk endpoint, an endpoint numbered ≥7 (cloned with that endpoint silent), or audio that doesn\'t fit the box (cloned with that audio silent).'],
+          ['Never cloned', 'A device with an endpoint >64 bytes wide. Audio and video endpoints don\'t count.'],
           ['Use', <>A device that doesn't work through the box, or one the dashboard or <Fixes /> names. A forced Wire rate and Control's Advanced tab need it too.</>],
           ['Cost', 'The clone no longer matches the real device byte for byte. With >4 IN endpoints, reports on the extra ones can be relayed ≥1 poll late. The mouse, keyboard and media endpoints are never delayed.'],
           ['Restart', 'On a change, while a device the box can\'t clone faithfully is plugged in or a Wire rate is forced.'],
-          ['Firmware', 'v3.4.4 or later for a device with >4 IN endpoints. On older firmware, Windows keeps resetting the clone.'],
+          ['Firmware', 'v3.4.4 or later for a device with >4 IN endpoints: on older firmware, Windows keeps resetting the clone. v3.6.0 or later for a device with audio.'],
         ]}
       />
     </DocSection>
@@ -105,7 +105,7 @@ const Options: Component = () => (
       <Details
         rows={[
           ['Cost', 'Injected motion does nothing while the mouse is still.'],
-          ['Unaffected', 'Injected buttons, keys and media.'],
+          ['Unaffected', 'Injected buttons, keys, media and controller input.'],
           ['Override', 'With Rendered motion at Injected and native, riding doesn\'t apply.'],
         ]}
       />
@@ -166,11 +166,11 @@ const Options: Component = () => (
     </DocSection>
 
     <DocSection id="spread" title="Spread" aside={<Dashboard id="spread" />}>
-      <p>Spreads each command's delta (the motion it carries) across the command interval (the time until the next command). No single report carries the whole delta.</p>
+      <p>Spreads each move (cursor, stick, trigger, motion sensor or finger) across the command interval (the time until the next command), so no single report carries all of it.</p>
       <Values
         delay
         rows={[
-          ['Off', 'The whole delta is emitted in the next report.', '0 ms'],
+          ['Off', 'The whole move, emitted on the next report.', '0 ms'],
           ['Half', 'Spread over half the command interval.', '2 ms'],
           [<Default>Full</Default>, 'Spread over the whole command interval.', '4 ms'],
         ]}
@@ -181,20 +181,20 @@ const Options: Component = () => (
           ['Delay', 'Average at an 8 ms command interval. It scales with the interval: interval ÷ 4 at Half, ÷ 2 at Full.'],
           ['Interval', 'Learned from how often commands arrive.'],
           ['Total', 'Never changed.'],
-          ['Not spread', 'Wheel motion, and commands more than ~32 ms apart.'],
+          ['Not spread', 'Wheel motion, commands more than ~40 ms apart, and motion sent with Bypass movement riding.'],
           ['Firmware', 'v3.3.1 or later.'],
         ]}
       />
     </DocSection>
 
     <DocSection id="emit-rate" title="Emit rate" aside={<Dashboard id="emit-rate" />}>
-      <p>The highest rate at which the box emits injected motion. The box emits only while motion is waiting.</p>
+      <p>The highest rate at which the box emits injected mouse motion. The box emits only while motion is waiting.</p>
       <Values
         rows={[
           [<Default>Learned</Default>, 'The native report rate, measured as the mouse moves.'],
           ['Interval', 'The poll rate the clone declares to the PC: native, or a forced Wire rate.'],
           ['Fixed', 'A rate you pick (≤1000 Hz), rounded to 1000 ÷ a whole number: 1000, 500, 333, 250 and so on.'],
-          ['Rendered', 'v3.3.0 only: paced by the renderer. Removed after that release.'],
+          ['Rendered', 'v3.3.0 only: paced by the renderer.'],
         ]}
       />
       <Details
@@ -217,7 +217,7 @@ const Options: Component = () => (
         rows={[
           ['Use', <>A mouse that declares 125 Hz but reports faster, like Logitech's receivers. The dashboard offers a forced rate for such a mouse. <Fixes /> lists them.</>],
           ['Needs', 'Imperfect clone on. The clone\'s descriptor (what it tells the PC it is) no longer matches the native one.'],
-          ['Restart', 'On every change. The box clones the device again.'],
+          ['Restart', 'When the rate the clone declares changes: 600 to 500 Hz doesn\'t change it. The box clones the device again.'],
         ]}
       />
     </DocSection>
@@ -233,6 +233,7 @@ const Options: Component = () => (
       <Details
         rows={[
           ['Use', <>A mouse whose clicks arrive late. The dashboard offers to turn it off for some mice. <Fixes /> lists them.</>],
+          ['Cost', 'With it off, a device\'s audio can lose or repeat a packet.'],
           ['Change', 'Takes effect at once, with no restart.'],
           ['Firmware', 'v3.5.1 or later.'],
         ]}

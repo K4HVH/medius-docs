@@ -2,7 +2,7 @@ import { Index, Match, Show, Switch, createEffect, createSignal, on } from 'soli
 import { useLocation, useNavigate } from '@solidjs/router';
 import { Button } from '../../../components/inputs/Button';
 import { Chip } from '../../../components/display/Chip';
-import { type Health, PROTO_VER, versionString } from '../../../dashboard/protocol';
+import { EXACT_POLL_PROTO, type Health, PROTO_VER, versionString } from '../../../dashboard/protocol';
 import { useDashboard } from './context';
 import { createCommand } from './action';
 import { CapabilitiesPanel, PerformancePanel } from './DeviceInfo';
@@ -19,7 +19,7 @@ import { LogBox, logText } from '../../shell/LogBox';
 import { landingId } from '../../routes';
 
 const healthItems = (h: Health) => [
-  { label: 'Host link', value: h.linkUp },
+  { label: 'Chip link', value: h.linkUp },
   { label: 'Mouse attached', value: h.mouseAttached },
   { label: 'Clone configured', value: h.cloneConfigured },
   { label: 'Injection active', value: h.injectionActive },
@@ -27,6 +27,7 @@ const healthItems = (h: Health) => [
   { label: 'Locks active', value: h.lockOn },
   { label: 'Events streaming', value: h.catchOn },
   { label: 'Keyboard attached', value: h.kbdAttached },
+  { label: 'Controller attached', value: h.padAttached },
   { label: 'Rewrite rules', value: h.rewriteOn },
   { label: 'Descriptor patches', value: h.patchOn },
   { label: 'Field transforms', value: h.transformOn },
@@ -60,6 +61,12 @@ const Device = () => {
   // On older firmware the Options tab holds the options that firmware has; a newer box stays update-only.
   const proto = () => dash.version()?.protoVer ?? 0;
   const older = () => connected() && dash.updateOnly() && proto() < PROTO_VER;
+  const missing = () =>
+    [
+      ...(proto() < 6 ? ['Render', 'Spread'] : []),
+      ...(proto() < EXACT_POLL_PROTO ? ['Exact polling'] : []),
+      'factory reset',
+    ].join(', ');
   const location = useLocation();
   // An option a link named (from the Guide or Help), which only a connected box shows.
   const asked = () => {
@@ -197,7 +204,6 @@ const Device = () => {
                             </span>
                           )}
                         </Index>
-                        <span class="lp blank" aria-hidden="true" />
                       </div>
                     )}
                   </Show>
@@ -220,7 +226,7 @@ const Device = () => {
                 <Panel id="older-firmware" title="Older firmware" wide transient>
                   <p>
                     This box runs v{versionString(dash.version()!)}. Update it for{' '}
-                    {proto() < 6 ? 'Render, Spread, Exact polling, factory reset' : 'Exact polling, factory reset'} and the Control page.
+                    {missing()} and the Control page.
                   </p>
                   <div class="acts">
                     <Button variant="primary" onClick={() => navigate('/dashboard/update')}>
@@ -242,7 +248,7 @@ const Device = () => {
 
         <Pane key="log">
           <Panel id="device-log">
-            <Show when={connected() || !empty()} fallback={<p class="mut">Connect to see diagnostics.</p>}>
+            <Show when={connected() || !empty()} fallback={<p class="mut">Connect your box to see its log.</p>}>
               <div class="logw">
                 <div class="acts">
                   <Button variant="secondary" disabled={empty()} class="copy" onClick={copyLog}>

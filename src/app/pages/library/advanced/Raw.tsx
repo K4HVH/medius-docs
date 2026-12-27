@@ -13,7 +13,7 @@ const Raw: Component = () => {
           device. It bypasses the semantic model and never merges with native motion.
         </p>
         <p>
-          The write is stateless: the next native report overwrites it. <code>raw</code> bypasses the{' '}
+          The write is stateless: the next native or box report overwrites it. <code>raw</code> bypasses the{' '}
           <A href="/library/advanced/rewrite">rewrite rules</A> and the clip's{' '}
           <A href="/library/clip#packet-triggers">packet triggers</A>. A raw <code>IN</code> report
           takes a poll to itself, since no native report carries it. If the real device reports on
@@ -51,7 +51,7 @@ const Raw: Component = () => {
             </thead>
             <tbody>
               <tr><td><code>ep</code></td><td><code>u8</code></td><td>Cloned endpoint number, 0-15.</td></tr>
-              <tr><td><code>direction</code></td><td><A href="/library/types/enums#direction"><code>Direction</code></A></td><td><code>IN</code> emits toward the game PC, <code>OUT</code> writes to the real device. Any other value returns <A href="/library/types/errors#errors"><code>Error::RawDirection</code></A>.</td></tr>
+              <tr><td><code>direction</code></td><td><A href="/library/types/enums#direction"><code>Direction</code></A></td><td><code>IN</code> emits toward the game PC, <code>OUT</code> writes to the real device. <code>Both</code> returns <A href="/library/types/errors#errors"><code>Error::RawDirection</code></A>, and <code>With</code> or <code>Against</code> returns <A href="/library/types/errors#errors"><code>Error::RelativeDirection</code></A>.</td></tr>
               <tr><td><code>bytes</code></td><td><code>&amp;[u8]</code></td><td>The report, sent as given, ≤510 bytes. An interrupt report must fit one packet. A bulk payload is split per <A href="/library/advanced/raw#size">packet size</A>.</td></tr>
             </tbody>
           </table>
@@ -98,7 +98,7 @@ device.raw(1, Direction::IN, &[0x00, 0x01, 0x00, 0x00])?;  // one report on inte
             <tbody>
               <tr><td>Addresses</td><td>An axis or usage, by <A href="/library/types/enums#axis">semantic</A> id</td><td>An endpoint, by number and direction</td></tr>
               <tr><td>On the wire</td><td>Merged into the native report, clamped to the field width, paced to the native report rate</td><td>The bytes as given, one report</td></tr>
-              <tr><td>State</td><td>Held until cleared; rides the native stream</td><td>Stateless; the next native report overwrites it</td></tr>
+              <tr><td>State</td><td>Held until cleared</td><td>Stateless; the next native or box report overwrites it</td></tr>
               <tr><td>Rewrite rules, packet triggers</td><td>Apply</td><td>Bypassed</td></tr>
               <tr><td>Gate</td><td>Always available</td><td>Imperfect-clone opt-in</td></tr>
             </tbody>

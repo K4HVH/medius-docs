@@ -238,7 +238,8 @@
 
 /* A slider: a hairline, a blue fill from zero to a square handle, the value beside it. A mark shows zero
    on a scale through it. The native input lies over the drawing, unseen, and takes the pointer and keys. */
-.labelled:has(> .sl) { justify-items: stretch; }
+.labelled:has(> .sl, > .acts > .sl) { justify-items: stretch; }
+.acts > .sl { flex: 1; width: auto; }
 .sl { display: flex; align-items: center; gap: 16px; width: 100%; }
 .sl-t { --inset: 5px; position: relative; flex: 1; height: 26px; }
 .sl-t::before { content: ""; position: absolute; left: 0; right: 0; top: 12px; height: 2px; background: var(--line-2); }
@@ -249,6 +250,11 @@
 .sl-t:hover .sl-h, .sl-t:has(input:focus-visible) .sl-h, .sl-t:has(input:active) .sl-h { background: var(--text); }
 .sl-t:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
 .sl output { min-width: 5ch; font: 500 14px/1 var(--mono); color: var(--text); text-align: right; font-variant-numeric: tabular-nums; }
+/* Room for -500 °/s, so the track keeps its width under a drag. */
+.sl-drag:has(> .sl-z) + output { min-width: 8ch; }
+.sl-drag { cursor: ew-resize; touch-action: pan-y; user-select: none; }
+.sl-drag:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.sl-drag:is(:hover, :focus-visible, :active) .sl-h { background: var(--text); }
 .sl.dis { opacity: 0.5; }
 .sl.dis input { cursor: not-allowed; }
 
@@ -399,7 +405,6 @@
   border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); transition: color 0.3s; transition-delay: var(--d, 0ms);
 }
 .lp::before { content: ""; flex: none; width: 6px; height: 6px; background: var(--line-2); transition: background 0.3s; transition-delay: var(--d, 0ms); }
-.lp.blank::before { display: none; }
 .lp.on { color: var(--text); }
 .lp.on::before { background: var(--ok); }
 @media (max-width: 900px) {
@@ -415,12 +420,24 @@
 }
 .vals code { font: inherit; color: inherit; background: none; border: 0; padding: 0; }
 .vals .mut { color: var(--muted); font-size: inherit; }
+/* A light's colour: the browser's picker behind a flat swatch, its hex beside it. */
+.colour { display: inline-flex; align-items: center; gap: 12px; font: 500 14px/1 var(--mono); color: var(--text); cursor: pointer; }
+.colour input { width: 56px; height: 32px; padding: 0; border: 1px solid var(--line-2); border-radius: 0; background: none; cursor: pointer; }
+.colour input::-webkit-color-swatch-wrapper { padding: 0; }
+.colour input::-webkit-color-swatch { border: 0; border-radius: 0; }
+.colour input::-moz-color-swatch { border: 0; border-radius: 0; }
+.colour input:hover { border-color: var(--primary); }
+.colour input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (max-width: 768px) {
+  .colour input { height: 44px; }
+}
+.vals .swatch { display: inline-block; width: 12px; height: 12px; margin-right: 8px; background: var(--c); vertical-align: -1px; box-shadow: 0 0 0 1px var(--line-2); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 /* A group's label sits over its group as a field's does over its control. */
 .doc .pb > p.sublabel { margin: 0 0 -8px; }
 .pb > .sublabel + .vals tr:first-child td { border-top: 0; }
 
-/* Control: Clear everything at the title's right, with what it clears under it. */
+/* Control: Clear everything at the title's right, with what it did under it. */
 .page-header__aside p { margin: 0; }
 .safety { display: grid; justify-items: end; gap: 6px; }
 .safety-row { display: inline-flex; align-items: center; }
@@ -429,7 +446,7 @@
 .safety-row > .cl { margin: 0 6px 0 0; }
 .safety-row > .cl::after { left: auto; right: calc(100% + 2px); transform: translate(4px, -50%); }
 .safety-row > .cl[data-state]::after { transform: translate(0, -50%); }
-@media (hover: hover) {
+@media (hover: hover) and (min-width: 901px) {
   .safety-row > .cl { margin-left: -30px; }
 }
 .safety .sub2 { text-align: right; color: var(--muted); font-size: 14.5px; }
@@ -537,6 +554,17 @@
   .drag-pad:hover { border-color: var(--primary); }
 }
 .drag-pad.on .caps { color: var(--text); }
+.drag-pad:has(.drag-at) { position: relative; container-type: size; overflow: hidden; }
+.drag-pad--touch { width: 100%; max-width: 320px; }
+.drag-at { position: absolute; left: calc(50% + var(--x)); top: calc(50% + var(--y)); width: 12px; height: 12px; margin: -6px 0 0 -6px; background: var(--accent); }
+.drag-at.dim { background: var(--muted); }
+.sticks { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px; }
+.stick { display: grid; gap: 14px; min-width: 0; justify-content: start; justify-items: center; }
+.stick > .field-l { justify-self: start; }
+.stick > .drag-pad { width: 176px; aspect-ratio: 1; height: auto; min-height: 0; }
+.picker-row > .labelled { flex: 1 1 11rem; justify-items: stretch; }
+.picker-row .dd { width: 100%; min-width: 0; }
+.dpad-c > span { display: block; line-height: 1.5; }
 .nudge { display: flex; flex-wrap: wrap; gap: 20px 28px; align-items: flex-start; }
 .nudge-c { display: grid; gap: 14px; justify-items: start; }
 .dpad { display: grid; grid-template-areas: ". u ." "l c r" ". d ."; grid-template-columns: 36px 72px 36px; grid-template-rows: repeat(3, 36px); gap: 4px; }
@@ -592,3 +620,5 @@
   .cols i, :is(.bars, .meter) .t i { transition: none; }
 }
 .held-none { line-height: 28px; }
+/* Room for two rows of chips, so a drag on the panels below doesn't move them. */
+.held-two { min-height: 64px; }

@@ -27,17 +27,17 @@ const Frames: Component = () => {
               <tr>
                 <td><code>Move</code></td>
                 <td><code>0x01</code></td>
-                <td>Cursor, wheel or pan motion, tagged by axis (PC to box).</td>
+                <td>Cursor, wheel, pan, stick, trigger, sensor or finger motion, tagged by control (PC to box).</td>
               </tr>
               <tr>
                 <td><code>Inject</code></td>
                 <td><code>0x03</code></td>
-                <td>Class-tagged button, key, or media override (PC to box).</td>
+                <td>Class-tagged button, key, media, or finger override (PC to box).</td>
               </tr>
               <tr>
                 <td><code>Reset</code></td>
                 <td><code>0x04</code></td>
-                <td>Clear all injection (PC to box).</td>
+                <td>Clear all session state, and with its flag erase the box's stored settings (PC to box).</td>
               </tr>
               <tr>
                 <td><code>Query</code></td>
@@ -67,7 +67,7 @@ const Frames: Component = () => {
               <tr>
                 <td><code>Lock</code></td>
                 <td><code>0x0A</code></td>
-                <td>Weigh a native input: block, pass, or amplify (PC to box).</td>
+                <td>Weigh a control: block, pass, amplify, or reverse (PC to box).</td>
               </tr>
               <tr>
                 <td><code>Catch</code></td>
@@ -82,7 +82,7 @@ const Frames: Component = () => {
               <tr>
                 <td><code>UsageEvent</code></td>
                 <td><code>0x0F</code></td>
-                <td>An unsolicited held-usage snapshot: button, key, or media (box to PC).</td>
+                <td>An unsolicited held-usage snapshot of one class (box to PC).</td>
               </tr>
               <tr>
                 <td><code>Option</code></td>
@@ -107,7 +107,7 @@ const Frames: Component = () => {
               <tr>
                 <td><code>ClipTrigger</code></td>
                 <td><code>0x15</code></td>
-                <td>Bind a native edge or a matched packet to a clip engine verb (PC to box).</td>
+                <td>Bind a control, a bus event or a matched packet to a clip engine verb (PC to box).</td>
               </tr>
               <tr>
                 <td><code>TrafficEvent</code></td>
@@ -152,7 +152,17 @@ const Frames: Component = () => {
               <tr>
                 <td><code>Transform</code></td>
                 <td><code>0x1E</code></td>
-                <td>Add, overwrite or remove one field transform (PC to box).</td>
+                <td>Add, overwrite or remove one transform (PC to box).</td>
+              </tr>
+              <tr>
+                <td><code>Output</code></td>
+                <td><code>0x1F</code></td>
+                <td>Set or release a motor, trigger effect or light (PC to box).</td>
+              </tr>
+              <tr>
+                <td><code>PadEvent</code></td>
+                <td><code>0x20</code></td>
+                <td>An unsolicited controller catch event: sticks and triggers, motion, a finger, or an output (box to PC).</td>
               </tr>
             </tbody>
           </table>

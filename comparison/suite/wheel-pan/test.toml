@@ -23,7 +23,7 @@ unit = "ms"
 better = "lower"
 stat = "p50"
 layer = "wire"
-n = "100 commands per row, 3 runs"
+n = "100 commands per row"
 commands = { stock = "km.wheel", medius = "MOVE" }
 resolution = 0.001
 
@@ -55,7 +55,7 @@ unit = "us"
 section = "inj-wheel-pan"
 order = 2
 kind = "outcome"
-label = "Horizontal scroll reaching the PC"
+label = "Horizontal scroll"
 key = "Command"
 outcomes = ["Arrives", "Lost", "Refused"]
 

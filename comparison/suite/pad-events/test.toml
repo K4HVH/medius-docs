@@ -1,0 +1,102 @@
+id = "pad-events"
+version = 1
+category = "passthrough"
+layout = "main"
+boxes = ["stock", "medius"]
+jams_stock = false
+
+[[legs]]
+id = "pad"
+device = "sim:pad-hid-changing"
+
+[[tables]]
+section = "pass-latency"
+order = 5
+kind = "measure"
+label = "Report latency with events on, p50"
+key = "Controller"
+unit = "ms"
+better = "lower"
+stat = "p50"
+layer = "emulator"
+n = "24 s"
+resolution = 0.01
+
+[[tables.rows]]
+id = "pass-pad-latency-hid"
+label = "HID controller"
+ptr = "/reports/p50"
+unit = "us"
+
+[[tables]]
+section = "input-stream-start"
+order = 2
+kind = "measure"
+label = "Event latency, p50"
+key = "Change"
+unit = "ms"
+better = "lower"
+stat = "p50"
+layer = "emulator"
+n = "24 s"
+resolution = 0.01
+
+[[tables.rows]]
+id = "pass-pad-event-p50-button"
+label = "Controller button"
+ptr = "/button/p50"
+unit = "us"
+
+[[tables.rows]]
+id = "pass-pad-event-p50-stick"
+label = "Controller stick"
+ptr = "/axis/p50"
+unit = "us"
+
+[[tables]]
+section = "input-stream-start"
+order = 3
+kind = "measure"
+label = "Event latency, p95"
+key = "Change"
+unit = "ms"
+better = "lower"
+stat = "p95"
+layer = "emulator"
+n = "24 s"
+resolution = 0.01
+
+[[tables.rows]]
+id = "pass-pad-event-p95-button"
+label = "Controller button"
+ptr = "/button/p95"
+unit = "us"
+
+[[tables.rows]]
+id = "pass-pad-event-p95-stick"
+label = "Controller stick"
+ptr = "/axis/p95"
+unit = "us"
+
+[[tables]]
+section = "input-stream-start"
+order = 4
+kind = "measure"
+label = "Changes with an event"
+key = "Change"
+unit = "changes"
+better = "higher"
+layer = "emulator"
+n = "24 s"
+
+[[tables.rows]]
+id = "pass-pad-event-seen-button"
+label = "Controller button"
+ptr = "/button/reported"
+of_ptr = "/button/made"
+
+[[tables.rows]]
+id = "pass-pad-event-seen-stick"
+label = "Controller stick"
+ptr = "/axis/reported"
+of_ptr = "/axis/made"

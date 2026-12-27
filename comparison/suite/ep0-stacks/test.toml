@@ -13,11 +13,11 @@ device = "sim:fresh_mouse"
 section = "devices-ep0-stacks"
 order = 1
 kind = "measure"
-label = "Requests given the native reply"
+label = "Native replies"
 key = "Device stack"
 unit = "requests"
 better = "higher"
-n = "316 requests per stack a run, 3 runs"
+n = "316 requests per stack"
 
 [[tables.rows]]
 id = "devices-ep0-stack-permissive"

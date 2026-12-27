@@ -28,7 +28,9 @@ const Raw: Component = () => {
           Standard inputs belong in{' '}
           <A href="/native/commands/inject#inject"><code>INJECT</code></A> and{' '}
           <A href="/native/commands/move#move"><code>MOVE</code></A>, which the box renders into a
-          faithful report. <code>RAW</code> is for bytes no semantic field describes.
+          faithful report, and motors and lights in{' '}
+          <A href="/native/commands/output#output"><code>OUTPUT</code></A>. <code>RAW</code> is for
+          bytes no semantic field describes.
         </p>
         <div class="callout callout--warning">
           <p>
@@ -214,10 +216,10 @@ const Raw: Component = () => {
         </div>
       </DocSection>
 
-      <DocSection id="state" title="Lifetime" caption="Held until the next native report">
+      <DocSection id="state" title="Lifetime" caption="Held until the next report">
         <p>
           A <code>RAW</code> IN report is the last state the game PC read on that endpoint until
-          the next native report replaces it.
+          the next native or box report replaces it.
         </p>
         <p>
           A <code>RAW</code> report takes a separate poll. No native report carries it. On an
@@ -246,6 +248,7 @@ const Raw: Component = () => {
             <tbody>
               <tr><td>report merging</td><td>sums motion between other queued reports and keeps each <code>RAW</code> report whole, byte for byte</td></tr>
               <tr><td>change suppression</td><td>if a <code>RAW</code> report is shaped like the mouse, keyboard or media report the box injects into, it becomes the last report emitted, the baseline for injected frames</td></tr>
+              <tr><td><A href="/native/commands/output#output"><code>OUTPUT</code></A></td><td>where a <code>RAW</code> packet sets the same motor or light, the device follows whichever reached it last</td></tr>
             </tbody>
           </table>
         </div>

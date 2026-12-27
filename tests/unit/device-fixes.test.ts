@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { DEVICE_KIND_KEYBOARD, DEVICE_KIND_MOUSE, EmitMode, type DeviceInfo, type EmitPace, type ImperfectStatus, type Version } from '../../src/dashboard/protocol';
-import { type FixIO, type Signals, allowImperfect, exactPollingOff, logitechFix, offerFor, offerKey } from '../../src/app/pages/dashboard/fixes';
+import { DEVICE_KIND_KEYBOARD, DEVICE_KIND_MOUSE, DeviceKind, EmitMode, PatchSection, type DeviceInfo, type EmitPace, type ImperfectStatus, type PatchInfo, type PatchSet, type Version } from '../../src/dashboard/protocol';
+import { type FixIO, type Signals, allowImperfect, exactPollingOff, logitechFix, offerFor, offerKey, puckFix } from '../../src/app/pages/dashboard/fixes';
 
 const version = (fw: string, protoVer = 9): Version => {
   const [fwMajor, fwMinor, fwPatch] = fw.split('.').map(Number);
@@ -15,8 +15,11 @@ const emit = (over: Partial<EmitPace> = {}): EmitPace => ({
   mode: EmitMode.Learned, fixedHz: 0, resolvedHz: 1000, forceHz: 0, advertisedHz: 1000, forceActive: false, ...over,
 });
 const signals = (over: Partial<Signals> = {}): Signals => ({
-  version: version('3.4.5'), device: device(0x046d, 0xc547), imperfect: imp(), emit: emit(), rate: null, exactPolling: null, ...over,
+  version: version('3.4.5'), device: device(0x046d, 0xc547), imperfect: imp(), emit: emit(), rate: null, exactPolling: null, patches: null, ...over,
 });
+
+const patches = (over: Partial<PatchSet> = {}): PatchSet => ({ applied: false, pending: false, refused: false, tableFull: false, entries: [], ...over });
+const HIDDEN: PatchInfo = { section: PatchSection.Config, cfg: 0, index: 0, offset: 23, len: 1 };
 
 describe('offerFor', () => {
   it('offers imperfect clone for a device the box refused, though it reads no ids', () => {
@@ -79,6 +82,17 @@ describe('offerFor', () => {
     expect(offerFor(signals({ device: late, rate, exactPolling: false }))).toEqual({ kind: 'razer' });
   });
 
+  it('offers the puck its patch once it is cloned, until the clone serves the patch', () => {
+    const puck = (over: Partial<Signals>) => offerFor(signals({ device: device(0x28de, 0x1304, DeviceKind.Pad), imperfect: imp({ allowed: true }), ...over }));
+    expect(puck({ patches: patches() })).toEqual({ kind: 'puck' });
+    expect(puck({ patches: patches({ pending: true, entries: [HIDDEN] }) })).toEqual({ kind: 'puck' });
+    expect(puck({ patches: patches({ refused: true, entries: [HIDDEN] }) })).toEqual({ kind: 'puck' });
+    expect(puck({ patches: patches({ applied: true, entries: [{ ...HIDDEN, section: PatchSection.String }] }) })).toEqual({ kind: 'puck' });
+    expect(puck({ patches: patches({ applied: true, entries: [HIDDEN] }) })).toBeNull();
+    expect(puck({ patches: null })).toBeNull();
+    expect(puck({ patches: patches(), device: device(0x28de, 0x1302, DeviceKind.Pad) })).toBeNull();
+  });
+
   it('offers nothing it cannot read yet, and nothing for a box with no device', () => {
     expect(offerFor(signals({ imperfect: null, emit: null }))).toBeNull();
     expect(offerFor(signals({ device: NOTHING, emit: emit({ advertisedHz: 0 }) }))).toBeNull();
@@ -92,11 +106,11 @@ describe('offerFor', () => {
 });
 
 // A box that answers as the flow's reads and writes go: a script of what each read returns, in turn.
-function box(script: { emit: (EmitPace | null)[]; imperfect: (ImperfectStatus | null)[]; exact?: (boolean | null)[]; pending?: number }) {
+function box(script: { emit?: (EmitPace | null)[]; imperfect?: (ImperfectStatus | null)[]; exact?: (boolean | null)[]; patches?: (PatchSet | null)[]; configuration?: (Uint8Array | null)[]; pending?: number }) {
   let t = 0;
   let pending = script.pending ?? 0;
-  const at = { emit: 0, imperfect: 0, exact: 0 };
-  const next = <K extends 'emit' | 'imperfect' | 'exact'>(k: K) => {
+  const at = { emit: 0, imperfect: 0, exact: 0, patches: 0, configuration: 0 };
+  const next = (k: keyof typeof at) => {
     const list = (script[k] ?? [null]) as unknown[];
     const v = list[Math.min(at[k], list.length - 1)];
     at[k]++;
@@ -112,6 +126,8 @@ function box(script: { emit: (EmitPace | null)[]; imperfect: (ImperfectStatus | 
     emit: async () => next('emit') as EmitPace | null,
     imperfect: async () => next('imperfect') as ImperfectStatus | null,
     exactPolling: async () => next('exact') as boolean | null,
+    patches: async () => next('patches') as PatchSet | null,
+    configuration: async () => next('configuration') as Uint8Array | null,
     setEmit: async (mode, rate, force) => {
       writes.push(`emit ${mode} ${rate} ${force}`);
     },
@@ -120,6 +136,9 @@ function box(script: { emit: (EmitPace | null)[]; imperfect: (ImperfectStatus | 
     },
     setExactPolling: async (on) => {
       writes.push(`exact ${on}`);
+    },
+    patchConfiguration: async (offset, value) => {
+      writes.push(`patch ${offset} ${value}`);
     },
   };
   return { io, writes, elapsed: () => t };
@@ -246,5 +265,41 @@ describe('exactPollingOff', () => {
     const b = box({ emit: [emit()], imperfect: [imp()], exact: [null] });
     expect(await exactPollingOff(b.io)).toEqual({ kind: 'silent' });
     expect(b.writes).toEqual([]);
+  });
+});
+
+describe('puckFix', () => {
+  const HID = 3;
+  const CDC = 0x0a;
+  const configuration = (...interfaces: [cls: number, endpoint: number][]) => {
+    const body = interfaces.flatMap(([cls, ep], n) => [9, 4, n, 0, 1, cls, 0, 0, 0, 7, 5, ep, 3, 64, 0, 4]);
+    return new Uint8Array([9, 2, 9 + body.length, 0, interfaces.length, 1, 0, 0x80, 50, ...body]);
+  };
+  const served = (offset: number) => patches({ applied: true, entries: [{ ...HIDDEN, offset }] });
+
+  it("hides the HID interface on endpoint 7, found in the puck's descriptor, and waits for the clone to serve it", async () => {
+    const b = box({ configuration: [null, configuration([HID, 0x86], [HID, 0x87])], patches: [patches({ pending: true, entries: [{ ...HIDDEN, offset: 30 }] }), null, served(30)] });
+    expect(await puckFix(b.io)).toEqual({ kind: 'patched' });
+    expect(b.writes).toEqual(['patch 30 255']);
+  });
+
+  it('writes nothing when every HID interface sends on an endpoint the box has', async () => {
+    const b = box({ configuration: [configuration([HID, 0x86], [CDC, 0x87], [HID, 0x07])], patches: [patches()] });
+    expect(await puckFix(b.io)).toEqual({ kind: 'unneeded' });
+    expect(b.writes).toEqual([]);
+  });
+
+  it("says the puck didn't answer, and writes nothing, when its descriptor can't be read whole", async () => {
+    for (const cfg of [null, configuration([HID, 0x87]).slice(0, 24)]) {
+      const b = box({ configuration: [cfg], patches: [patches()] });
+      expect(await puckFix(b.io)).toEqual({ kind: 'unread' });
+      expect(b.writes).toEqual([]);
+    }
+  });
+
+  it('gives up after four tries when the box refuses the patched set', async () => {
+    const b = box({ configuration: [configuration([HID, 0x87])], patches: [patches({ refused: true, entries: [{ ...HIDDEN, offset: 14 }] })] });
+    expect(await puckFix(b.io)).toEqual({ kind: 'refused' });
+    expect(b.writes).toEqual(Array(4).fill('patch 14 255'));
   });
 });

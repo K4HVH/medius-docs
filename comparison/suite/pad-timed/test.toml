@@ -1,0 +1,108 @@
+id = "pad-timed"
+version = 1
+category = "input"
+layout = "main"
+boxes = ["stock", "medius"]
+jams_stock = false
+
+[[legs]]
+id = "pad"
+device = "sim:pad-hid-still"
+
+[[tables]]
+section = "input-box-timed"
+order = 6
+kind = "measure"
+label = "Shortest 48 ms hold"
+key = "Hold"
+unit = "ms"
+better = "nearer"
+layer = "wire"
+n = "10 holds"
+commands = { stock = "km.controller", medius = "CLIP, INJECT" }
+resolution = 0.1
+
+[[tables.rows]]
+id = "pass-pad-timed-min-button"
+label = "Controller button, timed by the box"
+ptr = "/button/min"
+unit = "us"
+target = 48
+
+[[tables.rows]]
+id = "pass-pad-timed-min-stick"
+label = "Controller stick, timed by the box"
+ptr = "/stick/min"
+unit = "us"
+target = 48
+
+[[tables.rows]]
+id = "pass-pad-timed-min-pc-button"
+label = "Controller button, timed by the PC"
+ptr = "/pc_button/min"
+unit = "us"
+target = 48
+
+[[tables]]
+section = "input-box-timed"
+order = 7
+kind = "measure"
+label = "Longest 48 ms hold"
+key = "Hold"
+unit = "ms"
+better = "nearer"
+layer = "wire"
+n = "10 holds"
+commands = { stock = "km.controller", medius = "CLIP, INJECT" }
+resolution = 0.1
+
+[[tables.rows]]
+id = "pass-pad-timed-max-button"
+label = "Controller button, timed by the box"
+ptr = "/button/max"
+unit = "us"
+target = 48
+
+[[tables.rows]]
+id = "pass-pad-timed-max-stick"
+label = "Controller stick, timed by the box"
+ptr = "/stick/max"
+unit = "us"
+target = 48
+
+[[tables.rows]]
+id = "pass-pad-timed-max-pc-button"
+label = "Controller button, timed by the PC"
+ptr = "/pc_button/max"
+unit = "us"
+target = 48
+
+[[tables]]
+section = "input-box-timed"
+order = 8
+kind = "measure"
+label = "Holds arriving"
+key = "Hold"
+unit = "holds"
+better = "higher"
+layer = "wire"
+n = "10 holds"
+commands = { stock = "km.controller", medius = "CLIP, INJECT" }
+
+[[tables.rows]]
+id = "pass-pad-timed-reached-button"
+label = "Controller button, timed by the box"
+ptr = "/button/reached"
+of = 10
+
+[[tables.rows]]
+id = "pass-pad-timed-reached-stick"
+label = "Controller stick, timed by the box"
+ptr = "/stick/reached"
+of = 10
+
+[[tables.rows]]
+id = "pass-pad-timed-reached-pc-button"
+label = "Controller button, timed by the PC"
+ptr = "/pc_button/reached"
+of = 10

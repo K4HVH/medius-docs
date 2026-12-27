@@ -13,13 +13,13 @@ device = "sim:idle_mouse"
 section = "inj-stream-lag"
 order = 1
 kind = "measure"
-label = "Delay of each count in a steady stream, p50"
+label = "Delay per count, p50"
 key = "Moves sent"
 unit = "ms"
 better = "lower"
 stat = "p50"
 layer = "evdev"
-n = "One 2 s stream per rate a run, 3 runs"
+n = "One 2 s stream per rate"
 commands = { stock = "km.move", medius = "MOVE" }
 resolution = 0.01
 

@@ -213,8 +213,8 @@ describe('Device', () => {
       const { container, getByRole } = render(() => <Device />);
       await waitFor(() => expect(container.textContent).toMatch(/Newer firmware/));
       const text = container.textContent ?? '';
-      expect(text).toContain("This box speaks a newer protocol than this page.");
-      expect(text).toContain('It can still be flashed by hand, on the Flash page.');
+      expect(text).toContain("This page is too old for the box's firmware.");
+      expect(text).toContain('The box can still be flashed by hand, on the Flash page.');
       expect(text).not.toMatch(/Update needed/i);
       expect(container.querySelector('#status')).toBeNull();
       getByRole('button', { name: 'Flash' }).click();

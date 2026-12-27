@@ -1,14 +1,18 @@
 // Decoded protocol value types, mirroring the medius crate.
 
 import {
+  CLIP_COND_ANY_CLASS,
   CLIP_EDGES_MAX,
   CLIP_ENTRY_MAX,
   CLIP_F_EDGES,
+  CLIP_F_MOVES,
+  CLIP_F_OUTPUTS,
   CLIP_F_PAN,
   CLIP_F_RAW,
   CLIP_F_WHEEL,
   CLIP_F_XFER,
   CLIP_F_XY,
+  CLIP_ITEMS_MAX,
   CLIP_PKT_MATCH_MAX,
   CLIP_PKT_MATCH_POOL,
   CLIP_PKT_TRIG_MAX,
@@ -18,6 +22,7 @@ import {
   ClipState,
   DEVICE_KIND_KEYBOARD,
   DEVICE_KIND_MOUSE,
+  DEVICE_KIND_PAD,
   H_CATCH_ON,
   H_CLONE_CFG,
   H_INJECT_ON,
@@ -25,6 +30,7 @@ import {
   H_LINK_UP,
   H_LOCK_ON,
   H_MOUSE_ATT,
+  H_PAD_ATT,
   H_PATCH_ON,
   H_RATE_CONFIDENT,
   H_REWRITE_ON,
@@ -33,9 +39,14 @@ import {
   KBC_NKRO,
   KBC_REPORT_ID,
   KBC_SYSTEM,
+  KEY_LIGHT,
+  PAD_AXIS,
+  PAD_BTN,
+  PAD_MOTION,
+  PAD_OUT,
+  PAD_TOUCH,
   RewriteAction,
   PatchSection,
-  TransformOp,
   TransferStage,
   TransferStatus,
   TRAFFIC_CONTROL_MASK,
@@ -45,6 +56,8 @@ import {
   TRAFFIC_F_RULE,
   TRAFFIC_F_ZLP,
 } from './opcode';
+import { type PadCaps, type PadValue, PadKind } from './pad';
+import { type Output, type PadMove, controlKind, outputPayload, outputFits, padMoveFits, padMoveLen, putPadMove } from './control';
 
 export interface Version {
   protoVer: number;
@@ -77,6 +90,8 @@ export interface Health {
   rewriteOn: boolean;
   patchOn: boolean;
   transformOn: boolean;
+  // Reads false while a dongle or puck has no controller connected.
+  padAttached: boolean;
 }
 
 // A u16 from proto 7. A proto-6 box sends one byte, so the high three flags read 0, which is true for
@@ -94,14 +109,16 @@ export function healthFromFlags(flags: number): Health {
     rewriteOn: (flags & H_REWRITE_ON) !== 0,
     patchOn: (flags & H_PATCH_ON) !== 0,
     transformOn: (flags & H_TRANSFORM_ON) !== 0,
+    padAttached: (flags & H_PAD_ATT) !== 0,
   };
 }
 
-// The cloned device's primary kind (§4.3), from its Boot-interface bInterfaceProtocol.
+// The cloned device's primary kind (§4.3).
 export enum DeviceKind {
   Unknown = 0,
   Keyboard = 1,
   Mouse = 2,
+  Pad = 3,
 }
 
 export function deviceKindFromU8(value: number): DeviceKind {
@@ -110,6 +127,8 @@ export function deviceKindFromU8(value: number): DeviceKind {
       return DeviceKind.Keyboard;
     case DEVICE_KIND_MOUSE:
       return DeviceKind.Mouse;
+    case DEVICE_KIND_PAD:
+      return DeviceKind.Pad;
     default:
       return DeviceKind.Unknown;
   }
@@ -121,6 +140,8 @@ export function deviceKindLabel(kind: DeviceKind): string {
       return 'Keyboard';
     case DeviceKind.Mouse:
       return 'Mouse';
+    case DeviceKind.Pad:
+      return 'Controller';
     default:
       return 'Unknown';
   }
@@ -185,13 +206,15 @@ export function kbdCapsFromBytes(nKeys: number, flags: number): KbdCaps {
   };
 }
 
-// Cloned device capabilities (§4.4): mouse, keyboard and per-class change_driven. An absent class
-// reads all-zero.
+// Cloned device capabilities (§4.4): mouse, keyboard, per-class change_driven, controller, and the keyboard's
+// lights, a bit for each LED usage. An absent class reads all-zero.
 export interface Caps {
   mouse: MouseCaps;
   keyboard: KbdCaps;
   mouseChangeDriven: boolean;
   kbdChangeDriven: boolean;
+  pad: PadCaps;
+  keyLights: bigint;
 }
 
 export function hasMouse(c: Caps): boolean {
@@ -200,6 +223,10 @@ export function hasMouse(c: Caps): boolean {
 
 export function hasKeyboard(c: Caps): boolean {
   return c.keyboard.nKeys > 0 || c.keyboard.hasConsumer || c.keyboard.hasSystem;
+}
+
+export function hasPad(c: Caps): boolean {
+  return c.pad.kind !== PadKind.None;
 }
 
 // Live native report rate and clone poll period (§4.5).
@@ -239,6 +266,10 @@ export interface Stats {
   session: number;
   // Restarts of the host chip since the device chip booted. Saturates; should stay 0 outside an update or a REBOOT.
   hostRestarts: number;
+  // Audio packets lost from the real device to the PC (a controller's microphone), and from the PC to it (its
+  // speaker, headset and haptics).
+  audioInDrops: number;
+  audioOutDrops: number;
 }
 
 // Injection override action, shared by INJECT across buttons, keys, and media (§3.2). Wire values
@@ -277,9 +308,15 @@ export enum LockClass {
   Key = 1,
   Media = 2,
   Axis = 3,
+  PadButton = PAD_BTN,
+  PadAxis = PAD_AXIS,
+  PadMotion = PAD_MOTION,
+  PadTouch = PAD_TOUCH,
+  PadOut = PAD_OUT,
+  KeyLight = KEY_LIGHT,
 }
 
-// An unnamed class byte is dropped: typed as a LockClass it would reach scaleOf and match nothing, or
+// An unnamed class byte is dropped: typed as a LockClass it would name no control, or
 // the wrong thing.
 export function lockClassFromU8(v: number): LockClass | null {
   switch (v) {
@@ -287,6 +324,12 @@ export function lockClassFromU8(v: number): LockClass | null {
     case LockClass.Key:
     case LockClass.Media:
     case LockClass.Axis:
+    case LockClass.PadButton:
+    case LockClass.PadAxis:
+    case LockClass.PadMotion:
+    case LockClass.PadTouch:
+    case LockClass.PadOut:
+    case LockClass.KeyLight:
       return v;
     default:
       return null;
@@ -344,6 +387,11 @@ export const LOCK_SCALE_PASS = 100;
 export const LOCK_SCALE_MAX = 255;
 export const LOCK_SCALE_MIN = -255;
 
+// Whether LOCK weighs a control in every direction (§3.8), or holds back a switch's edges. A whole class weighs if
+// any id in it does, and in PAD_TOUCH a finger's position does.
+export const isWeighed = ({ cls, id }: LockTarget): boolean =>
+  (cls === LockClass.PadTouch && id === LOCK_ID_ALL) || controlKind(cls, id) !== 'switch';
+
 // OPTION(BEARING) geometry (§3.12): how the box compares native motion against its injection.
 export enum BearingMode {
   PerAxis = 0,
@@ -378,14 +426,8 @@ export interface LockTarget {
   id: number;
 }
 
-export const lockAxis = (axis: LockAxis): LockTarget => ({ cls: LockClass.Axis, id: axis });
-export const lockButton = (id: number): LockTarget => ({ cls: LockClass.Button, id });
-export const lockKey = (usage: number): LockTarget => ({ cls: LockClass.Key, id: usage });
-export const lockMedia = (usage: number): LockTarget => ({ cls: LockClass.Media, id: usage });
-export const lockBlanket = (cls: LockClass): LockTarget => ({ cls, id: LOCK_ID_ALL });
-
-// One weighed direction (§4.8): a target, which direction of it, and how much of the native value
-// survives.
+// One entry of RESP(LOCKS) (§4.8): a target, which direction of it, and how much of the native value
+// survives. Both is the two fixed directions at one scale.
 export interface LockEntry {
   cls: LockClass;
   id: number;
@@ -393,43 +435,9 @@ export interface LockEntry {
   scale: number;
 }
 
-// The active input-scale set (§4.8): every direction not passing untouched, across every class.
+// The active input-scale set (§4.8), across every class.
 export interface Locks {
   entries: LockEntry[];
-}
-
-// The percent of the native value kept on a target and direction; LOCK_SCALE_PASS when nothing
-// weighs it.
-export function scaleOf(locks: Locks, target: LockTarget, direction: Direction): number {
-  // A whole-class blanket covers every usage of its class, so an entry at LOCK_ID_ALL counts for a
-  // target it never names.
-  const covers = (x: LockEntry) =>
-    x.cls === target.cls && (x.id === target.id || x.id === LOCK_ID_ALL);
-  const covering = locks.entries.filter(
-    (x) =>
-      covers(x) &&
-      (direction === Direction.Both ||
-        x.direction === Direction.Both ||
-        x.direction === direction),
-  );
-  // By magnitude, not by value: a signed minimum ranks -50 below 0 and would report a reversal over a
-  // block, when the block is what the delta actually meets.
-  if (!covering.length) return LOCK_SCALE_PASS;
-  return covering
-    .map((x) => x.scale)
-    .reduce((a, b) => (Math.abs(b) < Math.abs(a) || (Math.abs(b) === Math.abs(a) && b < a) ? b : a));
-}
-
-// True when the target is blocked outright on that direction. A direction merely weighed is not
-// locked.
-export function isLocked(locks: Locks, target: LockTarget, direction: Direction): boolean {
-  if (direction === Direction.Both) {
-    return (
-      scaleOf(locks, target, Direction.Positive) === LOCK_SCALE_BLOCK &&
-      scaleOf(locks, target, Direction.Negative) === LOCK_SCALE_BLOCK
-    );
-  }
-  return scaleOf(locks, target, direction) === LOCK_SCALE_BLOCK;
 }
 
 // CATCH address classes (§3.9): what a subscription entry points at.
@@ -446,6 +454,12 @@ export enum CatchClass {
   Emit = 9,
   Bus = 10,
   ClipTransfer = 11,
+  PadButton = PAD_BTN,
+  PadAxis = PAD_AXIS,
+  PadMotion = PAD_MOTION,
+  PadTouch = PAD_TOUCH,
+  PadOut = PAD_OUT,
+  KeyLight = KEY_LIGHT,
   Any = 0xff,
 }
 
@@ -475,8 +489,8 @@ export const filterEverything = (): CatchFilter => ({
   capture: 0,
 });
 
-// Input classes 0-3 carry no bytes, so no capture length: an event is the axis delta or the
-// held-usage snapshot.
+// Input classes 0-3, the controller classes 12-16 and the keyboard lights carry no bytes, so no capture length:
+// an event is a value or the held-usage snapshot.
 
 // One momentary usage: a button, a key, or a media usage.
 export const filterWatch = (cls: CatchClass, id: number): CatchFilter => ({
@@ -577,15 +591,16 @@ export interface MotionEvent {
   dpan: number;
 }
 
-// A held-usage snapshot of one class (USAGE_EVENT, §4.10), not edge deltas.
+// A held-usage snapshot of one class (USAGE_EVENT, §4.10), not edge deltas. A keyboard light is held while lit.
 export interface UsageSnapshot {
   // See MotionEvent.tsUs.
   tsUs: number;
-  // Always Host, like MotionEvent.clk.
+  // Device for a keyboard light and the starting state, Host for the rest.
   clk: ClockDomain;
   // From the frame header: an empty snapshot (release to nothing) has no usage to read it from.
   cls: number;
-  // The edge that produced it: the subscribed set grew (POS) or shrank (NEG).
+  // The edge that produced it: the subscribed set grew (POS) or shrank (NEG). 0 is what was held as the
+  // subscription started.
   dir: number;
   usages: Usage[];
 }
@@ -681,20 +696,22 @@ export function trafficTransferStatus(ev: TrafficEvent): TransferStatus | null {
   return ev.cls === CatchClass.ClipTransfer ? (ev.flags as TransferStatus) : null;
 }
 
-// True when the given usage is held in this snapshot.
-export function usageHeld(snap: UsageSnapshot, cls: number, id: number): boolean {
-  return snap.usages.some((u) => u.cls === cls && u.id === id);
-}
-
-// The snapshot's class, or null when empty.
-export function snapshotClass(snap: UsageSnapshot): number | null {
-  return snap.usages.length > 0 ? snap.usages[0].cls : null;
+// One caught controller value (PAD_EVENT, §4.19). Axes and motion always carry id 0 and every axis.
+export interface PadEvent {
+  // See MotionEvent.tsUs.
+  tsUs: number;
+  // Device for what the game sends the controller and the starting state, Host for the rest.
+  clk: ClockDomain;
+  cls: number;
+  id: number;
+  value: PadValue;
 }
 
 // One decoded frame from the CATCH stream.
 export type CatchEvent =
   | { kind: 'motion'; motion: MotionEvent }
   | { kind: 'usages'; snapshot: UsageSnapshot }
+  | { kind: 'pad'; pad: PadEvent }
   | { kind: 'traffic'; traffic: TrafficEvent };
 
 // The cross-chip clock estimate carried in RESP(CATCH) (§4.9).
@@ -721,13 +738,19 @@ export interface CatchState {
   entries: CatchEntry[];
 }
 
-// RESP(OPTIONS, IMPERFECT) (§4.14): the opt-in, an over-capacity or high-speed device, and a live
-// clone that is not faithful (an opted-in device, a forced rate, or an applied patch set).
+// RESP(OPTIONS, IMPERFECT) (§4.14): the opt-in, an over-capacity device, and a live clone that is not
+// faithful (an opted-in device, a forced rate, or an applied patch set). With nothing cloned, the last is a
+// device the box refused because it could only clone it imperfectly.
 export interface ImperfectStatus {
   allowed: boolean;
   overCapacity: boolean;
   cloneImperfect: boolean;
 }
+
+// Why the clone isn't a full one, or why the box refused the device; null when neither. With the opt-in off
+// every clone is faithful, so the flag is a refusal.
+export const imperfectReason = (s: ImperfectStatus): string | null =>
+  s.overCapacity ? 'Over box capacity' : s.cloneImperfect ? (s.allowed ? 'Imperfect clone' : 'Only clones imperfectly') : null;
 
 // One edge inside a clip tick: the (class, id, action) an INJECT frame carries.
 export interface ClipEdge {
@@ -771,6 +794,9 @@ export interface ClipTick {
   // it in ClipStatus.gated.
   raw?: ClipRawItem[];
   transfers?: ClipTransferItem[];
+  // Controller values and outputs, which stay until a later tick changes them or the clip lets go.
+  moves?: PadMove[];
+  outputs?: Output[];
 }
 
 export type ClipEntry = ({ kind: 'gap'; ticks: number } | ({ kind: 'tick' } & ClipTick));
@@ -783,6 +809,8 @@ export type ClipEntryFault =
   | 'empty' // a content tick with no fields
   | 'raw-direction' // a raw report going neither In nor Out
   | 'transfer-data' // OUT data that is not wLength bytes, or any data on an IN request
+  | 'moves' // more than CLIP_ITEMS_MAX controller moves
+  | 'outputs' // more than CLIP_ITEMS_MAX outputs, or one the box would refuse
   | 'too-long'; // past CLIP_ENTRY_MAX bytes
 
 const CLIP_RAW_HDR = 4;
@@ -798,11 +826,15 @@ export function clipEntryFault(e: ClipEntry): ClipEntryFault | null {
   const edges = e.edges ?? [];
   const raw = e.raw ?? [];
   const transfers = e.transfers ?? [];
+  const moves = e.moves ?? [];
+  const outputs = e.outputs ?? [];
   if (edges.length > CLIP_EDGES_MAX) return 'edges';
   if (raw.length > CLIP_RAW_MAX) return 'raw-count';
   if (clipTickFlags(e) === 0) return 'empty';
   if (raw.some((r) => r.dir !== Direction.Positive && r.dir !== Direction.Negative)) return 'raw-direction';
   if (transfers.some((t) => t.out.length !== transferOutLen(t.setup))) return 'transfer-data';
+  if (moves.length > CLIP_ITEMS_MAX || !moves.every(padMoveFits)) return 'moves';
+  if (outputs.length > CLIP_ITEMS_MAX || !outputs.every(outputFits)) return 'outputs';
   return clipTickSize(e) > CLIP_ENTRY_MAX ? 'too-long' : null;
 }
 
@@ -814,6 +846,8 @@ function clipTickFlags(e: ClipTick): number {
   if (e.edges?.length) flags |= CLIP_F_EDGES;
   if (e.raw?.length) flags |= CLIP_F_RAW;
   if (e.transfers?.length) flags |= CLIP_F_XFER;
+  if (e.moves?.length) flags |= CLIP_F_MOVES;
+  if (e.outputs?.length) flags |= CLIP_F_OUTPUTS;
   return flags;
 }
 
@@ -825,6 +859,8 @@ function clipTickSize(e: ClipTick): number {
   if (e.edges?.length) n += 1 + 4 * e.edges.length;
   if (e.raw?.length) n += 1 + e.raw.reduce((sum, r) => sum + CLIP_RAW_HDR + r.bytes.length, 0);
   if (e.transfers?.length) n += 1 + e.transfers.reduce((sum, t) => sum + CLIP_XFER_HDR + t.out.length, 0);
+  if (e.moves?.length) n += 1 + e.moves.reduce((sum, m) => sum + padMoveLen(m), 0);
+  if (e.outputs?.length) n += 1 + e.outputs.reduce((sum, o) => sum + (outputPayload(o)?.length ?? 0), 0);
   return n;
 }
 
@@ -884,6 +920,18 @@ export function encodeClipEntry(e: ClipEntry): Uint8Array | null {
       off += t.out.length;
     }
   }
+  if (e.moves?.length) {
+    out[off++] = e.moves.length;
+    for (const m of e.moves) off = putPadMove(view, off, m);
+  }
+  if (e.outputs?.length) {
+    out[off++] = e.outputs.length;
+    for (const o of e.outputs) {
+      const b = outputPayload(o)!;
+      out.set(b, off);
+      off += b.length;
+    }
+  }
   return out;
 }
 
@@ -935,14 +983,34 @@ export function clipOpName(op: ClipOp): string {
   }
 }
 
-// An input edge that runs an engine verb (§3.11). `consume` hides the trigger input from the game.
+// A control, or a bus event, that runs an engine verb (§3.11). `consume` hides the control until it's back.
 export interface ClipTrigger {
   cls: number;
   id: number;
+  // Positive as a switch goes down or a value goes past `level`, Negative as it comes back.
   edge: Direction;
   action: ClipTriggerAction;
   consume: boolean;
+  // A motion trigger's verb runs on the first of several reports in a row past `level`.
+  oncePerRun: boolean;
+  // 0 for a switch and a bus event, which have no number. Otherwise its sign picks the side.
+  level: number;
 }
+
+// What a trigger on this control fires on; null for one CLIP_TRIGGER doesn't take.
+export type ClipTriggerKind = 'switch' | 'value' | 'motion' | 'event';
+
+export function clipTriggerKind(cls: number, id: number): ClipTriggerKind | null {
+  if (cls === CLIP_COND_ANY_CLASS) return id === CATCH_ID_ANY ? 'switch' : null;
+  if (cls === CatchClass.Bus) return id <= BusEventKind.CloneDown ? 'event' : null;
+  return controlKind(cls, id);
+}
+
+// Whether the binding closes with a level.
+export const clipTriggerHasLevel = (t: { cls: number; id: number }): boolean => {
+  const kind = clipTriggerKind(t.cls, t.id);
+  return kind === 'value' || kind === 'motion';
+};
 
 // RESP(CLIP) (§4.15): engine state, ring accounting, held usages and configuration.
 export interface ClipStatus {
@@ -970,7 +1038,7 @@ export interface ClipStatus {
   finalized: boolean;
   // Clip motion rides a native report (CLIP_SET ride); off = the box's clock.
   ride: boolean;
-  triggers: ClipTrigger[];
+  // The rest of the triggers have a separate query (RESP(CLIP_TRIGGERS)).
   packetTriggers: ClipPacketTriggerEntry[];
 }
 
@@ -983,9 +1051,9 @@ export const clipStateLabel = (s: ClipState): string =>
         ? 'Faulted'
         : 'Idle';
 
-// Same input edge, the box's storage key: setting one overwrites the other.
+// Same edge on the same side, the box's storage key: setting one overwrites the other.
 export const sameTrigger = (a: ClipTrigger, b: ClipTrigger): boolean =>
-  a.cls === b.cls && a.id === b.id && a.edge === b.edge;
+  a.cls === b.cls && a.id === b.id && a.edge === b.edge && Math.sign(a.level) === Math.sign(b.level);
 
 // A packet whose head matches under the mask runs an engine verb on the next tick (§3.11).
 export interface ClipPacketTrigger {
@@ -1240,21 +1308,6 @@ export interface PatchEntry {
   index: number;
   offset: number;
   bytes: Uint8Array;
-}
-
-// The shape RESP(TRANSFORMS) returns and TRANSFORM takes (§3.15).
-export interface Transform {
-  op: TransformOp;
-  sclass: number;
-  sid: number;
-  dclass: number;
-  did: number;
-}
-
-// RESP(TRANSFORMS) (§4.18); the table is re-asserted wholesale on reconnect.
-export interface TransformTable {
-  tableFull: boolean;
-  entries: Transform[];
 }
 
 // One TRANSFER_RESP frame; only the last chunk's status and stage are the outcome.

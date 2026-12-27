@@ -1,5 +1,5 @@
 id = "controller"
-version = 1
+version = 2
 category = "passthrough"
 layout = "main"
 boxes = ["stock", "medius"]
@@ -17,48 +17,183 @@ device = "sim:hid-pad"
 id = "gip"
 device = "sim:gip-pad"
 
+[[legs]]
+id = "xinput-rest"
+device = "sim:xinput-pad-rest"
+
+[[legs]]
+id = "hidpad-rest"
+device = "sim:hid-pad-rest"
+
+[[legs]]
+id = "gip-rest"
+device = "sim:gip-pad-rest"
+
 [[tables]]
-section = "pass-pads"
-order = 1
+section = "pass-relay"
+order = 4
 kind = "outcome"
-label = "Stick values on the PC"
-key = "Pad"
+label = "Stick values"
+key = "Controller"
 outcomes = ["Unchanged", "Changed"]
 
 [[tables.rows]]
 # outcome from stock: /results/0/cloned, /results/0/interfaces/0/1, /results/0/abs_x_seen; medius: /results/0/cloned, /results/0/interfaces/0/1, /results/0/abs_x_seen
 id = "pass-pad-xinput"
-label = "XInput pad"
+label = "Xbox 360 controller"
 ptr = "/outcomes/pass-pad-xinput"
 
 [[tables.rows]]
 # outcome from stock: /results/0/cloned, /results/0/interfaces/0/1, /results/0/abs_x_seen; medius: /results/2/cloned, /results/2/interfaces/0/1, /results/2/abs_x_seen
 id = "pass-pad-gip"
-label = "GIP pad"
+label = "Xbox One or Series controller"
 ptr = "/outcomes/pass-pad-gip"
 
 [[tables.rows]]
 # outcome from stock: /results/1/cloned, /results/1/interfaces/0/1, /results/1/abs_x_seen; medius: /results/1/cloned, /results/1/interfaces/0/1, /results/1/abs_x_seen
 id = "pass-pad-hid"
-label = "HID pad"
+label = "HID controller"
 ptr = "/outcomes/pass-pad-hid"
 
 [[tables]]
-section = "pass-pads"
-order = 2
+section = "pass-pc-device"
+order = 6
 kind = "outcome"
-label = "PC output reaching the pad"
-key = "Pad"
-outcomes = ["Reaches the pad", "Lost"]
+label = "Controller output"
+key = "Controller"
+outcomes = ["Reaches the controller", "Lost"]
 
 [[tables.rows]]
 # outcome from stock: /results/0/pad_out_log/packets, /results/0/pad_out_log/crc; medius: /results/0/pad_out_log/packets, /results/0/pad_out_log/crc
 id = "pass-pad-out-xinput"
-label = "XInput pad, LED command"
+label = "Xbox 360 controller, LED command"
 ptr = "/outcomes/pass-pad-out-xinput"
 
 [[tables.rows]]
 # outcome from stock: /results/0/pad_out_log/packets, /results/0/pad_out_log/crc; medius: /results/2/pad_out_log/packets, /results/2/pad_out_log/crc
 id = "pass-pad-out-gip"
-label = "GIP pad, start-up packets"
+label = "Xbox One or Series controller, start-up packets"
 ptr = "/outcomes/pass-pad-out-gip"
+
+[[tables]]
+section = "inj-latency"
+order = 9
+kind = "measure"
+label = "Stick starts to move, p50"
+key = "Controller"
+unit = "ms"
+better = "lower"
+stat = "p50"
+layer = "evdev"
+n = "50"
+commands = { stock = "km.controller_state", medius = "MOVE(NOW)" }
+resolution = 0.01
+
+[[tables.rows]]
+id = "pass-pad-moves-xinput"
+label = "Xbox 360 controller"
+ptr = "/driven/0/stick_moves/p50"
+unit = "us"
+
+[[tables.rows]]
+id = "pass-pad-moves-gip"
+label = "Xbox One or Series controller"
+ptr = "/driven/2/stick_moves/p50"
+unit = "us"
+
+[[tables.rows]]
+id = "pass-pad-moves-hid"
+label = "HID controller"
+ptr = "/driven/1/stick_moves/p50"
+unit = "us"
+
+[[tables]]
+section = "inj-latency"
+order = 10
+kind = "measure"
+label = "Stick reaches its value, p50"
+key = "Controller"
+unit = "ms"
+better = "lower"
+stat = "p50"
+layer = "evdev"
+n = "50"
+commands = { stock = "km.controller_state", medius = "MOVE(NOW)" }
+resolution = 0.01
+
+[[tables.rows]]
+id = "pass-pad-set-xinput"
+label = "Xbox 360 controller"
+ptr = "/driven/0/stick_set/p50"
+unit = "us"
+
+[[tables.rows]]
+id = "pass-pad-set-gip"
+label = "Xbox One or Series controller"
+ptr = "/driven/2/stick_set/p50"
+unit = "us"
+
+[[tables.rows]]
+id = "pass-pad-set-hid"
+label = "HID controller"
+ptr = "/driven/1/stick_set/p50"
+unit = "us"
+
+[[tables]]
+section = "input-latency"
+order = 3
+kind = "measure"
+label = "Controller button latency, p50"
+key = "Controller"
+unit = "ms"
+better = "lower"
+stat = "p50"
+layer = "evdev"
+n = "50"
+commands = { stock = "km.controller_state", medius = "INJECT" }
+resolution = 0.01
+
+[[tables.rows]]
+id = "pass-pad-press-xinput"
+label = "Xbox 360 controller"
+ptr = "/driven/0/press/p50"
+unit = "us"
+
+[[tables.rows]]
+id = "pass-pad-press-gip"
+label = "Xbox One or Series controller"
+ptr = "/driven/2/press/p50"
+unit = "us"
+
+[[tables.rows]]
+id = "pass-pad-press-hid"
+label = "HID controller"
+ptr = "/driven/1/press/p50"
+unit = "us"
+
+[[tables]]
+section = "inj-totals"
+order = 7
+kind = "outcome"
+label = "Controller commands, of 200"
+key = "Controller"
+commands = { stock = "km.controller_state", medius = "MOVE(NOW), INJECT" }
+outcomes = ["All arrive", "Some lost"]
+
+[[tables.rows]]
+# outcome from both: /driven/0/*/missed
+id = "pass-pad-drive-xinput"
+label = "Xbox 360 controller"
+ptr = "/outcomes/pass-pad-drive-xinput"
+
+[[tables.rows]]
+# outcome from both: /driven/2/*/missed
+id = "pass-pad-drive-gip"
+label = "Xbox One or Series controller"
+ptr = "/outcomes/pass-pad-drive-gip"
+
+[[tables.rows]]
+# outcome from both: /driven/1/*/missed
+id = "pass-pad-drive-hidpad"
+label = "HID controller"
+ptr = "/outcomes/pass-pad-drive-hidpad"

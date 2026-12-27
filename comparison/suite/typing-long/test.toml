@@ -13,7 +13,7 @@ device = "still-keyboard"
 section = "input-typing-long"
 order = 1
 kind = "outcome"
-label = "300 characters typed by the PC as key presses"
+label = "Paced key presses"
 key = "Pace"
 commands = { stock = "km.down, km.up", medius = "INJECT" }
 outcomes = ["Exact", "Characters lost"]
@@ -35,3 +35,18 @@ ptr = "/outcomes/input-typing-300-4ms"
 id = "input-typing-300-2ms"
 label = "One key change every 2 ms"
 ptr = "/outcomes/input-typing-300-2ms"
+
+[[tables]]
+section = "input-typing-long"
+order = 2
+kind = "measure"
+label = "Back-to-back key presses"
+key = "Pace"
+unit = "characters"
+better = "higher"
+
+[[tables.rows]]
+id = "input-typing-300-burst"
+label = "800 key changes in one go"
+ptr = "/results/5/delivered"
+of = 300

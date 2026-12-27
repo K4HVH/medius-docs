@@ -25,7 +25,7 @@ device = "sim:moving8"
 section = "inj-directions"
 order = 1
 kind = "outcome"
-label = "Total arriving in every leg"
+label = "Exact totals"
 key = "Mouse"
 commands = { stock = "km.move, km.move_now", medius = "MOVE, MOVE(NOW)" }
 outcomes = ["Exact", "Off"]

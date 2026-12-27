@@ -2,7 +2,7 @@ export type Verdict = 'works' | 'partial' | 'doesnt';
 
 export interface CompatEntry {
   name: string;
-  kind: 'mouse' | 'keyboard' | 'other';
+  kind: 'mouse' | 'keyboard' | 'pad' | 'other';
   verdict: Verdict;
   note?: string;
   vidpid?: string;
@@ -13,7 +13,7 @@ export interface CompatEntry {
 export const VERDICT_LABEL: Record<Verdict, string> = { works: 'Supported', partial: 'Partial', doesnt: 'Unsupported' };
 // The status lamp's colour.
 export const VERDICT_TONE: Record<Verdict, string> = { works: 'ok', partial: 'warn', doesnt: 'bad' };
-export const KIND_LABEL: Record<CompatEntry['kind'], string> = { mouse: 'Mouse', keyboard: 'Keyboard', other: 'Other' };
+export const KIND_LABEL: Record<CompatEntry['kind'], string> = { mouse: 'Mouse', keyboard: 'Keyboard', pad: 'Controller', other: 'Other' };
 
 // Owners' reports from the Discord #✅-device-reports channel. Where two disagree, the newer wins, and a
 // release that names a device wins over an older report. Names follow the maker's spelling.
@@ -39,10 +39,11 @@ export const COMPAT: readonly CompatEntry[] = [
   { name: 'Corsair SABRE PRO Champion Series', kind: 'mouse', verdict: 'works', reported: 'v3.0.1' },
   { name: 'Corsair SABRE v3 PRO', kind: 'mouse', verdict: 'works', reported: 'v3.5.0' },
   { name: 'Endgame Gear OP1 8k', kind: 'mouse', verdict: 'works', reported: 'v3.1.0' },
-  { name: 'Endgame Gear OP1 8k v2', kind: 'mouse', verdict: 'works', reported: 'v3.4.5' },
+  { name: 'Endgame Gear OP1 8k v2', kind: 'mouse', verdict: 'works', note: 'Set the mouse to 8000 Hz, or it runs at 125 Hz', reported: 'v3.5.1' },
   { name: 'Endgame Gear OP1w 4k v2', kind: 'mouse', verdict: 'works', reported: 'v3.0.1' },
   { name: 'G-Wolves Lycan', kind: 'mouse', verdict: 'works', reported: 'v3.0.1' },
   { name: 'G-Wolves Vuk', kind: 'mouse', verdict: 'works', reported: 'v3.0.1' },
+  { name: 'GameSir Nova 2 Lite', kind: 'pad', verdict: 'works', vidpid: '3537:1098', reported: 'v3.6.0' },
   { name: 'GK61', kind: 'keyboard', verdict: 'works', reported: 'v2.3.2' },
   { name: 'Glorious Model O 2 PRO', kind: 'mouse', verdict: 'works', reported: 'v3.5.0' },
   { name: 'Glorious Model O- Wireless', kind: 'mouse', verdict: 'works', reported: 'v3.0.1' },
@@ -78,6 +79,7 @@ export const COMPAT: readonly CompatEntry[] = [
   { name: 'Nextech XC5146', kind: 'keyboard', verdict: 'works', reported: 'v2.2.0' },
   { name: 'Ninjutso Sora V2', kind: 'mouse', verdict: 'works', reported: 'v3.2.1' },
   { name: 'Nyfter Nyf25', kind: 'mouse', verdict: 'works', reported: 'v3.4.5' },
+  { name: 'PowerA Advantage Wired Controller HE', kind: 'pad', verdict: 'works', vidpid: '20d6:207b', reported: 'v3.6.0' },
   { name: 'Pulsar TenZ Signature Edition', kind: 'mouse', verdict: 'works', reported: 'v3.5.0' },
   { name: 'Pulsar X2 CrazyLight', kind: 'mouse', verdict: 'works', reported: 'v3.1.0' },
   { name: 'Pulsar X2H CrazyLight', kind: 'mouse', verdict: 'works', reported: 'v3.2.1' },
@@ -95,6 +97,9 @@ export const COMPAT: readonly CompatEntry[] = [
   { name: 'Razer Viper V3 Pro', kind: 'mouse', verdict: 'works', vidpid: '1532:00c1', reported: 'v3.4.5' },
   { name: 'Razer Viper V4 Pro', kind: 'mouse', verdict: 'works', note: 'Needs Imperfect clone and the mouse at 1000 Hz; turn Exact polling off if clicks arrive late', vidpid: '1532:00e6', reported: 'v3.5.0' },
   { name: 'Scyrox V6', kind: 'mouse', verdict: 'works', reported: 'v3.0.1' },
+  { name: 'Sony DualSense', kind: 'pad', verdict: 'works', vidpid: '054c:0ce6', reported: 'v3.6.0' },
+  { name: 'Steam Controller (2026)', kind: 'pad', verdict: 'works', vidpid: '28de:1302', reported: 'v3.6.0' },
+  { name: 'Steam Controller (2026) puck', kind: 'pad', verdict: 'works', note: 'Needs Imperfect clone and Patch the puck on Overview', vidpid: '28de:1304', reported: 'v3.6.0' },
   { name: 'SteelSeries Rival 3', kind: 'mouse', verdict: 'works', reported: 'v3.2.1' },
   { name: 'Swiftpoint Z3', kind: 'mouse', verdict: 'works', reported: 'v3.0.1' },
   { name: 'Vaxee XE Wireless', kind: 'mouse', verdict: 'works', reported: 'v3.4.5' },

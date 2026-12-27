@@ -1,5 +1,5 @@
 /// <reference types="w3c-web-serial" />
-import { type Accessor, createEffect, createRoot, createSignal, untrack } from 'solid-js';
+import { type Accessor, createEffect, createRoot, createSignal, onCleanup, untrack } from 'solid-js';
 import {
   type CatchEvent,
   type ChipFirmware,
@@ -88,6 +88,9 @@ export interface BoxSession {
   pollUnreadable: Poller['unreadable'];
   // Re-read now; call after a write.
   refreshPoll: Poller['refresh'];
+  // Sends a RESET. `clears` counts them, so a card can tell one from a release the box made unprompted.
+  clearAll: () => Promise<void>;
+  clears: Accessor<number>;
   updateProgress: Accessor<FlashProgress | null>;
   update: Accessor<UpdateRun | null>;
   clearUpdate: () => void;
@@ -156,7 +159,42 @@ export { flashErrorText };
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-// 'host': the main chip came back and decided, and the mouse-side chip never did.
+// The newest `cap` entries, and a count of everything added, which change together in one signal. A device sends
+// hundreds of reports a second, and redrawing for each one kept the page from its keepalive, so entries show in
+// groups. A full group shows at once, so no entry leaves the list unseen.
+export const SHOW_MS = 50;
+export function createFeed<T>(cap: number) {
+  const [feed, setFeed] = createSignal<{ list: T[]; added: number }>({ list: [], added: 0 });
+  let waiting: T[] = [];
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const take = (): T[] => {
+    clearTimeout(timer);
+    timer = undefined;
+    const taken = waiting;
+    waiting = [];
+    return taken;
+  };
+  const show = () => {
+    const fresh = take();
+    setFeed((f) => ({ list: [...f.list, ...fresh].slice(-cap), added: f.added + fresh.length }));
+  };
+  onCleanup(take);
+  return {
+    list: () => feed().list,
+    added: () => feed().added,
+    push: (entry: T) => {
+      waiting.push(entry);
+      if (waiting.length >= cap) show();
+      else timer ??= setTimeout(show, SHOW_MS);
+    },
+    clear: () => {
+      take();
+      setFeed((f) => ({ list: [], added: f.added }));
+    },
+  };
+}
+
+// 'host': the main chip came back and decided, and the USB3 chip never did.
 type Verdict = 'ok' | 'gone' | 'host';
 
 // An image marked invalid is about to reboot into the other one, so it is no verdict either.
@@ -200,15 +238,8 @@ export function createBoxSession(
     const [updateProgress, setUpdateProgress] = createSignal<FlashProgress | null>(null);
     const [update, setUpdate] = createSignal<UpdateRun | null>(null);
     const [firmwareInfo, setFirmwareInfo] = createSignal<FirmwareInfo | null>(null);
-    // A list and its count of everything added change together, in one signal.
-    const [log, setLog] = createSignal<{ lines: string[]; added: number }>({ lines: [], added: 0 });
-    const deviceLog = () => log().lines;
-    const deviceLogAdded = () => log().added;
-    const setDeviceLog = (lines: string[]) => setLog((l) => ({ lines, added: l.added }));
-    const [events, setEvents] = createSignal<{ list: InputEventEntry[]; added: number }>({ list: [], added: 0 });
-    const inputEvents = () => events().list;
-    const inputEventsAdded = () => events().added;
-    const setInputEvents = (list: InputEventEntry[]) => setEvents((e) => ({ list, added: e.added }));
+    const log = createFeed<string>(500);
+    const caught = createFeed<InputEventEntry>(200);
     const [seenName, setSeenName] = createSignal<string | null>(init.held?.name ?? versionOf(init.probe ?? null)?.name ?? null);
     const eventTaps = new Set<(ev: CatchEvent, seq: number) => void>();
 
@@ -239,7 +270,7 @@ export function createBoxSession(
       const id = boxId(v);
       if (id) report({ type: 'box', mac: id, fw: versionString(v), hostFw: chipVersion(info?.host), proto: v.protoVer });
     };
-    // The mouse-side chip's version comes from one FIRMWARE read.
+    // The USB3 chip's version comes from one FIRMWARE read.
     const announce = (l: SerialLink, v: Version) => {
       if (!hooks.report) return;
       void l
@@ -304,9 +335,9 @@ export function createBoxSession(
     };
     const listen = (nl: SerialLink, events: SerialLinkEvents) => {
       Object.assign(events, {
-        onLog: (ln) => setLog((l) => ({ lines: [...l.lines, formatLogLine(ln)].slice(-500), added: l.added + 1 })),
+        onLog: (ln) => log.push(formatLogLine(ln)),
         onEvent: (ev, seq) => {
-          setEvents((e) => ({ list: [...e.list, { seq, ev }].slice(-200), added: e.added + 1 }));
+          caught.push({ seq, ev });
           eventTaps.forEach((fn) => fn(ev, seq));
         },
         onClose: () => {
@@ -430,8 +461,8 @@ export function createBoxSession(
       const gone = () => disposed || status() !== 'connecting' || port() !== p;
       const run = (async () => {
         if (!back) {
-          setDeviceLog([]);
-          setInputEvents([]);
+          log.clear();
+          caught.clear();
         }
         let nl: SerialLink | null = open?.link ?? null;
         const take = async (id: string | null) => {
@@ -569,8 +600,11 @@ export function createBoxSession(
       return run;
     };
 
-    const clearDeviceLog = () => setDeviceLog([]);
-    const clearInputEvents = () => setInputEvents([]);
+    const [clears, setClears] = createSignal(0);
+    const clearAll = async () => {
+      await link()!.reset();
+      setClears((n) => n + 1);
+    };
     const subscribeEvents = (fn: (ev: CatchEvent, seq: number) => void) => {
       eventTaps.add(fn);
       return () => eventTaps.delete(fn);
@@ -705,12 +739,12 @@ export function createBoxSession(
             setUpdateProgress({ phase: 'writing', chip: 'device', written, total }),
           );
         }
-        // A mouse-side chip that answered before the activate has to answer after it, whatever was sent.
+        // A USB3 chip that answered before the activate has to answer after it, whatever was sent.
         const hostBefore = ((await read()) ?? (await read()))?.host != null;
         setUpdateProgress({ phase: 'restarting' });
         updating = true;
         await l.activateFirmware();
-        // The link is reopened either way; the main chip reboots unless only the mouse-side chip was sent.
+        // The link is reopened either way; the main chip reboots unless only the USB3 chip was sent.
         resetView();
         await l.close().catch(() => undefined);
         const hostExpected = images.host !== undefined || hostBefore;
@@ -722,7 +756,7 @@ export function createBoxSession(
           // Shared, not page-local, so it survives a tab change; Device, Control and Update show it.
           setError(
             result === 'host'
-              ? "The update was sent, but the mouse-side chip isn't answering. Replug the box, then connect. If it still isn't answering, open Set up."
+              ? "The update was sent, but the USB3 chip isn't answering. Replug the box, then connect. If it still isn't answering, open Set up."
               : 'The update was sent, but the box did not come back. Replug it, then connect.',
           );
           if (result === 'gone') setProbe({ kind: 'silent' });
@@ -819,18 +853,20 @@ export function createBoxSession(
       poll: poller.subscribe,
       pollUnreadable: poller.unreadable,
       refreshPoll: poller.refresh,
+      clearAll,
+      clears,
       updateProgress,
       update,
       clearUpdate: () => setUpdate(null),
       firmwareInfo,
       readFirmwareInfo,
       updateOverControl,
-      deviceLog,
-      deviceLogAdded,
-      clearDeviceLog,
-      inputEvents,
-      inputEventsAdded,
-      clearInputEvents,
+      deviceLog: log.list,
+      deviceLogAdded: log.added,
+      clearDeviceLog: log.clear,
+      inputEvents: caught.list,
+      inputEventsAdded: caught.added,
+      clearInputEvents: caught.clear,
       subscribeEvents,
     };
 

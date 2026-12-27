@@ -1,3 +1,4 @@
+import { A } from '@solidjs/router';
 import { createMemo, createResource, createSignal, For, onCleanup, onMount, Show, type Component } from 'solid-js';
 import { PageHeader } from '../../shell/PageHeader';
 import { DocSection } from '../../shell/DocSection';
@@ -93,8 +94,8 @@ const Devices: Component = () => {
         </Show>
       </div>
       <p class="src">
-        Owners' reports from Discord, and every mouse and keyboard the usage stats recorded on ≥2 boxes. Reported
-        is the latest release on the day of the report.
+        Owners' reports from Discord, and every mouse, keyboard and controller the usage stats recorded on ≥2
+        boxes. Reported is the latest release on the day of the report.
       </p>
 
       <DocSection id="limits" title="Limits">
@@ -111,7 +112,13 @@ const Devices: Component = () => {
               <tr>
                 <td>Box capacity</td>
                 <td class="v">4 IN endpoints in use at once, 6 HID interfaces</td>
-                <td>A device over either limit, or with a vendor bulk endpoint or an isochronous endpoint ≤64 bytes wide, needs Imperfect clone. A device with an endpoint &gt;64 bytes wide is never cloned</td>
+                <td>A device over either limit, or with a vendor bulk endpoint, needs Imperfect clone</td>
+              </tr>
+              <tr><td>Endpoints</td><td class="v">Numbered ≤6, and ≤64 bytes wide</td><td>A device with a wider endpoint is never cloned. One with a higher-numbered endpoint needs Imperfect clone, and that endpoint is silent. Audio and video endpoints can be wider</td></tr>
+              <tr>
+                <td>Audio</td>
+                <td class="v">Relayed where it <A href="/native/commands/option#audio">fits the box</A></td>
+                <td>A device whose audio doesn't fit needs Imperfect clone, and its audio is silent</td>
               </tr>
               <tr><td>Devices</td><td class="v">1 per box</td><td>A receiver carrying a mouse and a keyboard counts as 1</td></tr>
               <tr><td>USB speed</td><td class="v">Full speed (12 Mbit/s)</td><td>High-speed devices run at full speed through the box</td></tr>
@@ -151,9 +158,19 @@ const Devices: Component = () => {
                 <td><FixLink href="/dashboard#imperfect-clone">Imperfect clone</FixLink></td>
               </tr>
               <tr>
-                <td>Devices over box capacity, or high speed</td>
+                <td>Steam Controller (2015) dongles, and devices over box capacity or whose audio doesn't fit</td>
                 <td>Imperfect clone on</td>
                 <td><FixLink href="/dashboard#imperfect-clone">Imperfect clone</FixLink></td>
+              </tr>
+              <tr>
+                <td>Steam Controller (2026) pucks</td>
+                <td>Imperfect clone on, then Patch the puck on Overview</td>
+                <td>
+                  <div class="ni">
+                    <FixLink href="/dashboard#imperfect-clone">Imperfect clone</FixLink>
+                    <FixLink href="/dashboard">Overview</FixLink>
+                  </div>
+                </td>
               </tr>
             </tbody>
           </table>

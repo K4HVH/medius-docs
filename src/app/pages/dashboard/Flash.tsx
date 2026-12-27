@@ -26,7 +26,7 @@ import { Panel, Panels } from '../../shell/Panel';
 import { Segmented } from '../../shell/Segmented';
 
 // Over USB2 both chips may be written in turn; each count names its chip.
-const CHIP_CUE: Record<string, string> = { host: 'Flashing the mouse-side chip', device: 'Flashing the main chip' };
+const CHIP_CUE: Record<string, string> = { host: 'Flashing the USB3 chip', device: 'Flashing the main chip' };
 
 const OTHER: Record<FlashChip, FlashChip> = { device: 'host', host: 'device' };
 
@@ -214,7 +214,7 @@ const ManualFlash = () => {
         const [pkg, boot] = files;
         const knownMain = (mac: string) => boxes.entries().some((e) => e.key === mac);
         if (!(await native.flashStock(port, target.chip, pkg, boot, 'advanced', { anyway: told, knownMain }))) {
-          return setErr(native.error() ?? 'That did not finish.');
+          return setErr(native.error() ?? "The flash didn't finish.");
         }
       } else {
         const a = target.release?.assets.find((x) => x.name === nameFor(target.chip, target.kind)) ?? null;
@@ -227,7 +227,7 @@ const ManualFlash = () => {
           chip: target.chip,
           source: target.source === 'upload' ? 'file' : 'release',
         });
-        if (!ok) return setErr(native.error() ?? 'That did not finish.');
+        if (!ok) return setErr(native.error() ?? "The flash didn't finish.");
       }
       setFlashed((m) => new Map(m).set(target.chip, took));
       setDone(true);
@@ -377,7 +377,7 @@ const ManualFlash = () => {
                     name="Chip"
                     options={[
                       { value: 'device', label: 'Main chip' },
-                      { value: 'host', label: 'Mouse-side chip' },
+                      { value: 'host', label: 'USB3 chip' },
                     ]}
                     value={chip()}
                     disabled={busy()}
@@ -417,7 +417,7 @@ const ManualFlash = () => {
                       onChange={(v) => setKind(v as FlashKind)}
                     />,
                   )}
-                  <p class="mut">{kind() === 'app' ? 'The app alone, written at 0x10000.' : 'The full image, written at 0x0.'}</p>
+                  <p class="mut">{kind() === 'app' ? 'The app alone, written at 0x10000.' : "The full image, written at 0x0. It clears the box's settings."}</p>
                 </Show>
 
                 <Show when={source() === 'stock'}>
@@ -455,7 +455,7 @@ const ManualFlash = () => {
                     </Match>
                     <Match when={!asset()}>
                       <div class="callout callout--warning">
-                        No <code>{assetName()}</code> in {where()}. Upload one.
+                        No <code>{assetName()}</code> in {where()}. Choose File.
                       </div>
                     </Match>
                   </Switch>

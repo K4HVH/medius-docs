@@ -16,12 +16,12 @@ device = "sim:fresh_mouse"
 section = "devices-imperfect"
 order = 3
 kind = "measure"
-label = "Bulk packets relayed, back to back"
+label = "Bulk packets relayed"
 key = "Endpoint"
 unit = "/s"
 better = "higher"
 layer = "host"
-n = "2 rounds of 3 s a run, 3 runs"
+n = "2 rounds of 3 s"
 resolution = 0.1
 
 [[tables.rows]]

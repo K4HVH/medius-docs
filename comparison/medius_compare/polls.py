@@ -1,22 +1,8 @@
 """Report timing on the PC's poll grid, from usbmon stamps: each report placed on the poll its stamp sits on."""
-import contextlib
-import os
-import struct
 
 EPS_US = 15.0  # on-grid stamps sit within 11 us (p99.9)
 WINDOW = 25
 TRACK = 0.1
-
-
-@contextlib.contextmanager
-def awake():
-    """Keep the CPUs out of deep idle while a capture runs (/dev/cpu_dma_latency at 0)."""
-    fd = os.open("/dev/cpu_dma_latency", os.O_WRONLY)
-    try:
-        os.write(fd, struct.pack("<i", 0))
-        yield
-    finally:
-        os.close(fd)
 
 
 def place(stamps_us, poll_us):

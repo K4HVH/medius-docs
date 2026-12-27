@@ -44,72 +44,93 @@ const Api: Component = () => {
             <thead><tr><th>Call</th><th>Does</th></tr></thead>
             <tbody>
               <tr><td><code>medius.list_boxes(cap=16)</code></td><td>Enumerate every connected box as a <A href="/bindings/python/types#boxinfo"><code>BoxInfo</code></A>. Reads each box's version, and its device info if it speaks this protocol (<code>device</code> is <code>None</code> for a box on another protocol). On Linux, a box whose port another process holds is left out. A box on firmware before 3.4.0 runs at 4&nbsp;Mbaud and isn't listed: open it by its port with <code>Device.open_for_update</code>.</td></tr>
-              <tr><td><code>Device.open_by_id(id)</code></td><td>Open the box whose identity matches <code>id</code> (device MAC hex or CH343 serial) and handshake. Raises <code>BadProtoVerError</code> when that box speaks another protocol, <code>NotFoundError</code> when no box matches, <code>PortBusyError</code> when none matches and another process holds a box's port.</td></tr>
+              <tr><td><code>Device.open_by_id(box_id)</code></td><td>Open the box whose identity matches <code>box_id</code> (device MAC hex or CH343 serial) and handshake. Raises <code>BadProtoVerError</code> when that box speaks another protocol, <code>NotFoundError</code> when no box matches, <code>PortBusyError</code> when none matches and another process holds a box's port.</td></tr>
               <tr><td><code>Device.find_mouse_box()</code></td><td>Open the first box whose clone is a mouse. If none is found and a connected box is on another protocol, raises <code>BadProtoVerError</code> (that box's clone can't be read). If none is found and another process holds a box's port, raises <code>PortBusyError</code>.</td></tr>
               <tr><td><code>Device.find_keyboard_box()</code></td><td>Open the first box whose clone is a keyboard, with the same errors.</td></tr>
+              <tr><td><code>Device.find_pad_box()</code></td><td>Open the first box whose clone is a controller, with the same errors.</td></tr>
             </tbody>
           </table>
         </div>
       </DocSection>
 
-      <DocSection id="move" title="Motion" caption="Relative cursor and wheel">
-        <p>See <A href="/library/move">Move</A>. <code>+x</code> right, <code>+y</code> down.</p>
+      <DocSection id="move" title="Motion" caption="Cursor, wheel, sticks, triggers and sensors">
+        <p>
+          See <A href="/library/move">Move</A>. For the cursor, sticks and fingers,
+          <code>+x</code> is right and <code>+y</code> is down. A mouse axis moves by a delta; every other control holds a value until its next move.
+        </p>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Call</th><th>Does</th></tr></thead>
             <tbody>
               <tr><td><code>dev.move_rel(dx, dy)</code></td><td>Move the cursor by a signed 16-bit delta.</td></tr>
               <tr><td><code>dev.wheel(delta)</code></td><td>Scroll the wheel.</td></tr>
-              <tr><td><code>dev.move_rel_now(dx, dy)</code></td><td>The same, bypassing <A href="/library/options#set-movement-riding">movement riding</A>.</td></tr>
+              <tr><td><code>dev.move_rel_now(dx, dy)</code></td><td>Move the cursor, bypassing <A href="/library/options#set-movement-riding">movement riding</A>.</td></tr>
               <tr><td><code>dev.wheel_now(delta)</code></td><td>Scroll, bypassing movement riding.</td></tr>
               <tr><td><code>dev.pan(delta)</code></td><td>AC Pan (horizontal scroll), a full peer of the wheel.</td></tr>
               <tr><td><code>dev.pan_now(delta)</code></td><td>Pan, bypassing movement riding.</td></tr>
+              <tr><td><code>dev.move_stick(stick, x, y)</code></td><td>Add to both axes of a <A href="/bindings/python/types#pad-ids"><code>PadStick</code></A>. <code>0, 0</code> gives it back.</td></tr>
+              <tr><td><code>dev.move_trigger(trigger, value)</code></td><td>Add to the pull of a <A href="/bindings/python/types#pad-ids"><code>PadTrigger</code></A>.</td></tr>
+              <tr><td><code>dev.move_gyro(x, y, z)</code></td><td>Add to the gyro, in thousandths of a degree a second.</td></tr>
+              <tr><td><code>dev.move_accel(x, y, z)</code></td><td>Add to the accelerometer, in millionths of g.</td></tr>
+              <tr><td><code>dev.move_finger(finger, x, y)</code></td><td>Place a <A href="/bindings/python/types#pad-ids"><code>PadTouch</code></A> finger, from the touchpad's top left. <code>dev.press</code> puts it down, at the centre if no move has placed it.</td></tr>
+              <tr><td><code>dev.move_stick_now</code>, <code>move_trigger_now</code>, <code>move_gyro_now</code>, <code>move_accel_now</code>, <code>move_finger_now</code></td><td>The same arguments, bypassing <A href="/library/options#set-spread">spreading</A>.</td></tr>
               <tr><td><code>dev.flush_motion()</code></td><td>Emit the motion held by movement riding, now.</td></tr>
               <tr><td><code>dev.discard_motion()</code></td><td>Drop the motion held by movement riding.</td></tr>
-              <tr><td><code>dev.move_axis(motion, timing, pending)</code></td><td>Drive one axis from a <A href="/bindings/python/types#motion"><code>Motion.cursor(dx, dy)</code></A>, <code>Motion.wheel(delta)</code>, or <code>Motion.pan(delta)</code>, with a <code>MoveTiming</code> and a <code>PendingMotion</code>.</td></tr>
+              <tr><td><code>dev.move_axis(motion, timing=MoveTiming.RIDE, pending=PendingMotion.KEEP)</code></td><td>Move any one of these from a <A href="/bindings/python/types#motion"><code>Motion</code></A>, with a <A href="/bindings/python/types#movetiming"><code>MoveTiming</code></A> and a <A href="/bindings/python/types#pendingmotion"><code>PendingMotion</code></A>.</td></tr>
             </tbody>
           </table>
         </div>
+        <div class="api-response-label">EXAMPLE</div>
+        <pre><code class="language-python">{`from medius import PadStick
+
+dev.move_rel(20, 0)                             # 20 counts right
+dev.move_stick(PadStick.RIGHT, 12000, -4000)    # right and up of native, until the next move
+dev.move_stick(PadStick.RIGHT, 0, 0)            # native again`}</code></pre>
       </DocSection>
 
-      <DocSection id="inject" title="Inject" caption="Drive any usage: button, key, or media">
+      <DocSection id="inject" title="Inject and output" caption="Press any usage, set any motor or light">
         <p>
-          See <A href="/library/inject">Inject</A> and the{' '}
+          See <A href="/library/inject">Inject</A>, <A href="/library/output">Output</A> and the{' '}
           <A href="/native/injection">injection model</A> (press / soft-release / force-release).
-          Every verb takes a <A href="/bindings/python/types#input"><code>Usage</code></A> built with{' '}
-          <code>Usage.button</code> / <code>key</code> / <code>media</code>; ids are on{' '}
-          <A href="/native/commands/usage">Usage IDs</A>.
+          A usage is a <code>Button</code>, <code>Key</code>, <code>MediaKey</code>, <code>PadButton</code> or{' '}
+          <code>PadTouch</code> member, or a built <A href="/bindings/python/types#input"><code>Usage</code></A>; ids
+          are on <A href="/native/commands/usage">Usage IDs</A>.
         </p>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Call</th><th>Does</th></tr></thead>
             <tbody>
-              <tr><td><code>dev.inject(input, action)</code></td><td>Apply an <A href="/bindings/python/types#action"><code>Action</code></A> to a built <A href="/bindings/python/types#input"><code>Usage</code></A> (button, key, or media usage).</td></tr>
+              <tr><td><code>dev.inject(input, action)</code></td><td>Apply an <A href="/bindings/python/types#action"><code>Action</code></A> to a usage.</td></tr>
               <tr><td><code>dev.press(input)</code></td><td>Sends <code>Action.PRESS</code>.</td></tr>
-              <tr><td><code>dev.soft_release(input)</code></td><td>Sends <code>Action.SOFT_RELEASE</code>.</td></tr>
+              <tr><td><code>dev.soft_release(target)</code></td><td>Sends <code>Action.SOFT_RELEASE</code>. On a motor, trigger effect or light, gives it back to the PC.</td></tr>
               <tr><td><code>dev.force_release(input)</code></td><td>Sends <code>Action.FORCE_RELEASE</code>.</td></tr>
+              <tr><td><code>dev.output(target, value)</code></td><td>Set a motor, trigger effect or light, in place of the PC's value. See <A href="/bindings/python/types#output-values">the value each takes</A>.</td></tr>
             </tbody>
           </table>
         </div>
-        <div class="callout callout--info">
-          <p>
-            The same call for all three:{' '}
-            <code>dev.press(Usage.button(Button.LEFT))</code>,{' '}
-            <code>dev.press(Usage.key(Key.W))</code>,{' '}
-            <code>dev.press(Usage.media(MediaKey.MUTE))</code>.
-          </p>
-        </div>
+        <div class="api-response-label">EXAMPLE</div>
+        <pre><code class="language-python">{`from medius import Button, Key, KeyLight, MediaKey, PadButton, PadLight, PadMotor, Rgb
+
+dev.press(Button.LEFT)
+dev.press(Key.W)
+dev.press(MediaKey.MUTE)
+dev.press(PadButton.SOUTH)
+
+dev.output(PadMotor.LOW, 30000)
+dev.output(PadLight.COLOUR, Rgb(255, 0, 0))
+dev.output(KeyLight.CAPS_LOCK, True)
+dev.soft_release(PadMotor.LOW)   # the PC's rumble again`}</code></pre>
       </DocSection>
 
-      <DocSection id="lock" title="Locks" caption="Weigh native input">
-        <p>See <A href="/library/lock">Lock</A>. Build axis/usage targets with <A href="/bindings/python/types#locktarget"><code>LockTarget.x/y/wheel/pan/usage</code></A> (or the <code>button</code>/<code>key</code>/<code>media</code> shortcuts); a <A href="/bindings/python/types#direction"><code>Direction</code></A> picks a direction, and <code>scale</code> takes one of the <A href="/bindings/python/types#scale-constants">scale constants</A>.</p>
+      <DocSection id="lock" title="Locks" caption="Weigh a control">
+        <p>See <A href="/library/lock">Lock</A>. A target is any control's enum member (<code>Axis.X</code>, <code>Key.W</code>, <code>PadAxis.LEFT_X</code>) or a built <A href="/bindings/python/types#locktarget"><code>LockTarget</code></A>; a <A href="/bindings/python/types#direction"><code>Direction</code></A> picks a direction, and <code>scale</code> takes one of the <A href="/bindings/python/types#scale-constants">scale constants</A>.</p>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Call</th><th>Does</th></tr></thead>
             <tbody>
-              <tr><td><code>dev.scale(target, direction, scale)</code></td><td>Keep <code>scale</code> percent of an axis or usage (e.g. <code>LockTarget.x()</code>, <code>LockTarget.key(Key.W)</code>). Signed: a negative (axes only) reverses what it keeps, so -100 inverts an axis.</td></tr>
-              <tr><td><code>dev.scale_all(what, direction, scale)</code></td><td>The same over a <A href="/bindings/python/types#blanket"><code>Blanket</code></A> class (buttons, keys, media, aim, wheel).</td></tr>
-              <tr><td><code>dev.lock(target, direction)</code></td><td>Block an axis or usage: scale 0.</td></tr>
+              <tr><td><code>dev.scale(target, direction, scale)</code></td><td>Keep <code>scale</code> percent of a control. Signed: a negative (not on a usage) reverses what it keeps, so -100 inverts an axis.</td></tr>
+              <tr><td><code>dev.scale_all(what, direction, scale)</code></td><td>The same over a <A href="/bindings/python/types#blanket"><code>Blanket</code></A> class.</td></tr>
+              <tr><td><code>dev.lock(target, direction)</code></td><td>Block a control: scale 0.</td></tr>
               <tr><td><code>dev.unlock(target, direction)</code></td><td>Back to passing untouched: scale 100.</td></tr>
               <tr><td><code>dev.lock_all(what, direction)</code> / <code>unlock_all</code></td><td>Blanket block / release a whole class.</td></tr>
             </tbody>
@@ -143,7 +164,7 @@ const Api: Component = () => {
               <tr><td><code>dev.set_name(name)</code></td><td>Set the box's human-readable name (1-32 printable ASCII characters). See <A href="/library/options#set-name">Name</A>.</td></tr>
               <tr><td><code>dev.clear_name()</code></td><td>Clear the name, back to the synthesised default. Read it back on <A href="/bindings/python/types#version"><code>Version.name</code></A>.</td></tr>
               <tr><td><code>dev.set_bearing(window_ms, mode)</code></td><td>Set what <code>Direction.WITH</code> / <code>AGAINST</code> are measured against; <code>None</code> turns the bearing off. <code>mode</code> is a <A href="/bindings/python/types#bearing-mode"><code>BearingMode</code></A>.</td></tr>
-              <tr><td><code>dev.set_spread(percent)</code></td><td>Spread each injected delta over <code>percent</code> of the command interval: 0 puts the whole delta on the next report, 100 spreads it over one interval, &gt;100 overlaps. The box boots at 100. See <A href="/library/options">Options</A>.</td></tr>
+              <tr><td><code>dev.set_spread(percent)</code></td><td>Spread each injected move over <code>percent</code> of the command interval: 0 puts the whole change on the next report, 100 spreads it over one interval, &gt;100 overlaps. The box boots at 100. See <A href="/library/options">Options</A>.</td></tr>
               <tr><td><code>dev.set_render(mode, full)</code></td><td>Pick the texture (<A href="/bindings/python/types#rendermode"><code>RenderMode</code></A>) and whether native motion is rendered by the model rather than relayed. Both go in one frame, so <code>full</code> is required, not defaulted. A <code>mode</code> outside <code>RenderMode</code> raises <code>ValueError</code> and sends nothing. <code>full</code> is off on a box that has not been set. See <A href="/library/options">Options</A>.</td></tr>
               <tr><td><code>dev.set_exact_polling(on)</code></td><td>Poll the real device in step with the PC's reads (<code>True</code>, the box's default), or poll it every frame without waiting for the PC (<code>False</code>). Applies at once. See <A href="/library/options#set-exact-polling">Options</A>.</td></tr>
             </tbody>
@@ -162,13 +183,14 @@ const Api: Component = () => {
             <thead><tr><th>Call</th><th>Returns</th></tr></thead>
             <tbody>
               <tr><td><code>dev.query_version()</code></td><td><A href="/bindings/python/types#version"><code>Version</code></A>: protocol + firmware version.</td></tr>
-              <tr><td><code>dev.query_health()</code></td><td><A href="/bindings/python/types#health"><code>Health</code></A>: link, mouse, clone, injection flags.</td></tr>
+              <tr><td><code>dev.query_health()</code></td><td><A href="/bindings/python/types#health"><code>Health</code></A>: link, device, clone, injection flags.</td></tr>
               <tr><td><code>dev.device_info()</code></td><td><A href="/bindings/python/types#deviceinfo"><code>DeviceInfo</code></A>: the cloned device's USB identity, kind, and product.</td></tr>
-              <tr><td><code>dev.caps()</code></td><td><A href="/bindings/python/types#caps"><code>Caps</code></A>: mouse/keyboard capabilities.</td></tr>
+              <tr><td><code>dev.caps()</code></td><td><A href="/bindings/python/types#caps"><code>Caps</code></A>: mouse, keyboard and controller capabilities.</td></tr>
               <tr><td><code>dev.query_rate()</code></td><td><A href="/bindings/python/types#rate"><code>Rate</code></A>: native report rate and poll period.</td></tr>
               <tr><td><code>dev.query_stats()</code></td><td><A href="/bindings/python/types#stats"><code>Stats</code></A>: box-side telemetry.</td></tr>
-              <tr><td><code>dev.query_locks()</code></td><td><A href="/bindings/python/types#locks"><code>Locks</code></A>: every weighed direction (<code>.entries</code>, <code>.scale_of(...)</code>, <code>.is_locked(...)</code>).</td></tr>
+              <tr><td><code>dev.query_locks()</code></td><td><A href="/bindings/python/types#locks"><code>Locks</code></A>: every weighed control (<code>.entries</code>, <code>.scale_of(...)</code>, <code>.is_locked(...)</code>).</td></tr>
               <tr><td><code>dev.query_catch()</code></td><td><A href="/bindings/python/types#catchstate"><code>CatchState</code></A>: the live filter table (<code>.entries</code>, <code>.table_full</code>), drop counts, and the two chips' <A href="/bindings/python/types#clockestimate"><code>ClockEstimate</code></A>.</td></tr>
+              <tr><td><code>dev.query_clip_triggers()</code></td><td><code>list</code> of <A href="/bindings/python/types#cliptrigger"><code>ClipTrigger</code></A>: every trigger bound on a control or bus event.</td></tr>
               <tr><td><code>dev.query_imperfect()</code></td><td><A href="/bindings/python/types#imperfectstatus"><code>ImperfectStatus</code></A>: imperfect-clone state.</td></tr>
               <tr><td><code>dev.query_movement_riding()</code></td><td><code>int</code> ms, or <code>None</code> when off.</td></tr>
               <tr><td><code>dev.query_emit_pace()</code></td><td><A href="/bindings/python/types#emitpacestatus"><code>EmitPaceStatus</code></A>: pacing mode, rate in effect, and the rate the clone advertises.</td></tr>
@@ -211,8 +233,8 @@ const Api: Component = () => {
           <table class="api-params">
             <thead><tr><th>Call</th><th>Returns</th></tr></thead>
             <tbody>
-              <tr><td><code>dev.catch_events(filters)</code></td><td><A href="/bindings/python/streams"><code>EventStream</code></A> of the subscribed traffic: input, raw HID, vendor endpoints, control transactions, bus events.</td></tr>
-              <tr><td><code>dev.input_events(filters)</code></td><td><A href="/bindings/python/streams#input"><code>InputStream</code></A> of decoded press and release edges, and motion. Every filter must name an input class and cover both edges.</td></tr>
+              <tr><td><code>dev.catch_events(filters)</code></td><td><A href="/bindings/python/streams"><code>EventStream</code></A> of the subscribed traffic: input, game output, raw HID, vendor endpoints, control transactions, bus events. It starts with the <A href="/native/commands/catch#start">current state</A>.</td></tr>
+              <tr><td><code>dev.input_events(filters)</code></td><td><A href="/bindings/python/streams#input"><code>InputStream</code></A> of decoded press and release edges, motion, and controller values. Every filter must name an input class and cover both directions.</td></tr>
               <tr><td><code>dev.logs()</code></td><td><A href="/bindings/python/streams"><code>LogStream</code></A> of device log lines.</td></tr>
             </tbody>
           </table>
@@ -246,21 +268,28 @@ const Api: Component = () => {
               <tr><td><code>.byte_len()</code></td><td>Ring bytes the entries take; compare with <A href="/bindings/python/types#clipstatus"><code>ClipStatus.free</code></A> before an append.</td></tr>
               <tr><td><code>.gap(frames)</code></td><td>A gap run (0 = no-op).</td></tr>
               <tr><td><code>.move(dx, dy) / .wheel(dz) / .pan(dpan)</code></td><td>A cursor / wheel / pan (horizontal scroll) motion frame.</td></tr>
-              <tr><td><code>.press(usage) / .release(usage) / .force_release(usage)</code></td><td>A one-edge press / soft-release / force-release frame; <code>usage</code> is a <A href="/bindings/python/types#input"><code>Usage</code></A> (button, key, or media).</td></tr>
+              <tr><td><code>.move_stick(stick, x, y) / .move_trigger(trigger, value) / .move_gyro(x, y, z) / .move_accel(x, y, z) / .move_finger(finger, x, y)</code></td><td>A stick / trigger / gyro / accelerometer / finger motion frame.</td></tr>
+              <tr><td><code>.press(usage) / .release(target) / .force_release(usage)</code></td><td>A one-edge press / soft-release / force-release frame, as the <A href="/bindings/python/api#inject"><code>dev</code> calls</A> take them.</td></tr>
               <tr><td><code>.edge(usage, action)</code></td><td>A one-edge frame for any <A href="/bindings/python/types#input"><code>Usage</code></A> with an explicit <A href="/bindings/python/types#action"><code>Action</code></A> (default press).</td></tr>
+              <tr><td><code>.output(target, value)</code></td><td>A frame that sets one motor, trigger effect or light.</td></tr>
               <tr><td><code>.raw(ep, direction, data)</code></td><td>A frame carrying one raw report, as <A href="/bindings/python/api#advanced"><code>dev.raw</code></A> sends one; played only with the imperfect-clone opt-in on.</td></tr>
               <tr><td><code>.transfer(ep, setup, out=b"")</code></td><td>A frame carrying one control transfer, as <code>dev.transfer</code> runs one: <code>out</code> is <code>setup.length</code> bytes for an OUT request, empty for an IN one. The real device has 4 s to answer. The reply arrives as a <A href="/bindings/python/types#trafficclass"><code>TrafficClass.CLIP_TRANSFER</code></A> event. The box runs it only while the opt-in is on.</td></tr>
-              <tr><td><code>.frame(dx=0, dy=0, wheel=0, pan=0, edges=(), raw=(), transfers=())</code></td><td>One frame carrying the motion deltas plus <code>(usage, action)</code> edges, <code>(ep, direction, data)</code> raw reports, and <code>(ep, setup, out)</code> transfers, within the <A href="/bindings/python/types#clip-constants">clip constants</A>.</td></tr>
+              <tr><td><code>.frame(dx=0, dy=0, wheel=0, pan=0, edges=(), raw=(), transfers=(), moves=(), outputs=())</code></td><td>One frame carrying the motion deltas plus <code>(usage, action)</code> edges, <code>(ep, direction, data)</code> raw reports, <code>(ep, setup, out)</code> transfers, controller <A href="/bindings/python/types#motion"><code>Motion</code></A> moves, and <code>(target, value)</code> outputs (<code>None</code> releases one), within the <A href="/bindings/python/types#clip-constants">clip constants</A>.</td></tr>
             </tbody>
           </table>
         </div>
         <div class="api-response-label">EXAMPLE</div>
-        <pre><code class="language-python">{`from medius import Action, Button, ClipBuilder, Setup, Usage
+        <pre><code class="language-python">{`from medius import Action, Button, ClipBuilder, Motion, PadButton, PadMotor, PadStick, Setup
 
 b = ClipBuilder()
 
 # move (+10, -4) and press Left on the same frame
-b.frame(dx=10, dy=-4, edges=[(Usage.button(Button.LEFT), Action.PRESS)])
+b.frame(dx=10, dy=-4, edges=[(Button.LEFT, Action.PRESS)])
+
+# tilt the right stick, press South and start the heavy motor on the same frame
+b.frame(edges=[(PadButton.SOUTH, Action.PRESS)],
+        moves=[Motion.stick(PadStick.RIGHT, 4200, 0)],
+        outputs=[(PadMotor.LOW, 30000)])
 
 # the next tick queues a SET_REPORT to the real device
 b.transfer(0, Setup(0x21, 0x09, 0x0300, 0, 2), bytes([0x04, 0x01]))`}</code></pre>
@@ -269,24 +298,24 @@ b.transfer(0, Setup(0x21, 0x09, 0x0300, 0, 2), bytes([0x04, 0x01]))`}</code></pr
           <table class="api-params">
             <thead><tr><th>Call</th><th>Effect</th></tr></thead>
             <tbody>
-              <tr><td><code>dev.clip()</code></td><td>A <code>ClipHandle</code> (owns the append-seq counter).</td></tr>
-              <tr><td><code>clip.append(builder)</code></td><td>Append the builder's entries to the ring. Every entry is checked first, so a refusal sends nothing: <A href="/bindings/python/types#subclasses"><code>ClipFrameCountError</code></A>, <code>ClipFrameTooLongError</code>, <code>TransferDataError</code>, <code>RawDirectionError</code>, or <code>RelativeDirectionError</code>.</td></tr>
-              <tr><td><code>clip.set_autolock(blankets)</code></td><td>Set the auto-lock scope: a list of <A href="/bindings/python/types#blanket"><code>Blanket</code></A> classes locked while the clip plays.</td></tr>
+              <tr><td><code>dev.clip()</code></td><td>A <code>ClipHandle</code>. Call <code>clear()</code> before appending through a new one.</td></tr>
+              <tr><td><code>clip.append(builder)</code></td><td>Append the builder's entries to the ring. Every entry is checked first, so a refusal sends nothing: <A href="/bindings/python/types#subclasses"><code>ClipFrameCountError</code></A>, <code>ClipFrameTooLongError</code>, <code>TransferDataError</code>, <code>RawDirectionError</code>, <code>RelativeDirectionError</code>, or <code>InvalidArgError</code>.</td></tr>
+              <tr><td><code>clip.set_autolock(scope)</code></td><td>Set the auto-lock scope: a list of <A href="/bindings/python/types#blanket"><code>Blanket</code></A> classes locked while the clip plays.</td></tr>
               <tr><td><code>clip.set_loop(on) / clip.set_retain(on)</code></td><td>Loop the ring on completion; retain entries after playback instead of flushing.</td></tr>
               <tr><td><code>clip.set_ride(on)</code></td><td>Run the clip's motion under <A href="/library/options#set-movement-riding">movement riding</A> (off = the box's clock, the default). While rendering is on with a profile armed, only the clip's wheel and pan ride.</td></tr>
               <tr><td><code>clip.finalize()</code></td><td>Fix a retained clip's end so it can replay and loop.</td></tr>
-              <tr><td><code>clip.bind(trigger)</code></td><td>Bind a <A href="/bindings/python/types#cliptrigger"><code>ClipTrigger</code></A>: a native <A href="/bindings/python/types#input"><code>Usage</code></A> + <A href="/bindings/python/types#edge"><code>Edge</code></A> fires a <A href="/bindings/python/types#clipaction"><code>ClipAction</code></A> (up to 8).</td></tr>
-              <tr><td><code>clip.unbind(usage, edge)</code></td><td>Remove one input trigger by usage + edge.</td></tr>
+              <tr><td><code>clip.bind(trigger)</code></td><td>Bind a <A href="/bindings/python/types#cliptrigger"><code>ClipTrigger</code></A>: a native control or bus event + <A href="/bindings/python/types#edge"><code>Edge</code></A> fires a <A href="/bindings/python/types#clipaction"><code>ClipAction</code></A> (up to 32).</td></tr>
+              <tr><td><code>clip.unbind(on, edge, level=0)</code></td><td>Remove the control triggers on that source + edge; with a <code>level</code>, the one on that side of 0.</td></tr>
               <tr><td><code>clip.bind_packet(trigger)</code></td><td>Bind a <A href="/bindings/python/types#clippackettrigger"><code>ClipPacketTrigger</code></A>. A matched packet runs its <A href="/bindings/python/types#clipaction"><code>ClipAction</code></A> on the frame clock's next tick; only the <A href="/library/clip#packet-triggers">most specific</A> matching trigger acts. A trigger the box would refuse raises <A href="/bindings/python/types#subclasses"><code>ClipPacketTriggerError</code></A> before anything is sent: the <A href="/library/clip#packet-triggers">crate's refusals</A>, or a <code>selector_len</code> without <code>once_per_run</code>. A bind the box itself refuses leaves the set unchanged: compare <code>clip.query_config()</code>'s readback with what was bound.</td></tr>
               <tr><td><code>clip.unbind_packet(trigger)</code></td><td>Remove the packet trigger with that trigger's <code>(traffic_class, id, direction, match_bytes, mask)</code>. Its other fields are ignored. A key the box cannot hold is refused, as by <code>bind_packet()</code>.</td></tr>
               <tr><td><code>clip.clear_triggers()</code></td><td>Remove every trigger of both kinds.</td></tr>
-              <tr><td><code>clip.start() / clip.stop()</code></td><td>Begin playback; stop and flush the ring, releasing the auto-lock.</td></tr>
+              <tr><td><code>clip.start() / clip.stop()</code></td><td>Begin playback; stop, releasing the auto-lock and flushing a streaming clip's ring.</td></tr>
               <tr><td><code>clip.pause() / clip.resume()</code></td><td>Halt playback in place; carry on from where it paused.</td></tr>
-              <tr><td><code>clip.restart() / clip.toggle()</code></td><td>Replay from the first frame; start if idle else stop.</td></tr>
+              <tr><td><code>clip.restart() / clip.toggle()</code></td><td>Replay from the first frame; play if idle or paused, stop if playing.</td></tr>
               <tr><td><code>clip.clear()</code></td><td>Drop the ring's entries.</td></tr>
               <tr><td><code>clip.lost()</code></td><td><code>bool</code>: the box dropped the clip appended since the last <code>clear</code> (its device chip restarted, the box <A href="/library/lifecycle#restart">released the session</A>, or a reconnect found the ring empty). Set once the box can take a reload; reset by the next <code>append</code> or <code>clear</code>. No wire traffic. See <A href="/library/clip#lost">lost</A>.</td></tr>
               <tr><td><code>clip.query_status()</code></td><td><A href="/bindings/python/types#clip-status"><code>ClipStatus</code></A>: ring depth, playback state, held usages, counters.</td></tr>
-              <tr><td><code>clip.query_config()</code></td><td><A href="/bindings/python/types#clipsettings"><code>ClipSettings</code></A>: auto-lock, loop, retain, finalized, and both kinds of trigger, each packet trigger with its <code>hits</code>.</td></tr>
+              <tr><td><code>clip.query_config()</code></td><td><A href="/bindings/python/types#clipsettings"><code>ClipSettings</code></A>: auto-lock, loop, retain, finalized, and the packet triggers, each with its <code>hits</code>.</td></tr>
             </tbody>
           </table>
         </div>
@@ -333,21 +362,28 @@ elif reply.status == TransferStatus.STALL and reply.stage == TransferStage.DATA:
 reply = dev.transfer(0, Setup(0x80, 0x06, 0x0100, 0, 18), timeout_ms=10_000)`}</code></pre>
       </DocSection>
 
-      <DocSection id="transforms" title="Transforms" caption="Swap or remap a field on the wire">
-        <p>Faithful field transforms, no opt-in. See <A href="/library/transform">Transform</A>. An axis argument is an <A href="/bindings/python/types#axis"><code>Axis</code></A>; <code>remap</code> takes <A href="/bindings/python/types#locktarget"><code>LockTarget</code></A>s (or a <code>Usage</code>), so it can move a button onto a key or media usage. To weigh or reverse a field, use <code>dev.scale</code> (signed percent).</p>
+      <DocSection id="transforms" title="Transforms" caption="Swap, remap or copy a control">
+        <p>Faithful field transforms, no opt-in. See <A href="/library/transform">Transform</A>. A control is any enum member <code>dev.lock</code> takes, or a <A href="/bindings/python/types#locktarget"><code>LockTarget</code></A>. To weigh or reverse a control in place, use <code>dev.scale</code> (signed percent).</p>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Call</th><th>Does</th></tr></thead>
             <tbody>
-              <tr><td><code>dev.transform(t)</code></td><td>Install or overwrite one <A href="/bindings/python/types#transform"><code>Transform</code></A>.</td></tr>
-              <tr><td><code>dev.untransform(t)</code></td><td>Drop the transform with the same (source, dest) key.</td></tr>
+              <tr><td><code>dev.transform(transform)</code></td><td>Install or overwrite one <A href="/bindings/python/types#transform"><code>Transform</code></A>, with its level and amount.</td></tr>
+              <tr><td><code>dev.untransform(transform)</code></td><td>Drop the transforms with that source and destination; with a level, the one on that side of 0.</td></tr>
               <tr><td><code>dev.clear_transforms()</code></td><td>Drop the whole transform table.</td></tr>
-              <tr><td><code>dev.transform_swap(a, b)</code></td><td>Exchange two axes.</td></tr>
-              <tr><td><code>dev.transform_remap(source, dest)</code></td><td>Move a source field into a destination.</td></tr>
-              <tr><td><code>dev.query_transforms()</code></td><td>The <A href="/bindings/python/types#transforms"><code>Transforms</code></A> table, in the order the box applies it.</td></tr>
+              <tr><td><code>dev.transform_swap(a, b)</code></td><td>Exchange two controls.</td></tr>
+              <tr><td><code>dev.transform_remap(source, dest)</code></td><td>Move a source control into a destination.</td></tr>
+              <tr><td><code>dev.transform_copy(source, dest)</code></td><td>The same, leaving the source as it is.</td></tr>
+              <tr><td><code>dev.query_transforms()</code></td><td>The <A href="/bindings/python/types#transforms"><code>Transforms</code></A> table.</td></tr>
             </tbody>
           </table>
         </div>
+        <div class="api-response-label">EXAMPLE</div>
+        <pre><code class="language-python">{`from medius import Button, Key, PadAxis, PadButton, PadMotor, Transform
+
+dev.transform_remap(Button.SIDE1, Key.A)
+dev.transform_copy(PadAxis.RIGHT_TRIGGER, PadMotor.LOW)
+dev.transform(Transform.remap(PadAxis.LEFT_X, PadButton.DPAD_LEFT, level=-16000))   # past half left`}</code></pre>
       </DocSection>
 
       <DocSection id="mock" title="Mock box" caption="In-process fake box for tests, feature-gated">
@@ -375,12 +411,13 @@ reply = dev.transfer(0, Setup(0x80, 0x06, 0x0100, 0, 18), timeout_ms=10_000)`}</
           <table class="api-params">
             <thead><tr><th>Call</th><th>Does</th></tr></thead>
             <tbody>
-              <tr><td><code>mock.set_version</code>, <code>set_health</code>, <code>set_device_info</code>, <code>set_caps</code>, <code>set_mouse_caps</code>, <code>set_kbd_caps</code>, <code>set_rate</code>, <code>set_stats</code>, <code>set_locks</code>, <code>set_catch_state</code></td><td>Set each query's reply.</td></tr>
+              <tr><td><code>mock.set_version</code>, <code>set_health</code>, <code>set_device_info</code>, <code>set_caps</code>, <code>set_mouse_caps</code>, <code>set_kbd_caps</code>, <code>set_pad_caps</code>, <code>set_rate</code>, <code>set_stats</code>, <code>set_locks</code>, <code>set_catch_state</code></td><td>Set each query's reply.</td></tr>
               <tr><td><code>mock.set_imperfect_status(status)</code></td><td>Set the <A href="/bindings/python/types#imperfectstatus"><code>ImperfectStatus</code></A> <code>dev.query_imperfect()</code> returns. With <code>allowed</code> false the mock drops its consuming packet triggers, as the box does.</td></tr>
               <tr><td><code>mock.set_transfer_reply(reply)</code></td><td>Set the <A href="/bindings/python/types#transfer-outcome"><code>TransferOutcome</code></A> a transfer brings back, sent in chunks, one a frame, as the box sends it. With the opt-in off, the mock replies <code>REFUSED</code>, as the box does.</td></tr>
               <tr><td><code>mock.set_movement_riding</code>, <code>set_bearing</code>, <code>set_emit_pace</code>, <code>set_spread_learned</code>, <code>set_render</code>, <code>set_advertised_hz</code></td><td>Set the option queries' replies.</td></tr>
               <tr><td><code>mock.set_clip_status(status)</code></td><td>Set the <A href="/bindings/python/types#clipstatus"><code>ClipStatus</code></A> <code>clip.query_status()</code> returns.</td></tr>
-              <tr><td><code>mock.set_clip_settings(settings)</code></td><td>Set the <A href="/bindings/python/types#clipsettings"><code>ClipSettings</code></A> <code>clip.query_config()</code> returns. Its packet triggers bind in order, as <code>clip.bind_packet()</code> binds them, under the opt-in state that <code>set_imperfect_status</code> scripted. For a consuming trigger, script that first. The reply is these settings plus the triggers bound on the mock. <code>set_retain</code>, <code>finalize</code>, input binds and playback are recorded as frames and leave the reply as scripted.</td></tr>
+              <tr><td><code>mock.set_clip_settings(settings)</code></td><td>Set the <A href="/bindings/python/types#clipsettings"><code>ClipSettings</code></A> <code>clip.query_config()</code> returns. Its packet triggers bind in order, as <code>clip.bind_packet()</code> binds them, under the opt-in state that <code>set_imperfect_status</code> scripted. For a consuming trigger, script that first. The reply is these settings plus the triggers bound on the mock. <code>set_retain</code>, <code>finalize</code> and playback are recorded as frames and leave the reply as scripted.</td></tr>
+              <tr><td><code>mock.set_clip_triggers(triggers)</code></td><td>Set the <A href="/bindings/python/types#cliptrigger"><code>ClipTrigger</code></A> list <code>dev.query_clip_triggers()</code> returns.</td></tr>
               <tr><td><code>mock.clip_packet(traffic_class, id,</code> <code>direction, head)</code></td><td><code>Tuple[Optional[ClipAction], bool]</code>: run one packet through the mock's packet triggers, as the box does. The most specific matching trigger counts the packet in its <code>hits</code>. The action is <code>None</code> when no trigger matches, or when the trigger is <code>once_per_run</code> and the packet continues a run. The bool is whether the trigger consumes the packet.</td></tr>
               <tr><td><code>mock.restart()</code></td><td>Simulate a device-chip restart: the mock drops its session state, keeps what it stores, and sends its hello now and again on the next frame it receives. See <A href="/library/features/mock#restart">restart</A>.</td></tr>
               <tr><td><code>mock.link_lost()</code></td><td>Simulate the inter-chip link dropping and coming back. The mock releases the session a host set (counted in <A href="/bindings/python/types#stats"><code>Stats.session</code></A>); the clone stays up.</td></tr>
@@ -389,7 +426,7 @@ reply = dev.transfer(0, Setup(0x80, 0x06, 0x0100, 0, 18), timeout_ms=10_000)`}</
               <tr><td><code>mock.silent()</code></td><td>Stop replying to queries, for timeout tests. One-way; frames are still recorded.</td></tr>
               <tr><td><code>mock.refuse_next_activate(status)</code></td><td>Refuse the next <code>ACTIVATE</code> with update status <code>status</code>, keeping what is staged.</td></tr>
               <tr><td><code>mock.reboot_after_activate(unanswered, pending)</code></td><td>After each accepted activate, leave <code>unanswered</code> firmware queries with no reply, then report the device chip on probation for the next <code>pending</code> queries.</td></tr>
-              <tr><td><code>mock.push_raw(data)</code>, <code>push_log(level, text)</code>, <code>push_motion</code>, <code>push_usages</code>, <code>push_traffic</code></td><td>Put bytes, a log line or a catch event on the inbound stream, as the box sends them.</td></tr>
+              <tr><td><code>mock.push_raw(data)</code>, <code>push_log(level, text)</code>, <code>push_motion</code>, <code>push_usages</code>, <code>push_pad_axes</code>, <code>push_pad_motion</code>, <code>push_pad_touch</code>, <code>push_pad_output</code>, <code>push_traffic</code></td><td>Put bytes, a log line or a catch event on the inbound stream, as the box sends them.</td></tr>
             </tbody>
           </table>
         </div>

@@ -81,7 +81,6 @@ const stub = (over: Partial<Record<string, unknown>> = {}): DashboardContextValu
       inject: async () => {},
       moveRel: async () => {},
       wheel: async () => {},
-      reset: async () => {},
       led: async () => {},
       catch: async () => {},
       uncatch: async () => {},
@@ -106,6 +105,8 @@ const stub = (over: Partial<Record<string, unknown>> = {}): DashboardContextValu
     poll: (key: string) => () => ({ ...VALUES, ...over })[key] ?? null,
     pollUnreadable: () => () => false,
     refreshPoll: () => {},
+    clearAll: async () => {},
+    clears: () => 0,
     ...over,
   }) as unknown as DashboardContextValue;
 
@@ -147,10 +148,10 @@ describe('Control page', () => {
 
   it('still surfaces an update failure that left the page in an error state', async () => {
     const { findByRole } = mount(
-      stub({ status: () => 'error', error: () => 'the mouse-side chip did not come back' }),
+      stub({ status: () => 'error', error: () => 'the USB3 chip did not come back' }),
     );
     const alert = await findByRole('alert');
-    expect(alert.textContent).toContain('the mouse-side chip did not come back');
+    expect(alert.textContent).toContain('the USB3 chip did not come back');
   });
 
   it('says why the Connect button is disabled on an unsupported browser', async () => {
@@ -203,25 +204,20 @@ describe('Control page', () => {
     expect(go.disabled).toBe(false);
   });
 
-  it('says in one short line what the safety clear resets, and the one thing it keeps', async () => {
+  it('says on the button what the safety clear resets, and the one thing it keeps', async () => {
     // It is the box-wide clear: locks, the catch table and the loaded clip go with it, so a button
     // labelled "release the keys" would be a trap next to a live event stream. RESET keeps the stored
     // descriptor patches, which sit on this page too.
-    const { findByText } = mount();
-    expect(await findByText('Resets every control here except patches')).toBeTruthy();
+    const { findByRole } = mount();
+    expect((await findByRole('button', { name: 'Clear everything' })).title).toBe('Resets every control here except patches');
   });
 
   it('says what Clear everything did on the line under it, so the header never grows', async () => {
-    const base = stub();
     let refuse = true;
-    const link = (base.link as unknown as () => Record<string, unknown>)();
     const value = stub({
-      link: () => ({
-        ...link,
-        reset: async () => {
-          if (refuse) throw new Error('The box refused that.');
-        },
-      }),
+      clearAll: async () => {
+        if (refuse) throw new Error('The box refused that.');
+      },
     });
     const { findByText, container } = mount(value);
     const aside = () => container.querySelector('.page-header__aside')!;
@@ -233,6 +229,16 @@ describe('Control page', () => {
     fireEvent.click(await findByText('Clear everything'));
     await waitFor(() => expect(aside().querySelector('p')!.textContent).toBe('Sent.'));
     expect(aside().querySelectorAll('p')).toHaveLength(1);
+  });
+
+  it('reads every table Clear everything emptied again', async () => {
+    const read: string[] = [];
+    const { findByText } = mount(stub({ refreshPoll: (key: string) => void read.push(key) }));
+    fireEvent.click(await findByText('Clear everything'));
+    await findByText('Sent.');
+    await waitFor(() =>
+      expect([...read].sort()).toEqual(['catch', 'clip', 'clipTriggers', 'locks', 'rewrite', 'stats', 'transforms']),
+    );
   });
 
   it('renders a blanket lock the picker cannot build but another client can set', async () => {
@@ -252,7 +258,7 @@ describe('Control page', () => {
     (await findByRole('tab', { name: 'Input catch' })).click();
     (await findByRole('button', { name: 'Watch' })).click();
     await new Promise((r) => setTimeout(r, 20));
-    expect(container.textContent).toMatch(/The mouse-side chip's clock leads the main chip's/);
+    expect(container.textContent).toMatch(/The USB3 chip's clock leads the main chip's/);
   });
 
   it('does not offer Start for a clip that is not loaded', async () => {

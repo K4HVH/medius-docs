@@ -9,24 +9,24 @@ import { COMPARISON_PAGES } from '../../data/comparison/pages';
 import type { ToolData } from '../../data/comparison/generate';
 import tool from '../../data/comparison/tool.json';
 
-const RIG = `+--------------------------------+
-|       PC: tests, usbmon        |
-+-------+-----------------+------+
-        |                 |
-+-------+-------+   +-----+-----+
-|    STT hub    |   |  MTT hub  |
-+---+-------+---+   +-----+-----+
-    |       |             |
-  USB1    USB2        emulator
-  clone   control     control
-    |       |             |
-+---+-------+---+         |
-|      box      |         |
-+-------+-------+         |
-        | USB3            |
-+-------+-----------------+------+
-|      USB device emulator       |
-+--------------------------------+`;
+const RIG = `+-------------------------------------------+
+|             PC: tests, usbmon             |
++-----+---------------------+---------------+
+      |                     |
+      |     +---------------+---------------+
+      |     |            USB hub            |
+      |     +-----+---------+----------+----+
+      |           |         |          |
+    USB2        USB1    emulator    native
+   control      clone    control   reference
+      |           |         |
+  +---+-----------+---+     |
+  |        box        |     |
+  +---------+---------+     |
+            | USB3          |
+  +---------+---------------+---+
+  |     USB device emulator     |
+  +-----------------------------+`;
 
 const TOOL_WIRING: Record<Port, PortSpec> = {
   USB1: { state: 'in', label: 'This PC', tone: 'pc' },
@@ -37,9 +37,6 @@ const TOOL_WIRING: Record<Port, PortSpec> = {
 const LAYER: Record<string, string> = { wire: 'Wire', host: 'Host', evdev: 'evdev', hidraw: 'hidraw', emulator: 'Emulator' };
 
 const TOOL = tool as ToolData;
-const JAMS = TOOL.tests.filter((t) => t.jamsStock).map((t) => t.id);
-const CYCLES = TOOL.stockCycles;
-const WORDS = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 
 const BOX: Record<string, string> = { stock: 'Stock', medius: 'Medius', native: 'Native reference' };
 const DEVICE: Record<string, string> = { 'still-mouse': 'mouse', 'still-keyboard': 'keyboard', 'still-composite': 'mouse and keyboard in one device' };
@@ -62,7 +59,7 @@ const Method: Component = () => (
     </PageHeader>
 
     <DocSection id="rig" title="Rig">
-      <p>Both boxes are wired like this on one PC, and tested one at a time.</p>
+      <p>Each box was tested in turn on one PC, with the same cabling.</p>
       <pre class="diagram">{RIG}</pre>
       <div class="table-scroll">
         <table class="api-params names">
@@ -75,12 +72,10 @@ const Method: Component = () => (
           </thead>
           <tbody>
             <tr><td>Firmware</td><td>Stock {RESULTS.firmware.stock}, Medius {RESULTS.firmware.medius}</td></tr>
-            <tr><td>Real device</td><td>A USB device emulator on each box's USB3, presenting the same device and native reports to both</td></tr>
-            <tr><td>STT hub</td><td>A USB 2.0 hub with one transaction translator for all its ports, for both boxes' <code>USB1</code> and <code>USB2</code></td></tr>
-            <tr><td>MTT hub</td><td>A USB 2.0 hub with a transaction translator per port, for the emulators' control ports and the native reference</td></tr>
-            <tr><td>Box not under test</td><td>Its emulator presents a silent mouse, or is the native reference</td></tr>
-            <tr><td>Native reference</td><td>The other box's emulator on the PC, presenting the same device, for every result compared with native</td></tr>
-            <tr><td>PC</td><td>Linux</td></tr>
+            <tr><td>Real device</td><td>A USB device emulator on the box's <code>USB3</code>, presenting the same devices and native reports to both boxes</td></tr>
+            <tr><td>USB hub</td><td>One transaction translator for all its ports</td></tr>
+            <tr><td>Native reference</td><td>A second emulator on the hub, presenting the same device as the first, for every result compared with native</td></tr>
+            <tr><td>PC</td><td>Linux, its processors kept out of deep sleep while a test runs. A test is run again if other programs used &gt;1 core for 30 s</td></tr>
           </tbody>
         </table>
       </div>
@@ -100,14 +95,13 @@ const Method: Component = () => (
             <tr><td>Row</td><td>One condition, run on both boxes with the same test, settings, sample size and timing layer</td></tr>
             <tr><td>Table</td><td>One quantity in one unit</td></tr>
             <tr><td>Time</td><td>The median (p50), unless the table names another statistic</td></tr>
-            <tr><td>Range</td><td>Lowest to highest over the runs. The fainter part of a bar spans it</td></tr>
-            <tr><td>Count</td><td>A count of a total adds up the box's runs: 3, or 1 where stock runs a test once</td></tr>
-            <tr><td>Bar</td><td>Drawn to the largest value in its table, or in its row on the Overview</td></tr>
-            <tr><td>Result</td><td>The box ahead, worked out from the values. The box behind is dimmed</td></tr>
+            <tr><td>Range</td><td>Lowest to highest over the tries. The fainter part of a bar spans it</td></tr>
+            <tr><td>Bar</td><td>Drawn to the largest value in its table, in its column under Smoothing settings, or in its row on the Overview</td></tr>
+            <tr><td>Result</td><td>The box ahead, worked out from the values. The box behind is dimmed, and both are when they tie on a table's worst outcome</td></tr>
             <tr><td>Faithful</td><td>If a test records native behaviour, the box that matches it is ahead</td></tr>
-            <tr><td>Equal</td><td>The outcomes match, or the gap between the two measures is within their noise. Each box's runs are pooled, weighing each run's sampling error and the spread between runs. A box leads only past Student's t for the runs' degrees of freedom: 2.78 standard errors with 3 runs a box, 4.30 where a box ran once and takes the other's spread between runs. A count of a total is equal where the two ranges overlap</td></tr>
-            <tr><td>Differs</td><td>The boxes behave differently. Neither is better, or no test shows which is faithful</td></tr>
-            <tr><td>Defect</td><td>A fault that reproduces, marked on its row and listed on the Overview</td></tr>
+            <tr><td>Equal</td><td>Outcomes that match, features both boxes have, times and rates within 10% of each other, ranges that overlap, and counts that are the same</td></tr>
+            <tr><td>Differs</td><td>The boxes behave differently. The table ranks neither</td></tr>
+            <tr><td>Defect</td><td>A fault that reproduces on one box only, marked on its row and listed on the Overview</td></tr>
           </tbody>
         </table>
       </div>
@@ -243,27 +237,13 @@ const Method: Component = () => (
       </ol>
       <p>
         While the tool runs, the clone is kept off the desktop, so nothing injected reaches the desktop. The tool puts
-        the clone back at exit, <span class="nw">Ctrl-C</span> included. Leave the real device untouched: a leg
-        refuses to start if it moved.
+        the clone back at exit, <span class="nw">Ctrl-C</span> included. Leave the real device untouched: a test
+        fails if the device moves in the second before the test uses it.
       </p>
       <div class="callout callout--warning">
         <p>
-          On stock,{' '}
-          <For each={JAMS}>
-            {(id, k) => (
-              <>
-                {k() ? (k() === JAMS.length - 1 ? ' and ' : ', ') : ''}
-                <code>{id}</code>
-              </>
-            )}
-          </For>{' '}
-          can leave the box's parser one command behind until a power cycle (
-          <A href="/comparison/control-link">Control link</A>). Each runs once on stock unless{' '}
-          <code>--stock-jam-runs</code> asks for more. When one leaves the parser behind, the tool asks for both the
-          box's cables to be unplugged for 3 s and plugged back in, and waits for Enter. A full run takes ~{CYCLES.inside}-
-          {CYCLES.inside + JAMS.length} power cycles: our stock run needed {CYCLES.inside} inside{' '}
-          {WORDS[CYCLES.tests] ?? CYCLES.tests} of these tests, and each can need one more after it. To leave these
-          out, name the tests to run with <code>--test</code> (repeat it for more).
+          On stock, the tool can ask for a power cycle: unplug the box's USB1 and USB2 cables for 3 s, plug them back in and
+          press Enter. <code>raw-move</code> leaves stock refusing every later RAW_MOVE, so the next run of it asks for one.
         </p>
       </div>
     </DocSection>

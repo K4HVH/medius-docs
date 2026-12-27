@@ -1,8 +1,8 @@
 """What each smoothing setting does to a move, read off the PC's USB bus: every report the clone emits, bytes and
 time, against the move's packet reaching the box's control port.
 
-Settings, each in turn: stock interpolation AUTO (its default), 0, 25, 50 and 100; Medius render DESPIKED (its
-default), OFF, STOCK, UNSMOOTHED, DESPIKED with full rendering, and OFF with spread 0. On a scripted 16-bit mouse
+Settings, each in turn and each box's default first: stock interpolation 0, AUTO, 25, 50 and 100; Medius render
+DESPIKED, OFF, STOCK, UNSMOOTHED, DESPIKED with full rendering, and OFF with spread 0. On a scripted 16-bit mouse
 (injection on X, native motion on Y):
   single   moves of 1, 10 and 100 counts into a mouse at rest, 40 each, 150-250 ms apart
   stream   one-count moves at 1,000/s and 125/s for 2 s, mouse at rest
@@ -20,7 +20,7 @@ from medius_shapes.scripted import mouse, scripted_mouse
 SETTLE_S = 2.0
 WINDOW_US = 140000
 SETTINGS = {
-    "stock": [("interpolation AUTO", {"interp": 255}), ("interpolation 0", {"interp": 0}),
+    "stock": [("interpolation 0", {"interp": 0}), ("interpolation AUTO", {"interp": 255}),
               ("interpolation 25", {"interp": 25}), ("interpolation 50", {"interp": 50}),
               ("interpolation 100", {"interp": 100})],
     "medius": [("render DESPIKED", {"render": "despiked", "full": False, "spread": 100}),

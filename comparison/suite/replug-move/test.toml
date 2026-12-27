@@ -17,12 +17,12 @@ device = "sim:busy-mouse"
 section = "recovery-replug"
 order = 2
 kind = "measure"
-label = "Immediate move latency once the clone is back, p50"
+label = "Move after a replug, p50"
 key = "Mouse"
 unit = "ms"
 better = "lower"
 layer = "wire"
-n = "10 cycles a run, 3 runs (1 on stock)"
+n = "10 cycles"
 commands = { stock = "km.move_now", medius = "MOVE(NOW)" }
 resolution = 0.01
 
@@ -40,13 +40,13 @@ ptr = "/results/0/shapes/1/move_first/p50"
 section = "recovery-replug"
 order = 3
 kind = "measure"
-label = "Immediate move latency once the clone is back, max"
+label = "Move after a replug, max"
 key = "Mouse"
 unit = "ms"
 better = "lower"
 stat = "max"
 layer = "wire"
-n = "10 cycles a run, 3 runs (1 on stock)"
+n = "10 cycles"
 commands = { stock = "km.move_now", medius = "MOVE(NOW)" }
 resolution = 0.01
 

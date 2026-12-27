@@ -13,7 +13,7 @@ const mock = vi.hoisted(() => {
     // Whether the box answers a handshake after the activate. False = it never came back.
     comesBack: true,
     activateThrows: null as Error | null,
-    // Full arguments, not just the target: recording the target alone made "the mouse-side image
+    // Full arguments, not just the target: recording the target alone made "the USB3 chip's image
     // goes first" prove only the order of two numbers, and a wrong-image bug passed.
     staged: [] as { target: number; tag: number }[],
     aborted: [] as { target: number; timeout?: number }[],
@@ -23,12 +23,12 @@ const mock = vi.hoisted(() => {
     // What the box runs once an activate that includes the main chip reboots it.
     after: null as { baud: number; version: typeof VERSION } | null,
     opens: [] as number[],
-    // Whether the mouse-side chip answered before the update, and how many firmware reads between
+    // Whether the USB3 chip answered before the update, and how many firmware reads between
     // staging and the activate are lost.
     hostBefore: true,
     preLostFor: 0,
     activated: false,
-    // Firmware reads after the activate that report a chip still on probation, or the mouse-side chip absent.
+    // Firmware reads after the activate that report a chip still on probation, or the USB3 chip absent.
     devicePendingFor: 0,
     hostPendingFor: 0,
     hostSilentFor: 0,
@@ -260,9 +260,9 @@ const img = (tag: number) => new Uint8Array([0xe9, tag, 2, 3]);
 // Each is the firmware named and the protocol it reports.
 const V3_3_4 = { protoVer: 6, fwMajor: 3, fwMinor: 3, fwPatch: 4, mac: [], name: '' };
 const V3_4_0 = { protoVer: 7, fwMajor: 3, fwMinor: 4, fwPatch: 0, mac: [], name: '' };
-const V3_5_1 = { protoVer: 11, fwMajor: 3, fwMinor: 5, fwPatch: 1, mac: [], name: '' };
+const V3_6_0 = { protoVer: PROTO_VER, fwMajor: 3, fwMinor: 6, fwPatch: 0, mac: [], name: '' };
 // A test build on the protocol after this page's.
-const V_NEWER = { protoVer: PROTO_VER + 1, fwMajor: 3, fwMinor: 6, fwPatch: 0, mac: [], name: '' };
+const V_NEWER = { protoVer: PROTO_VER + 1, fwMajor: 3, fwMinor: 7, fwPatch: 0, mac: [], name: '' };
 
 const connected = async () => {
   mountProvider();
@@ -346,7 +346,7 @@ describe('updateOverControl', () => {
     expect(api.update()).toEqual({ device: true, host: true, page: 'update', outcome: 'failed' });
   });
 
-  it('stages the mouse-side image first, while the chip that relays it is still running its old firmware', async () => {
+  it("stages the USB3 chip's image first, while the chip that relays it is still running its old firmware", async () => {
     await connected();
     await api.updateOverControl({ device: img(DEVICE_TAG), host: img(HOST_TAG) }, 'update');
     // OTA_TGT_HOST is 1, OTA_TGT_DEVICE is 0, and each target must get ITS OWN image.
@@ -381,7 +381,7 @@ describe('updateOverControl', () => {
     expect(api.update()?.landed).toEqual({ device: false });
   }, 20000);
 
-  it('a mouse-side only run records only the mouse-side chip', async () => {
+  it('a USB3 chip only run records only the USB3 chip', async () => {
     await connected();
     await api.updateOverControl({ host: img(HOST_TAG) }, 'advanced');
     expect(api.update()?.landed).toEqual({ host: true });
@@ -422,7 +422,7 @@ describe('updateOverControl', () => {
     expect(api.status()).toBe('connected');
   }, 20000);
 
-  it('waits for a mouse-side chip that reports late', async () => {
+  it('waits for a USB3 chip that reports late', async () => {
     await connected();
     mock.hostSilentFor = 3;
     const outcome = await api.updateOverControl({ device: img(DEVICE_TAG), host: img(HOST_TAG) }, 'update');
@@ -433,7 +433,7 @@ describe('updateOverControl', () => {
     expect(info!.host).not.toBeNull();
   }, 20000);
 
-  it('waits for a mouse-side chip still on probation', async () => {
+  it('waits for a USB3 chip still on probation', async () => {
     await connected();
     mock.hostPendingFor = 3;
     const outcome = await api.updateOverControl({ device: img(DEVICE_TAG), host: img(HOST_TAG) }, 'update');
@@ -441,7 +441,7 @@ describe('updateOverControl', () => {
     expect(mock.firmwareQueries).toBe(4);
   }, 20000);
 
-  it('a mouse-side only update is verified on the mouse-side chip', async () => {
+  it('a USB3 chip only update is verified on the USB3 chip', async () => {
     await connected();
     mock.hostPendingFor = 2;
     mock.opens = [];
@@ -451,7 +451,7 @@ describe('updateOverControl', () => {
     expect(mock.opens).toEqual([6_000_000]);
   }, 20000);
 
-  it('waits for a mouse-side chip that was there before, even when only the main chip was sent', async () => {
+  it('waits for a USB3 chip that was there before, even when only the main chip was sent', async () => {
     await connected();
     mock.hostSilentFor = 3;
     const outcome = await api.updateOverControl({ device: img(DEVICE_TAG) }, 'update');
@@ -459,7 +459,7 @@ describe('updateOverControl', () => {
     expect(mock.firmwareQueries).toBe(4);
   }, 20000);
 
-  it('one lost reply before the activate does not hide a mouse-side chip that was there', async () => {
+  it('one lost reply before the activate does not hide a USB3 chip that was there', async () => {
     await connected();
     mock.preLostFor = 1;
     mock.hostSilentFor = 3;
@@ -468,7 +468,7 @@ describe('updateOverControl', () => {
     expect(mock.firmwareQueries).toBe(4);
   }, 20000);
 
-  it('does not wait on a mouse-side chip that was not there before the update', async () => {
+  it('does not wait on a USB3 chip that was not there before the update', async () => {
     await connected();
     mock.hostBefore = false;
     mock.hostSilentFor = 100;
@@ -494,14 +494,14 @@ describe('updateOverControl', () => {
     }
   }, 20000);
 
-  it('a main chip that came back without its mouse-side chip says which chip is missing', async () => {
+  it('a main chip that came back without its USB3 chip says which chip is missing', async () => {
     await connected();
     const restore = pastDeadlineAfter(2);
     try {
       mock.hostSilentFor = 1000;
       const outcome = await api.updateOverControl({ device: img(DEVICE_TAG) }, 'update');
       expect(outcome).toBe('sent');
-      expect(api.error()).toMatch(/mouse-side chip/i);
+      expect(api.error()).toMatch(/USB3 chip/i);
       expect(api.error()).not.toMatch(/box did not come back/i);
       expect(api.status()).toBe('disconnected');
     } finally {
@@ -509,7 +509,7 @@ describe('updateOverControl', () => {
     }
   }, 20000);
 
-  it('a lost read at the deadline still names the mouse-side chip once the main chip was seen decided', async () => {
+  it('a lost read at the deadline still names the USB3 chip once the main chip was seen decided', async () => {
     await connected();
     const restore = pastDeadlineAfter(2);
     try {
@@ -517,7 +517,7 @@ describe('updateOverControl', () => {
       mock.lostFrom = 2;
       const outcome = await api.updateOverControl({ device: img(DEVICE_TAG) }, 'update');
       expect(outcome).toBe('sent');
-      expect(api.error()).toMatch(/mouse-side chip/i);
+      expect(api.error()).toMatch(/USB3 chip/i);
       expect(api.error()).not.toMatch(/box did not come back/i);
     } finally {
       restore();
@@ -527,7 +527,7 @@ describe('updateOverControl', () => {
   it('reports what the main chip runs after it reverts on the same rate, not what the handshake said', async () => {
     mock.version = V3_4_0;
     await connected();
-    mock.after = { baud: 6_000_000, version: V3_5_1 };
+    mock.after = { baud: 6_000_000, version: V3_6_0 };
     mock.devicePendingFor = 5;
     mock.revert = { at: 4, baud: 6_000_000, version: V3_4_0 };
     const outcome = await api.updateOverControl({ device: img(DEVICE_TAG) }, 'update');
@@ -536,21 +536,21 @@ describe('updateOverControl', () => {
     expect(api.updateOnly()).toBe(true);
   }, 20000);
 
-  it('a 3.4.0 box on protocol 7 connects for updating, and the 3.5.1 it updates to opens the rest', async () => {
+  it('a 3.4.0 box on protocol 7 connects for updating, and the 3.6.0 it updates to opens the rest', async () => {
     mock.version = V3_4_0;
     await connected();
     expect(api.updateOnly()).toBe(true);
-    mock.after = { baud: 6_000_000, version: V3_5_1 };
+    mock.after = { baud: 6_000_000, version: V3_6_0 };
     mock.opens = [];
     const outcome = await api.updateOverControl({ device: img(DEVICE_TAG), host: img(HOST_TAG) }, 'update');
     expect(outcome).toBe('verified');
     expect(mock.opens).toEqual([6_000_000]);
-    expect(api.version()).toEqual(V3_5_1);
+    expect(api.version()).toEqual(V3_6_0);
     expect(api.updateOnly()).toBe(false);
   }, 20000);
 
   it('an image on a newer protocol than the page is verified, and the box stays connected for updating', async () => {
-    mock.version = V3_5_1;
+    mock.version = V3_6_0;
     await connected();
     mock.after = { baud: 6_000_000, version: V_NEWER };
     const outcome = await api.updateOverControl({ device: img(DEVICE_TAG) }, 'update');
@@ -563,7 +563,7 @@ describe('updateOverControl', () => {
   it('still reports what runs after a same-rate revert when the version replies are lost', async () => {
     mock.version = V3_4_0;
     await connected();
-    mock.after = { baud: 6_000_000, version: V3_5_1 };
+    mock.after = { baud: 6_000_000, version: V3_6_0 };
     mock.devicePendingFor = 5;
     mock.revert = { at: 4, baud: 6_000_000, version: V3_4_0 };
     mock.versionLostFor = 10;
@@ -575,7 +575,7 @@ describe('updateOverControl', () => {
   it('reattaches across the silence a same-rate revert leaves', async () => {
     mock.version = V3_4_0;
     await connected();
-    mock.after = { baud: 6_000_000, version: V3_5_1 };
+    mock.after = { baud: 6_000_000, version: V3_6_0 };
     mock.devicePendingFor = 5;
     mock.revert = { at: 4, baud: 6_000_000, version: V3_4_0, silent: 2 };
     mock.opens = [];
@@ -625,12 +625,12 @@ describe('control link rate', () => {
     mock.baud = 4_000_000;
     mock.version = V3_3_4;
     await connected();
-    mock.after = { baud: 6_000_000, version: V3_5_1 };
+    mock.after = { baud: 6_000_000, version: V3_6_0 };
     mock.opens = [];
     const outcome = await api.updateOverControl({ device: img(DEVICE_TAG), host: img(HOST_TAG) }, 'update');
     expect(outcome).toBe('verified');
     expect(mock.opens).toEqual([6_000_000]);
-    expect(api.version()).toEqual(V3_5_1);
+    expect(api.version()).toEqual(V3_6_0);
     expect(api.updateOnly()).toBe(false);
   }, 20000);
 

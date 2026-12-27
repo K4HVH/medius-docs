@@ -66,7 +66,7 @@ MediusStatus medius_device_logs(struct MediusDevice *dev,
     /* plus one vendor endpoint's IN traffic, first 16 bytes of each packet */
     medius_catch_filter_with_capture(
         medius_catch_filter_inbound(
-            medius_catch_filter_traffic(MEDIUS_CATCH_CLASS_VENDOR_INTERRUPT, 0x83)),
+            medius_catch_filter_traffic(MEDIUS_CATCH_CLASS_VENDOR_INTERRUPT, 3)),
         16),
 };
 
@@ -90,9 +90,8 @@ medius_device_catch_events(dev, filters, 3, &events);`}</code></pre>
       <DocSection id="receive" title="Receive" caption="Blocking, polling, and timed reads">
         <p>
           Loop a receive call until it returns <code>MEDIUS_STATUS_ERR_DISCONNECTED</code> (the
-          stream closes after a <A href="/library/admin">reset</A>,{' '}
-          <A href="/library/connection">link loss</A> or a{' '}
-          <A href="/bindings/c/streams#close">close</A>). Each call writes one event through{' '}
+          stream closes after a <A href="/library/admin#reset">reset</A> or a{' '}
+          <A href="/bindings/c/streams#close">close</A>). A dropped link leaves it open. Each call writes one event through{' '}
           <code>*out</code>.
         </p>
         <div class="table-scroll">
@@ -126,8 +125,7 @@ medius_device_catch_events(dev, filters, 3, &events);`}</code></pre>
           <A href="/bindings/c/types#catch-event"><code>MediusCatchEvent</code></A>: a{' '}
           <code>kind</code> tag plus a{' '}
           <a href="https://en.cppreference.com/w/c/language/union" target="_blank" rel="noreferrer">union</a>. A usage arm holds class-tagged{' '}
-          <A href="/bindings/c/types#input"><code>MediusUsage</code></A> values
-          (a button, key, or media <a href="https://www.usb.org/document-library/hid-usage-tables-14" target="_blank" rel="noreferrer">HID usage</a>).
+          <A href="/bindings/c/types#input"><code>MediusUsage</code></A> values.
         </p>
         <p>
           Variable-length payloads are inline arrays with a count, never pointers: usages cap at{' '}
@@ -136,7 +134,8 @@ medius_device_catch_events(dev, filters, 3, &events);`}</code></pre>
           valid; nothing needs freeing.
         </p>
         <pre><code class="language-c">{`typedef struct MediusCatchEvent {
-    MediusCatchEventKind kind;          // MOTION=0, USAGES=1, TRAFFIC=2
+    MediusCatchEventKind kind;          // MOTION=0, USAGES=1, TRAFFIC=2, PAD_AXES=3,
+                                        // PAD_MOTION=4, PAD_TOUCH=5, PAD_OUTPUT=6
     uint32_t ts_us;                     // box microseconds, wraps every ~71.6 min
     MediusClockDomain clock;            // HOST_CHIP=0, DEVICE_CHIP=1: which chip stamped ts_us
     union MediusCatchEventData data;    // read the arm for kind
@@ -145,10 +144,33 @@ medius_device_catch_events(dev, filters, 3, &events);`}</code></pre>
 struct MediusMotionEvent { int16_t dx, dy, dz, pan; };   // cursor, wheel and pan deltas
 
 struct MediusUsageEvent {               // one class's held usages
-    MediusClass class_;                 // BUTTON / KEY / MEDIA
-    uint8_t direction;                  // POSITIVE = the set grew, NEGATIVE = it shrank
+    uint8_t class_;                     // MEDIUS_CLASS_*
+    uint8_t direction;                  // POSITIVE = the set grew, NEGATIVE = it shrank,
+                                        // BOTH = the starting state
     uint16_t n;
     MediusUsage usages[256];
+};
+
+struct MediusPadAxisEvent {             // a controller's sticks and triggers
+    int16_t  left_x, left_y, right_x, right_y;
+    uint16_t left_trigger, right_trigger;
+};
+
+struct MediusPadMotionEvent {           // its gyro and accelerometer
+    int32_t gyro_x, gyro_y, gyro_z, accel_x, accel_y, accel_z;
+};
+
+struct MediusPadTouchEvent {            // one finger on the touchpad
+    uint8_t  finger;                    // MEDIUS_PAD_TOUCH_FIRST or _SECOND
+    uint8_t  down;
+    uint16_t x, y;
+};
+
+struct MediusPadOutputEvent {           // a motor, haptic, trigger effect or light
+    uint8_t  output;                    // MEDIUS_PAD_OUTPUT_*: which fields are live
+    uint16_t level, duration_ms;
+    uint8_t  r, g, b;
+    MediusPadEffect effect;
 };
 
 struct MediusTrafficEvent {             // one captured packet
@@ -172,13 +194,16 @@ typedef struct MediusLogLine {          // from medius_log_stream_recv
               <tr><td><code>MEDIUS_CATCH_EVENT_KIND_MOTION</code></td><td><code>data.motion</code></td><td><code>dx</code>, <code>dy</code>, <code>dz</code>, <code>pan</code> (cursor, wheel and AC Pan deltas)</td></tr>
               <tr><td><code>MEDIUS_CATCH_EVENT_KIND_USAGES</code></td><td><code>data.usages</code></td><td><code>usages[0..n]</code>, each a class-tagged <code>MediusUsage</code></td></tr>
               <tr><td><code>MEDIUS_CATCH_EVENT_KIND_TRAFFIC</code></td><td><code>data.traffic</code></td><td><code>class_</code>, <code>id</code>, <code>direction</code>, <code>flags</code>, and <code>bytes[0..len]</code> of a <code>true_len</code>-byte packet</td></tr>
+              <tr><td><code>MEDIUS_CATCH_EVENT_KIND_PAD_AXES</code></td><td><code>data.pad_axes</code></td><td><code>left_x</code> to <code>right_trigger</code></td></tr>
+              <tr><td><code>MEDIUS_CATCH_EVENT_KIND_PAD_MOTION</code></td><td><code>data.pad_motion</code></td><td><code>gyro_x</code> to <code>accel_z</code></td></tr>
+              <tr><td><code>MEDIUS_CATCH_EVENT_KIND_PAD_TOUCH</code></td><td><code>data.pad_touch</code></td><td><code>finger</code>, <code>down</code>, <code>x</code>, <code>y</code></td></tr>
+              <tr><td><code>MEDIUS_CATCH_EVENT_KIND_PAD_OUTPUT</code></td><td><code>data.pad_output</code></td><td><code>output</code>, and the fields <A href="/bindings/c/types#pad-output-event"><code>MediusPadOutputEvent</code></A> lists for it</td></tr>
             </tbody>
           </table>
         </div>
         <p>
-          <A href="/native/architecture">Host-chip</A> stamps cover motion, usages,{' '}
-          <code>HID_IN</code> and native IN traffic. Device-chip stamps cover <code>HID_OUT</code>, OUT
-          traffic, <code>CONTROL</code>, <code>EMIT</code>, <code>BUS</code> and <code>CLIP_TRANSFER</code>. The chips boot independently; a{' '}
+          <A href="/bindings/c/types#clock-domain"><code>MediusClockDomain</code></A> lists which chip
+          stamps each event. The chips boot independently; a{' '}
           <A href="/bindings/c/streams#timeline"><code>MediusTimeline</code></A> puts both on your clock.
         </p>
         <div class="api-response-label">INSPECTORS</div>
@@ -186,7 +211,7 @@ typedef struct MediusLogLine {          // from medius_log_stream_recv
           <table class="api-params">
             <thead><tr><th>Helper</th><th>Does</th></tr></thead>
             <tbody>
-              <tr><td><code>medius_usage_event_is_held(&amp;ev.data.usages, usage)</code></td><td><code>bool</code>: true if that usage (button, key, or media) is held.</td></tr>
+              <tr><td><code>medius_usage_event_is_held(&amp;ev.data.usages, usage)</code></td><td><code>bool</code>: true if that usage is held.</td></tr>
               <tr><td><code>medius_traffic_event_truncated(&amp;ev.data.traffic)</code></td><td><code>bool</code>: true if <code>len &lt; true_len</code>, meaning the matching entry's <code>capture</code> cut the packet.</td></tr>
               <tr><td><code>medius_event_stream_dropped(stream)</code></td><td><code>uint64_t</code>: events dropped because the consumer fell behind (host-side back-pressure).</td></tr>
             </tbody>
@@ -202,65 +227,120 @@ typedef struct MediusLogLine {          // from medius_log_stream_recv
         </div>
       </DocSection>
 
-      <DocSection id="example" title="Consume loop" caption="Subscribe, drain until disconnect, free">
-        <pre><code class="language-c">{`#include <medius.h>
-#include <stdio.h>
-
-/* every class at 16 bytes a packet, plus one vendor endpoint's IN traffic in full */
-MediusCatchFilter filters[2] = {
-    medius_catch_filter_with_capture(medius_catch_filter_everything(), 16),
-    medius_catch_filter_inbound(
-        medius_catch_filter_traffic(MEDIUS_CATCH_CLASS_VENDOR_INTERRUPT, 0x83)),
-};
+      <DocSection id="start" title="Starting state" caption="First events on a new stream">
+        <p>
+          <code>medius_device_catch_events</code> starts with what each watched class holds now. Check{' '}
+          <code>direction</code> before treating a <code>MediusUsageEvent</code> as an edge.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Watching</th><th>First event</th></tr></thead>
+            <tbody>
+              <tr><td>usages</td><td>one <A href="/bindings/c/types#usage-event"><code>MediusUsageEvent</code></A> a class, with <code>direction</code> <code>MEDIUS_DIRECTION_BOTH</code></td></tr>
+              <tr><td>sticks and triggers</td><td>one <A href="/bindings/c/types#pad-axis-event"><code>MediusPadAxisEvent</code></A></td></tr>
+              <tr><td>fingers</td><td>one <A href="/bindings/c/types#pad-touch-event"><code>MediusPadTouchEvent</code></A> a finger</td></tr>
+              <tr><td>controller outputs</td><td>one <A href="/bindings/c/types#pad-output-event"><code>MediusPadOutputEvent</code></A> for each the PC has set; a haptic has none</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="api-response-label">SOURCE</div>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>When</th><th>The state is</th></tr></thead>
+            <tbody>
+              <tr><td>no other stream watches the class</td><td>Sent by the box, on <code>MEDIUS_CLOCK_DOMAIN_DEVICE_CHIP</code>.</td></tr>
+              <tr><td>another stream already watches it</td><td>The class's last event, with that event's stamp and clock.</td></tr>
+              <tr><td>after a reconnect or a session recovery</td><td>Sent again by the box, for every stream.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="api-response-label">EXAMPLE</div>
+        <pre><code class="language-c">{`MediusCatchFilter filter = medius_catch_filter_watch(medius_usage_key_light(MEDIUS_KEY_LIGHT_CAPS_LOCK));
 
 MediusEventStream *events = NULL;
-if (medius_device_catch_events(dev, filters, 2, &events) != MEDIUS_STATUS_OK) {
-    char msg[256];
-    medius_last_error_message(msg, sizeof msg);
-    fprintf(stderr, "subscribe failed: %s\\n", msg);
+if (medius_device_catch_events(dev, &filter, 1, &events) != MEDIUS_STATUS_OK)
     return 1;
-}
 
 MediusCatchEvent ev;
 while (medius_event_stream_recv(events, &ev) == MEDIUS_STATUS_OK) {
-    const char *dom = ev.clock == MEDIUS_CLOCK_DOMAIN_HOST_CHIP ? "host" : "device";
-    switch (ev.kind) {
-    case MEDIUS_CATCH_EVENT_KIND_MOTION:
-        printf("[%s %u] motion dx=%d dy=%d dz=%d\\n", dom, ev.ts_us,
-               ev.data.motion.dx, ev.data.motion.dy, ev.data.motion.dz);
-        break;
-    case MEDIUS_CATCH_EVENT_KIND_USAGES:
-        printf("[%s %u] held usages=%u  LMB=%d  W=%d\\n", dom, ev.ts_us, ev.data.usages.n,
-               medius_usage_event_is_held(&ev.data.usages, medius_usage_button(MEDIUS_BUTTON_LEFT)),
-               medius_usage_event_is_held(&ev.data.usages, medius_usage_key(MEDIUS_KEY_W)));
-        break;
-    case MEDIUS_CATCH_EVENT_KIND_TRAFFIC:
-        printf("[%s %u] class=%u id=0x%02X %u/%u bytes%s\\n", dom, ev.ts_us,
-               ev.data.traffic.class_, ev.data.traffic.id,
-               ev.data.traffic.len, ev.data.traffic.true_len,
-               medius_traffic_event_truncated(&ev.data.traffic) ? " (cut)" : "");
-        break;
-    }
+    if (ev.kind != MEDIUS_CATCH_EVENT_KIND_USAGES)
+        continue;
+    const char *when = ev.data.usages.direction == MEDIUS_DIRECTION_BOTH ? "at the start" : "now";
+    printf("Caps Lock is %s %s\\n", ev.data.usages.n ? "on" : "off", when);
 }
-/* recv returned MEDIUS_STATUS_ERR_DISCONNECTED: the box reset or the link dropped */
-printf("dropped while behind: %llu\\n",
-       (unsigned long long)medius_event_stream_dropped(events));
 medius_event_stream_free(events);`}</code></pre>
+      </DocSection>
+
+      <DocSection id="example" title="Consume loop" caption="Subscribe, drain until it closes, free">
+        <pre><code class="language-c">{`#include <medius.h>
+#include <stdio.h>
+
+int main(void) {
+    MediusDevice *dev = NULL;
+    if (medius_device_find(&dev) != MEDIUS_STATUS_OK) return 1;
+
+    /* every class at 16 bytes a packet, plus one vendor endpoint's IN traffic in full */
+    MediusCatchFilter filters[2] = {
+        medius_catch_filter_with_capture(medius_catch_filter_everything(), 16),
+        medius_catch_filter_inbound(
+            medius_catch_filter_traffic(MEDIUS_CATCH_CLASS_VENDOR_INTERRUPT, 3)),
+    };
+
+    MediusEventStream *events = NULL;
+    if (medius_device_catch_events(dev, filters, 2, &events) != MEDIUS_STATUS_OK) {
+        char msg[256];
+        medius_last_error_message(msg, sizeof msg);
+        fprintf(stderr, "subscribe failed: %s\\n", msg);
+        medius_device_free(dev);
+        return 1;
+    }
+
+    MediusCatchEvent ev;
+    while (medius_event_stream_recv(events, &ev) == MEDIUS_STATUS_OK) {
+        const char *dom = ev.clock == MEDIUS_CLOCK_DOMAIN_HOST_CHIP ? "host" : "device";
+        switch (ev.kind) {
+        case MEDIUS_CATCH_EVENT_KIND_MOTION:
+            printf("[%s %u] motion dx=%d dy=%d dz=%d\\n", dom, ev.ts_us,
+                   ev.data.motion.dx, ev.data.motion.dy, ev.data.motion.dz);
+            break;
+        case MEDIUS_CATCH_EVENT_KIND_USAGES:
+            printf("[%s %u] held usages=%u  LMB=%d  W=%d\\n", dom, ev.ts_us, ev.data.usages.n,
+                   medius_usage_event_is_held(&ev.data.usages, medius_usage_button(MEDIUS_BUTTON_LEFT)),
+                   medius_usage_event_is_held(&ev.data.usages, medius_usage_key(MEDIUS_KEY_W)));
+            break;
+        case MEDIUS_CATCH_EVENT_KIND_TRAFFIC:
+            printf("[%s %u] class=%u id=0x%02X %u/%u bytes%s\\n", dom, ev.ts_us,
+                   ev.data.traffic.class_, ev.data.traffic.id,
+                   ev.data.traffic.len, ev.data.traffic.true_len,
+                   medius_traffic_event_truncated(&ev.data.traffic) ? " (cut)" : "");
+            break;
+        default:                            /* the controller arms */
+            break;
+        }
+    }
+    /* recv returned MEDIUS_STATUS_ERR_DISCONNECTED: a reset or a close ended the stream */
+    printf("dropped while behind: %llu\\n",
+           (unsigned long long)medius_event_stream_dropped(events));
+    medius_event_stream_free(events);
+    medius_device_free(dev);
+    return 0;
+}`}</code></pre>
       </DocSection>
 
       <DocSection id="input" title="Decoded input" caption="Press and release edges, not snapshots">
         <p>
           The box reports held-usage snapshots; <code>medius_device_input_events</code> diffs them
-          into edges, so your code tracks nothing between reports.
+          into edges, so your code tracks nothing between reports. What's held when the stream starts
+          raises a release, but no press.
         </p>
         <pre class="api-signature">{`MediusStatus medius_device_input_events(struct MediusDevice *dev,
                                         const MediusCatchFilter *filters,
                                         uintptr_t n_filters,
                                         struct MediusInputStream **out);`}</pre>
         <p>
-          Every filter must name an input class and cover both edges. Build them with{' '}
+          Every filter must name an input class and cover both directions. Build them with{' '}
           <A href="/bindings/c/api#catch-filters"><code>medius_catch_filter_watch*</code></A>, or
-          take all four from <code>medius_catch_filter_all_input</code>.
+          take all eight from <code>medius_catch_filter_all_input</code>.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -273,7 +353,7 @@ medius_event_stream_free(events);`}</code></pre>
               <tr><td><code>medius_input_stream_dropped(stream)</code></td><td><code>uint64_t</code>: events the subscription dropped behind a slow consumer.</td></tr>
               <tr><td><code>medius_input_stream_is_connected(stream)</code></td><td><code>bool</code>: <code>false</code> once the stream has closed.</td></tr>
               <tr><td><code>medius_input_stream_close(stream)</code></td><td>End the stream; a receive blocked on it returns at once. See <A href="/bindings/c/streams#close">Close</A>.</td></tr>
-              <tr><td><code>medius_input_stream_free(stream)</code></td><td>Release the handle; null is a no-op. No clone: the stream owns the held sets it diffs.</td></tr>
+              <tr><td><code>medius_input_stream_free(stream)</code></td><td>Release the handle; null is a no-op. No clone: each stream keeps the held sets it diffs.</td></tr>
             </tbody>
           </table>
         </div>
@@ -281,19 +361,19 @@ medius_event_stream_free(events);`}</code></pre>
           <table class="api-params">
             <thead><tr><th>Refused with</th><th>Because the filter was</th></tr></thead>
             <tbody>
-              <tr><td><code>MEDIUS_STATUS_ERR_NOT_AN_INPUT_FILTER</code></td><td>A traffic class, which arrives as bytes and decodes into no edge.</td></tr>
+              <tr><td><code>MEDIUS_STATUS_ERR_NOT_AN_INPUT_FILTER</code></td><td>A traffic or output class, which decodes into no input event.</td></tr>
               <tr><td><code>MEDIUS_STATUS_ERR_WILDCARD_NOT_INPUT</code></td><td><code>medius_catch_filter_everything</code>, which covers traffic too.</td></tr>
-              <tr><td><code>MEDIUS_STATUS_ERR_HALF_EDGE_INPUT_FILTER</code></td><td>Narrowed with <code>_on_press</code> or <code>_on_release</code>: one edge cannot be diffed into two.</td></tr>
+              <tr><td><code>MEDIUS_STATUS_ERR_HALF_EDGE_INPUT_FILTER</code></td><td>Narrowed with <code>_on_press</code>, <code>_on_release</code> or a <code>direction</code>: one side cannot be diffed into two.</td></tr>
               <tr><td><code>MEDIUS_STATUS_ERR_INVALID_ARG</code></td><td>Carrying a <code>class_</code> or a <code>direction</code> byte no constant names. <code>medius_device_catch_events</code> refuses the same two.</td></tr>
             </tbody>
           </table>
         </div>
         <div class="api-response-label">EXAMPLE</div>
-        <pre><code class="language-c">{`MediusCatchFilter filters[4];
-medius_catch_filter_all_input(filters);        /* buttons, keys, media, axes */
+        <pre><code class="language-c">{`MediusCatchFilter filters[MEDIUS_ALL_INPUT_FILTERS];
+size_t n = medius_catch_filter_all_input(filters, MEDIUS_ALL_INPUT_FILTERS);
 
 MediusInputStream *input = NULL;
-if (medius_device_input_events(dev, filters, 4, &input) != MEDIUS_STATUS_OK)
+if (medius_device_input_events(dev, filters, n, &input) != MEDIUS_STATUS_OK)
     return 1;
 
 MediusInputEvent ev;
@@ -307,6 +387,11 @@ while (medius_input_stream_recv(input, &ev) == MEDIUS_STATUS_OK) {
         break;
     case MEDIUS_INPUT_KIND_MOTION:
         printf("[%u] move dx=%d dy=%d dz=%d\\n", ev.ts_us, ev.dx, ev.dy, ev.dz);
+        break;
+    case MEDIUS_INPUT_KIND_PAD_AXES:
+        printf("[%u] right stick %d, %d\\n", ev.ts_us, ev.pad_axes.right_x, ev.pad_axes.right_y);
+        break;
+    default:                                   /* gyro, accelerometer and fingers */
         break;
     }
 }
@@ -325,8 +410,8 @@ bool     medius_timeline_observe(struct MediusTimeline *t, const MediusCatchEven
                                  uint64_t now_ns, MediusStamped *out);
 bool     medius_timeline_observe_input(struct MediusTimeline *t, const MediusInputEvent *ev,
                                        uint64_t now_ns, MediusStamped *out);
-void     medius_timeline_reset(struct MediusTimeline *t, MediusClockDomain domain);
-uint64_t medius_timeline_samples(struct MediusTimeline *t, MediusClockDomain domain);`}</pre>
+void     medius_timeline_reset(struct MediusTimeline *t, uint8_t domain);
+uint64_t medius_timeline_samples(struct MediusTimeline *t, uint8_t domain);`}</pre>
         <p>
           Feed every event in arrival order, with a monotonic reading as <code>now_ns</code>; the{' '}
           <A href="/bindings/c/types#stamped"><code>MediusStamped</code></A> comes back on that
@@ -338,7 +423,7 @@ uint64_t medius_timeline_samples(struct MediusTimeline *t, MediusClockDomain dom
             <tbody>
               <tr><td><code>medius_timeline_observe(t, &amp;ev, now_ns, &amp;out)</code></td><td>Place one event; <code>false</code> on a null argument.</td></tr>
               <tr><td><code>medius_timeline_observe_input(t, &amp;ev, now_ns, &amp;out)</code></td><td>The same for a <A href="/bindings/c/types#input-event"><code>MediusInputEvent</code></A>. One timeline orders events from both kinds of stream.</td></tr>
-              <tr><td><code>medius_timeline_reset(t, domain)</code></td><td>Forget that domain's rollover count and measured floor, for a chip that rebooted.</td></tr>
+              <tr><td><code>medius_timeline_reset(t, domain)</code></td><td>Forget a <A href="/bindings/c/types#clock-domain"><code>MEDIUS_CLOCK_DOMAIN_*</code></A>'s rollover count and measured floor, for a chip that rebooted.</td></tr>
               <tr><td><code>medius_timeline_samples(t, domain)</code></td><td>Events observed for a domain. The floor is a minimum over these, so a handful is a loose estimate.</td></tr>
             </tbody>
           </table>
@@ -375,10 +460,11 @@ medius_timeline_free(tl);`}</code></pre>
 void medius_input_stream_close(struct MediusInputStream *stream);
 void medius_log_stream_close(struct MediusLogStream *stream);`}</pre>
         <div class="api-response-label">EXAMPLE</div>
-        <pre><code class="language-c">{`#include <pthread.h>
+        <pre><code class="language-c">{`#include <medius.h>
+#include <pthread.h>
 
 static void *reader(void *arg) {
-    MediusEventStream *events = arg;
+    MediusEventStream *events = (MediusEventStream *)arg;
     MediusCatchEvent ev;
     while (medius_event_stream_recv(events, &ev) == MEDIUS_STATUS_OK) {
         /* ... */
@@ -386,12 +472,14 @@ static void *reader(void *arg) {
     return NULL;                        /* MEDIUS_STATUS_ERR_DISCONNECTED */
 }
 
-pthread_t t;
-pthread_create(&t, NULL, reader, events);
-/* ... */
-medius_event_stream_close(events);      /* the blocked recv returns at once */
-pthread_join(t, NULL);
-medius_event_stream_free(events);       /* no thread is using it now */`}</code></pre>
+static void run(MediusEventStream *events) {
+    pthread_t t;
+    pthread_create(&t, NULL, reader, events);
+    /* ... */
+    medius_event_stream_close(events);  /* the blocked recv returns at once */
+    pthread_join(t, NULL);
+    medius_event_stream_free(events);   /* no thread is using it now */
+}`}</code></pre>
       </DocSection>
 
       <DocSection id="async" title="No async" caption="Build async on the non-blocking reads">

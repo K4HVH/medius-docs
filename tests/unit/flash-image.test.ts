@@ -86,13 +86,13 @@ describe('usb2Refusal', () => {
   it.each([
     ['a file too small to be an image', new Uint8Array(500), 'device', /too small/],
     ['a factory image, for the main chip', app({ factory: true }), 'device', /factory image\. Choose the application image, or flash it over USB1\./],
-    ['a factory image, for the mouse-side chip', app({ factory: true, project: 'medius_host' }), 'host', /over USB3\./],
+    ['a factory image, for the USB3 chip', app({ factory: true, project: 'medius_host' }), 'host', /over USB3\./],
     ['an image larger than a spare slot', app({ size: SLOT_BYTES + 1 }), 'device', /too large for the box's spare slot/],
     ['an image for another chip family', app({ chip: 5 }), 'device', /^Not an ESP32-S3 image\.$/],
     ['an image with no app descriptor', app({ magic: 0 }), 'device', /isn't Medius firmware\. Flash it over USB1\./],
     ['firmware that isn\'t medius', app({ project: 'stock_fw' }), 'host', /isn't Medius firmware\. Flash it over USB3\./],
-    ["the mouse-side chip's image on the main chip", app({ project: 'medius_host' }), 'device', /^This is the mouse-side chip's image\.$/],
-    ["the main chip's image on the mouse-side chip", app({ project: 'medius_device' }), 'host', /^This is the main chip's image\.$/],
+    ["the USB3 chip's image on the main chip", app({ project: 'medius_host' }), 'device', /^This is the USB3 chip's image\.$/],
+    ["the main chip's image on the USB3 chip", app({ project: 'medius_device' }), 'host', /^This is the main chip's image\.$/],
     ['medius before 3.2.0', app({ version: '3.1.0' }), 'device', /before 3\.2\.0 can't be updated over USB2/],
     ['medius 2.x', app({ version: '2.3.0' }), 'device', /before 3\.2\.0/],
   ] as const)('refuses %s', (_, image, chip, why) => {
@@ -110,14 +110,14 @@ describe('romRefusal', () => {
     expect(romRefusal(app({ magic: 0 }), 'device')).toBeNull();
     expect(romRefusal(app({ project: 'medius_device' }), 'device')).toBeNull();
     expect(romRefusal(app({ factory: true, project: 'medius_host' }), 'device')).toBe(
-      "This is the mouse-side chip's image.",
+      "This is the USB3 chip's image.",
     );
     expect(romRefusal(app({ project: 'medius_device' }), 'host')).toBe("This is the main chip's image.");
   });
 
   it('reads the app where the file layout puts it, whatever Image says', () => {
     // An application image picked with Image left on Factory, and the reverse.
-    expect(romRefusal(real(HOST_HEAD), 'device')).toBe("This is the mouse-side chip's image.");
+    expect(romRefusal(real(HOST_HEAD), 'device')).toBe("This is the USB3 chip's image.");
     expect(romRefusal(app({ factory: true, project: 'medius_device' }), 'host')).toBe("This is the main chip's image.");
   });
 });

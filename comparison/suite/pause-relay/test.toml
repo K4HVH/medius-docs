@@ -20,11 +20,11 @@ device = "sim:bulk-counter-device"
 section = "pass-pause"
 order = 1
 kind = "measure"
-label = "Counter values skipped"
+label = "Skipped values"
 key = "Endpoint"
 unit = "values"
 better = "lower"
-n = "8,000 reports per interrupt endpoint, 48,000 bulk packets, 3 runs"
+n = "8,000 reports per interrupt endpoint, 48,000 bulk packets"
 resolution = 1
 
 [[tables.rows]]
@@ -46,12 +46,12 @@ ptr = "/results/1/endpoints/0x83/skipped"
 section = "pass-pause"
 order = 2
 kind = "measure"
-label = "Bulk IN packets read, back to back"
+label = "Bulk packets read, no pauses"
 key = "Endpoint"
 unit = "/s"
 better = "higher"
 layer = "host"
-n = "20,000 packets a run, 3 runs"
+n = "20,000 packets"
 resolution = 0.1
 
 [[tables.rows]]

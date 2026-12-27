@@ -235,7 +235,6 @@ def run(ctx):
     outcomes = {}
     if "rest" in ctx.legs:
         results[0], results[1] = _latency_and_stuck(ctx)
-        outcomes["recovery-exit-left-button"] = "Still held" if results[1]["held_3s_after_close"] else "Released"
         ctx.log(f"latency press p50 {results[0]['press'].get('p50')} us; stuck {results[1]}")
     if "held-left" in ctx.legs:
         r = results[2] = _or_rule(ctx)

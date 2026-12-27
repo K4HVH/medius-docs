@@ -1,7 +1,9 @@
 """Runs registered tests on boxes: selection, layouts, settings, the runs, and leaving the bench for the next test."""
+import contextlib
 import importlib.util
 import os
 import platform
+import struct
 import sys
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -14,6 +16,19 @@ from .power import PowerCycleFailed
 from .runfile import RunFile
 
 BOX_ORDER = ("stock", "medius", "native")
+CPU_LATENCY = "/dev/cpu_dma_latency"
+WAKE_US = 1      # deep idle takes up to 350 us to wake from, and the USB stamps are taken on waking
+
+
+@contextlib.contextmanager
+def awake():
+    """Keep the CPUs out of any idle state that takes longer than WAKE_US to leave."""
+    fd = os.open(CPU_LATENCY, os.O_WRONLY)
+    try:
+        os.write(fd, struct.pack("<i", WAKE_US))
+        yield
+    finally:
+        os.close(fd)
 
 
 class StateMismatch(Exception):
@@ -118,8 +133,7 @@ class Engine:
                  and (not selection.layouts or t.layout in selection.layouts)]
         return sorted(tests, key=lambda t: t.id)
 
-    def run(self, selection: Selection, runs: int = 3, resume: str | None = None,
-            stock_jam_runs: int | None = None) -> list:
+    def run(self, selection: Selection, runs: int = 1, resume: str | None = None) -> list:
         stamp = resume or datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
         tests = self.select(selection)
         if not tests:
@@ -148,8 +162,7 @@ class Engine:
                 if b != parked and hasattr(self.devices, "park_others"):
                     self.devices.park_others(b)
                     parked = b
-                n = stock_jam_runs if stock_jam_runs is not None and b == "stock" and t.jams_stock else runs
-                self._run_test(t, b, files[b], n, stamp)
+                self._run_test(t, b, files[b], runs, stamp)
         for rf in files.values():
             rf.close()
         return [rf.path for rf in files.values()]
@@ -235,7 +248,7 @@ class Engine:
                 ctx = Context(box_name=box_name, _port=port, legs=[leg.id for leg in legs], run_index=k,
                               _present=present, _sim=getattr(self.devices, "sim_link", None), _unjam=unjam)
                 port.close()
-                with integrity.collecting(ctx.integrity):
+                with integrity.collecting(ctx.integrity), awake(), integrity.pc_load() as busy:
                     raw = module.run(ctx)
                 port.get()
                 rf.data["tests"][t.id]["devices"] = [p.record(leg if on == box_name else f"{leg}@{on}")
@@ -243,6 +256,9 @@ class Engine:
                 if any(ctx.integrity.values()):
                     self._fail(rf, t, box_name, "capture lost data: " + ", ".join(
                         f"{k} {v}" for k, v in ctx.integrity.items() if v), stamp)
+                    return
+                if busy[0] > integrity.BUSY_CORES:
+                    self._fail(rf, t, box_name, f"other programs kept {busy[0]:.1f} of the PC's cores busy", stamp)
                     return
                 rf.add_run(t.id, raw)
                 if t.jams_stock and box_name == "stock" and k + 1 < runs:

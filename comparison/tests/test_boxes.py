@@ -25,7 +25,7 @@ class StockFake:
         self.lag = lag
         self.held = b""
         self.lines = []
-        self.interp = 255
+        self.interp = 0
         threading.Thread(target=self._serve, daemon=True).start()
 
     def _serve(self):
@@ -58,7 +58,7 @@ class StockFake:
                 self.interp = payload[0]
             body = bytes([self.interp])
         elif cmd == 0x04:
-            body = (4122).to_bytes(4, "little")
+            body = (4185).to_bytes(4, "little")
         else:
             body = b"\xff"
         return b"\xde\xad" + len(body).to_bytes(2, "little") + bytes([cmd]) + body
@@ -87,7 +87,7 @@ def test_stock_query_reads_to_the_prompt():
     box = boxes.StockBox(fake.path)
     try:
         assert box.query("km.screen()") == "km.screen(1920,1080)"
-        assert box.firmware() == {"version": "V4.122"}
+        assert box.firmware() == {"version": "V4.185"}
     finally:
         box.close()
 
@@ -110,6 +110,7 @@ def test_stock_mak_refusal_is_reported():
     try:
         with pytest.raises(boxes.Refused):
             box.mak(0x7E)
+        box.apply({"interp": 255})
         assert box.mak(0x1F, ff_ok=True) == b"\xff"
     finally:
         box.close()
@@ -125,7 +126,7 @@ def test_stock_lag_probe_detects_one_reply_behind():
     try:
         assert box.lagging()
         assert box.query("km.version()") == "km.MAKCU"
-        assert box.firmware() == {"version": "V4.122"}
+        assert box.firmware() == {"version": "V4.185"}
         assert box.query("km.screen()") == "km.screen(1920,1080)"
     finally:
         box.close()
@@ -148,7 +149,7 @@ def test_stock_settings_round_trip_and_close_puts_them_back():
     fake = StockFake()
     fake.interp = 40
     box = boxes.StockBox(fake.path)
-    assert box.settings() == {"interp": 255}
+    assert box.settings() == {"interp": 0}
     box.apply({"interp": 60})
     assert box.settings() == {"interp": 60}
     with pytest.raises(ValueError, match="optin"):
@@ -201,11 +202,11 @@ def test_stock_leave_releases_what_was_pressed_and_locked():
 
 class FakeDevice:
 
-    def __init__(self, spread=100):
+    def __init__(self, spread=100, exact=True):
         self.calls = []
         self.state = dict(optin=False, riding=None, pace=medius.EmitPace.learned(), force=None, window=20,
                           bearing=medius.BearingMode.PER_AXIS, render=medius.RenderMode.DESPIKED, full=False,
-                          spread=spread)
+                          spread=spread, exact=exact)
 
     def __getattr__(self, name):
         def record(*args):
@@ -235,6 +236,13 @@ class FakeDevice:
     def set_spread(self, percent):
         self.calls.append(("set_spread", (percent,)))
         self.state["spread"] = percent
+
+    def set_exact_polling(self, on):
+        self.calls.append(("set_exact_polling", (on,)))
+        self.state["exact"] = on
+
+    def query_exact_polling(self):
+        return self.state["exact"]
 
     def query_health(self):
         return None
@@ -293,9 +301,9 @@ def test_medius_box_maps_the_verbs(monkeypatch):
 
 
 def test_medius_box_applies_only_what_differs_and_puts_settings_back(monkeypatch):
-    device = FakeDevice(spread=50)
+    device = FakeDevice(spread=50, exact=False)
     box = open_medius(monkeypatch, device)
-    assert ("set_spread", (100,)) in device.calls
+    assert ("set_spread", (100,)) in device.calls and ("set_exact_polling", (True,)) in device.calls
     assert box.settings() == boxes.MediusBox.DEFAULTS
     device.calls.clear()
     box.apply({"render": "off"})
@@ -308,6 +316,7 @@ def test_medius_box_applies_only_what_differs_and_puts_settings_back(monkeypatch
     names = [n for n, _ in device.calls]
     assert names.index("reset") < names.index("set_spread")
     assert ("set_spread", (50,)) in device.calls and device.state["render"] == medius.RenderMode.DESPIKED
+    assert not device.state["exact"]
 
 
 def test_medius_held_port_is_port_busy(monkeypatch):

@@ -22,7 +22,7 @@ const Structs: Component = () => {
           <table class="api-params">
             <thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead>
             <tbody>
-              <tr><td><code>proto_ver</code></td><td><code>u8</code></td><td>Wire-protocol version the firmware speaks (<code>11</code> here).</td></tr>
+              <tr><td><code>proto_ver</code></td><td><code>u8</code></td><td>Wire-protocol version the firmware speaks (<code>12</code> here).</td></tr>
               <tr><td><code>fw_major</code></td><td><code>u8</code></td><td>Firmware major version.</td></tr>
               <tr><td><code>fw_minor</code></td><td><code>u8</code></td><td>Firmware minor version.</td></tr>
               <tr><td><code>fw_patch</code></td><td><code>u8</code></td><td>Firmware patch version.</td></tr>
@@ -42,8 +42,8 @@ const Structs: Component = () => {
         <div class="api-response-label">EXAMPLE</div>
         <pre><code class="language-rust">{`use medius::Version;
 
-let v = Version { proto_ver: 11, fw_major: 3, fw_minor: 5, fw_patch: 1, mac: [0x12, 0x34, 0x56, 0x78, 0x9a, 0xbc], name: "Loki".into() };
-assert_eq!(v.to_string(), "fw 3.5.1"); // Display omits proto_ver
+let v = Version { proto_ver: 12, fw_major: 3, fw_minor: 6, fw_patch: 0, mac: [0x12, 0x34, 0x56, 0x78, 0x9a, 0xbc], name: "Loki".into() };
+assert_eq!(v.to_string(), "fw 3.6.0"); // Display omits proto_ver
 assert_eq!(v.mac_hex(), "123456789abc");
 println!("{v} (protocol {}, box {}, name {})", v.proto_ver, v.mac_hex(), v.name);`}</code></pre>
       </DocSection>
@@ -52,7 +52,7 @@ println!("{v} (protocol {}, box {}, name {})", v.proto_ver, v.mac_hex(), v.name)
           Box readiness from <A href="/library/requests#health"><code>query_health()</code></A>, one
           bool per bit of a <code>u16</code> flags word. <code>from_flags(u16)</code> and{' '}
           <code>to_flags()</code> convert it: bits 0-7 hold the first eight fields, and the high byte
-          holds the <A href="/library/advanced/rewrite">advanced control layer</A>'s three.
+          holds the last four.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -61,14 +61,15 @@ println!("{v} (protocol {}, box {}, name {})", v.proto_ver, v.mac_hex(), v.name)
               <tr><td><code>link_up</code></td><td><code>bool</code></td><td>The link to the host chip is up.</td></tr>
               <tr><td><code>mouse_attached</code></td><td><code>bool</code></td><td>A real mouse is plugged in.</td></tr>
               <tr><td><code>clone_configured</code></td><td><code>bool</code></td><td>The game PC has configured the clone.</td></tr>
-              <tr><td><code>injection_active</code></td><td><code>bool</code></td><td>The box is holding at least one injected button or move.</td></tr>
-              <tr><td><code>rate_confident</code></td><td><code>bool</code></td><td>A mouse is bound and the native-rate estimator window is full, so <A href="/library/types/structs#rate"><code>Rate</code></A> is trustworthy.</td></tr>
-              <tr><td><code>lock_on</code></td><td><code>bool</code></td><td>At least one input is off a full pass, whether <A href="/library/lock#lock"><code>lock</code></A>ed or merely <A href="/library/lock#scale"><code>scale</code></A>d.</td></tr>
+              <tr><td><code>injection_active</code></td><td><code>bool</code></td><td>The box is holding at least one injected button, move or <A href="/library/output">output</A>.</td></tr>
+              <tr><td><code>rate_confident</code></td><td><code>bool</code></td><td>A mouse or controller is bound and the native-rate estimator window is full, so <A href="/library/types/structs#rate"><code>Rate</code></A> is trustworthy.</td></tr>
+              <tr><td><code>lock_on</code></td><td><code>bool</code></td><td>At least one control is off a full pass, whether <A href="/library/lock#lock"><code>lock</code></A>ed or merely <A href="/library/lock#scale"><code>scale</code></A>d.</td></tr>
               <tr><td><code>catch_on</code></td><td><code>bool</code></td><td>The <A href="/library/catch#catch-events"><code>catch</code></A> table holds at least one <A href="/library/types/structs#catch-filter"><code>CatchFilter</code></A>, whatever class it addresses.</td></tr>
               <tr><td><code>kbd_attached</code></td><td><code>bool</code></td><td>A keyboard is attached on the host chip, cloned and injectable.</td></tr>
-              <tr><td><code>rewrite_on</code></td><td><code>bool</code></td><td>The <A href="/library/advanced/rewrite">rewrite-rule table</A> is non-empty (v3.4.0).</td></tr>
-              <tr><td><code>patch_on</code></td><td><code>bool</code></td><td>The clone serves a <A href="/library/advanced/patch">descriptor-patch set</A> (v3.4.0).</td></tr>
-              <tr><td><code>transform_on</code></td><td><code>bool</code></td><td>A <A href="/library/transform">field transform</A> is active (v3.4.0).</td></tr>
+              <tr><td><code>rewrite_on</code></td><td><code>bool</code></td><td>The <A href="/library/advanced/rewrite">rewrite-rule table</A> is non-empty.</td></tr>
+              <tr><td><code>patch_on</code></td><td><code>bool</code></td><td>The clone serves a <A href="/library/advanced/patch">descriptor-patch set</A>.</td></tr>
+              <tr><td><code>transform_on</code></td><td><code>bool</code></td><td>A <A href="/library/transform">transform</A> is active.</td></tr>
+              <tr><td><code>pad_attached</code></td><td><code>bool</code></td><td>A real controller is plugged in, or connected to its dongle.</td></tr>
             </tbody>
           </table>
         </div>
@@ -85,7 +86,7 @@ assert_eq!(h.to_flags(), 0b0000_0011); // round-trips to the same word`}</code><
           USB identity from{' '}
           <A href="/library/requests#device-info"><code>device_info()</code></A>. With nothing cloned,
           every field is zero or empty, and <code>is_cloned()</code> reads false. A clone with no HID
-          interface (a vendor-class pad, <code>n_hid</code> 0 in <A href="#caps"><code>Caps</code></A>)
+          interface (an Xbox controller, <code>n_hid</code> 0 in <A href="#caps"><code>Caps</code></A>)
           still has its identity filled in. <code>Display</code> prints <code>VVVV:PPPP product</code>.
         </p>
         <div class="table-scroll">
@@ -98,7 +99,7 @@ assert_eq!(h.to_flags(), 0b0000_0011); // round-trips to the same word`}</code><
               <tr><td><code>bcd_usb</code></td><td><code>u16</code></td><td>USB version (bcdUSB), e.g. <code>0x0200</code>.</td></tr>
               <tr><td><code>has_serial</code></td><td><code>bool</code></td><td>The clone serves a serial string.</td></tr>
               <tr><td><code>has_bos</code></td><td><code>bool</code></td><td>The clone serves a BOS descriptor.</td></tr>
-              <tr><td><code>kind</code></td><td><A href="/library/types/enums#device-kind"><code>DeviceKind</code></A></td><td>The real device's primary kind, from its HID report descriptors.</td></tr>
+              <tr><td><code>kind</code></td><td><A href="/library/types/enums#device-kind"><code>DeviceKind</code></A></td><td>The real device's primary kind.</td></tr>
               <tr><td><code>product</code></td><td><code>String</code></td><td>The product string the real device serves, in ASCII with <code>?</code> for each character outside it (empty when it serves none).</td></tr>
             </tbody>
           </table>
@@ -114,20 +115,21 @@ assert_eq!(d.to_string(), "046D:C08B G502"); // Display is VVVV:PPPP product
 assert!(d.is_cloned());
 assert!(!DeviceInfo::default().is_cloned()); // nothing cloned`}</code></pre>
       </DocSection>
-      <DocSection id="caps" title="Caps" caption="Whole clone, mouse and keyboard">
+      <DocSection id="caps" title="Caps" caption="Whole clone: mouse, keyboard, controller">
         <p>
           Everything one <A href="/library/requests#caps"><code>caps()</code></A> query returns.{' '}
-          <code>has_mouse()</code> / <code>has_keyboard()</code> report which are bound.{' '}
-          <code>is_composite()</code> is true when the clone has &gt;1 HID interface.
+          <code>has_mouse()</code> / <code>has_keyboard()</code> / <code>has_pad()</code> report which
+          are bound. <code>is_composite()</code> is true when the clone has &gt;1 HID interface.
         </p>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead>
             <tbody>
-              <tr><td><code>mouse</code></td><td><A href="/library/types/structs#mouse-caps"><code>MouseCaps</code></A></td><td>The mouse half (all-zero when no mouse is bound).</td></tr>
-              <tr><td><code>keyboard</code></td><td><A href="/library/types/structs#kbd-caps"><code>KbdCaps</code></A></td><td>The keyboard half (all-zero when no keyboard is bound).</td></tr>
+              <tr><td><code>mouse</code></td><td><A href="/library/types/structs#mouse-caps"><code>MouseCaps</code></A></td><td>The mouse part (all-zero when no mouse is bound).</td></tr>
+              <tr><td><code>keyboard</code></td><td><A href="/library/types/structs#kbd-caps"><code>KbdCaps</code></A></td><td>The keyboard part (all-zero when no keyboard is bound).</td></tr>
               <tr><td><code>mouse_change_driven</code></td><td><code>bool</code></td><td>Always false: mouse motion is continuous, so its <A href="/library/types/structs#rate"><code>Rate</code></A> has a learned cadence.</td></tr>
               <tr><td><code>kbd_change_driven</code></td><td><code>bool</code></td><td>True when a keyboard is bound: it reports only on a key change, so its rate has no continuous cadence.</td></tr>
+              <tr><td><code>pad</code></td><td><A href="/library/types/structs#pad-caps"><code>PadCaps</code></A></td><td>The controller part (all-zero when no controller is bound).</td></tr>
             </tbody>
           </table>
         </div>
@@ -153,7 +155,7 @@ println!("{} mouse buttons", caps.mouse.n_buttons);`}</code></pre>
               <tr><td><code>has_x</code></td><td><code>bool</code></td><td>The report carries an X axis.</td></tr>
               <tr><td><code>has_y</code></td><td><code>bool</code></td><td>The report carries a Y axis.</td></tr>
               <tr><td><code>has_wheel</code></td><td><code>bool</code></td><td>The report carries a wheel.</td></tr>
-              <tr><td><code>has_pan</code></td><td><code>bool</code></td><td>The report carries an AC Pan (horizontal scroll) axis.</td></tr>
+              <tr><td><code>pan</code></td><td><code>bool</code></td><td>The report carries an AC Pan (horizontal scroll) axis.</td></tr>
               <tr><td><code>has_report_id</code></td><td><code>bool</code></td><td>The mouse report sits behind a HID report ID.</td></tr>
               <tr><td><code>n_hid</code></td><td><code>u8</code></td><td>Cloned HID interfaces. <code>&gt;1</code> = composite. 0 with nothing cloned, or for a clone with no HID interface (<A href="#device-info"><code>DeviceInfo::is_cloned</code></A> tells them apart).</td></tr>
             </tbody>
@@ -162,8 +164,36 @@ println!("{} mouse buttons", caps.mouse.n_buttons);`}</code></pre>
         <div class="api-response-label">EXAMPLE</div>
         <pre><code class="language-rust">{`use medius::MouseCaps;
 
-let c = MouseCaps { n_buttons: 5, has_x: true, has_y: true, has_wheel: true, has_pan: false, has_report_id: false, n_hid: 1 };
+let c = MouseCaps { n_buttons: 5, has_x: true, has_y: true, has_wheel: true, pan: false, has_report_id: false, n_hid: 1 };
 assert!(!c.is_composite()); // single HID interface`}</code></pre>
+      </DocSection>
+      <DocSection id="pad-caps" title="PadCaps" caption="What the cloned controller has">
+        <p>
+          Semantic capabilities from <A href="/library/requests#caps"><code>caps()</code></A>. They
+          stay when a controller leaves its dongle, and{' '}
+          <A href="/library/types/structs#health"><code>Health::pad_attached</code></A> goes false.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>kind</code></td><td><A href="/library/types/enums#pad-kind"><code>PadKind</code></A></td><td>Which kind of controller, or <code>None</code>.</td></tr>
+              <tr><td><code>buttons</code></td><td><code>u64</code></td><td>The <A href="/library/types/enums#pad-button"><code>PadButton</code></A> ids it has, one bit each. <code>has_button(button)</code> reads one.</td></tr>
+              <tr><td><code>axes</code></td><td><code>u8</code></td><td>The <A href="/library/types/enums#pad-axis"><code>PadAxis</code></A> ids it has, one bit each. <code>has_axis(axis)</code> reads one.</td></tr>
+              <tr><td><code>motion</code></td><td><code>u8</code></td><td>The <A href="/library/types/enums#pad-motion"><code>PadMotion</code></A> ids it has, one bit each. <code>has_motion(axis)</code> reads one.</td></tr>
+              <tr><td><code>touch</code></td><td><code>u8</code></td><td>The <A href="/library/types/enums#pad-touch"><code>PadTouch</code></A> ids it has, one bit each. <code>has_touch(finger)</code> reads one.</td></tr>
+              <tr><td><code>outputs</code></td><td><code>u16</code></td><td>The <A href="/library/types/enums#pad-output"><code>PadOutput</code></A> ids it has, one bit each. <code>has_output(output)</code> reads one.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="api-response-label">EXAMPLE</div>
+        <pre><code class="language-rust">{`use medius::{PadAxis, PadMotor, PadStick};
+
+let caps = device.caps()?;
+if caps.has_pad() && caps.pad.has_axis(PadAxis::RightX) {
+    device.move_stick(PadStick::Right, 4200, 0)?;
+}
+println!("{:?}, rumble {}", caps.pad.kind, caps.pad.has_output(PadMotor::Low));`}</code></pre>
       </DocSection>
       <DocSection id="rate" title="Rate" caption="Native report rate the box tracks">
         <p>
@@ -179,7 +209,7 @@ assert!(!c.is_composite()); // single HID interface`}</code></pre>
               <tr><td><code>native_period_us</code></td><td><code>u16</code></td><td>Realised native report period in µs; <code>0</code> = not learned, or change-driven.</td></tr>
               <tr><td><code>poll_period_us</code></td><td><code>u16</code></td><td>Cloned inject-endpoint poll period in µs.</td></tr>
               <tr><td><code>confident</code></td><td><code>bool</code></td><td>The estimator window is full.</td></tr>
-              <tr><td><code>change_driven</code></td><td><code>bool</code></td><td>The active input is event-driven (keyboard / media), with no continuous cadence.</td></tr>
+              <tr><td><code>change_driven</code></td><td><code>bool</code></td><td>The active input is event-driven (keyboard, media, or a controller that reports on change), with no continuous cadence.</td></tr>
             </tbody>
           </table>
         </div>
@@ -192,15 +222,11 @@ assert_eq!(r.native_hz(), Some(1000.0));`}</code></pre>
       <DocSection id="stats" title="Stats" caption="Delivery and telemetry counters">
         <p>
           Delivery counters from <A href="/library/requests#query-stats"><code>query_stats()</code></A>,
-          decoded from the 33-byte <A href="/native/commands/requests#stats"><code>RESP(STATS)</code></A>.
+          decoded from the 41-byte <A href="/native/commands/requests#stats"><code>RESP(STATS)</code></A>.
         </p>
         <p>
-          Nonzero <code>tx_drops</code> or <code>tx_wedges</code> means native input was lost on the
-          way to the PC. Nonzero <code>link_rx_drops</code> or <code>host_rx_drops</code> means it was
-          lost between the box's two chips. <code>relay_drops</code> is relayed traffic and commands
-          that went no further, not lost native input. The narrowed fields saturate instead of
-          wrapping. <code>link_rx_drops</code>, <code>host_rx_drops</code> and <code>relay_drops</code>{' '}
-          are full width, and <code>session</code> wraps.
+          The narrowed fields saturate instead of wrapping. The six <code>u32</code> counters are full
+          width, and <code>session</code> wraps.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -210,31 +236,33 @@ assert_eq!(r.native_hz(), Some(1000.0));`}</code></pre>
               <tr><td><code>tx_drops</code></td><td><code>u16</code></td><td>Reports the game PC never received: one the clone's IN queue could not hold, one the host chip's forwarder or link could not take, or one cut short when a setting switch, a halt or a suspend stopped its stream (should stay 0).</td></tr>
               <tr><td><code>tx_merges</code></td><td><code>u16</code></td><td>Backed-up reports merged instead of queued.</td></tr>
               <tr><td><code>tx_maxdepth</code></td><td><code>u8</code></td><td>Deepest the TX queue has reached.</td></tr>
-              <tr><td><code>tx_wedges</code></td><td><code>u8</code></td><td>Wedged-endpoint recoveries.</td></tr>
+              <tr><td><code>tx_wedges</code></td><td><code>u8</code></td><td>Wedged-endpoint recoveries (should stay 0).</td></tr>
               <tr><td><code>wakeups</code></td><td><code>u16</code></td><td>Remote wakeups the clone signalled to the game PC, for the real device or an injection.</td></tr>
               <tr><td><code>reset_count</code></td><td><code>u16</code></td><td>USB bus resets seen.</td></tr>
               <tr><td><code>config_count</code></td><td><code>u16</code></td><td>SET_CONFIGURATION events (re-enumerations).</td></tr>
-              <tr><td><code>link_rx_drops</code></td><td><code>u32</code></td><td>Input frames the device chip could not take off the link from the host chip (should stay 0).</td></tr>
+              <tr><td><code>link_rx_drops</code></td><td><code>u32</code></td><td>Input frames the device chip could not take off the link from the host chip, and frames that came damaged (should stay 0).</td></tr>
               <tr><td><code>host_rx_drops</code></td><td><code>u32</code></td><td>The same count on the host chip, relayed over the link (should stay 0).</td></tr>
-              <tr><td><code>relay_drops</code></td><td><code>u32</code></td><td>Relayed traffic and commands that went no further (none of it native input). Each of these counts: a vendor IN packet the host chip's link wouldn't carry, or that found its endpoint's queue full of the control PC's <code>RAW</code> packets; a native zero-length packet answering a poll the PC didn't make (the one poll the box runs ahead of a suspended PC); an OUT packet the box had no room to queue, that failed three times on the real device's bus, or that a bus reset or <code>SET_INTERFACE</code> overtook; a <code>RAW</code> OUT packet with no room to wait; a relayed request, or a packet or step of one, the box couldn't queue (the request then ends, NAKed until the game PC gives up); a flagged <code>MOVE</code> the motion batch couldn't take; any frame other than native input that either chip's link receive ring dropped; a frame from the control PC that its receive ring had no room for (one per frame); an overrun of the control port's UART (one per overrun, however many frames it cost).</td></tr>
-              <tr><td><code>session</code></td><td><code>u16</code></td><td>Releases of some or all of the session state a host set: held input, locks, subscriptions, rules, transforms, the clip, and an LED override. The library re-sends all but the LED override. 0 at boot. It wraps, so compare for inequality. The library watches it for <A href="/library/lifecycle#restart">session recovery</A>. The native <A href="/native/commands/requests#stats"><code>RESP(STATS)</code></A> lists what counts.</td></tr>
+              <tr><td><code>relay_drops</code></td><td><code>u32</code></td><td>Relayed traffic and commands that went no further, none of it native input. See <A href="/native/commands/requests#relay-drops">what counts</A>.</td></tr>
+              <tr><td><code>session</code></td><td><code>u16</code></td><td>Releases of some or all of the session state a host set: held input, outputs, locks, subscriptions, rules, transforms, the clip, and an LED override. The library re-sends all but the LED override. 0 at boot. It wraps, so compare for inequality. The library watches it for <A href="/library/lifecycle#restart">session recovery</A>. The native <A href="/native/commands/requests#stats"><code>RESP(STATS)</code></A> lists what counts.</td></tr>
               <tr><td><code>host_restarts</code></td><td><code>u16</code></td><td>Restarts of the host chip since the device chip booted. A host-chip restart is too short to drop the inter-chip link, so nothing else counts it. Should stay 0 outside an <A href="/library/update#update-firmware"><code>update_firmware</code></A> or a <A href="/library/admin#reboot"><code>reboot</code></A>.</td></tr>
+              <tr><td><code>audio_in_drops</code></td><td><code>u32</code></td><td>Audio packets lost from the real device to the PC, such as a controller's microphone. Should stay 0 with <A href="/library/options#set-exact-polling">exact polling</A> on.</td></tr>
+              <tr><td><code>audio_out_drops</code></td><td><code>u32</code></td><td>Audio packets lost from the PC to the real device, such as a controller's speaker and haptics. Should stay 0 with exact polling on.</td></tr>
             </tbody>
           </table>
         </div>
       </DocSection>
-      <DocSection id="locks" title="Locks" caption="Active input scales">
+      <DocSection id="locks" title="Locks" caption="Active scales">
         <p>
           The active set from <A href="/library/requests#query-locks"><code>query_locks()</code></A>,
           a list of <A href="/library/types/structs#lock-entry"><code>LockEntry</code></A> across
-          every class, one per direction not passing untouched. The wire format is on the native{' '}
+          every class. The wire format is on the native{' '}
           <A href="/native/commands/requests#locks"><code>LOCKS</code></A> reply.
         </p>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Method</th><th>Returns</th><th>Meaning</th></tr></thead>
             <tbody>
-              <tr><td><code>entries()</code></td><td><code>&amp;[<A href="/library/types/structs#lock-entry">LockEntry</A>]</code></td><td>Every weighed direction, one entry each, across specific targets and whole-class blankets.</td></tr>
+              <tr><td><code>entries()</code></td><td><code>&amp;[<A href="/library/types/structs#lock-entry">LockEntry</A>]</code></td><td>Every weighed control, or each weighed direction of one where they differ.</td></tr>
               <tr><td><code>scale_of(target, dir)</code></td><td><code>i16</code></td><td>Percent of the native value kept there. 100 when nothing weighs it. Where entries overlap, it reports the one that keeps least by magnitude, the negative one on a tie: a block outranks a reversal of any size. <code>Both</code> does the same across every direction. That isn't the figure a delta meets: a delta gets one scale from each pair, multiplied.</td></tr>
               <tr><td><code>is_locked(target, dir)</code></td><td><code>bool</code></td><td>Whether it is blocked outright. A direction merely weighed is not locked. <code>Both</code> asks about the two fixed signs. Ask for a relative one by name.</td></tr>
               <tr><td><code>from_entries(Vec&lt;LockEntry&gt;)</code></td><td><code>Locks</code></td><td>Build one from entries, for tests and the <A href="/library/features/mock"><code>MockBox</code></A>.</td></tr>
@@ -245,8 +273,9 @@ assert_eq!(r.native_hz(), Some(1000.0));`}</code></pre>
           <table class="api-params">
             <thead><tr><th>Case</th><th>Contents</th></tr></thead>
             <tbody>
-              <tr><td>A blanket key lock</td><td>One entry per blocked edge, never <code>Both</code>.</td></tr>
-              <tr><td>A media lock, blanket or specific</td><td>Direction <code>Both</code>, always. Media has no edges.</td></tr>
+              <tr><td>A control with one scale on both fixed directions and a pass on the relative pair</td><td>One entry, <code>Both</code>.</td></tr>
+              <tr><td>Any other weighed control</td><td>One entry per weighed direction.</td></tr>
+              <tr><td>A blanket key or media lock</td><td>One entry, <code>LockScope::Blanket</code>.</td></tr>
               <tr><td>A relative direction under <A href="/library/types/enums#bearing-mode"><code>BearingMode::Vector</code></A></td><td>The effective scale, the lower of X's and Y's, on both axes.</td></tr>
               <tr><td>85 entries reached</td><td>The rest is absent, with nothing marking it (native <A href="/native/commands/requests#locks"><code>LOCKS</code></A> budget).</td></tr>
             </tbody>
@@ -268,7 +297,7 @@ println!("{}%", locks.scale_of(Axis::X, Direction::Against));`}</code></pre>
       <DocSection id="lock-entry" title="LockEntry" caption="One entry in a Locks list">
         <pre class="api-signature">struct LockEntry {'{'} scope: LockScope, direction: Direction, scale: i16 {'}'}</pre>
         <p>
-          One weighed direction in a <A href="/library/types/structs#locks"><code>Locks</code></A>{' '}
+          One entry in a <A href="/library/types/structs#locks"><code>Locks</code></A>{' '}
           list. Entries mirror the <A href="/native/commands/lock"><code>LOCK</code></A> frame field
           for field, so an entry is the frame that reproduces it.
         </p>
@@ -276,8 +305,8 @@ println!("{}%", locks.scale_of(Axis::X, Direction::Against));`}</code></pre>
           <table class="api-params">
             <thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead>
             <tbody>
-              <tr><td><code>scope</code></td><td><A href="/library/types/enums#lock-scope"><code>LockScope</code></A></td><td>A specific axis or usage, or a whole-class blanket.</td></tr>
-              <tr><td><code>direction</code></td><td><A href="/library/types/enums#direction"><code>Direction</code></A></td><td>Which direction of it this entry weighs.</td></tr>
+              <tr><td><code>scope</code></td><td><A href="/library/types/enums#lock-scope"><code>LockScope</code></A></td><td>One control, or a whole-class blanket.</td></tr>
+              <tr><td><code>direction</code></td><td><A href="/library/types/enums#direction"><code>Direction</code></A></td><td>Which direction of it this entry weighs. <code>Both</code> is the two fixed directions.</td></tr>
               <tr><td><code>scale</code></td><td><code>i16</code></td><td>Percent of the native value kept, signed: a negative scale reverses what it keeps. A momentary usage is one bit, so the box stores the block or pass it applies, never a value between them or a negative one.</td></tr>
             </tbody>
           </table>
@@ -314,11 +343,17 @@ println!("{}%", locks.scale_of(Axis::X, Direction::Against));`}</code></pre>
           <table class="api-params">
             <thead><tr><th>Constructor</th><th>Addresses</th></tr></thead>
             <tbody>
-              <tr><td><code>CatchFilter::watch(usage)</code></td><td>One <A href="/library/types/structs#usage"><code>Usage</code></A>: a button, a key, or a media usage, the same argument <A href="/library/lock#lock"><code>lock</code></A> takes.</td></tr>
+              <tr><td><code>CatchFilter::watch(usage)</code></td><td>One <A href="/library/types/structs#usage"><code>Usage</code></A>: a button, key, media usage, finger or keyboard light.</td></tr>
               <tr><td><code>CatchFilter::watch_axis(axis)</code></td><td>One <A href="/library/types/enums#axis"><code>Axis</code></A>.</td></tr>
               <tr><td><code>CatchFilter::watch_class(class)</code></td><td>Every usage in one <A href="/library/types/enums#class"><code>Class</code></A>.</td></tr>
               <tr><td><code>CatchFilter::watch_axes()</code></td><td>Every axis.</td></tr>
-              <tr><td><code>CatchFilter::all_input()</code></td><td>All four input classes, as a <code>[CatchFilter; 4]</code>.</td></tr>
+              <tr><td><code>CatchFilter::watch_pad_axis(axis)</code></td><td>One <A href="/library/types/enums#pad-axis"><code>PadAxis</code></A>.</td></tr>
+              <tr><td><code>CatchFilter::watch_pad_axes()</code></td><td>Every stick axis and trigger.</td></tr>
+              <tr><td><code>CatchFilter::watch_pad_motion(axis)</code></td><td>One <A href="/library/types/enums#pad-motion"><code>PadMotion</code></A>.</td></tr>
+              <tr><td><code>CatchFilter::watch_pad_motions()</code></td><td>The whole gyro and accelerometer.</td></tr>
+              <tr><td><code>CatchFilter::watch_pad_output(output)</code></td><td>One <A href="/library/types/enums#pad-output"><code>PadOutput</code></A>.</td></tr>
+              <tr><td><code>CatchFilter::watch_pad_outputs()</code></td><td>Every motor, haptic, trigger effect and light.</td></tr>
+              <tr><td><code>CatchFilter::all_input()</code></td><td>All eight input classes, as a <code>[CatchFilter; 8]</code>.</td></tr>
               <tr><td><code>CatchFilter::traffic(class, id)</code></td><td>One id in a <A href="/library/types/enums#traffic-class"><code>TrafficClass</code></A>: an interface or endpoint number.</td></tr>
               <tr><td><code>CatchFilter::traffic_class(class)</code></td><td>Every id in one traffic class, a blanket.</td></tr>
               <tr><td><code>CatchFilter::everything()</code></td><td>Every class, every id, both directions.</td></tr>
@@ -347,18 +382,18 @@ println!("{}%", locks.scale_of(Axis::X, Direction::Against));`}</code></pre>
         </p>
         <pre class="diagram">{`catch_events([
     CatchFilter::everything().with_capture(Capture::First(16)),   // everything, 16 bytes
-    CatchFilter::traffic(TrafficClass::VendorInterrupt, 0x83),    // except 0x83, in full
+    CatchFilter::traffic(TrafficClass::VendorInterrupt, 3),       // except endpoint 3, in full
 ])
 
-  packet on 0x83  ->  traffic(VendorInterrupt, 0x83)  resolves  ->  whole packet
-  packet on 0x84  ->  everything()                    resolves  ->  First(16)`}</pre>
+  packet on endpoint 3  ->  traffic(VendorInterrupt, 3)  resolves  ->  whole packet
+  packet on endpoint 4  ->  everything()                 resolves  ->  First(16)`}</pre>
         <p>
           Capture isn't part of a filter's address. Two filters naming one entry at different lengths
           are one box entry, at the wider length. <code>same_address</code> compares addresses only;{' '}
           <code>==</code> compares everything.
         </p>
         <p>
-          The table holds 32 entries. A larger subscription, an empty one, or a capture on an
+          The table holds 32 entries (<code>CATCH_MAX_ENTRIES</code>). A larger subscription, an empty one, or a capture on an
           input class is refused before anything is sent (
           <A href="/library/types/errors"><code>Error</code></A>).
         </p>
@@ -393,6 +428,7 @@ drop(stream);`}</code></pre>
               <tr><td><code>dy</code></td><td><code>i16</code></td><td>Y motion this report (down positive).</td></tr>
               <tr><td><code>dz</code></td><td><code>i16</code></td><td>Wheel motion this report (up positive).</td></tr>
               <tr><td><code>pan</code></td><td><code>i16</code></td><td>AC Pan (horizontal scroll) this report (right positive).</td></tr>
+              <tr><td><code>all_axes()</code></td><td><code>[(Axis, i16); 4]</code></td><td>Every axis with its motion, <code>0</code> included.</td></tr>
             </tbody>
           </table>
         </div>
@@ -409,17 +445,19 @@ if let CatchEvent::Motion(m) = stream.recv()? {
         <p>
           The payload of a{' '}
           <A href="/library/types/enums#catch-event"><code>CatchEvent::Usages</code></A>: every held{' '}
-          <A href="/library/types/structs#usage"><code>Usage</code></A> of one class (buttons, keys, or
-          media, all one shape), captured before injection. Diff successive snapshots for press/release
+          <A href="/library/types/structs#usage"><code>Usage</code></A> of one class, captured before
+          injection. A keyboard light is held while it's lit. Diff successive snapshots for press/release
           edges, or test one with <code>is_held</code>. A dropped frame self-corrects on the next.
         </p>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead>
             <tbody>
-              <tr><td><code>ts_us</code></td><td><code>u32</code></td><td>When the native report arrived, in box microseconds. <A href="/library/catch#timestamps">Catch timestamps</A> explains the clock.</td></tr>
-              <tr><td><code>clock</code></td><td><A href="/library/types/enums#clock-domain"><code>ClockDomain</code></A></td><td>Which chip's timer <code>ts_us</code> came from. Always <code>HostChip</code>: a held-usage snapshot is taken where the native report lands.</td></tr>
-              <tr><td><code>usages</code></td><td><code>Vec&lt;<A href="/library/types/structs#usage">Usage</A>&gt;</code></td><td>The held usages, one class per event.</td></tr>
+              <tr><td><code>ts_us</code></td><td><code>u32</code></td><td>When the native report arrived, or the PC wrote a keyboard's lights, in box microseconds. <A href="/library/catch#timestamps">Catch timestamps</A> explains the clock.</td></tr>
+              <tr><td><code>clock</code></td><td><A href="/library/types/enums#clock-domain"><code>ClockDomain</code></A></td><td>Which chip's timer <code>ts_us</code> came from.</td></tr>
+              <tr><td><code>class</code></td><td><A href="/library/types/enums#class"><code>Class</code></A></td><td>The snapshot's class.</td></tr>
+              <tr><td><code>direction</code></td><td><A href="/library/types/enums#direction"><code>Direction</code></A></td><td>The edge that produced it, <code>PRESS</code> or <code>RELEASE</code>, or <code>Both</code> for the <A href="/library/catch#start">starting state</A>.</td></tr>
+              <tr><td><code>usages</code></td><td><code>Vec&lt;<A href="/library/types/structs#usage">Usage</A>&gt;</code></td><td>The held usages, one class per event. Empty when none is held.</td></tr>
             </tbody>
           </table>
         </div>
@@ -428,7 +466,6 @@ if let CatchEvent::Motion(m) = stream.recv()? {
             <thead><tr><th>Method</th><th>Returns</th><th>Meaning</th></tr></thead>
             <tbody>
               <tr><td><code>is_held(usage)</code></td><td><code>bool</code></td><td>Whether <code>usage</code> is held. Takes any <code>impl Into&lt;Usage&gt;</code>.</td></tr>
-              <tr><td><code>class()</code></td><td><code>Option&lt;<A href="/library/types/enums#class">Class</A>&gt;</code></td><td>The class of this snapshot, from its first usage, or <code>None</code> when empty.</td></tr>
             </tbody>
           </table>
         </div>
@@ -443,20 +480,146 @@ if let CatchEvent::Usages(s) = stream.recv()? {
 }`}</code></pre>
       </DocSection>
 
-      <DocSection id="input-event" title="InputEvent" caption="Decoded input edge and its timestamp">
+      <DocSection id="pad-axis-event" title="PadAxisEvent" caption="Sticks and triggers after a change">
+        <p>
+          The payload of a{' '}
+          <A href="/library/types/enums#catch-event"><code>CatchEvent::PadAxes</code></A>: the native
+          value of all six axes, captured before a lock or injection.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>ts_us</code></td><td><code>u32</code></td><td>When the native report arrived, in box microseconds. <A href="/library/catch#timestamps">Catch timestamps</A> explains the clock.</td></tr>
+              <tr><td><code>clock</code></td><td><A href="/library/types/enums#clock-domain"><code>ClockDomain</code></A></td><td>Which chip's timer <code>ts_us</code> came from.</td></tr>
+              <tr><td><code>left_x</code>, <code>left_y</code></td><td><code>i16</code></td><td>The left stick, right and down positive.</td></tr>
+              <tr><td><code>right_x</code>, <code>right_y</code></td><td><code>i16</code></td><td>The right stick, right and down positive.</td></tr>
+              <tr><td><code>left_trigger</code>, <code>right_trigger</code></td><td><code>u16</code></td><td>The triggers, <code>0</code> at rest to <code>65535</code> fully pulled.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="api-response-label">EXAMPLE</div>
+        <pre><code class="language-rust">{`use medius::{CatchEvent, CatchFilter};
+
+let stream = device.catch_events([CatchFilter::watch_pad_axes()])?;
+if let CatchEvent::PadAxes(p) = stream.recv()? {
+    println!("left {} {}, right trigger {}", p.left_x, p.left_y, p.right_trigger);
+}`}</code></pre>
+      </DocSection>
+      <DocSection id="pad-motion-event" title="PadMotionEvent" caption="Gyro and accelerometer of one report">
+        <p>
+          The payload of a{' '}
+          <A href="/library/types/enums#catch-event"><code>CatchEvent::PadMotion</code></A>, one for
+          every native report that carries motion.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>ts_us</code></td><td><code>u32</code></td><td>When the native report arrived, in box microseconds. <A href="/library/catch#timestamps">Catch timestamps</A> explains the clock.</td></tr>
+              <tr><td><code>clock</code></td><td><A href="/library/types/enums#clock-domain"><code>ClockDomain</code></A></td><td>Which chip's timer <code>ts_us</code> came from.</td></tr>
+              <tr><td><code>gyro_x</code>, <code>gyro_y</code>, <code>gyro_z</code></td><td><code>i32</code></td><td>Turn rate, in thousandths of a degree a second.</td></tr>
+              <tr><td><code>accel_x</code>, <code>accel_y</code>, <code>accel_z</code></td><td><code>i32</code></td><td>Acceleration, in millionths of g.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+      <DocSection id="pad-touch-event" title="PadTouchEvent" caption="One finger on the touchpad">
+        <p>
+          The payload of a{' '}
+          <A href="/library/types/enums#catch-event"><code>CatchEvent::PadTouch</code></A>. A finger
+          landing or lifting also raises a{' '}
+          <A href="/library/types/structs#usage-snapshot"><code>UsageSnapshot</code></A>.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>ts_us</code></td><td><code>u32</code></td><td>When the native report arrived, in box microseconds. <A href="/library/catch#timestamps">Catch timestamps</A> explains the clock.</td></tr>
+              <tr><td><code>clock</code></td><td><A href="/library/types/enums#clock-domain"><code>ClockDomain</code></A></td><td>Which chip's timer <code>ts_us</code> came from.</td></tr>
+              <tr><td><code>finger</code></td><td><A href="/library/types/enums#pad-touch"><code>PadTouch</code></A></td><td>Which finger.</td></tr>
+              <tr><td><code>down</code></td><td><code>bool</code></td><td>Whether it's on the touchpad.</td></tr>
+              <tr><td><code>at</code></td><td><code>Touch {'{'} x: u16, y: u16 {'}'}</code></td><td>Its position, or the last one once it lifts. <code>0, 0</code> is the top-left corner and <code>65535, 65535</code> the bottom-right.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+      <DocSection id="pad-output-event" title="PadOutputEvent" caption="Motor, haptic, trigger effect or light the PC set">
+        <p>
+          The payload of a{' '}
+          <A href="/library/types/enums#catch-event"><code>CatchEvent::PadOutput</code></A>.{' '}
+          <code>output()</code> returns which{' '}
+          <A href="/library/types/enums#pad-output"><code>PadOutput</code></A> it is.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>ts_us</code></td><td><code>u32</code></td><td>When the PC's write arrived, in box microseconds.</td></tr>
+              <tr><td><code>clock</code></td><td><A href="/library/types/enums#clock-domain"><code>ClockDomain</code></A></td><td>Which chip's timer <code>ts_us</code> came from.</td></tr>
+              <tr><td><code>value</code></td><td><A href="/library/types/enums#pad-output-value"><code>PadOutputValue</code></A></td><td>What the PC set, before a lock, a transform or an output changes it.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="api-response-label">EXAMPLE</div>
+        <pre><code class="language-rust">{`use medius::{CatchEvent, CatchFilter, PadOutputValue};
+
+for event in &device.catch_events([CatchFilter::watch_pad_outputs()])? {
+    if let CatchEvent::PadOutput(o) = event {
+        match o.value {
+            PadOutputValue::Motor { motor, level, .. } => println!("{motor:?} at {level}"),
+            PadOutputValue::Effect { trigger, effect } => println!("{trigger:?}: {:?}", effect.kind),
+            other => println!("{other:?}"),
+        }
+    }
+}`}</code></pre>
+      </DocSection>
+      <DocSection id="trigger-effect" title="TriggerEffect / PadEffect" caption="Trigger effect, set or caught">
+        <pre class="api-signature">struct TriggerEffect {'{'} kind: PadEffectKind, start: u8, end: u8, strength: u8, hz: u8 {'}'}</pre>
+        <pre class="api-signature">struct PadEffect {'{'} kind: PadEffectKind, start: u8, end: u8, strength: u8, hz: u8, raw: [u8; 11] {'}'}</pre>
+        <p>
+          <A href="/library/output#trigger-effect"><code>output</code></A> takes a{' '}
+          <code>TriggerEffect</code>, and lists its constructors. A{' '}
+          <A href="/library/types/enums#pad-output-value"><code>PadOutputValue::Effect</code></A>{' '}
+          carries a <code>PadEffect</code>.
+        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>kind</code></td><td><A href="/library/types/enums#pad-effect-kind"><code>PadEffectKind</code></A></td><td>Which effect.</td></tr>
+              <tr><td><code>start</code>, <code>end</code></td><td><code>u8</code></td><td>The first and last zone. A zone is a tenth of the trigger's travel, <code>0</code> at rest to <code>9</code>.</td></tr>
+              <tr><td><code>strength</code></td><td><code>u8</code></td><td><code>1</code> to <code>8</code>, at the strongest zone.</td></tr>
+              <tr><td><code>hz</code></td><td><code>u8</code></td><td>The frequency of a <code>Vibration</code>, <code>1</code> to <code>255</code>.</td></tr>
+              <tr><td><code>raw</code></td><td><code>[u8; 11]</code></td><td>The effect as the PC wrote it.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+      <DocSection id="rgb" title="Rgb" caption="Colour of a controller's light">
+        <pre class="api-signature">struct Rgb(u8, u8, u8)</pre>
+        <p>
+          Red, green and blue. <A href="/library/output#values"><code>output</code></A> sets one on{' '}
+          <A href="/library/types/enums#pad-light"><code>PadLight::Colour</code></A>, and{' '}
+          <A href="/library/types/enums#pad-output-value"><code>PadOutputValue::Colour</code></A>{' '}
+          carries one.
+        </p>
+      </DocSection>
+
+      <DocSection id="input-event" title="InputEvent" caption="Decoded input and its timestamp">
         <pre class="api-signature">struct InputEvent {'{'} ts_us: u32, clock: ClockDomain, input: Input {'}'}</pre>
         <p>
           What <A href="/library/catch#input-events"><code>input_events</code></A> yields. The{' '}
-          <A href="/library/types/enums#input"><code>Input</code></A> is the edge, decoded from the
-          held-usage snapshots the box sends.
+          <A href="/library/types/enums#input"><code>Input</code></A> is the edge or the values,
+          decoded from the events the box sends.
         </p>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead>
             <tbody>
               <tr><td><code>ts_us</code></td><td><code>u32</code></td><td>The report's arrival stamp, in the stamping chip's microseconds.</td></tr>
-              <tr><td><code>clock</code></td><td><A href="/library/types/enums#clock-domain"><code>ClockDomain</code></A></td><td>Always <code>HostChip</code> for native input.</td></tr>
-              <tr><td><code>input</code></td><td><A href="/library/types/enums#input"><code>Input</code></A></td><td>The decoded edge or motion.</td></tr>
+              <tr><td><code>clock</code></td><td><A href="/library/types/enums#clock-domain"><code>ClockDomain</code></A></td><td>Which chip stamped it.</td></tr>
+              <tr><td><code>input</code></td><td><A href="/library/types/enums#input"><code>Input</code></A></td><td>The decoded input.</td></tr>
             </tbody>
           </table>
         </div>
@@ -481,7 +644,7 @@ for ev in device.input_events(CatchFilter::all_input())? {
             <thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead>
             <tbody>
               <tr><td><code>ts_us</code></td><td><code>u32</code></td><td>When the tap fired, in the microseconds of the chip named by <code>clock</code>.</td></tr>
-              <tr><td><code>clock</code></td><td><A href="/library/types/enums#clock-domain"><code>ClockDomain</code></A></td><td>Which chip stamped it. Varies by class and direction here, unlike the two input events.</td></tr>
+              <tr><td><code>clock</code></td><td><A href="/library/types/enums#clock-domain"><code>ClockDomain</code></A></td><td>Which chip stamped it, by class and direction (<A href="/library/catch#timestamps">timestamps</A>).</td></tr>
               <tr><td><code>class</code></td><td><A href="/library/types/enums#catch-class"><code>CatchClass</code></A></td><td>Which address space the event came from.</td></tr>
               <tr><td><code>id</code></td><td><code>u16</code></td><td>The endpoint or interface number within that class.</td></tr>
               <tr><td><code>direction</code></td><td><A href="/library/types/enums#direction"><code>Direction</code></A></td><td><code>Positive</code> = IN (device to PC), <code>Negative</code> = OUT (PC to device).</td></tr>
@@ -544,7 +707,7 @@ for ev in device.input_events(CatchFilter::all_input())? {
         <div class="api-response-label">EXAMPLE</div>
         <pre><code class="language-rust">{`use medius::{Capture, CatchEvent, CatchFilter, TrafficClass};
 
-let stream = device.catch_events([CatchFilter::traffic(TrafficClass::VendorInterrupt, 0x83)
+let stream = device.catch_events([CatchFilter::traffic(TrafficClass::VendorInterrupt, 3)
     .with_capture(Capture::First(16))])?;
 if let CatchEvent::Traffic(t) = stream.recv()? {
     println!("ep 0x{:02X} {:?}: {:02X?}", t.id, t.direction, t.bytes);
@@ -597,10 +760,13 @@ if let CatchEvent::Traffic(t) = stream.recv()? {
         <pre class="api-signature">struct Usage {'{'} class: Class, id: u16 {'}'}</pre>
         <p>
           What <A href="/library/inject#inject"><code>inject</code></A> drives and{' '}
-          <A href="/library/types/enums#lock-target"><code>LockTarget</code></A> locks. A{' '}
+          <A href="/library/types/enums#lock-target"><code>LockTarget</code></A> addresses. A{' '}
           <A href="/library/types/structs#button"><code>Button</code></A>,{' '}
-          <A href="/library/types/structs#key"><code>Key</code></A>, and{' '}
-          <A href="/library/types/structs#media-key"><code>MediaKey</code></A> each{' '}
+          <A href="/library/types/structs#key"><code>Key</code></A>,{' '}
+          <A href="/library/types/structs#media-key"><code>MediaKey</code></A>,{' '}
+          <A href="/library/types/enums#pad-button"><code>PadButton</code></A>,{' '}
+          <A href="/library/types/enums#pad-touch"><code>PadTouch</code></A> and{' '}
+          <A href="/library/types/enums#key-light"><code>KeyLight</code></A> each{' '}
           <code>impl Into&lt;Usage&gt;</code>, so any verb takes one directly.{' '}
           <code>Usage::new(class, id)</code> builds one by hand.
         </p>
@@ -608,8 +774,8 @@ if let CatchEvent::Traffic(t) = stream.recv()? {
           <table class="api-params">
             <thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead>
             <tbody>
-              <tr><td><code>class</code></td><td><A href="/library/types/enums#class"><code>Class</code></A></td><td>The input class (button, key, or media).</td></tr>
-              <tr><td><code>id</code></td><td><code>u16</code></td><td>The class-specific id: a button id, a HID keycode, or a Consumer usage.</td></tr>
+              <tr><td><code>class</code></td><td><A href="/library/types/enums#class"><code>Class</code></A></td><td>The input class.</td></tr>
+              <tr><td><code>id</code></td><td><code>u16</code></td><td>The class-specific id: a button id, a HID keycode, a Consumer usage, a finger or an LED usage.</td></tr>
             </tbody>
           </table>
         </div>
@@ -638,6 +804,7 @@ device.press(from_button)?;                         // press takes any impl Into
               <tr><td><code>Key::A</code> .. <code>Key::LEFT_SHIFT</code></td><td><code>Key</code></td><td>Named consts for common keycodes and modifiers.</td></tr>
               <tr><td><code>new(u8)</code></td><td><code>Key</code></td><td>Wrap any raw HID keycode.</td></tr>
               <tr><td><code>usage()</code></td><td><code>u8</code></td><td>The raw keycode byte.</td></tr>
+              <tr><td><code>is_modifier()</code></td><td><code>bool</code></td><td>Whether it's one of the eight modifiers.</td></tr>
             </tbody>
           </table>
         </div>
@@ -690,6 +857,7 @@ assert_eq!(vol_up.usage(), custom.usage());`}</code></pre>
               <tr><td><code>has_consumer</code></td><td><code>bool</code></td><td>A Consumer collection is present (media keys injectable).</td></tr>
               <tr><td><code>has_system</code></td><td><code>bool</code></td><td>A system-control collection is present (relayed only).</td></tr>
               <tr><td><code>has_report_id</code></td><td><code>bool</code></td><td>The keyboard report sits behind a HID report ID.</td></tr>
+              <tr><td><code>lights</code></td><td><code>u64</code></td><td>The lights the keyboard has, one bit per <A href="/library/types/enums#key-light"><code>KeyLight</code></A> id. <code>has_light(light)</code> reads one.</td></tr>
             </tbody>
           </table>
         </div>
@@ -736,7 +904,8 @@ println!("{} dropped box-wide", c.dropped);`}</code></pre>
           One row of the box's subscription table in a{' '}
           <A href="/library/types/structs#catch-state"><code>CatchState</code></A>: the{' '}
           <A href="/library/types/structs#catch-filter"><code>CatchFilter</code></A> the box
-          accepted, echoed back. A blanket comes back as one entry, not one row per id.
+          accepted, echoed back. A blanket comes back as one entry, not one row per id. A filter on
+          a usage comes back as its whole class.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -783,11 +952,16 @@ for e in c.entries.iter().filter(|e| e.dropped > 0) {
             </tbody>
           </table>
         </div>
-        <p>
-          <code>error_bound_us()</code> is half <code>delay_us</code>.{' '}
-          <code>drift_us_over(age)</code> extrapolates <code>rate_ppb</code>, returning 0 for a{' '}
-          <code>None</code> rate.
-        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Method</th><th>Returns</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>to_host_domain(device_us)</code></td><td><code>Option&lt;i64&gt;</code></td><td>A device-domain stamp on the host chip's timeline. <code>None</code> = no estimate yet.</td></tr>
+              <tr><td><code>error_bound_us()</code></td><td><code>u16</code></td><td>Half <code>delay_us</code>.</td></tr>
+              <tr><td><code>drift_us_over(age)</code></td><td><code>i64</code></td><td>The drift over <code>age</code> at <code>rate_ppb</code>, or 0 for a <code>None</code> rate.</td></tr>
+            </tbody>
+          </table>
+        </div>
         <div class="api-response-label">EXAMPLE</div>
         <pre><code class="language-rust">{`let clock = device.query_catch()?.clock;
 match clock.age {
@@ -810,8 +984,8 @@ match clock.age {
         <p>
           <code>&amp;event</code> is anything implementing <code>Timestamped</code>: an{' '}
           <A href="/library/types/structs#input-event"><code>InputEvent</code></A>, a{' '}
-          <A href="/library/types/enums#catch-event"><code>CatchEvent</code></A>, or one of the
-          three frame structs. The decoded and raw paths share one timeline.
+          <A href="/library/types/enums#catch-event"><code>CatchEvent</code></A>, or one of its
+          payload structs. The decoded and raw paths share one timeline.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -821,6 +995,7 @@ match clock.age {
               <tr><td><code>observe_at(&amp;event, now)</code></td><td><code>Stamped</code></td><td>The same with the arrival supplied, for replaying a capture.</td></tr>
               <tr><td><code>observe_stamp(ts_us, domain, now)</code></td><td><code>Stamped</code></td><td>The same from a stamp and domain held apart from an event.</td></tr>
               <tr><td><code>box_us(&amp;event)</code></td><td><code>u64</code></td><td>The stamp unwrapped past the rollover, monotonic within its domain.</td></tr>
+              <tr><td><code>box_us_of(ts_us, domain)</code></td><td><code>u64</code></td><td>The same from a stamp and domain held apart from an event.</td></tr>
               <tr><td><code>reset(domain)</code></td><td><code>()</code></td><td>Forget one domain's rollover count and floor, for a chip that rebooted.</td></tr>
               <tr><td><code>samples(domain)</code></td><td><code>u64</code></td><td>Events observed for a domain. The floor is a minimum over these.</td></tr>
             </tbody>
@@ -858,21 +1033,23 @@ for ev in input.by_ref().take(20) {
         </div>
       </DocSection>
 
-      <DocSection id="transform" title="Transform" caption="One field operation and its two fields">
-        <pre class="api-signature">struct Transform {'{'} op: TransformOp, source: LockTarget, dest: LockTarget {'}'}</pre>
+      <DocSection id="transform" title="Transform" caption="One control given to another">
+        <pre class="api-signature">{`struct Transform { op: TransformOp, source: LockTarget, dest: LockTarget,
+                   level: i32, amount: i32 }`}</pre>
         <p>
           One entry in the table passed to{' '}
-          <A href="/library/transform#transform"><code>transform</code></A>. The named constructors
-          cover common cases. <code>new</code> is the general form.
+          <A href="/library/transform#transform"><code>transform</code></A>. Its controls are anything
+          that converts into a <A href="/library/types/enums#lock-target"><code>LockTarget</code></A>.
         </p>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Method</th><th>Returns</th><th>Meaning</th></tr></thead>
             <tbody>
-              <tr><td><code>Transform::new(op, source, dest)</code></td><td><code>Transform</code></td><td>Any <A href="/library/types/enums#transform-op"><code>TransformOp</code></A>, from an explicit source and destination.</td></tr>
-              <tr><td><code>Transform::swap(a, b)</code></td><td><code>Transform</code></td><td>A <code>Swap</code> of two axes.</td></tr>
-              <tr><td><code>Transform::remap(source, dest)</code></td><td><code>Transform</code></td><td>A <code>Remap</code>. Any <A href="/library/types/enums#axis"><code>Axis</code></A>, <code>Button</code>, <code>Key</code>, <code>MediaKey</code> or <A href="/library/types/structs#usage"><code>Usage</code></A> converts into the <A href="/library/types/enums#lock-target"><code>LockTarget</code></A> it takes.</td></tr>
-              <tr><td><code>.key()</code></td><td><A href="/library/types/structs#transform-key"><code>TransformKey</code></A></td><td>The <code>(source, dest)</code> this entry is filed under.</td></tr>
+              <tr><td><code>Transform::remap(source, dest)</code></td><td><code>Transform</code></td><td>The destination gets the source, which then reads as untouched.</td></tr>
+              <tr><td><code>Transform::copy(source, dest)</code></td><td><code>Transform</code></td><td>The destination gets the source, which stays.</td></tr>
+              <tr><td><code>Transform::swap(a, b)</code></td><td><code>Transform</code></td><td>Two controls exchanged.</td></tr>
+              <tr><td><code>Transform::new(op, source, dest)</code></td><td><code>Transform</code></td><td>Any <A href="/library/types/enums#transform-op"><code>TransformOp</code></A>.</td></tr>
+              <tr><td><code>.key()</code></td><td><A href="/library/types/structs#transform-key"><code>TransformKey</code></A></td><td>What identifies this entry in the table.</td></tr>
             </tbody>
           </table>
         </div>
@@ -880,32 +1057,33 @@ for ev in input.by_ref().take(20) {
           <table class="api-params">
             <thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead>
             <tbody>
-              <tr><td><code>op</code></td><td><A href="/library/types/enums#transform-op"><code>TransformOp</code></A></td><td>What the transform does. An op that can't address this source and destination pair returns <A href="/library/types/errors#errors"><code>Error::TransformOpFields</code></A>.</td></tr>
-              <tr><td><code>source</code></td><td><A href="/library/types/enums#lock-target"><code>LockTarget</code></A></td><td>The field the transform reads: an axis, or a button. A key or media field can only be a destination, so naming one here returns <A href="/library/types/errors#errors"><code>Error::TransformOpFields</code></A>. A field the clone's descriptor doesn't declare is refused box-side and is absent from the readback.</td></tr>
-              <tr><td><code>dest</code></td><td><A href="/library/types/enums#lock-target"><code>LockTarget</code></A></td><td>The field the transform writes. Naming the same field as <code>source</code> returns <A href="/library/types/errors#errors"><code>Error::TransformOpFields</code></A>. A cross-class remap with no destination collection is refused box-side.</td></tr>
+              <tr><td><code>op</code></td><td><A href="/library/types/enums#transform-op"><code>TransformOp</code></A></td><td>What the transform does.</td></tr>
+              <tr><td><code>source</code>, <code>dest</code></td><td><A href="/library/types/enums#lock-target"><code>LockTarget</code></A></td><td>The control it reads, and the one it writes.</td></tr>
+              <tr><td><code>level</code></td><td><code>i32</code></td><td>For a number that drives a switch: the value that holds the switch down, or the mouse counts for each press. The sign picks the side of 0. <code>.past(level)</code> sets it.</td></tr>
+              <tr><td><code>amount</code></td><td><code>i32</code></td><td>What a switch gives, or a factor in 65536ths. <code>.amount(amount)</code> sets it, and <code>.scaled(0.5)</code> sets it from a factor.</td></tr>
             </tbody>
           </table>
         </div>
         <p>
-          The written value is clamped to the destination field's declared range. To weigh a field,
-          or reverse it, use <A href="/library/lock#scale"><code>scale</code></A>, which runs first.
+          <A href="/library/transform#pairs">Pairs</A> lists which of the two each pair takes.
         </p>
         <div class="api-response-label">EXAMPLE</div>
-        <pre><code class="language-rust">{`use medius::{Axis, Button, Key, Transform, TransformOp};
+        <pre><code class="language-rust">{`use medius::{Axis, Button, Key, PadAxis, PadMotor, Transform, TransformOp};
 
 let swap = Transform::swap(Axis::X, Axis::Y);
 assert_eq!(swap.op, TransformOp::Swap);
 
-let wheel_drives_y = Transform::remap(Axis::Wheel, Axis::Y); // the wheel drives Y
-let side_key = Transform::remap(Button::new(4), Key::A);     // the fifth button types 'A'`}</code></pre>
+let side_key = Transform::remap(Button::SIDE2, Key::A);                    // the fifth button types 'A'
+let rumble = Transform::copy(PadAxis::RightTrigger, PadMotor::Low).scaled(0.5);
+assert_eq!(rumble.amount, 32768);                                          // half of 65536`}</code></pre>
       </DocSection>
-      <DocSection id="transform-key" title="TransformKey" caption="(source, dest) pair an entry is filed under">
-        <pre class="api-signature">struct TransformKey {'{'} source: LockTarget, dest: LockTarget {'}'}</pre>
+      <DocSection id="transform-key" title="TransformKey" caption="What a transform is filed under">
+        <pre class="api-signature">struct TransformKey {'{'} source: LockTarget, dest: LockTarget, side: i8 {'}'}</pre>
         <p>
-          What <A href="/library/types/structs#transform"><code>Transform::key</code></A> returns, and
-          what <A href="/library/transform#untransform"><code>untransform</code></A> drops by. Two
-          transforms sharing a key are one entry: setting the second overwrites the first's op in
-          place, keeping its position in the table.
+          What <A href="/library/types/structs#transform"><code>Transform::key</code></A> returns,
+          where <code>side</code> is the level's sign: <code>-1</code>, <code>0</code> or{' '}
+          <code>1</code>. Two transforms sharing a key are one entry, so setting the second overwrites
+          the first.
         </p>
       </DocSection>
       <DocSection id="transforms" title="Transforms" caption="Transform table, read back">
@@ -919,8 +1097,8 @@ let side_key = Transform::remap(Button::new(4), Key::A);     // the fifth button
           <table class="api-params">
             <thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead>
             <tbody>
-              <tr><td><code>table_full</code></td><td><code>bool</code></td><td>A further entry was, or would be, refused: the table holds <code>Transforms::CAPACITY</code> (32).</td></tr>
-              <tr><td><code>entries</code></td><td><code>Vec&lt;<A href="/library/types/structs#transform">Transform</A>&gt;</code></td><td>One per installed transform, in installation order (the order the box applies them). The order of two entries writing the same field matters.</td></tr>
+              <tr><td><code>table_full</code></td><td><code>bool</code></td><td>The box refused an entry because the table held its 32 (<code>TRANSFORM_MAX_ENTRIES</code>).</td></tr>
+              <tr><td><code>entries</code></td><td><code>Vec&lt;<A href="/library/types/structs#transform">Transform</A>&gt;</code></td><td>One per installed transform. Their order has no effect.</td></tr>
             </tbody>
           </table>
         </div>
@@ -943,8 +1121,8 @@ for t in &table.entries {
             <thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead>
             <tbody>
               <tr><td><code>allowed</code></td><td><code>bool</code></td><td>The opt-in toggle: a real device the box can't clone faithfully is cloned anyway.</td></tr>
-              <tr><td><code>over_capacity</code></td><td><code>bool</code></td><td>The attached real device has more IN endpoints live at once than the box has transmit FIFOs (4), has &gt;6 HID interfaces, or runs at high speed.</td></tr>
-              <tr><td><code>clone_imperfect</code></td><td><code>bool</code></td><td>The live clone is imperfect: an opted-in real device the box can't clone faithfully, a forced rate, or an applied patch set.</td></tr>
+              <tr><td><code>over_capacity</code></td><td><code>bool</code></td><td>The attached real device has more IN endpoints live at once than the box has transmit FIFOs (4), or has &gt;6 HID interfaces.</td></tr>
+              <tr><td><code>clone_imperfect</code></td><td><code>bool</code></td><td>The live clone is imperfect: an opted-in real device the box can't clone faithfully, a forced rate, or an applied patch set. Also true while the box refuses a real device it could only clone imperfectly.</td></tr>
             </tbody>
           </table>
         </div>
@@ -992,7 +1170,7 @@ for t in &table.entries {
           <table class="api-params">
             <thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead>
             <tbody>
-              <tr><td><code>percent</code></td><td><code>u16</code></td><td>Share of the command interval a delta is released across. <code>0</code> is the whole delta on the next report.</td></tr>
+              <tr><td><code>percent</code></td><td><code>u16</code></td><td>Share of the command interval a move is released across. <code>0</code> is the whole move on the next report.</td></tr>
               <tr><td><code>span_us</code></td><td><code>u32</code></td><td>The interval in effect, in microseconds. <code>0</code> whenever nothing is being spread.</td></tr>
             </tbody>
           </table>
@@ -1071,7 +1249,7 @@ for t in &table.entries {
             <tbody>
               <tr><td><code>frames_tx</code></td><td><code>u64</code></td><td>Frames sent to the box.</td></tr>
               <tr><td><code>frames_rx</code></td><td><code>u64</code></td><td>Frames received from the box.</td></tr>
-              <tr><td><code>crc_drops</code></td><td><code>u64</code></td><td>Inbound frames dropped on a bad <A href="/native/frame#crc">checksum</A>.</td></tr>
+              <tr><td><code>crc_drops</code></td><td><code>u64</code></td><td>Inbound frames dropped as damaged: a failed <A href="/native/frame#crc">checksum</A>, or an end that never came.</td></tr>
               <tr><td><code>reconnects</code></td><td><code>u64</code></td><td>Times the library reopened the port.</td></tr>
               <tr><td><code>restarts</code></td><td><code>u64</code></td><td>Device-chip restarts the library <A href="/library/lifecycle#restart">recovered</A> from by re-sending the state it holds. A session release, counted in <A href="/library/types/structs#stats"><code>Stats::session</code></A>, leaves it alone.</td></tr>
             </tbody>
@@ -1093,8 +1271,9 @@ for t in &table.entries {
           A clip's configuration from{' '}
           <A href="/library/requests#clip-config"><code>ClipHandle::query_config()</code></A>: the
           readback of the handle setters (<code>set_autolock</code>, <code>set_loop</code>,{' '}
-          <code>set_retain</code>, <code>set_ride</code>, <code>finalize</code>, <code>bind</code>,{' '}
-          <code>bind_packet</code>).
+          <code>set_retain</code>, <code>set_ride</code>, <code>finalize</code>,{' '}
+          <code>bind_packet</code>). Control triggers read back in{' '}
+          <A href="/library/requests#query-clip-triggers"><code>query_clip_triggers</code></A>.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -1105,7 +1284,6 @@ for t in &table.entries {
               <tr><td><code>retain</code></td><td><code>bool</code></td><td>The buffered content survives a stop, so a restart replays it instead of needing a fresh append.</td></tr>
               <tr><td><code>finalized</code></td><td><code>bool</code></td><td>The clip is sealed: no more appends, ready to replay as a fixed sequence.</td></tr>
               <tr><td><code>ride</code></td><td><code>bool</code></td><td>The clip's motion waits for native motion under <A href="/library/options#set-movement-riding">movement riding</A>. <code>false</code> (the default) plays it on the box's clock.</td></tr>
-              <tr><td><code>triggers</code></td><td><code>Vec&lt;<A href="/library/types/structs#clip-trigger">ClipTrigger</A>&gt;</code></td><td>The bound input triggers (≤8), each firing a playback action on a native edge.</td></tr>
               <tr><td><code>packet_triggers</code></td><td><code>Vec&lt;<A href="/library/types/structs#clip-packet-trigger-entry">ClipPacketTriggerEntry</A>&gt;</code></td><td>The bound packet triggers (≤8), in the order the box holds them, each with its hit count.</td></tr>
             </tbody>
           </table>
@@ -1113,40 +1291,46 @@ for t in &table.entries {
         <div class="api-response-label">EXAMPLE</div>
         <pre><code class="language-rust">{`let cfg = handle.query_config()?;
 if cfg.loop_ && cfg.finalized {
-    println!("sealed looping clip, {} triggers", cfg.triggers.len());
+    println!("sealed looping clip, auto-locking {:?}", cfg.autolock);
 }
 for e in &cfg.packet_triggers {
     println!("{:?} id {} -> {:?}, {} hits", e.trigger.class, e.trigger.id, e.trigger.action, e.hits);
 }`}</code></pre>
       </DocSection>
 
-      <DocSection id="clip-trigger" title="ClipTrigger" caption="One input binding that drives a clip">
+      <DocSection id="clip-trigger" title="ClipTrigger" caption="One control trigger that drives a clip">
+        <pre class="api-signature">fn new(on: impl Into&lt;ClipSource&gt;, edge: Edge, action: ClipAction) -&gt; ClipTrigger</pre>
+        <pre class="api-signature">fn past(self, level: i32) -&gt; ClipTrigger</pre>
+        <pre class="api-signature">fn once_per_run(self) -&gt; ClipTrigger</pre>
+        <pre class="api-signature">fn consume(self) -&gt; ClipTrigger</pre>
         <p>
-          One native-input binding for a clip, handed to{' '}
-          <A href="/library/clip#triggers"><code>ClipHandle::bind</code></A>. The box keeps ≤8,
-          keyed by usage and edge.
+          One control trigger for a clip, handed to{' '}
+          <A href="/library/clip#input-triggers"><code>ClipHandle::bind</code></A>. The box keeps ≤32 (
+          <code>CLIP_TRIG_MAX</code>), keyed by source, edge and the level's sign.
         </p>
-        <p>
-          Build one with the constructor, where <code>consume</code> defaults to false:
-        </p>
-        <pre class="api-signature">fn new(on: impl Into&lt;Usage&gt;, edge: Edge, action: ClipAction) -&gt; ClipTrigger</pre>
         <div class="table-scroll">
           <table class="api-params">
             <thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead>
             <tbody>
-              <tr><td><code>on</code></td><td><A href="/library/types/structs#usage"><code>Usage</code></A></td><td>The button, key, or media usage that fires the trigger.</td></tr>
+              <tr><td><code>on</code></td><td><A href="/library/types/enums#clip-source"><code>ClipSource</code></A></td><td>What fires the trigger.</td></tr>
               <tr><td><code>edge</code></td><td><A href="/library/types/enums#edge"><code>Edge</code></A></td><td>Which edge fires it: <code>Press</code>, <code>Release</code>, or <code>Both</code>.</td></tr>
               <tr><td><code>action</code></td><td><A href="/library/types/enums#clip-action"><code>ClipAction</code></A></td><td>The playback action to run (<code>Start</code>, <code>Stop</code>, <code>Toggle</code>, ...).</td></tr>
-              <tr><td><code>consume</code></td><td><code>bool</code></td><td>Lock the trigger usage while it is active, so its edge never reaches the PC. The <code>.consume()</code> builder sets it true.</td></tr>
+              <tr><td><code>level</code></td><td><code>i32</code></td><td>The value the source goes past, with its sign. A usage and a bus event take none. <code>.past(level)</code> sets it.</td></tr>
+              <tr><td><code>consume</code></td><td><code>bool</code></td><td>Lock the source while it is active, so it never reaches the PC, or the real device for an output or a keyboard light. The <code>.consume()</code> builder sets it true.</td></tr>
+              <tr><td><code>once_per_run</code></td><td><code>bool</code></td><td>On a mouse axis, fire on the first of several reports in a row that reach the level. The <code>.once_per_run()</code> builder sets it true.</td></tr>
             </tbody>
           </table>
         </div>
         <div class="api-response-label">EXAMPLE</div>
-        <pre><code class="language-rust">{`use medius::{Button, ClipAction, ClipTrigger, Edge};
+        <pre><code class="language-rust">{`use medius::{Button, ClipAction, ClipTrigger, Edge, PadAxis};
 
 // Toggle the clip on a Side1 press, and suppress that press.
 let trig = ClipTrigger::new(Button::SIDE1, Edge::Press, ClipAction::Toggle).consume();
-handle.bind(trig)?;`}</code></pre>
+handle.bind(trig)?;
+
+// Start it once the right trigger is pulled past 30000 of 65535.
+let pull = ClipTrigger::new(PadAxis::RightTrigger, Edge::Press, ClipAction::Start).past(30000);
+handle.bind(pull)?;`}</code></pre>
       </DocSection>
 
       <DocSection id="clip-packet-trigger" title="ClipPacketTrigger" caption="One packet binding that drives a clip">
@@ -1225,7 +1409,7 @@ handle.bind_packet(&held)?;`}</code></pre>
               <tr><td><code>xfers</code></td><td><code>u16</code></td><td>Clip <A href="/library/clip#frame">transfers</A> the real device completed.</td></tr>
               <tr><td><code>xfer_errs</code></td><td><code>u16</code></td><td>Clip transfers that ended any other way: a refusal, no reply, no room in the box's queue, or dropped behind a transfer the real device didn't reply to.</td></tr>
               <tr><td><code>gated</code></td><td><code>u16</code></td><td>Raw reports and transfers the box discarded because the imperfect-clone opt-in was off.</td></tr>
-              <tr><td><code>held</code></td><td><code>Vec&lt;<A href="/library/types/structs#usage">Usage</A>&gt;</code></td><td>The usages the clip is holding down: buttons, keys, and media in one list, like a <A href="/library/types/structs#usage-snapshot"><code>UsageSnapshot</code></A>. Test one with <code>is_held(usage)</code>.</td></tr>
+              <tr><td><code>held</code></td><td><code>Vec&lt;<A href="/library/types/structs#usage">Usage</A>&gt;</code></td><td>The usages the clip is holding down, in one list like a <A href="/library/types/structs#usage-snapshot"><code>UsageSnapshot</code></A>. Test one with <code>is_held(usage)</code>.</td></tr>
             </tbody>
           </table>
         </div>
@@ -1384,6 +1568,7 @@ assert_eq!(setup.to_bytes(), [0x80, 0x06, 0x00, 0x01, 0x00, 0x00, 0x12, 0x00]);`
               <tr><td><code>offset</code></td><td><code>u16</code></td><td>Where a patching action writes. Other actions ignore it.</td></tr>
               <tr><td><code>match_bytes</code>, <code>mask</code></td><td><code>Vec&lt;u8&gt;</code></td><td>The head bytes and their mask, compared with the packet head byte for byte. They must be the same length, ≤16 bytes (<code>REWRITE_MATCH_MAX</code>), or the rule is an <A href="/library/types/errors#errors"><code>Error</code></A>. Empty matches every packet on the address, a zero-length one included. A non-empty match never matches a zero-length packet.</td></tr>
               <tr><td><code>payload</code></td><td><code>Vec&lt;u8&gt;</code></td><td>The bytes supplied by an action that carries one. A payload longer than the head the box holds for the class (64 bytes for a report class, an 8+2048-byte image for control) returns <A href="/library/types/errors#errors"><code>Error::RewritePayloadTooLarge</code></A>.</td></tr>
+              <tr><td><code>key()</code></td><td><code>RewriteKey</code></td><td>What the table files the rule under: <code>class</code>, <code>id</code>, <code>direction</code>, <code>match_bytes</code> and <code>mask</code>.</td></tr>
             </tbody>
           </table>
         </div>
@@ -1457,6 +1642,7 @@ assert_eq!(setup.to_bytes(), [0x80, 0x06, 0x00, 0x01, 0x00, 0x00, 0x12, 0x00]);`
               <tr><td><code>index</code></td><td><code>u8</code></td><td>The interface or string index, for <code>Report</code> / <code>String</code>.</td></tr>
               <tr><td><code>offset</code></td><td><code>u16</code></td><td>Where in the descriptor the overwrite starts. Ignored for <code>String</code>, which is replaced whole.</td></tr>
               <tr><td><code>bytes</code></td><td><code>Vec&lt;u8&gt;</code></td><td>The overwrite bytes. Empty removes the patch at this key.</td></tr>
+              <tr><td><code>key()</code></td><td><code>PatchKey</code></td><td>What the box files the patch under: <code>section</code>, <code>cfg</code>, <code>index</code> and <code>offset</code>.</td></tr>
             </tbody>
           </table>
         </div>

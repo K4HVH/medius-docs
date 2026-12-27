@@ -34,20 +34,14 @@ const Tracing: Component = () => {
                   handshake retries (<code>DEBUG</code>) and failures (<code>WARN</code>), query resolved
                   (<code>DEBUG</code>) and timed out (<code>WARN</code>), a blocking{' '}
                   <code>transfer</code> resolved (<code>DEBUG</code>) and timed out (<code>WARN</code>)
-                  with <code>ep</code> and <code>seq</code>, the <code>reconnected</code>{' '}
-                  event (<code>INFO</code>), plus box logs re-emitted with{' '}
-                  <code>device_log=true</code>.
+                  with <code>ep</code> and <code>seq</code>, the <code>reconnected</code> and session
+                  recovery events (<code>INFO</code>), plus box logs.
                 </td>
               </tr>
               <tr>
                 <td><code>medius::transport</code></td>
                 <td><code>TRACE</code></td>
-                <td>One event per frame written or read, with <code>dir</code>, <code>opcode</code>, <code>seq</code>, and <code>len</code>.</td>
-              </tr>
-              <tr>
-                <td><code>medius::flash</code></td>
-                <td><code>INFO</code>, <code>ERROR</code></td>
-                <td><A href="/library/update">Firmware update</A> progress and refusals.</td>
+                <td>One event per frame written or read.</td>
               </tr>
             </tbody>
           </table>
@@ -70,22 +64,45 @@ const Tracing: Component = () => {
         <pre><code class="language-rust">{`// With "medius=debug" and a box that replies on the second probe, the
 // fmt subscriber prints the span name on each nested event:
 //   DEBUG connect: medius::device: handshake: version probe timed out, retrying
-//   INFO  connect: medius::device: connected proto_ver=11 fw_major=3 fw_minor=5 fw_patch=1
+//   INFO  connect: medius::device: connected proto_ver=12 fw_major=3 fw_minor=6 fw_patch=0
 // "connect:" is the span; the rest is the event with its fields.`}</code></pre>
       </DocSection>
 
       <DocSection id="events" title="Frames, device logs, and reconnects" caption="Transport, log and recovery events">
-        <p>
-          <code>medius::transport</code> events mirror the{' '}
-          <A href="/library/diagnostics#counters"><code>frames_tx</code> / <code>frames_rx</code></A>{' '}
-          counters per frame. A re-emitted <A href="/native/commands/admin#log"><code>LOG</code></A>{' '}
-          frame keeps its <A href="/library/types/enums#log-level"><code>LogLevel</code></A> and the
-          text the <A href="/library/diagnostics#logs"><code>logs</code></A> stream yields. A
-          recovered link fires <code>reconnected</code> with <code>port</code> and{' '}
-          <code>reason</code>. <A href="/library/lifecycle#restart">Session recovery</A> fires{' '}
-          <code>device chip restarted</code> after a boot and{' '}
-          <code>the box released the session</code> after a release.
-        </p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead>
+              <tr><th>Message</th><th>Emitted on</th><th>Fields</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>none (<code>medius::transport</code>)</td>
+                <td>Each frame the <A href="/library/diagnostics#counters"><code>frames_tx</code> and <code>frames_rx</code></A> counters count</td>
+                <td><code>dir</code>, <code>opcode</code>, <code>seq</code>, <code>len</code></td>
+              </tr>
+              <tr>
+                <td>the text the <A href="/library/diagnostics#logs"><code>logs</code></A> stream yields</td>
+                <td>Each <A href="/native/commands/admin#log"><code>LOG</code></A> frame, at its <A href="/library/types/enums#log-level"><code>LogLevel</code></A></td>
+                <td><code>device_log=true</code></td>
+              </tr>
+              <tr>
+                <td><code>reconnected</code></td>
+                <td>A recovered link</td>
+                <td><code>port</code>, <code>reason</code></td>
+              </tr>
+              <tr>
+                <td><code>device chip restarted</code></td>
+                <td>A device-chip boot, before <A href="/library/lifecycle#restart">session recovery</A></td>
+                <td>-</td>
+              </tr>
+              <tr>
+                <td><code>the box released the session</code></td>
+                <td>A move of <A href="/library/types/structs#stats"><code>Stats::session</code></A>, before session recovery</td>
+                <td><code>session</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
         <div class="api-response-label">EXAMPLE</div>
         <pre><code class="language-rust">{`// medius::transport=trace, one line per frame:
 //   TRACE medius::transport: dir="tx" opcode=1 seq=7 len=4
@@ -115,7 +132,7 @@ tracing_subscriber::fmt::init();
 let device = Device::find()?;
 device.move_rel(10, 0)?;
 // stderr carries the connect span and an INFO event, e.g.:
-//   INFO  connect: medius::device: connected proto_ver=11 fw_major=3 fw_minor=5 fw_patch=1`}</code></pre>
+//   INFO  connect: medius::device: connected proto_ver=12 fw_major=3 fw_minor=6 fw_patch=0`}</code></pre>
       </DocSection>
 
       <DocSection id="filtering" title="Filtering" caption="EnvFilter and RUST_LOG">
@@ -153,7 +170,7 @@ tracing_subscriber::fmt()
     .with_env_filter("medius=debug")
     .init();
 // one JSON line per event, e.g.:
-//   {"level":"INFO","target":"medius::device","fields":{"message":"connected","proto_ver":11}}`}</code></pre>
+//   {"level":"INFO","target":"medius::device","fields":{"message":"connected","proto_ver":12}}`}</code></pre>
       </DocSection>
     </>
   );

@@ -8,7 +8,7 @@ const Architecture: Component = () => {
     <>
       <PageHeader id="data-flow">
         <p>
-          The clone copies the mouse's USB identity.
+          The clone copies the real device's USB identity.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -22,7 +22,7 @@ const Architecture: Component = () => {
               <tr>
                 <td>Host chip</td>
                 <td>
-                  Reads the mouse on <code>USB3</code>. Sets the mouse's four relative axes: how much
+                  Reads the real device on <code>USB3</code>. Sets a mouse's four relative axes: how much
                   injected <A href="/native/commands/move">motion</A> they carry, and when it is
                   emitted.
                 </td>
@@ -38,13 +38,13 @@ const Architecture: Component = () => {
                 <td>Link</td>
                 <td>
                   Host chip to device chip: each report and the motion riding with it. Device chip to
-                  host chip: the PC's requests for the mouse.
+                  host chip: the PC's requests for the real device.
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
-        <pre class="diagram">{`   real mouse                     game PC
+        <pre class="diagram">{`   real device                    game PC
         |                            ^
         | USB3                       | USB1
         v                            |
@@ -67,11 +67,11 @@ const Architecture: Component = () => {
             <tbody>
               <tr>
                 <td><A href="/native/hardware"><code>USB3</code></A></td>
-                <td>Real mouse.</td>
+                <td>Real device.</td>
               </tr>
               <tr>
                 <td><A href="/native/hardware"><code>USB1</code></A></td>
-                <td>PC receiving the mouse.</td>
+                <td>PC receiving the clone.</td>
               </tr>
               <tr>
                 <td><A href="/native/transport"><code>USB2</code></A></td>
@@ -84,16 +84,16 @@ const Architecture: Component = () => {
           </table>
         </div>
         <p>
-          The program sends <A href="/native/commands/move">movement</A>,{' '}
-          <A href="/native/commands/inject">button</A>, and{' '}
-          <A href="/native/commands/move#wheel">scroll</A> commands in the{' '}
+          The program sends <A href="/native/commands/move">motion</A>,{' '}
+          <A href="/native/commands/inject">button and key</A>, and{' '}
+          <A href="/native/commands/output">output</A> commands in the{' '}
           <A href="/native/frame">binary protocol</A>.
         </p>
       </PageHeader>
 
-      <DocSection id="transparency" title="PC output" caption="Real mouse plus injected input">
+      <DocSection id="transparency" title="PC output" caption="Native plus injected input">
         <p>
-          The PC enumerates the same model of mouse, with the same buttons and capabilities.
+          The PC enumerates the same model of device, with the same buttons and capabilities.
           Injected input adds to native input (<A href="/native/injection">Injection model</A>).
         </p>
         <div class="table-scroll">
@@ -107,7 +107,7 @@ const Architecture: Component = () => {
             <tbody>
               <tr>
                 <td>Sends input</td>
-                <td>Layers injected motion, scroll, and button state onto native input.</td>
+                <td>Layers injected input onto native input.</td>
               </tr>
               <tr>
                 <td>Goes quiet</td>

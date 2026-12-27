@@ -52,7 +52,7 @@ export function imageVersion(image: Uint8Array | null | undefined, kind: FlashKi
 
 const socket = (chip: FlashChip) => (chip === 'host' ? 'USB3' : 'USB1');
 const otherChip = (chip: FlashChip) =>
-  chip === 'host' ? "This is the main chip's image." : "This is the mouse-side chip's image.";
+  chip === 'host' ? "This is the main chip's image." : "This is the USB3 chip's image.";
 
 export function usb2Refusal(image: Uint8Array, chip: FlashChip): string | null {
   // Size and magic only: validateImage's other check is room at a flash offset, which USB2 never writes.

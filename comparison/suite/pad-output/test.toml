@@ -1,0 +1,42 @@
+id = "pad-output"
+version = 1
+category = "passthrough"
+layout = "main"
+boxes = ["stock", "medius"]
+jams_stock = false
+
+[[legs]]
+id = "dualsense"
+device = "sim:pad-dualsense"
+
+[[legs]]
+id = "xinput"
+device = "sim:pad-xinput"
+
+[[legs]]
+id = "gip"
+device = "sim:pad-gip"
+
+[[tables]]
+section = "pass-pc-device"
+order = 7
+kind = "outcome"
+label = "Controller output, injecting"
+key = "Controller"
+commands = { stock = "km.controller_state", medius = "MOVE" }
+outcomes = ["All arrive", "Some lost"]
+
+[[tables.rows]]
+id = "pass-pad-output-xinput"
+label = "Xbox 360 controller, rumble"
+ptr = "/xinput/outcome"
+
+[[tables.rows]]
+id = "pass-pad-output-gip"
+label = "Xbox One or Series controller, rumble"
+ptr = "/gip/outcome"
+
+[[tables.rows]]
+id = "pass-pad-output-dualsense"
+label = "DualSense, rumble, trigger effects and lights"
+ptr = "/dualsense/outcome"

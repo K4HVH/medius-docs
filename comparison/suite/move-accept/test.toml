@@ -17,12 +17,12 @@ device = "sim:sine-mouse"
 section = "link-paced-rest"
 order = 1
 kind = "measure"
-label = "Counts arriving from 1 s of moves, binary"
+label = "Counts in 1 s, binary"
 key = "Moves/s"
 unit = "counts"
 better = "higher"
 layer = "evdev"
-n = "One stream per row in each of 3 runs (1 on stock)"
+n = "One stream per row"
 commands = { stock = "MOVE (0x18)", medius = "MOVE" }
 
 [[tables.rows]]
@@ -59,12 +59,12 @@ of = 5000
 section = "link-paced-rest"
 order = 2
 kind = "measure"
-label = "Counts arriving from 1 s of moves, text"
+label = "Counts in 1 s, text"
 key = "Moves/s"
 unit = "counts"
 better = "higher"
 layer = "evdev"
-n = "One stream per row in each of 3 runs (1 on stock)"
+n = "One stream per row"
 commands = { stock = "km.move", medius = "MOVE" }
 
 [[tables.rows]]
@@ -101,12 +101,12 @@ of = 5000
 section = "link-paced-rest"
 order = 3
 kind = "measure"
-label = "Counts arriving from 1 s of moves, one move per write"
+label = "Counts in 1 s, one per write"
 key = "Moves/s"
 unit = "counts"
 better = "higher"
 layer = "evdev"
-n = "One stream per row in each of 3 runs (1 on stock)"
+n = "One stream per row"
 commands = { stock = "MOVE (0x18)", medius = "MOVE" }
 
 [[tables.rows]]
@@ -131,12 +131,12 @@ of = 5000
 section = "link-paced-rest"
 order = 4
 kind = "measure"
-label = "Counts arriving from 5 s of moves, binary"
+label = "Counts in 5 s, binary"
 key = "Moves/s"
 unit = "counts"
 better = "higher"
 layer = "evdev"
-n = "One stream per row, two at 500/s, in each of 3 runs (1 on stock)"
+n = "One stream per row, two at 500/s"
 commands = { stock = "MOVE (0x18)", medius = "MOVE" }
 
 [[tables.rows]]
@@ -147,7 +147,7 @@ of = 1250
 
 [[tables.rows]]
 id = "link-rest-5s-bin-500"
-label = "500/s"
+label = "500/s, 2 tries"
 ptr = ["/rest_5s/results/0/x_delivered", "/rest_5s/results/1/x_delivered"]
 of = 2500
 
@@ -167,12 +167,12 @@ of = 10000
 section = "link-paced-rest"
 order = 5
 kind = "measure"
-label = "Counts arriving from 5 s of moves, text"
+label = "Counts in 5 s, text"
 key = "Moves/s"
 unit = "counts"
 better = "higher"
 layer = "evdev"
-n = "One stream per row, two at 500/s, in each of 3 runs (1 on stock)"
+n = "One stream per row, two at 500/s"
 commands = { stock = "km.move", medius = "MOVE" }
 
 [[tables.rows]]
@@ -183,7 +183,7 @@ of = 1250
 
 [[tables.rows]]
 id = "link-rest-5s-text-500"
-label = "500/s"
+label = "500/s, 2 tries"
 ptr = ["/rest_5s/results/5/x_delivered", "/rest_5s/results/6/x_delivered"]
 of = 2500
 
@@ -203,12 +203,12 @@ of = 10000
 section = "link-paced-moving"
 order = 1
 kind = "measure"
-label = "Counts arriving from 1 s of moves, binary"
+label = "Counts in 1 s, binary"
 key = "Moves/s"
 unit = "counts"
 better = "higher"
 layer = "evdev"
-n = "One stream per row in each of 3 runs (1 on stock)"
+n = "One stream per row"
 commands = { stock = "MOVE (0x18)", medius = "MOVE" }
 
 [[tables.rows]]
@@ -257,12 +257,12 @@ of = 5000
 section = "link-paced-moving"
 order = 2
 kind = "measure"
-label = "Counts arriving from 1 s of moves, text"
+label = "Counts in 1 s, text"
 key = "Moves/s"
 unit = "counts"
 better = "higher"
 layer = "evdev"
-n = "One stream per row in each of 3 runs (1 on stock)"
+n = "One stream per row"
 commands = { stock = "km.move", medius = "MOVE" }
 
 [[tables.rows]]
@@ -311,12 +311,12 @@ of = 5000
 section = "link-paced-moving"
 order = 3
 kind = "measure"
-label = "Counts arriving from 1 s of moves, one move per write"
+label = "Counts in 1 s, one per write"
 key = "Moves/s"
 unit = "counts"
 better = "higher"
 layer = "evdev"
-n = "One stream per row in each of 3 runs (1 on stock)"
+n = "One stream per row"
 commands = { stock = "MOVE (0x18)", medius = "MOVE" }
 
 [[tables.rows]]
@@ -341,12 +341,12 @@ of = 5000
 section = "link-paced-moving"
 order = 4
 kind = "measure"
-label = "Counts arriving from 5 s of moves, binary"
+label = "Counts in 5 s, binary"
 key = "Moves/s"
 unit = "counts"
 better = "higher"
 layer = "evdev"
-n = "One stream per row, two at 500/s, in each of 3 runs (1 on stock)"
+n = "One stream per row, two at 500/s"
 commands = { stock = "MOVE (0x18)", medius = "MOVE" }
 
 [[tables.rows]]
@@ -363,7 +363,7 @@ of = 1250
 
 [[tables.rows]]
 id = "link-moving-5s-bin-500"
-label = "500/s"
+label = "500/s, 2 tries"
 ptr = ["/moving_5s/results/2/x_delivered", "/moving_5s/results/3/x_delivered"]
 of = 2500
 
@@ -377,12 +377,12 @@ of = 5000
 section = "link-paced-moving"
 order = 5
 kind = "measure"
-label = "Counts arriving from 5 s of moves, text"
+label = "Counts in 5 s, text"
 key = "Moves/s"
 unit = "counts"
 better = "higher"
 layer = "evdev"
-n = "One stream per row, two at 500/s, in each of 3 runs (1 on stock)"
+n = "One stream per row, two at 500/s"
 commands = { stock = "km.move", medius = "MOVE" }
 
 [[tables.rows]]
@@ -399,7 +399,7 @@ of = 1250
 
 [[tables.rows]]
 id = "link-moving-5s-text-500"
-label = "500/s"
+label = "500/s, 2 tries"
 ptr = ["/moving_5s/results/7/x_delivered", "/moving_5s/results/8/x_delivered"]
 of = 2500
 
@@ -413,12 +413,12 @@ of = 5000
 section = "link-move-size"
 order = 1
 kind = "measure"
-label = "Counts arriving from 1 s of 10-count moves, binary"
+label = "10-count moves, binary"
 key = "Moves/s"
 unit = "counts"
 better = "higher"
 layer = "evdev"
-n = "One stream per row in each of 3 runs (1 on stock)"
+n = "One stream per row"
 commands = { stock = "MOVE (0x18)", medius = "MOVE" }
 
 [[tables.rows]]
@@ -455,12 +455,12 @@ of = 50000
 section = "link-move-size"
 order = 2
 kind = "measure"
-label = "Counts arriving from 1 s of 100-count moves, binary"
+label = "100-count moves, binary"
 key = "Moves/s"
 unit = "counts"
 better = "higher"
 layer = "evdev"
-n = "One stream per row in each of 3 runs (1 on stock)"
+n = "One stream per row"
 commands = { stock = "MOVE (0x18)", medius = "MOVE" }
 
 [[tables.rows]]
@@ -497,12 +497,12 @@ of = 500000
 section = "link-move-size"
 order = 3
 kind = "measure"
-label = "Counts arriving from 1 s of 1,000-count moves, binary"
+label = "1,000-count moves, binary"
 key = "Moves/s"
 unit = "counts"
 better = "higher"
 layer = "evdev"
-n = "One stream per row in each of 3 runs (1 on stock)"
+n = "One stream per row"
 commands = { stock = "MOVE (0x18)", medius = "MOVE" }
 
 [[tables.rows]]
@@ -539,12 +539,12 @@ of = 5000000
 section = "link-move-size"
 order = 4
 kind = "measure"
-label = "Counts arriving from 1 s of 10-count moves, text"
+label = "10-count moves, text"
 key = "Moves/s"
 unit = "counts"
 better = "higher"
 layer = "evdev"
-n = "One stream per row in each of 3 runs (1 on stock)"
+n = "One stream per row"
 commands = { stock = "km.move", medius = "MOVE" }
 
 [[tables.rows]]
@@ -581,12 +581,12 @@ of = 50000
 section = "link-move-size"
 order = 5
 kind = "measure"
-label = "Counts arriving from 1 s of 100-count moves, text"
+label = "100-count moves, text"
 key = "Moves/s"
 unit = "counts"
 better = "higher"
 layer = "evdev"
-n = "One stream per row in each of 3 runs (1 on stock)"
+n = "One stream per row"
 commands = { stock = "km.move", medius = "MOVE" }
 
 [[tables.rows]]
@@ -623,12 +623,12 @@ of = 500000
 section = "link-move-size"
 order = 6
 kind = "measure"
-label = "Counts arriving from 1 s of 1,000-count moves, text"
+label = "1,000-count moves, text"
 key = "Moves/s"
 unit = "counts"
 better = "higher"
 layer = "evdev"
-n = "One stream per row in each of 3 runs (1 on stock)"
+n = "One stream per row"
 commands = { stock = "km.move", medius = "MOVE" }
 
 [[tables.rows]]
@@ -665,12 +665,12 @@ of = 5000000
 section = "link-clumped"
 order = 1
 kind = "measure"
-label = "Counts arriving from moves written in clumps every 16 ms"
+label = "Counts, 16 ms clumps"
 key = "Moves/s"
 unit = "counts"
 better = "higher"
 layer = "evdev"
-n = "1 s per row in each of 3 runs (1 on stock)"
+n = "1 s per row"
 commands = { stock = "MOVE (0x18)", medius = "MOVE" }
 
 [[tables.rows]]
@@ -689,12 +689,11 @@ of = 2000
 section = "link-clumped"
 order = 2
 kind = "measure"
-label = "Counts arriving from 12,871 moves written back to back"
+label = "Counts, back to back"
 key = "Write"
 unit = "counts"
 better = "higher"
 layer = "evdev"
-n = "3 runs (1 on stock)"
 commands = { stock = "MOVE (0x18)", medius = "MOVE" }
 
 [[tables.rows]]
@@ -707,7 +706,7 @@ of = 12871
 section = "link-clumped"
 order = 3
 kind = "outcome"
-label = "Parser after clumped and back-to-back writes"
+label = "Parser afterwards"
 key = "Write"
 commands = { stock = "MOVE (0x18)", medius = "MOVE" }
 outcomes = ["In step", "One command behind until a power cycle"]

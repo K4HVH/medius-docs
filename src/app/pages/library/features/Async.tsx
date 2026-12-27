@@ -73,7 +73,9 @@ const Async: Component = () => {
         </div>
 
         <div class="api-response-label">EXAMPLE</div>
-        <pre><code class="language-rust">{`// find, open and handshake (blocks)
+        <pre><code class="language-rust">{`use medius::{AsyncDevice, Device};
+
+// find, open and handshake (blocks)
 let device = AsyncDevice::find()?;
 
 // or by path:
@@ -84,7 +86,8 @@ let device = Device::find()?.into_async();`}</code></pre>
 
         <div class="callout callout--info">
           <p>
-            Everything else on <A href="/library/connection"><code>Device</code></A> is mirrored on{' '}
+            <A href="/library/guides/calls#why-async">Async queries</A> lists the methods that are
+            futures. The rest of <A href="/library/connection"><code>Device</code></A> is mirrored on{' '}
             <code>AsyncDevice</code> and stays synchronous, including{' '}
             <A href="/library/diagnostics#counters"><code>counters</code></A>,{' '}
             <A href="/library/diagnostics#logs"><code>logs</code></A>,{' '}
@@ -136,7 +139,9 @@ let device = Device::find()?.into_async();`}</code></pre>
         </p>
 
         <div class="api-response-label">EXAMPLE</div>
-        <pre><code class="language-rust">{`async fn run(device: &AsyncDevice) -> medius::Result<()> {
+        <pre><code class="language-rust">{`use medius::AsyncDevice;
+
+async fn run(device: &AsyncDevice) -> medius::Result<()> {
     let v = device.query_version().await?;
     let h = device.query_health().await?;
     println!("{v}, link_up={}", h.link_up);

@@ -16,8 +16,7 @@ const Usage: Component = () => {
 
       <DocSection id="calls" title="Fire-and-forget vs blocking" caption="Call-kind badges">
         <p>
-          Both kinds return a <A href="/bindings/c/types#errors"><code>MediusStatus</code></A>; the{' '}
-          <A href="/bindings/c/api">API index</A> badges each call.
+          Both kinds return a <A href="/bindings/c/types#errors"><code>MediusStatus</code></A>.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -27,8 +26,8 @@ const Usage: Component = () => {
             <tbody>
               <tr>
                 <td><span class="api-badge api-badge--executed">Fire-and-forget</span></td>
-                <td>Returns once the <A href="/native/frame">frame</A> is queued, without awaiting a reply. Move, inject, lock, <A href="/library/led">LED</A>, <A href="/library/options">options</A>, <A href="/library/clip">clip playback</A>. See <A href="/native/injection#fire-and-forget">fire-and-forget</A>.</td>
-                <td><code>MEDIUS_STATUS_ERR_IO</code> / <code>MEDIUS_STATUS_ERR_DISCONNECTED</code> if the link is down.</td>
+                <td>Returns once the <A href="/native/frame">frame</A> is queued, without awaiting a reply. Move, inject, output, lock, transform, <A href="/library/led">LED</A>, <A href="/library/options">options</A>, <A href="/library/clip">clip playback</A>. See <A href="/native/injection#fire-and-forget">fire-and-forget</A>.</td>
+                <td><code>MEDIUS_STATUS_ERR_IO</code> if the link is down.</td>
               </tr>
               <tr>
                 <td><span class="api-badge api-badge--responded">Blocks</span></td>
@@ -91,12 +90,11 @@ if (medius_device_find(&dev) != MEDIUS_STATUS_OK) {
         </div>
         <div class="callout callout--info">
           <p>
-            A device call returns{' '}
-            <code>MEDIUS_STATUS_ERR_DISCONNECTED</code> once the link drops. A stream's blocking{' '}
-            <code>recv</code> returns it when the stream closes (after a reset, link loss or{' '}
-            <code>medius_*_stream_close</code>). Recover
-            with <A href="/bindings/c/api#led-admin-options"><code>medius_device_reconnect</code></A> or by re-opening (see{' '}
-            <A href="/library/lifecycle">Lifecycle</A>).
+            A device call returns <code>MEDIUS_STATUS_ERR_IO</code> while the link is down. The library
+            reconnects by itself, and an open stream carries on (see{' '}
+            <A href="/library/lifecycle#reconnect">Lifecycle</A>). A stream's blocking <code>recv</code>{' '}
+            returns <code>MEDIUS_STATUS_ERR_DISCONNECTED</code> once a reset or{' '}
+            <code>medius_*_stream_close</code> ends the stream.
           </p>
         </div>
       </DocSection>
@@ -124,7 +122,7 @@ if (medius_device_find(&dev) != MEDIUS_STATUS_OK) {
             <tbody>
               <tr>
                 <td><A href="/library/connection"><code>MediusDevice</code></A></td>
-                <td><code>medius_device_open</code> · <code>_find</code> · <code>_with_mock</code></td>
+                <td><code>medius_device_open</code>, <code>_find</code>, <code>_with_mock</code></td>
                 <td><code>medius_device_clone</code></td>
                 <td><code>medius_device_free</code></td>
               </tr>
@@ -186,7 +184,13 @@ MediusDevice *worker = medius_device_clone(dev);  /* same link, ref-counted */
 /* ... use either handle from either thread ... */
 
 medius_device_free(worker);   /* drop one owner */
+medius_device_reset(dev);     /* release what this program set */
 medius_device_free(dev);      /* last owner -> joins the background threads */`}</code></pre>
+        <p>
+          Freeing sends the box nothing, so what a program set stays in force for up to 1000 ms. Call{' '}
+          <A href="/bindings/c/api#led-admin-options"><code>medius_device_reset</code></A> first to
+          release it at once.
+        </p>
         <p>
           A clip builder, clip frame or timeline takes calls from one thread at a time. Every other
           handle takes calls from several threads at once. Free a handle only when no other thread
@@ -208,12 +212,14 @@ medius_device_free(dev);      /* last owner -> joins the background threads */`}
         </div>
       </DocSection>
 
-      <DocSection id="builders" title="Building targets" caption="Usage, Motion, LockTarget, CatchFilter for the generic verbs">
+      <DocSection id="builders" title="Building targets" caption="Usage, Motion, OutputTarget, LockTarget, CatchFilter for the generic verbs">
         <p>
           Rust's generic <A href="/library/inject"><code>inject</code></A> /{' '}
-          <A href="/library/move"><code>move_axis</code></A> / <A href="/library/lock"><code>lock</code></A>{' '}
-          targets are structs in C (<A href="/bindings/c/types#input"><code>MediusUsage</code></A>,{' '}
+          <A href="/library/move"><code>move_axis</code></A> / <A href="/library/output"><code>output</code></A> /{' '}
+          <A href="/library/lock"><code>lock</code></A> targets are structs in C (
+          <A href="/bindings/c/types#input"><code>MediusUsage</code></A>,{' '}
           <A href="/bindings/c/types#motion"><code>MediusMotion</code></A>,{' '}
+          <A href="/bindings/c/types#output-target"><code>MediusOutputTarget</code></A>,{' '}
           <A href="/bindings/c/types#lock-target"><code>MediusLockTarget</code></A>, plus{' '}
           <A href="/bindings/c/types#catch-filter"><code>MediusCatchFilter</code></A>), each with
           helper constructors.
@@ -221,9 +227,13 @@ medius_device_free(dev);      /* last owner -> joins the background threads */`}
         <p>
           A <code>MediusUsage</code> holds a{' '}
           <A href="/native/commands/usage#buttons">button id</A>,{' '}
-          <A href="/native/commands/usage#keycodes">keycode</A>, or{' '}
-          <A href="/native/commands/usage#consumer">Consumer usage</A>; one value serves inject, lock
-          and catch.
+          <A href="/native/commands/usage#keycodes">keycode</A>,{' '}
+          <A href="/native/commands/usage#consumer">Consumer usage</A>,{' '}
+          <A href="/native/commands/usage#pad-buttons">controller button id</A>,{' '}
+          <A href="/native/commands/usage#pad-touch">finger</A>, or{' '}
+          <A href="/native/commands/usage#key-lights">keyboard light</A>; one value serves inject, lock
+          and catch. <A href="/bindings/c/api#inject"><code>medius_device_output</code></A> sets a light instead
+          of inject.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -231,15 +241,19 @@ medius_device_free(dev);      /* last owner -> joins the background threads */`}
               <tr><th>Builder</th><th>Returns</th><th>For</th></tr>
             </thead>
             <tbody>
-              <tr><td><code>medius_usage_button(MediusButton)</code></td><td><code>MediusUsage</code></td><td rowspan="3"><A href="/library/inject">inject</A> / <A href="/native/injection">injection model</A></td></tr>
+              <tr><td><code>medius_usage_button(uint8_t)</code></td><td><code>MediusUsage</code></td><td rowspan="4"><A href="/library/inject">inject</A> / <A href="/native/injection">injection model</A></td></tr>
               <tr><td><code>medius_usage_key(MediusKey)</code></td><td><code>MediusUsage</code></td></tr>
               <tr><td><code>medius_usage_media(MediusMediaKey)</code></td><td><code>MediusUsage</code></td></tr>
-              <tr><td><code>medius_motion_cursor(dx, dy)</code></td><td><code>MediusMotion</code></td><td rowspan="2"><A href="/library/move">move</A> / <A href="/native/commands/move#move">MOVE</A></td></tr>
-              <tr><td><code>medius_motion_wheel(delta)</code></td><td><code>MediusMotion</code></td></tr>
-              <tr><td><code>medius_lock_target_axis(MediusLockTargetKind)</code></td><td><code>MediusLockTarget</code></td><td rowspan="2"><A href="/library/lock">lock</A> / <A href="/native/commands/lock">LOCK</A></td></tr>
+              <tr><td><code>medius_usage_pad_button(uint8_t)</code>, <code>_pad_touch</code></td><td><code>MediusUsage</code></td></tr>
+              <tr><td><code>medius_motion_cursor(dx, dy)</code></td><td><code>MediusMotion</code></td><td rowspan="3"><A href="/library/move">move</A> / <A href="/native/commands/move#move">MOVE</A></td></tr>
+              <tr><td><code>medius_motion_wheel(delta)</code>, <code>_pan</code></td><td><code>MediusMotion</code></td></tr>
+              <tr><td><code>medius_motion_stick(stick, x, y)</code>, <code>_trigger</code>, <code>_gyro</code>, <code>_accel</code>, <code>_finger</code></td><td><code>MediusMotion</code></td></tr>
+              <tr><td><code>medius_output_target_pad_motor(uint8_t)</code>, <code>_pad_trigger</code>, <code>_pad_light</code>, <code>_key_light</code></td><td><code>MediusOutputTarget</code></td><td><A href="/library/output">output</A> / <A href="/native/commands/output">OUTPUT</A></td></tr>
+              <tr><td><code>medius_lock_target_axis(uint8_t)</code></td><td><code>MediusLockTarget</code></td><td rowspan="3"><A href="/library/lock">lock</A> / <A href="/native/commands/lock">LOCK</A></td></tr>
               <tr><td><code>medius_lock_target_usage(MediusUsage)</code></td><td><code>MediusLockTarget</code></td></tr>
+              <tr><td><code>medius_lock_target_pad_axis(uint8_t)</code> and the other <A href="/bindings/c/api#builders"><code>_pad_*</code></A> targets</td><td><code>MediusLockTarget</code></td></tr>
               <tr><td><code>medius_catch_filter_watch(MediusUsage)</code></td><td><code>MediusCatchFilter</code></td><td rowspan="3"><A href="/library/catch">catch</A> / <A href="/bindings/c/api#catch-filters">all helpers</A></td></tr>
-              <tr><td><code>medius_catch_filter_watch_axis(MediusAxis)</code></td><td><code>MediusCatchFilter</code></td></tr>
+              <tr><td><code>medius_catch_filter_watch_axis(uint8_t)</code></td><td><code>MediusCatchFilter</code></td></tr>
               <tr><td><code>medius_catch_filter_traffic(MediusCatchClass, uint16_t)</code></td><td><code>MediusCatchFilter</code></td></tr>
             </tbody>
           </table>
@@ -247,21 +261,25 @@ medius_device_free(dev);      /* last owner -> joins the background threads */`}
         <pre><code class="language-c">{`/* inject: build a usage, then apply an Action */
 MediusUsage lmb = medius_usage_button(MEDIUS_BUTTON_LEFT);
 medius_device_inject(dev, lmb, MEDIUS_ACTION_PRESS);
-medius_device_press(dev, medius_usage_key(MEDIUS_KEY_W));   /* keys and media inject the same way */
+medius_device_press(dev, medius_usage_key(MEDIUS_KEY_W));   /* keys, media and controller buttons inject the same way */
 
 /* move: build a motion arm */
 MediusMotion m = medius_motion_cursor(100, -50);
 medius_device_move_axis(dev, m, MEDIUS_MOVE_TIMING_RIDE, MEDIUS_PENDING_MOTION_KEEP);
 
-/* lock: an axis, or any usage */
+/* lock: an axis or a usage */
 MediusLockTarget x = medius_lock_target_axis(MEDIUS_LOCK_TARGET_KIND_X);
 medius_device_lock(dev, x, MEDIUS_DIRECTION_BOTH);
 
 MediusLockTarget side = medius_lock_target_usage(medius_usage_button(MEDIUS_BUTTON_SIDE1));
-medius_device_lock(dev, side, MEDIUS_DIRECTION_BOTH);`}</code></pre>
+medius_device_lock(dev, side, MEDIUS_DIRECTION_BOTH);
+
+/* a stick: weigh the native value, and add to it */
+medius_device_scale(dev, medius_lock_target_pad_axis(MEDIUS_PAD_AXIS_RIGHT_X), MEDIUS_DIRECTION_AGAINST, 40);
+medius_device_move_stick(dev, MEDIUS_PAD_STICK_RIGHT, 4200, 0);`}</code></pre>
         <div class="callout callout--info">
           <p>
-            Buttons, keys and media lock the same way:{' '}
+            Every usage locks the same way:{' '}
             <code>medius_lock_target_usage(medius_usage_key(...))</code> locks a key,{' '}
             <code>medius_lock_target_axis(...)</code> an axis or the wheel. Fields:{' '}
             <A href="/bindings/c/types#lock-target">Types &amp; errors</A>.
@@ -279,7 +297,7 @@ MediusCatchFilter keys = medius_catch_filter_watch_class(MEDIUS_CLASS_KEY);
 /* one vendor endpoint's IN packets, first 16 bytes each */
 MediusCatchFilter ep = medius_catch_filter_with_capture(
     medius_catch_filter_inbound(
-        medius_catch_filter_traffic(MEDIUS_CATCH_CLASS_VENDOR_INTERRUPT, 0x83)),
+        medius_catch_filter_traffic(MEDIUS_CATCH_CLASS_VENDOR_INTERRUPT, 3)),
     16);
 
 MediusCatchFilter filters[2] = { keys, ep };

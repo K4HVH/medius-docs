@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRoot, createSignal } from 'solid-js';
 import { type Boxes, type BoxesDeps, NEW_BOX, RETRY_MS, createBoxes } from '../../src/app/pages/dashboard/boxes';
+import { SHOW_MS } from '../../src/app/pages/dashboard/session';
 import { createBoxStore } from '../../src/app/pages/dashboard/store';
 import { ChromePort, Dev, L, Locks, Serial } from './chrome-port';
 
@@ -29,8 +30,11 @@ const busy = { kind: 'busy', ids: '1a86:55d3' };
 beforeEach(() => {
   vi.useFakeTimers();
   Object.assign(L, { ms: 3, lateClose: 0, lock: -1 });
+  // The real one takes real time, which these tests' clock doesn't wait for.
+  vi.spyOn(crypto.subtle, 'digest').mockResolvedValue(new ArrayBuffer(32));
 });
 afterEach(() => {
+  vi.restoreAllMocks();
   while (roots.length) roots.pop()!();
   vi.useRealTimers();
 });
@@ -61,7 +65,7 @@ describe('box list, with ports that take time', () => {
     const b = mount(serial, store(a));
     await run(500);
     p.push(8, 0, [1, 0, 0, 0, 0, 0x68, 0x69]);
-    await run(10);
+    await run(SHOW_MS);
     expect(session(b, a).deviceLog()).toHaveLength(1);
     serial.unplug(p);
     await run(3000);

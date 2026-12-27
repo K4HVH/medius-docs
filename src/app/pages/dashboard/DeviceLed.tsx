@@ -50,7 +50,7 @@ const DeviceLed = () => {
               options={[
                 { value: 'both', label: 'Both' },
                 { value: 'device', label: 'Main chip' },
-                { value: 'host', label: 'Mouse-side chip' },
+                { value: 'host', label: 'USB3 chip' },
               ]}
             />
           </div>

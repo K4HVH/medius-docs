@@ -43,7 +43,11 @@ device.reset()?;                // back to passthrough`}</code></pre>
               </tr>
               <tr>
                 <td>Box overrides</td>
-                <td>All released. An <A href="/library/inject">override</A> holds one usage down or up.</td>
+                <td>All released: every held <A href="/library/inject">usage</A>, <A href="/library/move#move-stick">controller value</A> and <A href="/library/output">output</A>.</td>
+              </tr>
+              <tr>
+                <td>Session state</td>
+                <td>Cleared: <A href="/library/lock">locks</A>, <A href="/library/transform">transforms</A>, <A href="/library/advanced/rewrite">rewrite rules</A>, the <A href="/library/clip">clip</A>, <A href="/library/catch">catch streams</A> and <A href="/library/led">LED</A> overrides.</td>
               </tr>
               <tr>
                 <td>Library held-state</td>
@@ -150,10 +154,10 @@ device.reboot(RebootTarget::DeviceRun)?;   // restart the device chip`}</code></
       <DocSection id="async" title="On AsyncDevice" caption="Still fire-and-forget, no await">
         <p>
           <A href="/library/features/async"><code>AsyncDevice</code></A> re-exposes{' '}
-          <code>reset</code> and <code>reboot</code> unchanged: no reply, so no <code>.await</code> and
+          <code>reset</code>, <code>factory_reset</code> and <code>reboot</code> unchanged: no reply, so no <code>.await</code> and
           no{' '}
           <a href="https://docs.rs/futures/latest/futures/executor/fn.block_on.html" target="_blank" rel="noreferrer"><code>block_on</code></a>.
-          Only queries are async.
+          Only calls that wait for a reply are async.
         </p>
         <div class="api-response-label">EXAMPLE</div>
         <pre><code class="language-rust">{`use medius::{AsyncDevice, RebootTarget};

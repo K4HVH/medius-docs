@@ -29,14 +29,18 @@ let v = device.query_version()?; // blocks: waits for the box to reply
 let c = device.counters();       // no round-trip: local snapshot, nothing on the wire`}</code></pre>
       </PageHeader>
 
-      <DocSection id="why-async" title="Async queries" caption="Queries await a reply, everything else fires and forgets">
+      <DocSection id="why-async" title="Async queries" caption="Methods that await a reply">
         <p>
           With the <A href="/library/features/async"><code>async</code></A> feature, the{' '}
           <A href="/native/commands/requests#requests"><code>QUERY</code></A> methods are{' '}
           <code>async fn</code>s that await their{' '}
           <A href="/native/commands/requests#resp"><code>RESP</code></A> (listed on{' '}
-          <A href="/library/requests#async">Requests</A>). Every other method is{' '}
-          <A href="/native/injection#fire-and-forget">fire-and-forget</A> and stays synchronous.
+          <A href="/library/requests#async">Requests</A>). So are{' '}
+          <A href="/library/advanced/transfer#async"><code>transfer</code></A>,{' '}
+          <A href="/library/advanced/rewrite#async"><code>set_rewrite</code></A>,{' '}
+          <A href="/library/advanced/patch#async"><code>apply_patch</code></A>,{' '}
+          <A href="/library/advanced/raw#async"><code>raw</code></A> and the{' '}
+          <A href="/library/update#async">update</A> calls. Every other method stays synchronous.
         </p>
       </DocSection>
 
@@ -47,6 +51,7 @@ let c = device.counters();       // no round-trip: local snapshot, nothing on th
         </p>
         <div class="api-response-label">EXAMPLE</div>
         <pre><code class="language-rust">{`use futures::executor::block_on;
+use medius::Device;
 
 let device = Device::find()?.into_async();
 let v = block_on(device.query_version())?;

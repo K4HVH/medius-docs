@@ -17,7 +17,7 @@ device = "sim:sparse-mouse"
 section = "recovery-pc-sleep"
 order = 1
 kind = "outcome"
-label = "Real device while the PC sleeps"
+label = "Real device during sleep"
 key = "Device"
 outcomes = ["Suspended", "Kept awake"]
 
@@ -30,7 +30,7 @@ ptr = "/outcomes/recovery-sleep-device"
 section = "recovery-pc-sleep"
 order = 2
 kind = "outcome"
-label = "PC while asleep"
+label = "PC during sleep"
 key = "Case"
 outcomes = ["Asleep", "Woken"]
 
@@ -43,7 +43,7 @@ ptr = "/outcomes/recovery-sleep-idle"
 section = "recovery-pc-sleep"
 order = 3
 kind = "outcome"
-label = "Waking the sleeping PC"
+label = "Waking the PC"
 key = "Wakeup"
 outcomes = ["Wakes the PC", "PC stays asleep"]
 

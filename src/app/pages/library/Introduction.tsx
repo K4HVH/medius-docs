@@ -10,8 +10,8 @@ const Introduction: Component = () => {
       <PageHeader>
         <p>
           The <a href="https://crates.io/crates/medius" target="_blank" rel="noreferrer"><code>medius</code></a> crate
-          is the official Rust client. Over a USB-serial link, it injects input alongside a real mouse, keyboard, or
-          combo.
+          is the official Rust client. Over a USB-serial link, it injects input alongside a real mouse, keyboard, combo,
+          or controller.
         </p>
         <div class="table-scroll">
           <table class="api-params">
@@ -24,7 +24,7 @@ const Introduction: Component = () => {
             <tbody>
               <tr>
                 <td>Crate version</td>
-                <td><code>3.5.1</code></td>
+                <td><code>3.6.0</code></td>
               </tr>
               <tr>
                 <td><a href="https://doc.rust-lang.org/edition-guide/rust-2024/index.html" target="_blank" rel="noreferrer">Edition</a></td>
@@ -32,10 +32,10 @@ const Introduction: Component = () => {
               </tr>
               <tr>
                 <td><a href="https://doc.rust-lang.org/cargo/reference/rust-version.html" target="_blank" rel="noreferrer">MSRV</a> (minimum supported Rust version)</td>
-                <td><code>1.85</code></td>
+                <td><code>1.88</code></td>
               </tr>
               <tr>
-                <td>License</td>
+                <td>Licence</td>
                 <td><a href="https://opensource.org/license/mit" target="_blank" rel="noreferrer"><code>MIT</code></a></td>
               </tr>
               <tr>
@@ -93,10 +93,11 @@ const Introduction: Component = () => {
 
       <DocSection id="api" title="API">
         <IndexRow href="/library/inject" title="Inject" tag="press, release, force_release" />
-        <IndexRow href="/library/move" title="Move" tag="move_axis, move_rel, wheel, riding override" />
+        <IndexRow href="/library/move" title="Move" tag="move_axis, move_rel, wheel, move_stick" />
+        <IndexRow href="/library/output" title="Output" tag="Motors, trigger effects, lights" />
         <IndexRow href="/library/lock" title="Lock" tag="scale, lock, unlock, scale_all" />
         <IndexRow href="/library/catch" title="Catch" tag="Stream input and raw traffic" />
-        <IndexRow href="/library/transform" title="Transform" tag="transform, untransform, query_transforms" />
+        <IndexRow href="/library/transform" title="Transform" tag="transform, transform_copy, untransform" />
         <IndexRow href="/library/clip" title="Clip" tag="Preload input, box-clocked playback" />
         <IndexRow href="/library/requests" title="Requests" tag="version, health, device info" />
         <IndexRow href="/library/led" title="LED" tag="Status LED" />

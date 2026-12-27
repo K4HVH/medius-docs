@@ -6,6 +6,9 @@ import {
   CatchClass,
   ClockDomain,
   Direction,
+  INJ_BTN,
+  INJ_KEY,
+  INJ_MEDIA,
 } from '../../src/dashboard/protocol';
 
 const settle = () => new Promise((r) => setTimeout(r, 20));
@@ -21,6 +24,8 @@ const mock = vi.hoisted(() => ({
   // Refuses every entry after this many.
   refuseAfter: -1,
   uncatches: 0,
+  setCatchOn: (_on: boolean) => {},
+  clearAll: () => {},
 }));
 
 vi.mock('../../src/app/pages/dashboard/context', async () => {
@@ -28,6 +33,10 @@ vi.mock('../../src/app/pages/dashboard/context', async () => {
   const [events, setEvents] = createSignal<{ list: unknown[]; added: number }>({ list: [], added: 0 });
   mock.push = (evs) => setEvents((e) => ({ list: [...e.list, ...evs].slice(-200), added: e.added + evs.length }));
   mock.clear = () => setEvents((e) => ({ list: [], added: e.added }));
+  const [catchOn, setCatchOn] = createSignal(true);
+  mock.setCatchOn = setCatchOn;
+  const [clears, setClears] = createSignal(0);
+  mock.clearAll = () => setClears((n) => n + 1);
   const state = () => ({
     tableFull: false,
     dropped: 0,
@@ -48,9 +57,10 @@ vi.mock('../../src/app/pages/dashboard/context', async () => {
   return {
     useDashboard: () => ({
       status: () => 'connected',
-      health: () => ({ catchOn: true }),
+      health: () => ({ catchOn: catchOn() }),
+      clears,
       link: () => link,
-      poll: () => state,
+      poll: (key: string) => (key === 'catch' ? state : () => null),
       refreshPoll: () => {},
       inputEvents: () => events().list,
       inputEventsAdded: () => events().added,
@@ -67,6 +77,7 @@ afterEach(() => {
   mock.unknown = false;
   mock.refuseAfter = -1;
   mock.uncatches = 0;
+  mock.setCatchOn(true);
   mock.caught = [];
   mock.clear();
 });
@@ -135,6 +146,27 @@ describe('DeviceEventCatch log', () => {
     expect(writeText).toHaveBeenCalledTimes(1);
     expect((writeText.mock.calls[0] as unknown as [string])[0]).toContain('clip-transfer in 0x0 OK [a1 01 00 03 00 00 03 00] [aa]');
     await waitFor(() => expect(button(container, 'Copied')).toBeTruthy());
+  });
+});
+
+describe('DeviceEventCatch held inputs', () => {
+  it('lists what is held until its release, however much motion follows', async () => {
+    const { container } = await watching('All input');
+    const usages = (cls: number, ...ids: number[]) => ({
+      kind: 'usages',
+      snapshot: { tsUs: 1000, clk: ClockDomain.Host, cls, dir: Direction.Positive, usages: ids.map((id) => ({ cls, id })) },
+    });
+    const move = { kind: 'motion', motion: { tsUs: 2000, clk: ClockDomain.Host, dx: 1, dy: 0, dz: 0, dpan: 0 } };
+    const push = async (...evs: object[]) => {
+      mock.push(evs.map((ev) => ({ seq: seq++, ev })));
+      await settle();
+    };
+    const held = () => [...container.querySelectorAll('#catch-held .chip__label')].map((e) => e.textContent);
+    await push(usages(INJ_BTN, 0), usages(INJ_KEY, 0x04), usages(INJ_MEDIA, 0xe9));
+    await push(...Array.from({ length: 200 }, () => move));
+    expect(held()).toEqual(['Left', 'A', 'Volume Up']);
+    await push(usages(INJ_BTN));
+    expect(held()).toEqual(['A', 'Volume Up']);
   });
 });
 
@@ -260,7 +292,7 @@ describe('DeviceEventCatch clip transfers', () => {
     );
     expect(option).toBeTruthy();
     fireEvent.click(option!);
-    await findByText('The id is endpoint number (0 is EP0).');
+    await findByText('The id is the endpoint number (0 is EP0).');
     fireEvent.click(getByText('Add'));
     await settle();
     expect(getByText('clip-transfer any first 16B')).toBeTruthy();
@@ -331,6 +363,22 @@ describe('DeviceEventCatch whole-number fields', () => {
 });
 
 describe('DeviceEventCatch refused', () => {
+  it('goes back to Watch when the box drops the subscription, and gives a reason only when Clear everything did not', async () => {
+    const { container } = await watching();
+    mock.clearAll();
+    mock.setCatchOn(false);
+    expect(button(container, 'Watch')).toBeTruthy();
+    expect(container.textContent).not.toContain('sent nothing for 1 s');
+
+    mock.setCatchOn(true);
+    fireEvent.click(button(container, 'Watch'));
+    await settle();
+    expect(button(container, 'Stop')).toBeTruthy();
+    mock.setCatchOn(false);
+    expect(button(container, 'Watch')).toBeTruthy();
+    expect(container.textContent).toContain('sent nothing for 1 s');
+  });
+
   it('a refused subscription says so and goes back to Watch, not to a log waiting on nothing', async () => {
     mock.refuse = true;
     const { container, getByRole } = await watching();

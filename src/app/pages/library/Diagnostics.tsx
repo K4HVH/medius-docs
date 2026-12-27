@@ -30,12 +30,12 @@ const Diagnostics: Component = () => {
         <pre><code class="language-rust">{`for line in device.logs() {
     println!("[{:?}] {}", line.level, line.text);
 }
-// ends when the link drops or the stream closes`}</code></pre>
+// ends when the stream closes`}</code></pre>
 
         <div class="callout callout--info">
           <p>
-            The <A href="/native/commands/admin#log">kept lines</A> the box sends a connecting host
-            arrive during the connect, and wait in the stream until read.
+            The box sends its <A href="/native/commands/admin#log">kept lines</A> on the first command or
+            query ≥300 ms after the connect. They wait in the stream until read.
           </p>
         </div>
       </DocSection>
@@ -59,8 +59,8 @@ const Diagnostics: Component = () => {
                 <td>Yes</td>
                 <td>
                   Waits for the next line. <code>Err</code> is{' '}
-                  <A href="/library/types/errors"><code>Error::Disconnected</code></A> once the link
-                  is gone or the stream is closed.
+                  <A href="/library/types/errors"><code>Error::Disconnected</code></A> once the
+                  stream is closed. A dropped link leaves it open.
                 </td>
               </tr>
               <tr>
@@ -91,13 +91,13 @@ const Diagnostics: Component = () => {
                 <td><code>for line in stream</code></td>
                 <td><code>LogLine</code></td>
                 <td>Yes</td>
-                <td>Blocking <code>IntoIterator</code>; yields each line until the link or the stream closes.</td>
+                <td>Blocking <code>IntoIterator</code>; yields each line until the stream closes.</td>
               </tr>
               <tr>
                 <td><code>is_connected()</code></td>
                 <td><code>bool</code></td>
                 <td>No</td>
-                <td>Whether the box still delivers to this stream. A <code>None</code> from <code>try_recv</code> or <code>recv_timeout</code> can't tell you this.</td>
+                <td>Whether the stream is still open, a dropped link included. A <code>None</code> from <code>try_recv</code> or <code>recv_timeout</code> can't tell you this.</td>
               </tr>
               <tr>
                 <td><code>close()</code></td>
@@ -121,7 +121,9 @@ const Diagnostics: Component = () => {
         </p>
 
         <div class="api-response-label">EXAMPLE</div>
-        <pre><code class="language-rust">{`let stream = device.logs();
+        <pre><code class="language-rust">{`use std::time::Duration;
+
+let stream = device.logs();
 
 // once per frame: drain the queue, never blocking
 for line in stream.try_iter() {

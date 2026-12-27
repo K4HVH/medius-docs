@@ -59,7 +59,7 @@ const SMDS = [[0.07, 0.96], [0.93, 0.96], [0.04, 0.61]].map(([fx, fy]) => ({ x: 
 const CS = 0.114 * BW, CY = Y(0.386);
 const CHIPS: { key: Chip; x: number; name: string }[] = [
   { key: 'main', x: X(0.178), name: 'Main chip' },
-  { key: 'mouse', x: X(0.71), name: 'Mouse-side chip' },
+  { key: 'mouse', x: X(0.71), name: 'USB3 chip' },
 ];
 const BOOT_Y = Y(0.455);
 const BUTTONS: { port: Port; x: number; anchor: 'end' | 'start'; tx: number }[] = [
@@ -288,9 +288,9 @@ export function BoardFigure(props: Parameters<typeof Board>[0]) {
   );
 }
 
-// The box wired for use: the game PC on USB1, this computer on USB2, the mouse or keyboard on USB3.
+// The box wired for use: the game PC on USB1, this computer on USB2, the real device on USB3.
 export const WIRING: Record<Port, PortSpec> = {
   USB1: { state: 'in', label: 'Game PC', tone: 'pc' },
   USB2: { state: 'in', label: 'This computer', tone: 'pc' },
-  USB3: { state: 'in', label: 'Mouse/keyboard', tone: 'dev' },
+  USB3: { state: 'in', label: 'Your device', tone: 'dev' },
 };

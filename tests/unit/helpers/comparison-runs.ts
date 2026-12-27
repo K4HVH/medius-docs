@@ -64,9 +64,8 @@ export function runFile(box: 'stock' | 'medius' | 'native', stamp: string, tests
 
 const entry = (version: number, runs: unknown[]) => ({ version, layout: 'main', legs: ['rest'], devices: [], state: {}, integrity: {}, runs });
 
-export function input(over: Partial<{ stockData: string[]; medius: string; latencyVersion: number; runs: number }> = {}): GenerateInput {
-  const n = over.runs ?? 3;
-  const pick = <T>(xs: T[]) => xs.slice(0, n);
+export function input(over: Partial<{ stockData: string; medius: string; latencyVersion: number; runs: number }> = {}): GenerateInput {
+  const repeat = <T>(x: T) => Array.from({ length: over.runs ?? 1 }, () => x);
   return {
     site: { firmware: { stock: 'V4.122', medius: '3.5.0' }, rig: 'A test rig' },
     layers: { wire: 'Timed on the bus' },
@@ -80,16 +79,16 @@ export function input(over: Partial<{ stockData: string[]; medius: string; laten
     tests: [LATENCY, DATA],
     runs: [
       runFile('stock', '20261103-100000', {
-        latency: entry(over.latencyVersion ?? 2, pick([latencyRun(760, 49), latencyRun(812, 50), latencyRun(790, 50)])),
-        data: entry(1, pick((over.stockData ?? ['All data arrives', 'All data arrives', 'All data arrives']).map((o) => ({ outcomes: { 'data-mouse': o } })))),
+        latency: entry(over.latencyVersion ?? 2, repeat(latencyRun(760, 49))),
+        data: entry(1, repeat({ outcomes: { 'data-mouse': over.stockData ?? 'All data arrives' } })),
       }),
       {
         ...runFile('medius', '20261103-110000', {
-          latency: entry(2, pick([latencyRun(531, 50), latencyRun(531.4, 50), latencyRun(530.6, 50)])),
-          data: entry(1, pick(['All data arrives', 'All data arrives', 'All data arrives'].map((o) => ({ outcomes: { 'data-mouse': o } })))),
+          latency: entry(2, repeat(latencyRun(531, 50))),
+          data: entry(1, repeat({ outcomes: { 'data-mouse': 'All data arrives' } })),
         }),
       },
-      runFile('native', '20261103-120000', { latency: entry(2, pick([latencyRun(500, 50), latencyRun(500, 50), latencyRun(500, 50)])) }),
+      runFile('native', '20261103-120000', { latency: entry(2, repeat(latencyRun(500, 50))) }),
     ].map((r) => (r.doc.box === 'medius' && over.medius ? { ...r, doc: { ...r.doc, firmware: { version: over.medius } } } : r)),
   };
 }

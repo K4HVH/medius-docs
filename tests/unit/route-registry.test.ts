@@ -107,6 +107,7 @@ describe('route registry', () => {
     expect(groups[2].routes.map((r) => r.path)).toEqual([
       '/native/commands/inject',
       '/native/commands/move',
+      '/native/commands/output',
       '/native/commands/lock',
       '/native/commands/catch',
       '/native/commands/transform',
@@ -150,7 +151,7 @@ describe('route registry', () => {
   it('gives the guide the titles written for a search, and the dashboard tools plain ones', () => {
     expect(documentTitle(at('/guide'))).toBe('Install Medius on a MAKCU box: start here');
     expect(documentTitle(at('/guide/help'))).toBe('Medius help: MAKCU troubleshooting and FAQ');
-    expect(documentTitle(at('/guide/compatibility'))).toBe('MAKCU compatibility: mice and keyboards · Medius');
+    expect(documentTitle(at('/guide/compatibility'))).toBe('MAKCU compatibility: mice, keyboards, controllers · Medius');
     expect(documentTitle(at('/dashboard/setup'))).toBe('Set up · Dashboard · Medius');
     expect(documentTitle(at('/dashboard/update'))).toBe('Update · Dashboard · Medius');
   });

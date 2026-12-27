@@ -3,7 +3,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { parse } from 'smol-toml';
 import type { CategoryDecl, FactTable, GenerateInput, RunFileDoc, TestDecl, ToolData } from '../src/app/data/comparison/generate';
-import { generate, stockCycles, toolTests } from '../src/app/data/comparison/generate';
+import { generate, toolTests } from '../src/app/data/comparison/generate';
 import type { Defect, FeatureRow, Pending } from '../src/app/data/comparison/types';
 
 const ROOT = join(import.meta.dirname, '..');
@@ -68,15 +68,14 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const out = arg('--out', join(ROOT, 'src/app/data/comparison/results.json'));
   const tool = join(dirname(out), 'tool.json');
   const input = readInput(runsDir);
-  const { results, varied, faults } = generate(input);
-  for (const v of varied) console.log(`varied across runs: ${v}`);
+  const { results, faults } = generate(input);
   if (faults.length) {
     for (const f of faults) console.error(f);
     console.error(`${faults.length} faults; ${out} and ${tool} not written`);
     process.exit(1);
   }
   writeFileSync(out, `${JSON.stringify(results, null, 2)}\n`);
-  const data: ToolData = { tests: toolTests(input.tests, results), runs: input.runs.map(({ path, doc }) => ({ box: doc.box, file: path })), stockCycles: stockCycles(input) };
+  const data: ToolData = { tests: toolTests(input.tests, results), runs: input.runs.map(({ path, doc }) => ({ box: doc.box, file: path })) };
   writeFileSync(tool, `${JSON.stringify(data, null, 2)}\n`);
   console.log(`${out}: ${results.categories.reduce((n, c) => n + c.sections.reduce((m, s) => m + s.tables.reduce((k, t) => k + t.rows.length, 0), 0), 0)} rows`);
 }

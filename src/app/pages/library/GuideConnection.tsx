@@ -11,7 +11,7 @@ const GuideConnection: Component = () => {
           <A href="/library/connection#open"><code>find</code></A> opens the first match. With several
           boxes, <code>find_medius</code> lists every match as a{' '}
           <A href="/library/types/structs#port-info"><code>PortInfo</code></A> (<code>path</code>,{' '}
-          <code>vid</code>, <code>pid</code>) without opening any. Then{' '}
+          <code>vid</code>, <code>pid</code>, <code>serial</code>) without opening any. Then{' '}
           <A href="/library/connection#open"><code>open</code></A> the chosen one.
         </p>
         <div class="api-response-label">EXAMPLE</div>
@@ -60,7 +60,7 @@ let h = h?;
 println!("{v}, link_up={}", h.link_up);`}</code></pre>
         <div class="callout callout--info">
           <p>
-            Only the queries need <code>.await</code>. Mutators stay synchronous on either handle.
+            Only calls that wait for a reply need <code>.await</code>. The rest stay synchronous on either handle.
           </p>
         </div>
       </DocSection>
@@ -68,8 +68,8 @@ println!("{v}, link_up={}", h.link_up);`}</code></pre>
       <DocSection id="keepalive" title="Keepalive and holds" caption="Holds past the silence window">
         <p>
           If no frame arrives for the{' '}
-          <A href="/native/injection#safety">silence window</A>, the box clears every injected input
-          and pending move.
+          <A href="/native/injection#safety">silence window</A>, the box clears every injected input,
+          pending move and output.
         </p>
         <p>
           A <code>Device</code> keeps overrides past the window. While anything is held, its
@@ -91,7 +91,9 @@ println!("{v}, link_up={}", h.link_up);`}</code></pre>
           </table>
         </div>
         <div class="api-response-label">EXAMPLE</div>
-        <pre><code class="language-rust">{`device.press(Button::LEFT)?;
+        <pre><code class="language-rust">{`use medius::Button;
+
+device.press(Button::LEFT)?;
 
 // The keepalive thread sends QUERY(STATS), so the hold outlasts
 // the 1000 ms silence window.
@@ -99,9 +101,11 @@ std::thread::sleep(std::time::Duration::from_secs(5));
 
 device.reset()?;`}</code></pre>
         <p>
-          An <em>override</em> is an input the box holds down or up, set by{' '}
-          <A href="/library/inject#inject"><code>press</code></A> or{' '}
-          <A href="/library/inject#inject"><code>force_release</code></A>. The library keeps a copy.
+          An <em>override</em> is a control the box holds, set by{' '}
+          <A href="/library/inject#inject"><code>press</code></A>,{' '}
+          <A href="/library/inject#inject"><code>force_release</code></A>, a{' '}
+          <A href="/library/move#move-stick">controller move</A> or{' '}
+          <A href="/library/output"><code>output</code></A>. The library keeps a copy.
           After a dropped link, <A href="/library/lifecycle#reapply"><code>reapply</code></A> and{' '}
           <A href="/library/lifecycle#reconnect"><code>reconnect</code></A> restore it. After a
           device-chip restart or a <A href="/library/lifecycle#restart">released session</A>, the

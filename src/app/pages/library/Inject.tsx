@@ -9,8 +9,8 @@ const Inject: Component = () => {
       <PageHeader>
         <p>
           <A href="/library/inject#inject"><code>inject</code></A> drives every momentary input and
-          takes any <A href="/library/types/structs#usage"><code>Usage</code></A> (button, key, or
-          media).{' '}
+          takes any <A href="/library/types/structs#usage"><code>Usage</code></A> (button, key, media,
+          controller button, or finger).{' '}
           <A href="/library/inject#press"><code>press</code></A>,{' '}
           <A href="/library/inject#press"><code>release</code></A>, and{' '}
           <A href="/library/inject#press"><code>force_release</code></A> wrap it. Each call queues one <A href="/native/injection#fire-and-forget">fire-and-forget</A>{' '}
@@ -21,50 +21,63 @@ const Inject: Component = () => {
       <DocSection id="inject" title="inject" caption="Press or release any usage">
         <pre class="api-signature">fn inject(&self, usage: impl Into&lt;Usage&gt;, action: Action) -&gt; Result&lt;()&gt;</pre>
         <p><span class="api-badge api-badge--executed">Fire-and-forget</span></p>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead>
+              <tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>usage</code></td><td><code>impl Into&lt;<A href="/library/types/structs#usage">Usage</A>&gt;</code></td><td>A <A href="/library/types/structs#button"><code>Button</code></A>, <A href="/library/types/structs#key"><code>Key</code></A>, <A href="/library/types/structs#media-key"><code>MediaKey</code></A>, <A href="/library/types/enums#pad-button"><code>PadButton</code></A> or <A href="/library/types/enums#pad-touch"><code>PadTouch</code></A>. One the clone can't report is a no-op.</td></tr>
+              <tr><td><code>action</code></td><td><A href="/library/types/enums#action"><code>Action</code></A></td><td>Press, soft-release, or force-release.</td></tr>
+            </tbody>
+          </table>
+        </div>
         <p>
-          <code>usage</code> is any <A href="/library/types/structs#usage"><code>Usage</code></A>;{' '}
-          <A href="/library/types/structs#button"><code>Button</code></A>,{' '}
-          <A href="/library/types/structs#key"><code>Key</code></A>, and{' '}
-          <A href="/library/types/structs#media-key"><code>MediaKey</code></A> all convert into one.{' '}
-          <code>action</code> is the <A href="/library/types/enums#action"><code>Action</code></A>{' '}
-          tri-state: press, soft-release, or force-release.
-        </p>
-        <p>
-          A usage the cloned device can't report is a no-op. A click or chord is a press then a
-          client-timed release.{' '}
+          A click or chord is a press then a client-timed release.{' '}
           <A href="/library/admin#reset"><code>reset</code></A> releases every override.
         </p>
         <div class="api-response-label">EXAMPLE</div>
-        <pre><code class="language-rust">{`use medius::{Button, Key, MediaKey, Action};
+        <pre><code class="language-rust">{`use medius::{Button, Key, MediaKey, PadButton, Action};
 
 device.inject(Button::LEFT, Action::Press)?;        // mouse button
 device.inject(Key::LEFT_SHIFT, Action::Press)?;     // keyboard key
-device.inject(MediaKey::VOLUME_UP, Action::Press)?; // media key`}</code></pre>
+device.inject(MediaKey::VOLUME_UP, Action::Press)?; // media key
+device.inject(PadButton::South, Action::Press)?;    // controller button: A, or cross`}</code></pre>
       </DocSection>
 
       <DocSection id="press" title="Press and release" caption="press, release, force_release">
         <pre class="api-signature">fn press(&self, usage: impl Into&lt;Usage&gt;) -&gt; Result&lt;()&gt;</pre>
-        <pre class="api-signature">fn release(&self, usage: impl Into&lt;Usage&gt;) -&gt; Result&lt;()&gt;</pre>
+        <pre class="api-signature">fn release(&self, target: impl Into&lt;ReleaseTarget&gt;) -&gt; Result&lt;()&gt;</pre>
         <pre class="api-signature">fn force_release(&self, usage: impl Into&lt;Usage&gt;) -&gt; Result&lt;()&gt;</pre>
         <p><span class="api-badge api-badge--executed">Fire-and-forget</span></p>
+        <div class="api-response-label">EFFECT</div>
+        <div class="table-scroll">
+          <table class="api-params">
+            <thead><tr><th>Call</th><th>Usage after it</th></tr></thead>
+            <tbody>
+              <tr><td><code>press</code></td><td>Held down. A finger lands where <A href="/library/move#move-finger"><code>move_finger</code></A> set it, else at the touchpad's centre.</td></tr>
+              <tr><td><code>release</code></td><td>The box's press or force cleared. A hold on the real device stays down.</td></tr>
+              <tr><td><code>force_release</code></td><td>Forced up, even over a hold on the real device.</td></tr>
+            </tbody>
+          </table>
+        </div>
         <p>
-          Wrappers over <A href="/library/inject#inject"><code>inject</code></A>, generic over any{' '}
-          <A href="/library/types/structs#usage"><code>Usage</code></A>. <code>press</code> holds the
-          usage down. <code>release</code> clears the box's press or force; a hold on the real device stays down.{' '}
-          <code>force_release</code> forces the usage up, even over a hold on the real device.
+          Wrappers over <A href="/library/inject#inject"><code>inject</code></A>. <code>release</code> also
+          ends an <A href="/library/output#release">output</A>.
         </p>
         <div class="api-response-label">EXAMPLE</div>
-        <pre><code class="language-rust">{`use medius::{Button, Key};
+        <pre><code class="language-rust">{`use medius::{Button, Key, PadTouch};
 
 device.press(Button::LEFT)?;          // held down
 device.release(Button::LEFT)?;        // box press cleared; a hold on the real device stays
-device.force_release(Key::LEFT_GUI)?; // forced up over a hold on the real device`}</code></pre>
+device.force_release(Key::LEFT_GUI)?; // forced up over a hold on the real device
+device.press(PadTouch::First)?;       // a finger on the touchpad`}</code></pre>
       </DocSection>
 
       <DocSection id="async" title="On AsyncDevice" caption="Same calls, still synchronous">
         <p>
           <A href="/library/features/async"><code>AsyncDevice</code></A> queues these too, with no{' '}
-          <code>.await</code>; only queries are <code>async</code>.
+          <code>.await</code>; only calls that wait for a reply are <code>async</code>.
         </p>
         <div class="api-response-label">EXAMPLE</div>
         <pre><code class="language-rust">{`use medius::{Button, Key};

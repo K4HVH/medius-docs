@@ -8,7 +8,7 @@ const Overview: Component = () => {
     <>
       <PageHeader>
         <p>
-          A <A href="/native/hardware">Medius box</A> sits between a mouse and a PC: it relays native
+          A <A href="/native/hardware">Medius box</A> sits between a mouse, keyboard or controller and a PC: it relays native
           reports untouched, and your program <A href="/native/injection">injects input</A> over a{' '}
           <A href="/native/transport">USB-serial link</A>.
         </p>
@@ -29,7 +29,7 @@ const Overview: Component = () => {
         └──────────────┬──────────────┘
                        │   6 Mbaud USB-serial frames
         ┌──────────────▼──────────────┐
-        │       the Medius box        │   ▶ mouse + game PC
+        │       the Medius box        │   ▶ real device + game PC
         └─────────────────────────────┘`}</pre>
         <div class="callout callout--info">
           <p>
@@ -76,9 +76,11 @@ const Overview: Component = () => {
             </thead>
             <tbody>
               <tr><td><A href="/library/connection">Connect, find, clone the link</A></td><td>yes</td><td>yes</td></tr>
-              <tr><td><A href="/library/move">Move &amp; wheel</A></td><td>yes</td><td>yes</td></tr>
+              <tr><td><A href="/library/move">Move the cursor, wheel, sticks, triggers, sensors</A></td><td>yes</td><td>yes</td></tr>
               <tr><td><A href="/library/inject">Inject buttons, keys, media</A></td><td>yes</td><td>yes</td></tr>
-              <tr><td><A href="/library/lock">Lock native input</A></td><td>yes</td><td>yes</td></tr>
+              <tr><td><A href="/library/output">Set motors, trigger effects, lights</A></td><td>yes</td><td>yes</td></tr>
+              <tr><td><A href="/library/lock">Lock or weigh controls</A></td><td>yes</td><td>yes</td></tr>
+              <tr><td><A href="/library/transform">Swap, remap or copy controls</A></td><td>yes</td><td>yes</td></tr>
               <tr><td><A href="/library/catch">Catch live input (streams)</A></td><td>yes</td><td>yes</td></tr>
               <tr><td><A href="/library/clip">Buffered clip playback</A></td><td>yes</td><td>yes</td></tr>
               <tr><td><A href="/library/options">Options &amp; LED</A></td><td>yes</td><td>yes</td></tr>
