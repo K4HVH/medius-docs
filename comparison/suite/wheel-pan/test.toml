@@ -55,7 +55,7 @@ unit = "us"
 section = "inj-wheel-pan"
 order = 2
 kind = "outcome"
-label = "Horizontal scroll reaching the PC"
+label = "Horizontal scroll"
 key = "Command"
 outcomes = ["Arrives", "Lost", "Refused"]
 

@@ -21,7 +21,7 @@ device = "sim:nkro"
 section = "input-buttons-keys"
 order = 1
 kind = "outcome"
-label = "Presses reaching the PC"
+label = "Presses arriving"
 key = "Input"
 commands = { stock = "km.left, km.down, km.up", medius = "INJECT" }
 outcomes = ["All arrive", "Some lost"]

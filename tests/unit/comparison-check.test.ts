@@ -35,7 +35,7 @@ describe('checkResults', () => {
   });
 
   it('checks sections', () => {
-    names(broken((d) => delete sections(d)[0].about), 'about');
+    names(broken((d) => (sections(d)[0].about = '')), 'about');
     names(broken((d) => (sections(d)[0].tables = [])), 'tables');
     names(broken((d) => delete table(d).label), 'label');
   });

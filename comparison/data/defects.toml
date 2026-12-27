@@ -19,8 +19,8 @@ rows = ["pass-inject-count-125", "pass-inject-count-500"]
 [[defects]]
 id = "recovery-exit-held"
 box = "stock"
-rows = ["recovery-exit-left-button", "recovery-exit-button-close", "recovery-exit-button-silent", "recovery-exit-key-close", "recovery-exit-key-silent", "recovery-exit-lock-x-close", "recovery-exit-lock-x-silent", "recovery-exit-lock-left-close", "recovery-exit-lock-left-silent"]
-text = "If a program closes the port or stops sending while a button or key is held or an input locked, the press or lock stays in effect until another program releases it or the box restarts (25/25 tries)."
+rows = ["recovery-exit-button-close", "recovery-exit-button-silent", "recovery-exit-key-close", "recovery-exit-key-silent", "recovery-exit-lock-x-close", "recovery-exit-lock-x-silent", "recovery-exit-lock-left-close", "recovery-exit-lock-left-silent"]
+text = "If a program closes the port or stops sending while a button or key is held or an input locked, the press or lock stays in effect until another program releases it or the box restarts (24/24 tries)."
 
 [[defects]]
 id = "pass-stock-config-reconnect"
@@ -91,5 +91,5 @@ rows = ["devices-imperfect-clone-six-in", "devices-imperfect-clone-five-hid", "d
 [[defects]]
 id = "devices-stock-endpoint-renumbered"
 box = "stock"
-text = "Stock declares an IN endpoint numbered 0x87 as 0x82, so the PC reads different descriptors from the clone. Neither box can relay that endpoint's data."
+text = "Stock declares an IN endpoint numbered 0x87 as 0x82, so the PC reads different descriptors from the clone."
 rows = ["devices-imperfect-clone-endpoint-7"]

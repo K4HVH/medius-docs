@@ -21,7 +21,7 @@ device = "sim:clicking-mouse"
 section = "recovery-program-exit"
 order = 2
 kind = "outcome"
-label = "Held input 3 s after the program stops, 3 tries"
+label = "Held input after 3 s"
 key = "Case"
 outcomes = ["Released", "Still in effect"]
 

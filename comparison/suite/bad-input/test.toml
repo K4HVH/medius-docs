@@ -13,7 +13,7 @@ device = "still-mouse"
 section = "link-malformed"
 order = 1
 kind = "outcome"
-label = "Valid move after the malformed input"
+label = "Move after malformed input"
 key = "Malformed input"
 commands = { stock = "km.move", medius = "MOVE(NOW)" }
 outcomes = ["Arrives", "Lost"]
@@ -67,7 +67,7 @@ ptr = "/outcomes/link-bad-interleaved"
 section = "link-malformed"
 order = 2
 kind = "measure"
-label = "Counts arriving from the malformed input"
+label = "Stray counts"
 key = "Malformed input"
 unit = "counts"
 better = "lower"
@@ -99,7 +99,7 @@ ptr = "/results/7/acted"
 section = "link-malformed"
 order = 3
 kind = "outcome"
-label = "Replies to queries"
+label = "Query replies"
 key = "Check"
 outcomes = ["Correct", "One behind"]
 

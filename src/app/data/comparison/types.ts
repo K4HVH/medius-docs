@@ -90,7 +90,7 @@ export type PairRow = MeasureRow | OutcomeRow | FeatureRow;
 export interface Section {
   id: string;
   title: string;
-  about: string;
+  about?: string;
   tables: Table[];
 }
 

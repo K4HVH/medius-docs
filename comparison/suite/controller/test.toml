@@ -30,10 +30,10 @@ id = "gip-rest"
 device = "sim:gip-pad-rest"
 
 [[tables]]
-section = "pass-pads"
-order = 1
+section = "pass-relay"
+order = 4
 kind = "outcome"
-label = "Stick values on the PC"
+label = "Stick values"
 key = "Controller"
 outcomes = ["Unchanged", "Changed"]
 
@@ -56,10 +56,10 @@ label = "HID controller"
 ptr = "/outcomes/pass-pad-hid"
 
 [[tables]]
-section = "pass-pads"
-order = 2
+section = "pass-pc-device"
+order = 6
 kind = "outcome"
-label = "PC output reaching the controller"
+label = "Controller output"
 key = "Controller"
 outcomes = ["Reaches the controller", "Lost"]
 
@@ -76,10 +76,10 @@ label = "Xbox One or Series controller, start-up packets"
 ptr = "/outcomes/pass-pad-out-gip"
 
 [[tables]]
-section = "pass-pads"
-order = 3
+section = "inj-latency"
+order = 9
 kind = "measure"
-label = "Stick's first change after a command, p50"
+label = "Stick starts to move, p50"
 key = "Controller"
 unit = "ms"
 better = "lower"
@@ -108,10 +108,10 @@ ptr = "/driven/1/stick_moves/p50"
 unit = "us"
 
 [[tables]]
-section = "pass-pads"
-order = 4
+section = "inj-latency"
+order = 10
 kind = "measure"
-label = "Stick at the value set, p50"
+label = "Stick reaches its value, p50"
 key = "Controller"
 unit = "ms"
 better = "lower"
@@ -140,10 +140,10 @@ ptr = "/driven/1/stick_set/p50"
 unit = "us"
 
 [[tables]]
-section = "pass-pads"
-order = 5
+section = "input-latency"
+order = 3
 kind = "measure"
-label = "Button press reaching the PC, p50"
+label = "Controller button latency, p50"
 key = "Controller"
 unit = "ms"
 better = "lower"
@@ -168,15 +168,14 @@ unit = "us"
 [[tables.rows]]
 id = "pass-pad-press-hid"
 label = "HID controller"
-note = "Stock's clone declares 1 ms, the controller 4 ms"
 ptr = "/driven/1/press/p50"
 unit = "us"
 
 [[tables]]
-section = "pass-pads"
-order = 6
+section = "inj-totals"
+order = 7
 kind = "outcome"
-label = "Stick and button commands reaching the PC, of 200"
+label = "Controller commands, of 200"
 key = "Controller"
 commands = { stock = "km.controller_state", medius = "MOVE(NOW), INJECT" }
 outcomes = ["All arrive", "Some lost"]

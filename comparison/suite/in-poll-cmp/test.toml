@@ -37,7 +37,7 @@ device = "sim:move-in"
 section = "pass-polls"
 order = 1
 kind = "outcome"
-label = "Polls while read and while unread"
+label = "Polls, read and unread"
 key = "Endpoint"
 outcomes = ["Native polling", "Polled while unread", "Polled at another rate"]
 
@@ -81,7 +81,7 @@ ptr = "/outcomes/pass-polls-hid-8ms"
 section = "pass-polls"
 order = 2
 kind = "measure"
-label = "Polls while unread"
+label = "Polls, unread"
 key = "Endpoint"
 unit = "/s"
 better = "lower"
@@ -122,7 +122,7 @@ ptr = ["/rows/15/box", "/rows/17/box"]
 section = "pass-polls"
 order = 3
 kind = "outcome"
-label = "First packet after SET_INTERFACE moves a stream"
+label = "First packet after a switch"
 key = "Switches"
 outcomes = ["≤30 ms after native", ">30 ms after native"]
 

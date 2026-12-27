@@ -22,10 +22,10 @@ id = "hid"
 device = "sim:pad-hid"
 
 [[tables]]
-section = "pass-pad-commands"
-order = 1
+section = "input-together"
+order = 2
 kind = "measure"
-label = "Reports carrying what was commanded, by command"
+label = "Correct reports, by command"
 key = "Command"
 unit = "reports"
 better = "higher"
@@ -35,71 +35,62 @@ n = "4 controllers, 1.2 s each"
 [[tables.rows]]
 id = "pass-pad-job-stick"
 label = "Set a stick"
-note = "Stock km.controller, Medius LOCK and MOVE"
 ptr = "/by_job/stick/right"
 of_ptr = "/by_job/stick/of"
 
 [[tables.rows]]
 id = "pass-pad-job-trigger"
 label = "Set a trigger"
-note = "Stock km.controller, Medius LOCK and MOVE"
 ptr = "/by_job/trigger/right"
 of_ptr = "/by_job/trigger/of"
 
 [[tables.rows]]
 id = "pass-pad-job-press"
 label = "Press a button"
-note = "Stock km.controller, Medius INJECT"
 ptr = "/by_job/press/right"
 of_ptr = "/by_job/press/of"
 
 [[tables.rows]]
 id = "pass-pad-job-hold"
 label = "Hold a button through its native release"
-note = "Stock km.controller, Medius INJECT"
 ptr = "/by_job/hold/right"
 of_ptr = "/by_job/hold/of"
 
 [[tables.rows]]
 id = "pass-pad-job-together"
 label = "Set a stick, a trigger and a button at once"
-note = "Stock km.controller_state, Medius LOCK, MOVE and INJECT"
 ptr = "/by_job/together/right"
 of_ptr = "/by_job/together/of"
 
 [[tables.rows]]
 id = "pass-pad-job-block-stick"
 label = "Block a stick"
-note = "Stock km.controller_mask, Medius LOCK"
 ptr = "/by_job/block-stick/right"
 of_ptr = "/by_job/block-stick/of"
 
 [[tables.rows]]
 id = "pass-pad-job-block-right"
 label = "Block one direction of a stick"
-note = "Stock km.controller_mask, Medius LOCK"
 ptr = "/by_job/block-right/right"
 of_ptr = "/by_job/block-right/of"
 
 [[tables.rows]]
 id = "pass-pad-job-block-trigger"
 label = "Block a trigger"
-note = "Stock km.controller_mask, Medius LOCK"
 ptr = "/by_job/block-trigger/right"
 of_ptr = "/by_job/block-trigger/of"
 
 [[tables.rows]]
 id = "pass-pad-job-block-button"
 label = "Block a button"
-note = "Stock km.controller_mask, Medius LOCK"
 ptr = "/by_job/block-button/right"
 of_ptr = "/by_job/block-button/of"
 
 [[tables]]
-section = "pass-pad-commands"
-order = 2
+section = "input-together"
+order = 3
 kind = "measure"
-label = "Reports carrying what was commanded, by controller"
+label = "Correct reports, by controller"
 key = "Controller"
 unit = "reports"
 better = "higher"
@@ -131,10 +122,10 @@ ptr = "/by_pad/hid/right"
 of_ptr = "/by_pad/hid/of"
 
 [[tables]]
-section = "pass-pad-native"
-order = 1
+section = "pass-relay"
+order = 5
 kind = "measure"
-label = "Native reports reaching the PC whole, no commands"
+label = "Whole controller reports"
 key = "Controller"
 unit = "reports"
 better = "higher"
@@ -166,10 +157,10 @@ ptr = "/pads/hid/idle/whole"
 of_ptr = "/pads/hid/idle/native"
 
 [[tables]]
-section = "pass-pad-native"
-order = 2
+section = "pass-timing"
+order = 9
 kind = "measure"
-label = "Report gaps more than 5% off 4 ms, no commands"
+label = "Uneven controller gaps"
 key = "Controller"
 unit = "gaps"
 better = "lower"
@@ -197,10 +188,10 @@ label = "HID controller"
 ptr = "/pads/hid/idle/uneven"
 
 [[tables]]
-section = "pass-pad-native"
-order = 3
+section = "pass-inject"
+order = 6
 kind = "measure"
-label = "Native reports reaching the PC whole, a stick command every millisecond"
+label = "Whole controller reports"
 key = "Controller"
 unit = "reports"
 better = "higher"
@@ -233,10 +224,10 @@ ptr = "/pads/hid/load/whole"
 of_ptr = "/pads/hid/load/native"
 
 [[tables]]
-section = "pass-pad-native"
-order = 4
+section = "pass-inject"
+order = 7
 kind = "measure"
-label = "Report gaps more than 5% off 4 ms, a stick command every millisecond"
+label = "Uneven controller gaps"
 key = "Controller"
 unit = "gaps"
 better = "lower"

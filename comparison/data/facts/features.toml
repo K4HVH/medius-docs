@@ -1,3 +1,5 @@
+
+
 [[tables]]
 section = "feat-motion"
 order = 1
@@ -152,11 +154,12 @@ medius = "CLIP_APPEND"
 id = "feat-query-physical-buttons"
 label = "Query native buttons"
 stock = "PHYS_BUTTONS"
+medius = "CATCH(BTN)"
 
 [[tables]]
 section = "feat-keys"
 order = 1
-label = "Key commands"
+label = "Keys"
 key = "Capability"
 
 [[tables.rows]]
@@ -181,16 +184,19 @@ medius = "CLIP_APPEND"
 id = "feat-key-multi-down"
 label = "Several keys down in one command"
 stock = "km.multidown"
+medius = "CLIP_APPEND"
 
 [[tables.rows]]
 id = "feat-key-multi-up"
 label = "Several keys up in one command"
 stock = "km.multiup"
+medius = "CLIP_APPEND"
 
 [[tables.rows]]
 id = "feat-key-multi-press"
 label = "Several keys pressed in one command"
 stock = "km.multipress"
+medius = "CLIP_APPEND"
 
 [[tables.rows]]
 id = "feat-key-string"
@@ -208,6 +214,7 @@ medius = "RESET"
 id = "feat-key-query"
 label = "Query a key's state"
 stock = "km.isdown"
+medius = "CATCH(KEY)"
 
 [[tables.rows]]
 id = "feat-key-media"
@@ -218,7 +225,6 @@ medius = "INJECT"
 id = "feat-key-lights"
 label = "Set the keyboard's lights"
 medius = "OUTPUT"
-note = "Stays over what the PC sets until released"
 
 [[tables]]
 section = "feat-locks"
@@ -296,11 +302,28 @@ label = "Block a media key"
 medius = "LOCK"
 
 [[tables.rows]]
+id = "feat-pad-mask"
+label = "Block a controller button, stick or trigger"
+stock = "km.controller_mask"
+medius = "LOCK"
+
+[[tables.rows]]
+id = "feat-pad-mask-direction"
+label = "Block a stick per direction"
+stock = "km.controller_mask"
+medius = "LOCK"
+
+[[tables.rows]]
+id = "feat-pad-mask-sensors"
+label = "Block the gyro, accelerometer or touchpad"
+medius = "LOCK"
+
+[[tables.rows]]
 id = "feat-block-silence"
 label = "Clear every lock once the program goes silent"
 stock = "km.autorelease"
 medius = "LOCK"
-note = "Stock's is off after every power-up and takes 1-60,000 ms. Medius's is always on, at 1 s"
+note = "Off by default on stock, always on for Medius"
 
 [[tables.rows]]
 id = "feat-block-all-keys"
@@ -321,7 +344,7 @@ medius = "QUERY(LOCKS)"
 [[tables]]
 section = "feat-locks"
 order = 3
-label = "Motion scaling"
+label = "Scaling"
 key = "Capability"
 
 [[tables.rows]]
@@ -343,6 +366,26 @@ medius = "LOCK"
 id = "feat-scale-vector"
 label = "Scale only motion along the injected direction"
 medius = "OPTION(BEARING)"
+
+[[tables.rows]]
+id = "feat-pad-scale"
+label = "Scale a stick, trigger, gyro, accelerometer or finger position, 0-255%"
+medius = "LOCK"
+
+[[tables.rows]]
+id = "feat-pad-scale-reverse"
+label = "Reverse a stick, gyro, accelerometer or finger position"
+medius = "LOCK"
+
+[[tables.rows]]
+id = "feat-pad-scale-bearing"
+label = "Scale a stick, gyro or accelerometer with or against the injected direction"
+medius = "LOCK"
+
+[[tables.rows]]
+id = "feat-pad-scale-motors"
+label = "Block or scale the motors, haptics, trigger effects and lights"
+medius = "LOCK"
 
 [[tables]]
 section = "feat-locks"
@@ -405,7 +448,6 @@ medius = "TRANSFORM"
 id = "feat-remap-pad"
 label = "Any controller, mouse or keyboard control to any other"
 medius = "TRANSFORM"
-note = "A haptic can only be the source"
 
 [[tables.rows]]
 id = "feat-remap-swap"
@@ -420,53 +462,7 @@ medius = "QUERY(TRANSFORMS)"
 [[tables]]
 section = "feat-pads"
 order = 1
-label = "Controller queries and events"
-key = "Capability"
-
-[[tables.rows]]
-id = "feat-pad-read"
-label = "Query native state"
-stock = "km.controller_physical"
-medius = "CATCH"
-note = "Medius sends the whole state when the subscription starts"
-
-[[tables.rows]]
-id = "feat-pad-query-injected"
-label = "Query injected state"
-stock = "km.controller_state"
-
-[[tables.rows]]
-id = "feat-pad-stream"
-label = "Stream native button changes"
-stock = "km.controller_buttons"
-medius = "CATCH(PAD_BTN)"
-
-[[tables.rows]]
-id = "feat-pad-stream-axes"
-label = "Stream native stick and trigger values"
-stock = "km.controller_axes"
-medius = "CATCH(PAD_AXIS)"
-
-[[tables.rows]]
-id = "feat-pad-stream-motion"
-label = "Stream native gyro, accelerometer and touchpad values"
-medius = "CATCH"
-
-[[tables.rows]]
-id = "feat-pad-stream-motors"
-label = "Stream the motors, haptics, trigger effects and lights the game sends"
-medius = "CATCH(PAD_OUT)"
-
-[[tables.rows]]
-id = "feat-pad-kind"
-label = "Recognise the controller's kind"
-stock = "DEVICE"
-medius = "QUERY(CAPS)"
-
-[[tables]]
-section = "feat-pads"
-order = 2
-label = "Controller injection"
+label = "Injecting"
 key = "Capability"
 
 [[tables.rows]]
@@ -492,7 +488,6 @@ id = "feat-pad-drive-all"
 label = "Buttons, sticks and triggers set in one command"
 stock = "km.controller_state"
 medius = "CLIP_APPEND"
-note = "One clip entry"
 
 [[tables.rows]]
 id = "feat-pad-one-report"
@@ -511,7 +506,6 @@ id = "feat-pad-blend"
 label = "Add to the native stick"
 stock = "CONNECTION"
 medius = "MOVE"
-note = "Stock's additive mode is off by default and set in the MAKCU Toolkit"
 
 [[tables.rows]]
 id = "feat-pad-blend-trigger"
@@ -532,7 +526,6 @@ medius = "MOVE"
 id = "feat-pad-drive-motors"
 label = "Set the motors, trigger effects and lights"
 medius = "OUTPUT"
-note = "Stays over what the game sends until released"
 
 [[tables.rows]]
 id = "feat-pad-release-all"
@@ -542,51 +535,8 @@ medius = "RESET"
 
 [[tables]]
 section = "feat-pads"
-order = 3
-label = "Controller locks and scaling"
-key = "Capability"
-
-[[tables.rows]]
-id = "feat-pad-mask"
-label = "Block a button, stick or trigger"
-stock = "km.controller_mask"
-medius = "LOCK"
-
-[[tables.rows]]
-id = "feat-pad-mask-direction"
-label = "Block a stick per direction"
-stock = "km.controller_mask"
-medius = "LOCK"
-
-[[tables.rows]]
-id = "feat-pad-mask-sensors"
-label = "Block the gyro, accelerometer or touchpad"
-medius = "LOCK"
-
-[[tables.rows]]
-id = "feat-pad-scale"
-label = "Scale a stick, trigger, gyro, accelerometer or finger position, 0-255%"
-medius = "LOCK"
-
-[[tables.rows]]
-id = "feat-pad-scale-reverse"
-label = "Reverse a stick, gyro, accelerometer or finger position"
-medius = "LOCK"
-
-[[tables.rows]]
-id = "feat-pad-scale-bearing"
-label = "Scale a stick, gyro or accelerometer with or against the injected direction"
-medius = "LOCK"
-
-[[tables.rows]]
-id = "feat-pad-scale-motors"
-label = "Block or scale the motors, haptics, trigger effects and lights"
-medius = "LOCK"
-
-[[tables]]
-section = "feat-pads"
-order = 4
-label = "Controller processing and audio"
+order = 2
+label = "Processing and audio"
 key = "Capability"
 
 [[tables.rows]]
@@ -605,7 +555,6 @@ id = "feat-pad-curves"
 label = "Response curves and deadzones"
 stock = "CONNECTION"
 medius = "CATCH and MOVE, in a program"
-note = "The program's change reaches the PC one report later"
 
 [[tables.rows]]
 id = "feat-pad-translation"
@@ -622,12 +571,11 @@ stock = "CONNECTION"
 id = "feat-pad-audio-mic"
 label = "DualSense microphone, speaker, headset jack and haptic audio"
 medius = "Relayed"
-note = "Stock's V4.078 release note lists controller audio as unavailable"
 
 [[tables]]
 section = "feat-pads"
-order = 5
-label = "Controllers driven"
+order = 3
+label = "Supported controllers"
 key = "Controller"
 
 [[tables.rows]]
@@ -675,12 +623,12 @@ medius = "MOVE"
 id = "feat-pad-steam"
 label = "Steam Controller (2015 and 2026)"
 medius = "MOVE"
-note = "A dongle or puck needs imperfect clones on"
+note = "Dongles and pucks need imperfect clones on"
 
 [[tables]]
 section = "feat-observe"
 order = 1
-label = "Capture commands"
+label = "Capture"
 key = "Capability"
 
 [[tables.rows]]
@@ -711,11 +659,32 @@ label = "Stream native motion"
 medius = "CATCH(AXIS)"
 
 [[tables.rows]]
+id = "feat-pad-stream"
+label = "Stream native controller button changes"
+stock = "km.controller_buttons"
+medius = "CATCH(PAD_BTN)"
+
+[[tables.rows]]
+id = "feat-pad-stream-axes"
+label = "Stream native stick and trigger values"
+stock = "km.controller_axes"
+medius = "CATCH(PAD_AXIS)"
+
+[[tables.rows]]
+id = "feat-pad-stream-motion"
+label = "Stream native gyro, accelerometer and touchpad values"
+medius = "CATCH"
+
+[[tables.rows]]
+id = "feat-pad-stream-motors"
+label = "Stream the motors, haptics, trigger effects and lights the game sends"
+medius = "CATCH(PAD_OUT)"
+
+[[tables.rows]]
 id = "feat-obs-hid-in"
 label = "Capture native HID reports"
 stock = "RAW_PASSTHROUGH"
 medius = "CATCH(HID_IN)"
-note = "Stock's API reference marks RAW_PASSTHROUGH as reserved"
 
 [[tables.rows]]
 id = "feat-obs-hid-out"
@@ -750,7 +719,7 @@ medius = "CATCH(BUS)"
 [[tables]]
 section = "feat-device"
 order = 1
-label = "Device commands"
+label = "Device control"
 key = "Capability"
 
 [[tables.rows]]
@@ -791,7 +760,7 @@ medius = "PATCH"
 [[tables]]
 section = "feat-clips"
 order = 1
-label = "Clip commands"
+label = "Clips"
 key = "Capability"
 
 [[tables.rows]]
@@ -904,10 +873,27 @@ label = "Diagnostic log"
 stock = "FAULT"
 medius = "LOG"
 
+[[tables.rows]]
+id = "feat-pad-read"
+label = "Query a controller's native state"
+stock = "km.controller_physical"
+medius = "CATCH"
+
+[[tables.rows]]
+id = "feat-pad-query-injected"
+label = "Query a controller's injected state"
+stock = "km.controller_state"
+
+[[tables.rows]]
+id = "feat-pad-kind"
+label = "Recognise the controller's kind"
+stock = "DEVICE"
+medius = "QUERY(CAPS)"
+
 [[tables]]
 section = "feat-box"
 order = 2
-label = "Settings"
+label = "Smoothing settings"
 key = "Capability"
 
 [[tables.rows]]
@@ -925,7 +911,6 @@ note = "With imperfect clones on"
 id = "feat-box-exact-poll"
 label = "Poll the real device only while the PC polls the clone"
 medius = "OPTION(EXACT_POLL)"
-note = "On by default, and can be turned off"
 
 [[tables.rows]]
 id = "feat-box-name"
@@ -953,7 +938,6 @@ id = "feat-box-erase"
 label = "Erase stored settings"
 stock = "Factory reset"
 medius = "RESET(NVS)"
-note = "Stock's API reference names a factory reset and gives no command for it"
 
 [[tables.rows]]
 id = "feat-box-baud"

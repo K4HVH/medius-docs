@@ -10,10 +10,10 @@ id = "pad"
 device = "sim:pad-hid-changing"
 
 [[tables]]
-section = "pass-pad-native"
+section = "pass-latency"
 order = 5
 kind = "measure"
-label = "Report latency while events stream, p50"
+label = "Report latency with events on, p50"
 key = "Controller"
 unit = "ms"
 better = "lower"
@@ -25,15 +25,14 @@ resolution = 0.01
 [[tables.rows]]
 id = "pass-pad-latency-hid"
 label = "HID controller"
-note = "Stock km.controller_buttons and km.controller_axes, Medius CATCH"
 ptr = "/reports/p50"
 unit = "us"
 
 [[tables]]
-section = "pass-pad-events"
-order = 1
+section = "input-stream-start"
+order = 2
 kind = "measure"
-label = "Native change to its event, p50"
+label = "Event latency, p50"
 key = "Change"
 unit = "ms"
 better = "lower"
@@ -44,21 +43,21 @@ resolution = 0.01
 
 [[tables.rows]]
 id = "pass-pad-event-p50-button"
-label = "Button"
+label = "Controller button"
 ptr = "/button/p50"
 unit = "us"
 
 [[tables.rows]]
 id = "pass-pad-event-p50-stick"
-label = "Stick"
+label = "Controller stick"
 ptr = "/axis/p50"
 unit = "us"
 
 [[tables]]
-section = "pass-pad-events"
-order = 2
+section = "input-stream-start"
+order = 3
 kind = "measure"
-label = "Native change to its event, p95"
+label = "Event latency, p95"
 key = "Change"
 unit = "ms"
 better = "lower"
@@ -69,21 +68,21 @@ resolution = 0.01
 
 [[tables.rows]]
 id = "pass-pad-event-p95-button"
-label = "Button"
+label = "Controller button"
 ptr = "/button/p95"
 unit = "us"
 
 [[tables.rows]]
 id = "pass-pad-event-p95-stick"
-label = "Stick"
+label = "Controller stick"
 ptr = "/axis/p95"
 unit = "us"
 
 [[tables]]
-section = "pass-pad-events"
-order = 3
+section = "input-stream-start"
+order = 4
 kind = "measure"
-label = "Native changes with an event"
+label = "Changes with an event"
 key = "Change"
 unit = "changes"
 better = "higher"
@@ -92,12 +91,12 @@ n = "24 s"
 
 [[tables.rows]]
 id = "pass-pad-event-seen-button"
-label = "Button"
+label = "Controller button"
 ptr = "/button/reported"
 of_ptr = "/button/made"
 
 [[tables.rows]]
 id = "pass-pad-event-seen-stick"
-label = "Stick"
+label = "Controller stick"
 ptr = "/axis/reported"
 of_ptr = "/axis/made"

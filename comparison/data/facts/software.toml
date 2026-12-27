@@ -1,7 +1,7 @@
 [[tables]]
 section = "software-tools"
 order = 1
-label = "Owner tool"
+label = "Owner tools"
 key = "System"
 
 [[tables.rows]]
@@ -25,26 +25,26 @@ medius = "Medius dashboard"
 [[tables]]
 section = "software-programs"
 order = 1
-label = "Program support"
+label = "Programs"
 key = "Program"
 
 [[tables.rows]]
 id = "software-programs-kmbox-net"
 label = "KMBox Net programs"
 stock = "Toolkit Forwarding mode"
-note = "Move, wheel, three buttons and keys only"
+note = "Moves, wheel, 3 buttons and keys only"
 
 [[tables.rows]]
 id = "software-programs-kmbox-b-pro"
 label = "KMBox B Pro programs"
 stock = "Toolkit Forwarding mode"
-note = "Marked as in testing"
+note = "In testing by MAKCU"
 
 [[tables.rows]]
 id = "software-programs-ferrum"
 label = "Ferrum programs"
 stock = "Toolkit Forwarding mode"
-note = "Marked as in testing"
+note = "In testing by MAKCU"
 
 [[tables.rows]]
 id = "software-programs-shared"
@@ -54,7 +54,7 @@ stock = "Toolkit Forwarding mode"
 [[tables]]
 section = "software-libraries"
 order = 1
-label = "Client library"
+label = "Client libraries"
 key = "Language"
 
 [[tables.rows]]

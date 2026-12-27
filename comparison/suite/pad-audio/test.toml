@@ -10,10 +10,10 @@ id = "pad"
 device = "sim:pad-dualsense"
 
 [[tables]]
-section = "pass-pad-output"
-order = 2
+section = "pass-audio"
+order = 1
 kind = "outcome"
-label = "DualSense audio over USB"
+label = "DualSense audio"
 key = "Stream"
 outcomes = ["Every packet arrives", "Some packets lost", "Audio interfaces left out"]
 

@@ -37,7 +37,7 @@ device = "sim:key-held"
 section = "input-lock-leak"
 order = 5
 kind = "measure"
-label = "Native input still reaching the PC after the lock, p50"
+label = "Time to lock, p50"
 key = "Lock"
 unit = "ms"
 better = "lower"
@@ -45,6 +45,13 @@ stat = "p50"
 layer = "wire"
 n = "10 locks per row"
 resolution = 0.0001
+
+[[tables.rows]]
+id = "input-lock-x-on"
+label = "X, moving every millisecond"
+ptr = "/results/4/last_native_after_lock/p50"
+unit = "us"
+test = "buttons-locks"
 
 [[tables.rows]]
 id = "input-lock2-y-on"
@@ -80,7 +87,7 @@ unit = "us"
 section = "input-lock-leak"
 order = 6
 kind = "measure"
-label = "Native input back after the unlock, p50"
+label = "Time to unlock, p50"
 key = "Lock"
 unit = "ms"
 better = "lower"
@@ -88,6 +95,13 @@ stat = "p50"
 layer = "wire"
 n = "10 locks per row"
 resolution = 0.001
+
+[[tables.rows]]
+id = "input-lock-x-off"
+label = "X, moving every millisecond"
+ptr = "/results/4/first_native_after_unlock/p50"
+unit = "us"
+test = "buttons-locks"
 
 [[tables.rows]]
 id = "input-lock2-y-off"

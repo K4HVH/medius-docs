@@ -80,7 +80,7 @@ export interface FactTable {
 export interface CategoryDecl {
   id: string;
   title: string;
-  sections: { id: string; title: string; about: string }[];
+  sections: { id: string; title: string; about?: string }[];
 }
 
 export interface GenerateInput {

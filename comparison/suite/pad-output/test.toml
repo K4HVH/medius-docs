@@ -18,10 +18,10 @@ id = "gip"
 device = "sim:pad-gip"
 
 [[tables]]
-section = "pass-pad-output"
-order = 1
+section = "pass-pc-device"
+order = 7
 kind = "outcome"
-label = "PC output reaching the controller during stick commands"
+label = "Controller output, injecting"
 key = "Controller"
 commands = { stock = "km.controller_state", medius = "MOVE" }
 outcomes = ["All arrive", "Some lost"]

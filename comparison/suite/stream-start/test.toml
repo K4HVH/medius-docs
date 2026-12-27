@@ -21,30 +21,26 @@ device = "sim:pad-holding"
 section = "input-stream-start"
 order = 1
 kind = "outcome"
-label = "A held control's state in a stream opened after the press"
+label = "Held control"
 key = "Control"
 outcomes = ["Sent as the stream opens", "Sent at the next change", "Press and release both missed"]
 
 [[tables.rows]]
 id = "input-stream-start-button"
 label = "Mouse button"
-note = "Stock km.buttons, Medius CATCH(BTN)"
 ptr = "/button/outcome"
 
 [[tables.rows]]
 id = "input-stream-start-key"
 label = "Key"
-note = "Stock km.keys, Medius CATCH(KEY)"
 ptr = "/key/outcome"
 
 [[tables.rows]]
 id = "input-stream-start-pad-button"
 label = "Controller button"
-note = "Stock km.controller_buttons, Medius CATCH(PAD_BTN)"
 ptr = "/pad-button/outcome"
 
 [[tables.rows]]
 id = "input-stream-start-pad-stick"
 label = "Controller stick"
-note = "Stock km.controller_axes, Medius CATCH(PAD_AXIS)"
 ptr = "/pad-stick/outcome"

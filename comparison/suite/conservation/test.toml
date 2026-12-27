@@ -25,7 +25,7 @@ device = "sim:moving_var"
 section = "inj-totals"
 order = 1
 kind = "outcome"
-label = "Total, default moves"
+label = "Default moves"
 key = "Mouse and moves"
 commands = { stock = "km.move", medius = "MOVE" }
 outcomes = ["Exact", "1 count short", "Counts lost", "Counts added"]
@@ -74,7 +74,7 @@ ptr = "/outcomes/inj-total-var-1000"
 section = "inj-totals"
 order = 2
 kind = "outcome"
-label = "Total, immediate moves"
+label = "Immediate moves"
 key = "Mouse and moves"
 commands = { stock = "km.move_now", medius = "MOVE(NOW)" }
 outcomes = ["Exact", "Counts lost", "Counts added"]
@@ -123,7 +123,7 @@ ptr = "/outcomes/inj-total-now-var-1000"
 section = "inj-totals"
 order = 5
 kind = "outcome"
-label = "Counts in the wrong direction"
+label = "Wrong direction"
 key = "Mouse and moves"
 commands = { stock = "km.move", medius = "MOVE" }
 outcomes = ["None", "Some"]

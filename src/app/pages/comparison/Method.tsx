@@ -100,7 +100,7 @@ const Method: Component = () => (
             <tr><td>Result</td><td>The box ahead, worked out from the values. The box behind is dimmed, and both are when they tie on a table's worst outcome</td></tr>
             <tr><td>Faithful</td><td>If a test records native behaviour, the box that matches it is ahead</td></tr>
             <tr><td>Equal</td><td>Outcomes that match, features both boxes have, times and rates within 10% of each other, ranges that overlap, and counts that are the same</td></tr>
-            <tr><td>Differs</td><td>The boxes behave differently. Neither is better, or no test shows which is faithful</td></tr>
+            <tr><td>Differs</td><td>The boxes behave differently. The table ranks neither</td></tr>
             <tr><td>Defect</td><td>A fault that reproduces on one box only, marked on its row and listed on the Overview</td></tr>
           </tbody>
         </table>
@@ -244,7 +244,6 @@ const Method: Component = () => (
         <p>
           On stock, the tool can ask for a power cycle: unplug the box's USB1 and USB2 cables for 3 s, plug them back in and
           press Enter. <code>raw-move</code> leaves stock refusing every later RAW_MOVE, so the next run of it asks for one.
-          Stock V4.122's parser could also fall one command behind until a power cycle. V4.185's stayed in step in every test.
         </p>
       </div>
     </DocSection>

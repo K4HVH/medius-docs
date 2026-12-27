@@ -1,11 +1,1 @@
-[[pending]]
-id = "input-typing-string"
-category = "input"
-test = "300 characters typed by the box's typing command"
-needs = "A run typed from a clip on Medius. Stock types with km.string"
-
-[[pending]]
-id = "pass-pad-add"
-category = "passthrough"
-test = "A command added to a moving native stick"
-needs = "A stock run with its additive stick mode on, which the MAKCU Toolkit sets. Medius's MOVE adds by default"
+pending = []

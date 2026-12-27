@@ -21,7 +21,7 @@ device = "sim:every_100"
 section = "inj-fresh-clone"
 order = 1
 kind = "measure"
-label = "Counts arriving within 1 s from three 10-count moves"
+label = "Counts arriving"
 key = "Device"
 unit = "counts"
 better = "higher"
@@ -51,7 +51,7 @@ of = 10
 section = "inj-fresh-clone"
 order = 2
 kind = "outcome"
-label = "Clicks arriving within 1 s, 3 tries"
+label = "Clicks arriving"
 key = "Device"
 outcomes = ["All arrive", "Some arrive", "All lost"]
 

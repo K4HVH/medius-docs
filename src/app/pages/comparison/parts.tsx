@@ -209,15 +209,15 @@ export const SettingsTableView = (props: { table: SettingsTable }) => {
 };
 
 // One section of results: what was done, anything the page draws for it, then its tables, each under its
-// label where it has one.
+// label where that isn't the section's title.
 export const ResultSection = (props: { section: Section; defects: Defect[]; before?: JSX.Element }) => (
   <DocSection id={props.section.id} title={props.section.title}>
-    <p>{props.section.about}</p>
+    <Show when={props.section.about}>{(about) => <p>{about()}</p>}</Show>
     {props.before}
     <For each={props.section.tables}>
       {(t) => (
         <>
-          <Show when={t.label}>
+          <Show when={t.label !== props.section.title}>
             <div class="api-response-label">{t.label}</div>
           </Show>
           {t.kind === 'settings' ? (

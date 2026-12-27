@@ -13,7 +13,7 @@ device = "sim:idle_mouse"
 section = "inj-totals"
 order = 3
 kind = "outcome"
-label = "Total, default moves at a steady rate"
+label = "Steady rates"
 key = "Mouse and moves"
 commands = { stock = "km.move", medius = "MOVE" }
 outcomes = ["Exact", "Counts lost", "Counts added"]

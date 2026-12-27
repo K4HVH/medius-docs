@@ -128,7 +128,7 @@ export function checkResults(d: unknown): string[] {
       if (!fields(s, SECTION, sw)) return;
       sw = `${cw}.sections[${ident(s, 'section', sw)}]`;
       text(s, 'title', sw, true);
-      text(s, 'about', sw);
+      if ('about' in s) text(s, 'about', sw);
       const tables = listed(s, 'tables', sw);
       tables.forEach((t, ti) => {
         const tw = `${sw}.tables[${ti}]`;

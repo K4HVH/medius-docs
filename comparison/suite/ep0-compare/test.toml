@@ -13,7 +13,7 @@ device = "sim:request_mouse"
 section = "devices-endpoint-0"
 order = 1
 kind = "outcome"
-label = "Reply the PC gets"
+label = "Replies"
 key = "Request"
 outcomes = ["Native reply", "STALL"]
 
@@ -66,7 +66,7 @@ ptr = "/outcomes/devices-ep0-vendor"
 section = "devices-endpoint-0"
 order = 2
 kind = "measure"
-label = "Reply time over native"
+label = "Added reply time"
 key = "Request"
 unit = "µs"
 better = "lower"
@@ -83,7 +83,6 @@ unit = "us"
 [[tables.rows]]
 id = "devices-ep0-time-configuration"
 label = "Configuration descriptor"
-note = "All 34 bytes"
 ptr = "/results/4/wire_past_native"
 unit = "us"
 
