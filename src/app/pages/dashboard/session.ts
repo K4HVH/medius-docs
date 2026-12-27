@@ -1,5 +1,5 @@
 /// <reference types="w3c-web-serial" />
-import { type Accessor, createEffect, createRoot, createSignal, untrack } from 'solid-js';
+import { type Accessor, createEffect, createRoot, createSignal, onCleanup, untrack } from 'solid-js';
 import {
   type CatchEvent,
   type ChipFirmware,
@@ -159,6 +159,41 @@ export { flashErrorText };
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+// The newest `cap` entries, and a count of everything added, which change together in one signal. A device sends
+// hundreds of reports a second, and redrawing for each one kept the page from its keepalive, so entries show in
+// groups. A full group shows at once, so no entry leaves the list unseen.
+export const SHOW_MS = 50;
+export function createFeed<T>(cap: number) {
+  const [feed, setFeed] = createSignal<{ list: T[]; added: number }>({ list: [], added: 0 });
+  let waiting: T[] = [];
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const take = (): T[] => {
+    clearTimeout(timer);
+    timer = undefined;
+    const taken = waiting;
+    waiting = [];
+    return taken;
+  };
+  const show = () => {
+    const fresh = take();
+    setFeed((f) => ({ list: [...f.list, ...fresh].slice(-cap), added: f.added + fresh.length }));
+  };
+  onCleanup(take);
+  return {
+    list: () => feed().list,
+    added: () => feed().added,
+    push: (entry: T) => {
+      waiting.push(entry);
+      if (waiting.length >= cap) show();
+      else timer ??= setTimeout(show, SHOW_MS);
+    },
+    clear: () => {
+      take();
+      setFeed((f) => ({ list: [], added: f.added }));
+    },
+  };
+}
+
 // 'host': the main chip came back and decided, and the USB3 chip never did.
 type Verdict = 'ok' | 'gone' | 'host';
 
@@ -203,15 +238,8 @@ export function createBoxSession(
     const [updateProgress, setUpdateProgress] = createSignal<FlashProgress | null>(null);
     const [update, setUpdate] = createSignal<UpdateRun | null>(null);
     const [firmwareInfo, setFirmwareInfo] = createSignal<FirmwareInfo | null>(null);
-    // A list and its count of everything added change together, in one signal.
-    const [log, setLog] = createSignal<{ lines: string[]; added: number }>({ lines: [], added: 0 });
-    const deviceLog = () => log().lines;
-    const deviceLogAdded = () => log().added;
-    const setDeviceLog = (lines: string[]) => setLog((l) => ({ lines, added: l.added }));
-    const [events, setEvents] = createSignal<{ list: InputEventEntry[]; added: number }>({ list: [], added: 0 });
-    const inputEvents = () => events().list;
-    const inputEventsAdded = () => events().added;
-    const setInputEvents = (list: InputEventEntry[]) => setEvents((e) => ({ list, added: e.added }));
+    const log = createFeed<string>(500);
+    const caught = createFeed<InputEventEntry>(200);
     const [seenName, setSeenName] = createSignal<string | null>(init.held?.name ?? versionOf(init.probe ?? null)?.name ?? null);
     const eventTaps = new Set<(ev: CatchEvent, seq: number) => void>();
 
@@ -307,9 +335,9 @@ export function createBoxSession(
     };
     const listen = (nl: SerialLink, events: SerialLinkEvents) => {
       Object.assign(events, {
-        onLog: (ln) => setLog((l) => ({ lines: [...l.lines, formatLogLine(ln)].slice(-500), added: l.added + 1 })),
+        onLog: (ln) => log.push(formatLogLine(ln)),
         onEvent: (ev, seq) => {
-          setEvents((e) => ({ list: [...e.list, { seq, ev }].slice(-200), added: e.added + 1 }));
+          caught.push({ seq, ev });
           eventTaps.forEach((fn) => fn(ev, seq));
         },
         onClose: () => {
@@ -433,8 +461,8 @@ export function createBoxSession(
       const gone = () => disposed || status() !== 'connecting' || port() !== p;
       const run = (async () => {
         if (!back) {
-          setDeviceLog([]);
-          setInputEvents([]);
+          log.clear();
+          caught.clear();
         }
         let nl: SerialLink | null = open?.link ?? null;
         const take = async (id: string | null) => {
@@ -572,8 +600,6 @@ export function createBoxSession(
       return run;
     };
 
-    const clearDeviceLog = () => setDeviceLog([]);
-    const clearInputEvents = () => setInputEvents([]);
     const [clears, setClears] = createSignal(0);
     const clearAll = async () => {
       await link()!.reset();
@@ -835,12 +861,12 @@ export function createBoxSession(
       firmwareInfo,
       readFirmwareInfo,
       updateOverControl,
-      deviceLog,
-      deviceLogAdded,
-      clearDeviceLog,
-      inputEvents,
-      inputEventsAdded,
-      clearInputEvents,
+      deviceLog: log.list,
+      deviceLogAdded: log.added,
+      clearDeviceLog: log.clear,
+      inputEvents: caught.list,
+      inputEventsAdded: caught.added,
+      clearInputEvents: caught.clear,
       subscribeEvents,
     };
 

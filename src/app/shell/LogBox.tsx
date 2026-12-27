@@ -87,12 +87,10 @@ export function LogBox(props: {
       added[added.length - 1].classList.add('now');
       box.append(...added);
       // Lines past the cap leave the top; scrolled back, the view stays on the same lines.
-      let gone = 0;
-      while (box.children.length > rows.length) {
-        gone += (box.firstElementChild as HTMLElement).offsetHeight;
-        box.firstElementChild!.remove();
-      }
-      if (!follow && gone) box.scrollTop -= gone;
+      const past = [...box.children].slice(0, box.children.length - rows.length) as HTMLElement[];
+      const gone = follow ? 0 : past.reduce((sum, r) => sum + r.offsetHeight, 0);
+      past.forEach((r) => r.remove());
+      if (gone) box.scrollTop -= gone;
     }
     if (follow) box.scrollTop = box.scrollHeight;
   });

@@ -1,14 +1,15 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { createRoot, createSignal } from 'solid-js';
+import { createEffect, createRoot, createSignal } from 'solid-js';
 import {
   IDENTIFY_MS,
   REATTACH_MS,
+  SHOW_MS,
   type SessionHooks,
   createBoxSession,
 } from '../../src/app/pages/dashboard/session';
 import { KEEPALIVE_MS } from '../../src/app/pages/dashboard/poll';
 import { LedMode, LedTarget, PROTO_VER } from '../../src/dashboard/protocol';
-import type { Probe } from '../../src/dashboard/serial';
+import type { Probe, SerialLinkEvents } from '../../src/dashboard/serial';
 import { DEVICE, FakeBox, FakePort, asPort, makeFakeLink, settle } from './fake-boxes';
 
 const sessions: { dispose: () => void }[] = [];
@@ -264,6 +265,35 @@ describe('box session', () => {
     ctl.setPort(asPort(new FakePort(box)));
     await settle();
     expect(api.status()).toBe('disconnected');
+  });
+
+  it('shows a run of events in groups, so a fast device leaves the page time for its keepalive', async () => {
+    let from: SerialLinkEvents = {};
+    const { api } = open(new FakeBox(), {
+      hooks: {
+        makeLink: (p, events) => {
+          from = events;
+          return makeFakeLink(p, events);
+        },
+      },
+    });
+    await api.connect();
+    const shown: number[][] = [];
+    const stop = createRoot((dispose) => {
+      let seen = 0;
+      createEffect(() => {
+        const n = api.inputEventsAdded();
+        if (n > seen) shown.push(api.inputEvents().slice(seen - n).map((e) => e.seq));
+        seen = n;
+      });
+      return dispose;
+    });
+    for (let seq = 0; seq < 450; seq++) from.onEvent?.({ kind: 'usages' } as never, seq);
+    await vi.advanceTimersByTimeAsync(SHOW_MS);
+    // Every event is shown once, in order.
+    expect(shown.flat()).toEqual(Array.from({ length: 450 }, (_, i) => i));
+    expect(shown.map((g) => g.length)).toEqual([200, 200, 50]);
+    stop();
   });
 
   it('counts a Clear everything once the box has its RESET', async () => {
