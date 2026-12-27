@@ -20,6 +20,8 @@ import {
 import {
   CONFIRM_TIMEOUT_MS,
   type ConnectVerdict,
+  OtherTabError,
+  type OpenLink,
   type Probe,
   SerialLink,
   type SerialLinkEvents,
@@ -69,6 +71,8 @@ export interface BoxSession {
   link: Accessor<SerialLink | null>;
   name: Accessor<string | null>;
   present: Accessor<boolean>;
+  // A remembered box with no port yet, while a port that may be its own is checked.
+  checking: Accessor<boolean>;
   // Connected and not disconnected since; a held box reconnects whenever it is found.
   held: Accessor<boolean>;
   probe: Accessor<Probe | null>;
@@ -116,7 +120,9 @@ export interface SessionHooks {
   nativeFlashing: Accessor<boolean>;
   makeLink?: (port: SerialPort, events: SerialLinkEvents) => SerialLink;
   // The chooser, for a session with no port; `all` lists every port, with no USB ID filter.
-  acquire?: (all: boolean) => Promise<ConnectVerdict | null>;
+  // 'mine' when the port is this session's.
+  acquire?: (all: boolean) => Promise<ConnectVerdict | null | 'mine'>;
+  checking?: () => boolean;
   exclusive?: <T>(port: SerialPort, fn: () => Promise<T>) => Promise<T>;
   // Null while another tab holds the box; call the result to release it.
   claim?: (mac: string) => Promise<(() => void) | null>;
@@ -133,6 +139,8 @@ export interface SessionControl {
   setPort: (port: SerialPort | null) => void;
   setProbe: (probe: Probe | null) => void;
   attach: () => Promise<Version>;
+  // Connects over the link a probe left open.
+  adopt: (open: OpenLink) => Promise<void>;
   settled: () => Promise<void>;
   dispose: () => void;
 }
@@ -176,7 +184,8 @@ export const boxId = (v: Version | null): string | null =>
   v && v.mac.length === 6 && v.mac.some((b) => b !== 0) ? macHex(v) : null;
 
 export function createBoxSession(
-  init: { port: SerialPort | null; probe?: Probe | null },
+  // `held`: a box this browser remembers, listed before its port is found.
+  init: { port: SerialPort | null; probe?: Probe | null; held?: { mac: string; name: string } },
   hooks: SessionHooks,
 ): { api: BoxSession; ctl: SessionControl } {
   return createRoot((disposeRoot) => {
@@ -188,8 +197,8 @@ export function createBoxSession(
     const [link, setLink] = createSignal<SerialLink | null>(null);
     const [port, setPortSig] = createSignal<SerialPort | null>(init.port);
     const [probe, setProbe] = createSignal<Probe | null>(init.probe ?? null);
-    const [mac, setMac] = createSignal<string | null>(boxId(versionOf(init.probe ?? null)));
-    const [held, setHeld] = createSignal(false);
+    const [mac, setMac] = createSignal<string | null>(init.held?.mac ?? boxId(versionOf(init.probe ?? null)));
+    const [held, setHeld] = createSignal(!!init.held);
     const [identifying, setIdentifying] = createSignal(false);
     const [updateProgress, setUpdateProgress] = createSignal<FlashProgress | null>(null);
     const [update, setUpdate] = createSignal<UpdateRun | null>(null);
@@ -203,7 +212,7 @@ export function createBoxSession(
     const inputEvents = () => events().list;
     const inputEventsAdded = () => events().added;
     const setInputEvents = (list: InputEventEntry[]) => setEvents((e) => ({ list, added: e.added }));
-    const [seenName, setSeenName] = createSignal<string | null>(versionOf(init.probe ?? null)?.name ?? null);
+    const [seenName, setSeenName] = createSignal<string | null>(init.held?.name ?? versionOf(init.probe ?? null)?.name ?? null);
     const eventTaps = new Set<(ev: CatchEvent, seq: number) => void>();
 
     // An update waiting for its verdict reattaches without a connect, and owns the status until it ends.
@@ -280,7 +289,7 @@ export function createBoxSession(
     createEffect(() => {
       const m = mac();
       const n = seenName();
-      if (held() && m && n) hooks.held?.(m, n);
+      if (status() === 'connected' && m && n) hooks.held?.(m, n);
     });
 
     const resetView = () => {
@@ -291,7 +300,13 @@ export function createBoxSession(
     };
 
     const makeLink = (p: SerialPort): SerialLink => {
-      const nl: SerialLink = build(p, {
+      const events: SerialLinkEvents = {};
+      const nl = build(p, events);
+      listen(nl, events);
+      return nl;
+    };
+    const listen = (nl: SerialLink, events: SerialLinkEvents) => {
+      Object.assign(events, {
         onLog: (ln) => setLog((l) => ({ lines: [...l.lines, formatLogLine(ln)].slice(-500), added: l.added + 1 })),
         onEvent: (ev, seq) => {
           setEvents((e) => ({ list: [...e.list, { seq, ev }].slice(-200), added: e.added + 1 }));
@@ -315,8 +330,7 @@ export function createBoxSession(
           // The port is still open with its writer locked; otherwise the next connect can't get a writer.
           void nl.close().catch(() => undefined);
         },
-      });
-      return nl;
+      } satisfies SerialLinkEvents);
     };
 
     // Another MAC on this port is another box; this session drops the port.
@@ -331,13 +345,17 @@ export function createBoxSession(
       return accepted;
     };
 
-    const goLost = async () => {
+    const dropLink = async () => {
       const l = link();
-      setStatus('lost');
       setLink(null);
-      setFirmwareInfo(null);
       poller.reset();
       await l?.close().catch(() => undefined);
+    };
+
+    const goLost = async () => {
+      setStatus('lost');
+      setFirmwareInfo(null);
+      await dropLink();
       void reattach(++lostGen);
     };
 
@@ -366,8 +384,9 @@ export function createBoxSession(
         if (hooks.nativeFlashing()) continue;
         try {
           const found = await exclusive(p, async () => {
+            if (disposed || gen !== lostGen || status() !== 'lost' || port() !== p) return null;
             const { link: nl, version: v, baud } = await attachLink(p, makeLink, bauds(lastBaud));
-            if (disposed || gen !== lostGen || status() !== 'lost' || !claim(p, { kind: 'box', version: v, device: null, baud })) {
+            if (disposed || gen !== lostGen || status() !== 'lost' || port() !== p || !claim(p, { kind: 'box', version: v, device: null, baud })) {
               await nl.close().catch(() => undefined);
               return null;
             }
@@ -396,59 +415,62 @@ export function createBoxSession(
       }
     };
 
-    const attach = async (): Promise<Version> => {
+    let attaches = 0;
+    const attach = async (open?: OpenLink): Promise<Version> => {
+      const turn = ++attaches;
       const p = port();
-      if (!p) throw new DOMException('No port selected.', 'NotFoundError');
+      if (!p) {
+        await open?.link.close().catch(() => undefined);
+        throw new DOMException('No port selected.', 'NotFoundError');
+      }
       ++lostGen;
       setError(null);
       setVerdict(null);
       setUpdateProgress(null);
+      // A box that comes back keeps the log and events it was showing.
+      const back = status() === 'lost';
       setStatus('connecting');
+      const gone = () => disposed || status() !== 'connecting' || port() !== p;
       const run = (async () => {
-        // A failed update's link still holds the writer lock, and a second link over it throws
-        // unrecoverably.
-        const stale = link();
-        if (stale) {
-          resetView();
-          await stale.close().catch(() => undefined);
+        if (!back) {
+          setDeviceLog([]);
+          setInputEvents([]);
         }
-        setDeviceLog([]);
-        setInputEvents([]);
+        let nl: SerialLink | null = open?.link ?? null;
+        const take = async (id: string | null) => {
+          if (!id || releaseClaim || !hooks.claim) return;
+          const got = await hooks.claim(id);
+          // An attach cut short by a disconnect may have been given it first.
+          if (releaseClaim) return got?.();
+          if (!got) throw new OtherTabError();
+          releaseClaim = got;
+        };
         try {
-          const { nl, v, baud } = await exclusive(p, async () => {
-            const a = await attachLink(p, makeLink, bauds(lastBaud));
-            return { nl: a.link, v: a.version, baud: a.baud };
-          });
+          await take(mac());
+          const { link: l, version: v, baud } = open ?? (await exclusive(p, () => attachLink(p, makeLink, bauds(lastBaud))));
+          nl = l;
+          if (open) listen(l, open.events);
           const prev = probe();
           const found: Probe = { kind: 'box', version: v, device: prev?.kind === 'box' ? prev.device : null, baud };
-          if (disposed || status() !== 'connecting') {
-            await nl.close().catch(() => undefined);
-            throw new AttachCancelled();
-          }
-          if (!claim(p, found)) {
-            await nl.close().catch(() => undefined);
-            throw new ForeignBoxError();
-          }
+          if (gone()) throw new AttachCancelled();
+          if (!claim(p, found)) throw new ForeignBoxError();
           const id = boxId(v);
-          if (id && !releaseClaim && hooks.claim) {
-            releaseClaim = await hooks.claim(id);
-            if (!releaseClaim) {
-              await nl.close().catch(() => undefined);
-              throw new DOMException('Another tab has this box open.', 'InvalidStateError');
-            }
-          }
+          await take(id);
+          if (gone()) throw new AttachCancelled();
           lastBaud = baud;
           setMac(id ?? mac());
           setProbe(found);
           setVersion(v);
-          setLink(nl);
+          setLink(l);
           // Reset before the cards mount, so each slot is queried once.
           poller.reset();
           setStatus('connected');
           setHeld(true);
-          announce(nl, v);
+          announce(l, v);
           return v;
         } catch (e) {
+          await nl?.close().catch(() => undefined);
+          if (turn === attaches) letGo();
           if (!(e instanceof AttachCancelled) && !(e instanceof ForeignBoxError)) {
             const found = probeFromError(e, p);
             setProbe(found);
@@ -468,28 +490,42 @@ export function createBoxSession(
 
     const connect = async (all = false) => {
       const s = status();
-      if (s === 'connecting' || s === 'connected' || s === 'flashing' || s === 'lost') return;
+      if (s === 'connecting' || s === 'connected' || s === 'flashing' || (s === 'lost' && port())) return;
       if (hooks.nativeFlashing()) return;
       // `all` opens the chooser even for a session that has a port, to pick another.
       if (!port() || all) {
         if (!hooks.acquire) return;
+        const had = port() !== null;
         setError(null);
         setVerdict(null);
         setStatus('connecting');
-        let v: ConnectVerdict | null;
+        let v: ConnectVerdict | null | 'mine';
         try {
           v = await hooks.acquire(all);
         } catch (e) {
           // Nothing may escape, or the page sticks on "Connecting..." until a reload.
           v = classifyConnectError(e);
         }
-        if (status() === 'connecting') setStatus('disconnected');
-        setVerdict(v);
+        if (status() === 'connecting') {
+          letGo();
+          setStatus('disconnected');
+        }
+        // This box's port was found or picked, or came while the chooser was open.
+        if (v === 'mine' || (!had && held() && port())) return connect();
+        // A cancelled chooser leaves the reason already shown.
+        setVerdict(v?.kind === 'no-port' && probeVerdict(probe()) ? null : v);
         return;
       }
+      await run();
+    };
+
+    const run = async (open?: OpenLink): Promise<void> => {
+      const p = port();
       try {
-        await attach();
+        await attach(open);
       } catch (e) {
+        // Replugged meanwhile: the box is on another port now.
+        if (e instanceof AttachCancelled && held() && port() && port() !== p) return run();
         // A port handed to another box's entry says nothing about this box.
         if (!(e instanceof AttachCancelled) && !(e instanceof ForeignBoxError)) setVerdict(classifyConnectError(e, port() ?? undefined));
       }
@@ -562,10 +598,13 @@ export function createBoxSession(
 
     // Reopens after an activate at whichever rate the box answers; false if it never came back. The
     // status stays the caller's.
-    const tryReconnect = async (p: SerialPort): Promise<boolean> => {
+    const tryReconnect = async (): Promise<boolean> => {
       await sleep(2000);
       for (let attempt = 0; attempt < 4; attempt++) {
+        // The port as it is now: a replug during the update brings another.
+        const p = port();
         try {
+          if (!p) throw new AttachCancelled();
           const { link: nl, version: v, baud } = await exclusive(p, () => attachLink(p, makeLink));
           lastBaud = baud;
           setVersion(v);
@@ -581,16 +620,10 @@ export function createBoxSession(
 
     // Reattaches whenever the box stops answering: a revert reboots the main chip, maybe onto the other
     // control rate. No verdict by the deadline means the update is not verified.
-    const awaitVerdict = async (p: SerialPort, hostExpected: boolean): Promise<Verdict> => {
+    const awaitVerdict = async (hostExpected: boolean): Promise<Verdict> => {
       const deadline = Date.now() + CONFIRM_TIMEOUT_MS;
-      const drop = async () => {
-        const l = link();
-        setLink(null);
-        poller.reset();
-        await l?.close().catch(() => undefined);
-      };
       const fail = async (why: Verdict) => {
-        await drop();
+        await dropLink();
         setVersion(null);
         setFirmwareInfo(null);
         return why;
@@ -613,8 +646,8 @@ export function createBoxSession(
           await sleep(500);
           continue;
         }
-        await drop();
-        if (!(await tryReconnect(p))) return fail('gone');
+        await dropLink();
+        if (!(await tryReconnect())) return fail('gone');
       }
     };
 
@@ -657,11 +690,12 @@ export function createBoxSession(
       setError(null);
       setUpdate({ ...run, outcome: 'running' });
       setStatus('flashing');
-      const ctrlPort = l.serialPort;
       const read = () => l.queryFirmware().catch(() => null);
       before = (await read()) ?? (await read());
       if (!before) {
         setError("The box didn't answer. Check USB2, then try again.");
+        await dropLink();
+        letGo();
         setStatus('error');
         return finish('failed');
       }
@@ -688,9 +722,9 @@ export function createBoxSession(
         resetView();
         await l.close().catch(() => undefined);
         const hostExpected = images.host !== undefined || hostBefore;
-        const back = await tryReconnect(ctrlPort);
+        const back = await tryReconnect();
         if (back) setUpdateProgress({ phase: 'verifying' });
-        const result = back ? await awaitVerdict(ctrlPort, hostExpected) : 'gone';
+        const result = back ? await awaitVerdict(hostExpected) : 'gone';
         setUpdateProgress({ phase: 'done' });
         if (result !== 'ok') {
           // Shared, not page-local, so it survives a tab change; Device, Control and Update show it.
@@ -700,6 +734,7 @@ export function createBoxSession(
               : 'The update was sent, but the box did not come back. Replug it, then connect.',
           );
           if (result === 'gone') setProbe({ kind: 'silent' });
+          letGo();
           setStatus('disconnected');
           return finish('sent');
         }
@@ -731,7 +766,11 @@ export function createBoxSession(
         }
         setError(flashErrorText(e));
         // A port back before this settled has already started a fresh connect, which owns the status.
-        if (status() !== 'connecting' && status() !== 'connected') setStatus('error');
+        if (status() !== 'connecting' && status() !== 'connected') {
+          await dropLink();
+          letGo();
+          setStatus('error');
+        }
         return finish('failed');
       } finally {
         updating = false;
@@ -762,10 +801,7 @@ export function createBoxSession(
     }
 
     const setPort = (p: SerialPort | null) => {
-      if (p === port()) return;
-      setPortSig(p);
-      // A lost session's loop finds the new port by itself; one whose update died with the port reconnects here.
-      if (p && held() && (status() === 'disconnected' || status() === 'error')) void connect();
+      if (p !== port()) setPortSig(p);
     };
 
     const api: BoxSession = {
@@ -776,10 +812,11 @@ export function createBoxSession(
       updateOnly,
       health,
       error,
-      verdict: () => verdict() ?? (status() === 'disconnected' && !held() ? probeVerdict(probe()) : null),
+      verdict: () => verdict() ?? ((status() === 'disconnected' && !error()) || (status() === 'lost' && !port()) ? probeVerdict(probe()) : null),
       link,
       name: seenName,
       present: () => port() !== null,
+      checking: () => held() && !port() && !!hooks.checking?.(),
       held,
       probe,
       connect,
@@ -817,7 +854,8 @@ export function createBoxSession(
         if (p?.kind === 'box') lastBaud = p.baud;
         if (mac() === null) setMac(boxId(versionOf(p)));
       },
-      attach,
+      attach: () => attach(),
+      adopt: run,
       settled: async () => {
         await attachRun?.catch(() => undefined);
       },

@@ -352,13 +352,34 @@ export class FakeSerial implements SerialLike {
 // Another tab: new port objects for the same devices.
 export const otherTab = (ports: FakePort[]) => ports.map((p) => new FakePort(p.box, p.info));
 
-// Web Locks as Chromium runs them: held until the callback's promise settles, refused to a second
-// holder when asked ifAvailable.
+// Web Locks as Chromium runs them: held until the callback's promise settles, a second holder waiting its turn
+// until its signal aborts.
 export class FakeLocks {
   held = new Set<string>();
-  request(name: string, _opts: { ifAvailable: true }, cb: (lock: unknown) => unknown): Promise<unknown> {
-    if (this.held.has(name)) return Promise.resolve(cb(null));
-    this.held.add(name);
-    return Promise.resolve(cb({ name })).finally(() => this.held.delete(name));
+  private waiting: { name: string; run: () => void }[] = [];
+  request(name: string, opts: { signal: AbortSignal }, cb: (lock: unknown) => unknown): Promise<unknown> {
+    return new Promise((resolve, reject) => {
+      const run = () => {
+        this.held.add(name);
+        resolve(
+          Promise.resolve(cb({ name })).finally(() => {
+            this.held.delete(name);
+            const at = this.waiting.findIndex((w) => w.name === name);
+            if (at >= 0) this.waiting.splice(at, 1)[0].run();
+          }),
+        );
+      };
+      if (!this.held.has(name)) return run();
+      const w = { name, run };
+      this.waiting.push(w);
+      opts.signal.addEventListener('abort', () => {
+        if (!this.waiting.includes(w)) return;
+        this.waiting = this.waiting.filter((x) => x !== w);
+        reject(new DOMException('The request was aborted.', 'AbortError'));
+      });
+    });
+  }
+  async query() {
+    return { held: [...this.held].map((name) => ({ name })) };
   }
 }

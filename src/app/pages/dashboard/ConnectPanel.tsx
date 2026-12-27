@@ -16,7 +16,10 @@ const NOT_CONNECTED: Partial<Record<ConnectVerdict['kind'], (at: string) => stri
   silent: (at) => `That port${at} isn't a Medius box. Pick another, or install Medius.`,
   'old-firmware': () => "That box's firmware is too old to connect. Install Medius.",
   'no-port': () => "This computer can't see your box. Plug USB2 into it. If USB2 is plugged in, press Show all ports.",
-  busy: (at) => `Another tab or program has this box${at} open. Close it.`,
+  busy: (at) => `The port${at} won't open. Close any program using it, or unplug USB2 and plug it back in.`,
+  tab: () => 'Another dashboard tab has this box open. Close that tab.',
+  stuck: (at) => `The box's last connection${at} hasn't closed. Unplug USB2 and plug it back in.`,
+  flashing: () => 'Wait for the flash to finish.',
   unreadable: (at) => `This computer can't read from the box${at}. Unplug USB2 and plug it back in.`,
   'needs-click': () => 'The browser needs one more click before it asks.',
   other: (at) => `Couldn't connect${at && ` on the port${at}`}. Unplug the box's cables and plug them back in.`,
@@ -26,7 +29,13 @@ const NOT_CONNECTED: Partial<Record<ConnectVerdict['kind'], (at: string) => stri
 export const portAt = (v: ConnectVerdict | null): string =>
   v && 'ids' in v && v.ids !== undefined ? ` (${v.ids ?? 'no USB IDs'})` : '';
 
-export const notConnected = (v: ConnectVerdict) => (NOT_CONNECTED[v.kind] ?? NOT_CONNECTED.silent!)(portAt(v));
+// Every USB serial port has IDs, the box's included.
+const notUsb = (v: ConnectVerdict) => (v.kind === 'busy' || v.kind === 'stuck' || v.kind === 'silent') && v.ids === null;
+
+export const notConnected = (v: ConnectVerdict) =>
+  notUsb(v)
+    ? "That port (no USB IDs) isn't your box. Plug USB2 into this computer, then pick another."
+    : (NOT_CONNECTED[v.kind] ?? NOT_CONNECTED.silent!)(portAt(v));
 
 // The link under Connect: the same chooser with no USB ID filter, for a port the filtered list leaves out.
 export const ShowAllPorts = (props: { disabled?: boolean; onClick: () => void }) => (
@@ -43,6 +52,8 @@ export interface ConnectViewProps {
   busy: boolean;
   connect: (all?: boolean) => void;
   onSetup?: () => void;
+  // For a box this browser remembers and can't find.
+  onForget?: () => void;
 }
 
 export const ConnectView = (props: ConnectViewProps) => {
@@ -125,7 +136,9 @@ export const ConnectView = (props: ConnectViewProps) => {
           <WiringPorts />
           <div class="acts">
             <Connect label="Retry" />
-            <NeverInstalled />
+            <Show when={!props.onForget}>
+              <NeverInstalled />
+            </Show>
           </div>
         </Match>
 
@@ -138,9 +151,9 @@ export const ConnectView = (props: ConnectViewProps) => {
           </div>
         </Match>
 
-        <Match when={verdict()?.kind === 'busy'}>
+        <Match when={['busy', 'tab', 'stuck', 'flashing'].includes(verdict()?.kind ?? '') || (verdict() && notUsb(verdict()!))}>
           <div class="callout callout--danger" role="alert">
-            Another tab or program has this box{portAt(verdict())} open. Close it.
+            {notConnected(verdict()!)}
           </div>
           <div class="acts">
             <Connect label="Retry" />
@@ -163,7 +176,9 @@ export const ConnectView = (props: ConnectViewProps) => {
           <WiringPorts />
           <div class="acts">
             <Connect label="Retry" />
-            <NeverInstalled />
+            <Show when={!props.onForget}>
+              <NeverInstalled />
+            </Show>
           </div>
         </Match>
 
@@ -209,6 +224,11 @@ export const ConnectView = (props: ConnectViewProps) => {
       <Show when={!['unsupported', 'insecure', 'old-firmware'].includes(verdict()?.kind ?? '')}>
         <div class="acts">
           <AllPorts />
+          <Show when={props.onForget}>
+            <Button variant="subtle" size="compact" disabled={busy()} onClick={() => props.onForget!()}>
+              Forget
+            </Button>
+          </Show>
         </div>
       </Show>
     </div>
@@ -232,14 +252,15 @@ export const ConnectPanel = (props: { onSetup?: () => void }) => {
       }
     >
       <Match when={dash.held() && !dash.present()}>
-        <div class="callout callout--danger" role="alert">
-          This computer can't see your box. Plug USB2 into it.
-        </div>
-        <div class="acts">
-          <Button variant="secondary" onClick={() => void dash.forget()}>
-            Forget
-          </Button>
-        </div>
+        <ConnectView
+          supported={dash.supported}
+          secure={dash.secure}
+          error={dash.error()}
+          verdict={dash.verdict() ?? (dash.checking() ? null : { kind: 'no-port' })}
+          busy={dash.status() === 'connecting' || dash.checking()}
+          connect={(all) => void dash.connect(all)}
+          onForget={dash.verdict()?.kind === 'tab' ? undefined : () => void dash.forget()}
+        />
       </Match>
       <Match when={dash.status() === 'lost'}>
         <div class="callout callout--danger" role="alert">
