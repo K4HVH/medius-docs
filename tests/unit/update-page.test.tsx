@@ -69,6 +69,7 @@ vi.mock('../../src/app/pages/dashboard/context', () => ({
     clearUpdate: () => mock.s!.setUpdate(null),
     held: () => true,
     present: () => true,
+    checking: () => false,
     connect: async () => {
       mock.s!.setError(null);
       mock.s!.setStatus('connected');

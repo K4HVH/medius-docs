@@ -96,6 +96,7 @@ const stub = (over: Partial<Record<string, unknown>> = {}): DashboardContextValu
     disconnect: async () => {},
     held: () => true,
     present: () => true,
+    checking: () => false,
     deviceLog: () => [],
     deviceLogAdded: () => 0,
     clearDeviceLog: () => {},

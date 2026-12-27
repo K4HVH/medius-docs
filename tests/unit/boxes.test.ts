@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createMemo, createRoot, createSignal } from 'solid-js';
-import { type Boxes, NEW_BOX, createBoxes } from '../../src/app/pages/dashboard/boxes';
+import { type Boxes, type BoxesDeps, CLAIM_WAIT_MS, NEW_BOX, createBoxes } from '../../src/app/pages/dashboard/boxes';
 import { REATTACH_MS, flashErrorText } from '../../src/app/pages/dashboard/session';
 import { STORE_KEY, createBoxStore } from '../../src/app/pages/dashboard/store';
 import { probePort } from '../../src/dashboard/serial';
@@ -8,9 +8,9 @@ import { PROTO_VER } from '../../src/dashboard/protocol';
 import { FakeBox, FakeLocks, FakePort, FakeSerial, asPort, makeFakeLink, otherTab, settle } from './fake-boxes';
 
 const probes: SerialPort[] = [];
-const fakeProbe = (p: SerialPort) => {
+const fakeProbe: BoxesDeps['probe'] = (p, keep) => {
   probes.push(p);
-  return probePort(p, (pp) => makeFakeLink(pp, {}));
+  return probePort(p, makeFakeLink, keep);
 };
 
 const roots: (() => void)[] = [];
@@ -398,14 +398,14 @@ describe('box registry', () => {
     expect(entry(boxes, b.mac).session.status()).toBe('connected');
   });
 
-  it('addPort during a ROM flash leaves the port alone and says busy', async () => {
+  it('addPort during a ROM flash leaves the port alone and says to wait', async () => {
     const serial = new FakeSerial([]);
     const boxes = mount(serial);
     await ready();
     setFlashing(true);
     const r = await boxes.addPort(asPort(new FakePort(box(1))));
     await ready();
-    expect(r).toEqual({ ok: false, verdict: { kind: 'busy' } });
+    expect(r).toEqual({ ok: false, verdict: { kind: 'flashing' } });
     expect(keys(boxes)).toEqual([]);
   });
 
@@ -822,7 +822,7 @@ describe('box registry', () => {
     expect(entry(boxes, a.mac).session.status()).toBe('connected');
   });
 
-  it("a box another tab holds is in use there, even in the moment that tab's port is closed", async () => {
+  it("a box another tab holds says so, even in the moment that tab's port is closed, and connects once that tab goes", async () => {
     const a = box(1);
     const ports = portsOf(a);
     const locks = new FakeLocks();
@@ -837,13 +837,106 @@ describe('box registry', () => {
     const theirs = otherTab(ports);
     const second = mount(new FakeSerial(theirs), createBoxStore(storage), { locks });
     await ready();
-    expect(second.entries()[0].session.verdict()).toEqual({ kind: 'busy', ids: '1a86:55d3' });
+    expect(second.entries()[0].session.probe()).toEqual({ kind: 'tab' });
+    expect(second.scope().verdict()).toEqual({ kind: 'tab' });
     // As an update does between activate and reconnect.
     await entry(first, a.mac).session.link()!.close();
     window.dispatchEvent(new Event('focus'));
     await ready();
-    expect(second.entries()[0].session.status()).not.toBe('connected');
-    expect(second.entries()[0].session.verdict()).toEqual({ kind: 'busy', ids: '1a86:55d3' });
+    await vi.advanceTimersByTimeAsync(CLAIM_WAIT_MS);
+    await ready();
+    expect(entry(second, a.mac).session.status()).toBe('disconnected');
+    expect(entry(second, a.mac).session.verdict()).toEqual({ kind: 'tab' });
+    // The first tab closes: the box connects here once this one is looked at.
+    roots.shift()!();
+    window.dispatchEvent(new Event('focus'));
+    await ready();
+    expect(entry(second, a.mac).session.status()).toBe('connected');
+  });
+
+  it('a remembered box connects over the one open its port was found with', async () => {
+    const a = box(1);
+    const store = createBoxStore(null);
+    store.hold(a.mac, 'Box 1');
+    const boxes = mount(new FakeSerial(portsOf(a)), store);
+    await ready();
+    const s = entry(boxes, a.mac).session;
+    expect(s.status()).toBe('connected');
+    expect(a.opens).toEqual([6_000_000]);
+    expect(a.closes).toBe(0);
+    // The session hears the link it took over.
+    a.drop();
+    await ready();
+    expect(s.status()).toBe('lost');
+  });
+
+  it("a remembered box's open link is closed when the session can't take it", async () => {
+    const a = box(1);
+    const [here, again] = [new FakePort(a), new FakePort(a)];
+    const store = createBoxStore(null);
+    store.hold(a.mac, 'Box 1');
+    const serial = new FakeSerial([here]);
+    const boxes = mount(serial, store);
+    await ready();
+    expect(entry(boxes, a.mac).session.status()).toBe('connected');
+    await entry(boxes, a.mac).session.link()!.close();
+    serial.plug(again);
+    await ready();
+    expect(again.open).toBe(false);
+    expect(keys(boxes)).toEqual([a.mac]);
+  });
+
+  it('a remembered box that is not plugged in is listed, and connects when it is', async () => {
+    const [a, b] = [box(1), box(2)];
+    const store = createBoxStore(null);
+    store.hold(b.mac, 'Desk');
+    const serial = new FakeSerial(portsOf(a));
+    const boxes = mount(serial, store);
+    await ready();
+    expect(keys(boxes)).toEqual([b.mac, a.mac]);
+    expect(entry(boxes, b.mac).session.name()).toBe('Desk');
+    expect(entry(boxes, b.mac).session.present()).toBe(false);
+    serial.plug(new FakePort(b));
+    await ready();
+    expect(entry(boxes, b.mac).session.status()).toBe('connected');
+  });
+
+  it("a remembered box whose port won't open keeps its pages and says why, and Connect tries that port again", async () => {
+    const a = box(1);
+    a.busy = true;
+    const store = createBoxStore(null);
+    store.hold(a.mac, 'Desk');
+    const serial = new FakeSerial(portsOf(a));
+    const boxes = mount(serial, store);
+    await ready();
+    expect(boxes.selectedKind()).toBe('medius');
+    expect(boxes.selected()?.key).toBe(a.mac);
+    expect(boxes.scope().verdict()).toEqual({ kind: 'busy', ids: '1a86:55d3' });
+    await boxes.scope().connect();
+    await ready();
+    expect(boxes.scope().verdict()).toEqual({ kind: 'busy', ids: '1a86:55d3' });
+    expect(serial.chooserCalls).toBe(1);
+    a.busy = false;
+    await boxes.scope().connect();
+    await ready();
+    expect(boxes.scope().status()).toBe('connected');
+    expect(serial.chooserCalls).toBe(1);
+    expect(keys(boxes)).toEqual([a.mac]);
+  });
+
+  it("a box picked here before and then disconnected keeps its pages when its port won't open", async () => {
+    const a = box(1);
+    a.busy = true;
+    const store = createBoxStore(null);
+    store.setSelected(a.mac);
+    const boxes = mount(new FakeSerial(portsOf(a)), store);
+    await ready();
+    expect(boxes.selectedKind()).toBe('medius');
+    expect(boxes.scope().verdict()).toEqual({ kind: 'busy', ids: '1a86:55d3' });
+    a.busy = false;
+    await boxes.scope().connect();
+    await ready();
+    expect(boxes.scope().status()).toBe('connected');
   });
 
   it('a held box replugged while it still boots is found when it starts answering', async () => {

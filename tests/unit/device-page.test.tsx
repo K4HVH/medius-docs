@@ -42,6 +42,7 @@ vi.mock('../../src/app/pages/dashboard/context', async () => {
     status: () => (tick(), mock.status),
     held: () => mock.status === 'lost',
     present: () => true,
+    checking: () => false,
     updateOnly: () => (tick(), mock.updateOnly),
     verdict: () => mock.verdict,
     error: () => mock.error,

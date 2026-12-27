@@ -35,6 +35,7 @@ export function boxIcon(s: BoxSession, icon: BoxIcon = 'box'): Component {
   if (status === 'connected') return s.updateOnly() ? BsExclamationCircle : connected;
   if (status === 'flashing') return connected;
   if (status === 'connecting') return idle;
+  if (s.checking()) return idle;
   if (status !== 'disconnected' || !s.present()) return BsExclamationCircle;
   const p = s.probe();
   if (!p) return idle;

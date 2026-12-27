@@ -51,6 +51,7 @@ const session = (over: Partial<State> = {}) => {
   const s = {
     status: () => st().status,
     present: () => st().present,
+    checking: () => false,
     held: () => st().held,
     probe: () => st().probe,
     version: () => st().version,

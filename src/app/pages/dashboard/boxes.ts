@@ -4,18 +4,21 @@ import type { Version } from '../../../dashboard/protocol';
 import {
   CH343_PID,
   type ConnectVerdict,
+  type OpenLink,
   type Probe,
   type SerialLink,
   type SerialLinkEvents,
   WCH_VID,
   classifyConnectError,
+  isShut,
   probeFromError,
   probePort,
   requestMediusPort,
+  usbIds,
 } from '../../../dashboard/serial';
 import type { StatsSink } from '../../../dashboard/stats';
 import { type BoxSession, type SessionControl, boxId, createBoxSession } from './session';
-import { type BoxIcon, type BoxStore, NEW_BOX, STORE_KEY } from './store';
+import { type BoxIcon, type BoxStore, type HeldBox, NEW_BOX, STORE_KEY } from './store';
 
 export { NEW_BOX } from './store';
 
@@ -67,7 +70,8 @@ export interface SerialLike {
 }
 
 export interface LocksLike {
-  request(name: string, opts: { ifAvailable: true }, cb: (lock: unknown) => unknown): Promise<unknown>;
+  request(name: string, opts: { signal: AbortSignal }, cb: (lock: unknown) => unknown): Promise<unknown>;
+  query(): Promise<{ held?: { name?: string }[] }>;
 }
 
 export interface BoxesDeps {
@@ -77,7 +81,7 @@ export interface BoxesDeps {
   secure: boolean;
   nativeFlashing: Accessor<boolean>;
   locks?: LocksLike;
-  probe?: (port: SerialPort) => Promise<Probe>;
+  probe?: (port: SerialPort, keep: (open: OpenLink) => boolean) => Promise<Probe>;
   makeLink?: (port: SerialPort, events: SerialLinkEvents) => SerialLink;
   choose?: (all: boolean) => Promise<SerialPort>;
   stats?: StatsSink;
@@ -101,10 +105,15 @@ const answers = (s: BoxSession): boolean => {
 
 const REPLUG_TRIES = 4;
 const REPLUG_FIRST_MS = 1000;
+const LOCK = 'medius-box:';
+// A tab that was just reloaded or closed gives up its boxes a moment later.
+export const CLAIM_WAIT_MS = 2000;
+// Chrome opens the chooser only within 5 s of the click.
+export const RETRY_MS = 2500;
 
 // Call inside a reactive owner; its cleanup releases every port.
 export function createBoxes(deps: BoxesDeps): Boxes {
-  const probeFn = deps.probe ?? ((p: SerialPort) => probePort(p));
+  const probeFn = deps.probe ?? ((p: SerialPort, keep: (open: OpenLink) => boolean) => probePort(p, deps.makeLink, keep));
   const choose = deps.choose ?? ((all: boolean) => requestMediusPort(all));
   const [entries, setEntries] = createSignal<Entry[]>([]);
   const [selKey, setSelKey] = createSignal<string | null>(deps.store.selected());
@@ -114,11 +123,19 @@ export function createBoxes(deps: BoxesDeps): Boxes {
   const probing = new Map<SerialPort, Promise<void>>();
   const chains = new Map<SerialPort, Promise<unknown>>();
   const timers = new Set<ReturnType<typeof setTimeout>>();
+  // Set once the ports this browser may use are listed at start; until then the kind is unknown (null).
+  const [scanned, setScanned] = createSignal(false);
+  // Set once each of those ports has had its first check.
+  const [checked, setChecked] = createSignal(false);
   let counter = 0;
   let started = false;
   let disposed = false;
 
   const byKey = (k: string) => entries().find((e) => e.key === k);
+  // A port that may be a remembered box's is being checked.
+  const checking = () =>
+    !deps.nativeFlashing() &&
+    (!checked() || entries().some((e) => isPortKey(e.key) && e.session.present() && !e.session.probe()));
   const byPort = (p: SerialPort) => {
     const k = portKeys.get(p);
     return k === undefined ? undefined : byKey(k);
@@ -142,18 +159,36 @@ export function createBoxes(deps: BoxesDeps): Boxes {
     return run;
   };
 
+  const claims = new Set<string>();
   const claim = (mac: string): Promise<(() => void) | null> => {
     const locks = deps.locks;
     if (!locks) return Promise.resolve(() => {});
+    const late = new AbortController();
+    const t = setTimeout(() => late.abort(), CLAIM_WAIT_MS);
     return new Promise((resolve) => {
-      void locks.request(`medius-box:${mac}`, { ifAvailable: true }, (lock) => {
-        if (!lock) {
-          resolve(null);
-          return undefined;
-        }
-        return new Promise<void>((release) => resolve(() => release()));
-      });
+      locks
+        .request(LOCK + mac, { signal: late.signal }, () => {
+          clearTimeout(t);
+          claims.add(mac);
+          return new Promise<void>((release) =>
+            resolve(() => {
+              claims.delete(mac);
+              release();
+            }),
+          );
+        })
+        .catch(() => resolve(null));
     });
+  };
+  const [elsewhere, setElsewhere] = createSignal<ReadonlySet<string>>(new Set());
+  // Whether other tabs' boxes account for every port this page can't open. Their locks name boxes, not ports.
+  const inOtherTabs = async (): Promise<boolean> => {
+    const { held = [] } = (await deps.locks?.query().catch(() => null)) ?? {};
+    const macs = held.map((l) => l.name ?? '').filter((n) => n.startsWith(LOCK)).map((n) => n.slice(LOCK.length));
+    const theirs = new Set(macs.filter((m) => !claims.has(m)));
+    setElsewhere(theirs);
+    const free = [...present].map(byPort).filter((e) => !e || !busyWith(e));
+    return theirs.size > 0 && theirs.size >= free.length;
   };
 
   const choosing = (key: string) => {
@@ -189,7 +224,7 @@ export function createBoxes(deps: BoxesDeps): Boxes {
     const known = self.ctl.mac();
     if (known !== null && known !== mac) {
       portKeys.delete(port);
-      queueMicrotask(() => place(port, pr));
+      queueMicrotask(() => void place(port, pr));
       return false;
     }
     const other = byKey(mac);
@@ -206,10 +241,10 @@ export function createBoxes(deps: BoxesDeps): Boxes {
     return true;
   };
 
-  const make = (key: string, port: SerialPort | null, probe: Probe | null): Entry => {
+  const make = (key: string, port: SerialPort | null, probe: Probe | null, held?: HeldBox): Entry => {
     let api: BoxSession;
     const made = createBoxSession(
-      { port, probe },
+      { port, probe, held },
       {
         supported: deps.supported,
         secure: deps.secure,
@@ -217,10 +252,8 @@ export function createBoxes(deps: BoxesDeps): Boxes {
         makeLink: deps.makeLink,
         exclusive,
         claim,
-        acquire: async (all) => {
-          const r = await add(all);
-          return r.ok ? null : r.verdict;
-        },
+        acquire: (all) => acquire(all, bySession(api)),
+        checking,
         seen: (p, pr) => seen(api, p, pr),
         held: (mac, name) => deps.store.hold(mac, name),
         released: (mac) => {
@@ -228,7 +261,11 @@ export function createBoxes(deps: BoxesDeps): Boxes {
           const e = bySession(api);
           if (e && !e.ctl.port()) remove(e);
         },
-        forgotten: (mac) => setIcon(mac, 'box'),
+        forgotten: (mac) => {
+          setIcon(mac, 'box');
+          if (deps.store.selected() === mac) deps.store.setSelected(null);
+          if (selKey() === mac) setSelKey(null);
+        },
         report: deps.stats,
       },
     );
@@ -254,13 +291,26 @@ export function createBoxes(deps: BoxesDeps): Boxes {
     return e;
   };
 
-  const place = (port: SerialPort, pr: Probe) => {
-    if (disposed || !present.has(port)) return;
+  const place = async (port: SerialPort, pr: Probe, opened: OpenLink | null = null): Promise<void> => {
+    const e = settle(port, pr);
+    const status = e?.session.status();
+    const takes = status === 'lost' || ((status === 'disconnected' || status === 'error') && remembered(e!.key));
+    if (!e || pr.kind !== 'box' || !takes) {
+      // Awaited: the port's next open waits its turn behind this.
+      await opened?.link.close().catch(() => undefined);
+    } else if (opened) void e.ctl.adopt(opened);
+    else void e.session.connect();
+  };
+
+  // The entry the port now belongs to, or null.
+  const settle = (port: SerialPort, pr: Probe): Entry | null => {
+    if (disposed || !present.has(port)) return null;
     const mac = boxId(versionOf(pr));
     let e = byPort(port);
     if (!mac) {
-      (e ?? listPort(port)).ctl.setProbe(pr);
-      return;
+      e ??= listPort(port);
+      e.ctl.setProbe(pr);
+      return e;
     }
     if (e && e.key !== mac && e.ctl.mac() !== null) {
       e.ctl.setPort(null);
@@ -273,7 +323,7 @@ export function createBoxes(deps: BoxesDeps): Boxes {
       const op = owner.ctl.port();
       if (op && op !== port && present.has(op)) {
         if (e) remove(e);
-        return;
+        return null;
       }
       if (e) absorb(e, owner);
       e = owner;
@@ -287,7 +337,7 @@ export function createBoxes(deps: BoxesDeps): Boxes {
       setEntries((list) => [...list, e!]);
     }
     e.ctl.setProbe(pr);
-    if (pr.kind === 'box' && remembered(mac) && e.session.status() === 'disconnected') void e.session.connect();
+    return e;
   };
 
   const probe = (port: SerialPort): Promise<void> => {
@@ -299,12 +349,21 @@ export function createBoxes(deps: BoxesDeps): Boxes {
       const e = byPort(port);
       if (e && busyWith(e)) return;
       let pr: Probe;
+      let opened: OpenLink | null = null;
+      // A remembered box connects over the probe's link: a port reopened the moment it closed can be refused.
+      const keep = (o: OpenLink) => {
+        const mac = boxId(o.version);
+        if (disposed || !mac || !(remembered(mac) || byKey(mac)?.session.status() === 'lost')) return false;
+        opened = o;
+        return true;
+      };
       try {
-        pr = await probeFn(port);
+        pr = await probeFn(port, keep);
       } catch (err) {
         pr = probeFromError(err);
       }
-      place(port, pr);
+      if (isShut(pr) && (await inOtherTabs()) && pr.kind === 'busy') pr = { kind: 'tab' };
+      await place(port, pr, opened);
     }).finally(() => probing.delete(port));
     probing.set(port, run);
     return run;
@@ -332,35 +391,65 @@ export function createBoxes(deps: BoxesDeps): Boxes {
     if (!e || !p || s.status() !== 'disconnected') return;
     await probing.get(p);
     if (s.probe()?.kind !== 'box') await probe(p);
+    await e.ctl.settled();
     if (s.probe()?.kind === 'box') await s.connect();
   };
 
   const select = (key: string) => choosing(key);
 
-  const add = async (all = false): Promise<AddResult> => {
+  // `stay` leaves the selection where it is unless the port turns out to be a box.
+  const add = async (all = false, stay = false): Promise<AddResult> => {
     if (!deps.serial) return { ok: false, verdict: { kind: 'unsupported' } };
-    if (deps.nativeFlashing()) return { ok: false, verdict: { kind: 'busy' } };
+    if (deps.nativeFlashing()) return { ok: false, verdict: { kind: 'flashing' } };
     let port: SerialPort;
     try {
       port = await choose(all);
     } catch (err) {
       return { ok: false, verdict: classifyConnectError(err) };
     }
-    return addPort(port);
+    return addPort(port, stay);
   };
 
-  const addPort = async (port: SerialPort): Promise<AddResult> => {
-    if (deps.nativeFlashing()) return { ok: false, verdict: { kind: 'busy' } };
+  const addPort = async (port: SerialPort, stay = false): Promise<AddResult> => {
+    if (deps.nativeFlashing()) return { ok: false, verdict: { kind: 'flashing' } };
     present.add(port);
     listPort(port);
     await probe(port);
     // The probe may have merged it into a remembered entry.
     const e = byPort(port);
     if (!e) return { ok: false, verdict: { kind: 'other', message: 'The port went away' } };
-    choosing(e.key);
+    const box = e.session.probe()?.kind === 'box';
+    if (box || !stay) choosing(e.key);
+    await e.ctl.settled();
     // The probe just ran, so a port with no box keeps that verdict instead of waiting through a second check.
-    if (e.session.probe()?.kind === 'box') await open(e.session);
+    if (box) await open(e.session);
     return { ok: true, entry: e };
+  };
+
+  // Connect on a card with no port: a port that wouldn't open is tried again, then the chooser is shown.
+  const acquire = async (all: boolean, self?: Entry): Promise<ConnectVerdict | null | 'mine'> => {
+    const missing = !!self && !self.ctl.port();
+    const again = entries().flatMap((e) => {
+      const p = isPortKey(e.key) ? e.ctl.port() : null;
+      return p && usbIds(p) !== null && (isShut(e.session.probe()) || probing.has(p)) ? [p] : [];
+    });
+    if (!all && !deps.nativeFlashing() && again.length) {
+      await Promise.race([Promise.all(again.map(probe)), new Promise((r) => setTimeout(r, RETRY_MS))]);
+      if (missing && self.ctl.port()) return 'mine';
+      const got = (kinds: Probe['kind'][]) => again.map(byPort).find((e) => kinds.includes(e?.session.probe()?.kind ?? 'other'));
+      const found = self ? undefined : got(['box']);
+      if (found) {
+        choosing(found.key);
+        await found.ctl.settled();
+        await open(found.session);
+        return found.session.verdict();
+      }
+      const reason = self ? undefined : got(['old-firmware', 'unreadable']);
+      if (reason) return reason.session.verdict();
+    }
+    const r = await add(all, true);
+    if (!r.ok) return r.verdict;
+    return r.entry === self ? 'mine' : r.entry.session.verdict();
   };
 
   const rescan = async () => {
@@ -401,22 +490,28 @@ export function createBoxes(deps: BoxesDeps): Boxes {
     const list = entries();
     const k = selKey();
     if (k === NEW_BOX) return null;
+    const at = k !== null ? list.find((e) => e.key === k) : undefined;
+    // The stored box may be on a port still being checked; no other box takes its place meanwhile.
+    if (at || (k !== null && !isPortKey(k) && !checked())) return at ?? null;
     return (
-      (k !== null ? list.find((e) => e.key === k) : undefined) ??
-      list.find((e) => e.session.held()) ??
+      list.find((e) => e.session.held() && e.session.present()) ??
       list.find((e) => e.session.probe()?.kind === 'box') ??
       list.find((e) => !isPortKey(e.key)) ??
       null
     );
   });
 
-  // Set once the ports this browser may use are listed at start; until then the kind is unknown (null).
-  const [scanned, setScanned] = createSignal(false);
+  // This browser has connected a Medius box before.
+  const known = () => (selKey() !== null && !isPortKey(selKey()!)) || deps.store.held().length > 0;
   const selectedKind = createMemo((): 'medius' | 'other' | null => {
     if (!scanned()) return null;
     const e = selected();
     const checking = (x: BoxEntry) => x.session.present() && !x.session.probe();
-    if (!e) return selKey() !== NEW_BOX && entries().some((x) => isPortKey(x.key) && checking(x)) ? null : 'other';
+    if (!e) {
+      if (selKey() === NEW_BOX) return 'other';
+      if (entries().some((x) => isPortKey(x.key) && checking(x))) return null;
+      return known() ? 'medius' : 'other';
+    }
     const p = e.session.probe();
     if (p?.kind === 'old-firmware') return 'other';
     if (!isPortKey(e.key)) return 'medius';
@@ -430,22 +525,26 @@ export function createBoxes(deps: BoxesDeps): Boxes {
       supported: deps.supported,
       secure: deps.secure,
       nativeFlashing: deps.nativeFlashing,
-      acquire: async (all) => {
-        const r = await add(all);
-        return r.ok ? null : r.verdict;
-      },
+      acquire,
     },
   );
-  // With nothing listed, the blank card says why a plugged-in port isn't a box yet. Not plain silence: a
-  // CH343 that isn't a box (the sim's adapter) is silent too.
+  // A remembered box with no port, and the blank card when no box has one, say why a plugged-in port isn't a box
+  // yet. Plain silence counts for a remembered box alone: a CH343 that isn't a box is silent too.
   createEffect(() => {
-    const none = entries().every((e) => isPortKey(e.key));
-    const stuck = none
-      ? (entries()
-          .map((e) => e.session.probe())
-          .find((p) => p?.kind === 'unreadable' || p?.kind === 'busy') ?? null)
-      : null;
-    untrack(() => blank.ctl.setProbe(stuck));
+    const ports = entries()
+      .filter((e) => isPortKey(e.key))
+      .map((e) => e.session.probe());
+    const why = ports.filter((p): p is Probe => p?.kind === 'unreadable' || isShut(p));
+    const quiet = ports.find((p) => p?.kind === 'silent' && p.ids !== null) ?? null;
+    // A port with no USB IDs is no box, and one another tab has open is the box that tab names.
+    const mine = why.find((p) => p.kind !== 'tab' && !('ids' in p && p.ids === null)) ?? quiet;
+    const theirs = elsewhere();
+    const missing = entries().filter((e) => e.session.held() && !e.ctl.port());
+    const none = entries().every((e) => !e.ctl.port() || isPortKey(e.key));
+    untrack(() => {
+      blank.ctl.setProbe(none ? (why[0] ?? null) : null);
+      for (const e of missing) e.ctl.setProbe(why.length && theirs.has(e.key) ? { kind: 'tab' } : mine);
+    });
   });
 
   // A port that came during a ROM flash was left unchecked.
@@ -465,22 +564,37 @@ export function createBoxes(deps: BoxesDeps): Boxes {
     present.delete(p);
     const e = byPort(p);
     portKeys.delete(p);
-    if (!e || e.ctl.port() !== p) return;
-    if (e.session.held()) e.ctl.setPort(null);
-    else remove(e);
+    if (e && e.ctl.port() === p) {
+      if (e.session.held() && remembered(e.key)) e.ctl.setPort(null);
+      else remove(e);
+    }
+    // A box replugged on another port that was heard of first.
+    for (const q of present) {
+      if (portKeys.has(q)) continue;
+      listPort(q);
+      void probe(q);
+    }
   };
-  // Busy ports only: a probe writes to whatever is behind the adapter.
+  // Shut ports, and silent ones that may be a remembered box: a probe writes to whatever is behind the adapter.
   const onFocus = () => {
+    const missing = heldWithoutPort();
     for (const e of entries()) {
       const p = e.ctl.port();
-      if (p && e.session.probe()?.kind === 'busy' && !busyWith(e)) void probe(p);
+      const pr = e.session.probe();
+      if (p && !busyWith(e) && (isShut(pr) || ((missing || e.session.held()) && pr?.kind === 'silent'))) void probe(p);
     }
   };
   const onVisible = () => {
     if (!document.hidden) onFocus();
   };
   const onStorage = (ev: StorageEvent) => {
-    if (ev.key === STORE_KEY || ev.key === null) setIcons(deps.store.icons());
+    if (ev.key !== STORE_KEY && ev.key !== null) return;
+    setIcons(deps.store.icons());
+    // Disconnected or forgotten in another tab.
+    for (const e of entries()) {
+      const idle = ['disconnected', 'lost'].includes(e.session.status());
+      if (idle && e.session.held() && !remembered(e.key)) void e.session.disconnect();
+    }
   };
 
   const start = () => {
@@ -493,6 +607,7 @@ export function createBoxes(deps: BoxesDeps): Boxes {
     document.addEventListener('visibilitychange', onVisible);
     // Without Web Serial nothing is found or ruled out: the selection's kind stays unknown, and every page stays.
     if (!deps.serial) return;
+    setEntries(deps.store.held().map((h) => make(h.mac, null, null, h)));
     void (async () => {
       let ports: SerialPort[] = [];
       try {
@@ -501,13 +616,15 @@ export function createBoxes(deps: BoxesDeps): Boxes {
         ports = [];
       }
       if (disposed) return;
-      ports = ports.filter(isControlPort);
+      // One unplugged while the list was on its way has had its disconnect event already.
+      ports = ports.filter((p) => isControlPort(p) && (p as { connected?: boolean }).connected !== false);
       for (const p of ports) {
         present.add(p);
         listPort(p);
       }
       setScanned(true);
       await Promise.all(ports.map((p) => probe(p)));
+      setChecked(true);
     })();
   };
 

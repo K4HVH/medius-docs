@@ -96,6 +96,7 @@ vi.mock('../../src/app/pages/dashboard/context', async () => {
       status: () => mock.status,
       held: () => true,
       present: () => true,
+      checking: () => false,
       verdict: () => null,
       error: () => null,
       disconnect: async () => {},

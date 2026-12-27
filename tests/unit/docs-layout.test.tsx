@@ -36,6 +36,7 @@ const world = (opts: { supported?: boolean; kind?: 'medius' | 'other' | null } =
     name: () => 'Desk',
     status,
     present: () => true,
+    checking: () => false,
     held: () => true,
     probe: () => null,
     version: () => ({ protoVer: PROTO_VER, fwMajor: 3, fwMinor: 4, fwPatch: 4, mac: [], name: 'Desk' }),
