@@ -169,6 +169,11 @@ export const HELP: readonly HelpGroup[] = [
         links: [{ label: 'Limits', href: '/guide/compatibility#limits' }],
       },
       {
+        id: 'dualsense-linux',
+        q: 'My DualSense has no sound on Linux',
+        a: 'On Linux 6.18 or later, add the line options snd_usb_audio quirk_flags=054c:0ce6:fixed_rate to /etc/modprobe.d/dualsense.conf, then restart the PC.',
+      },
+      {
         id: 'steam-puck',
         q: 'My Steam Controller puck keeps disconnecting',
         a: "Connect the box on the dashboard. On Overview, press Allow imperfect if it's offered, then Patch the puck.",

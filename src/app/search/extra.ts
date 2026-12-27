@@ -89,6 +89,7 @@ export const KEYWORDS: Record<string, string[]> = {
   '/guide/help#controller': ['controller', 'controllers', 'gamepad', 'gamepads', 'joystick', 'does medius support controllers', 'controller support', 'xbox controller', 'ps4', 'ps5', 'ps4 controller', 'ps5 controller', 'playstation controller', 'dualsense controller', 'switch controller', 'nintendo', 'dualshock', 'xbox elite', 'does it work with controller'],
   '/guide/help#controller-bluetooth': ['bluetooth', 'wireless controller', 'bluetooth controller', 'pair controller'],
   '/guide/help#controller-audio': ['controller headset', 'headset jack', 'controller audio', 'controller microphone', 'controller no sound'],
+  '/guide/help#dualsense-linux': ['dualsense linux', 'dualsense no sound', 'dualsense audio linux', 'ps5 controller linux', 'controller sound linux'],
   '/guide/help#steam-puck': ['puck', 'steam puck', 'puck disconnects', 'puck keeps disconnecting', 'steam controller disconnects', 'steam controller keeps disconnecting', 'puck not working', 'patch the puck'],
   '/guide/help#controller-console': ['console', 'playstation', 'xbox', 'does it work on console', 'does it work on ps5', 'does it work on xbox', 'xbox series x'],
   '/guide/help#open-source': ['open source', 'source code', 'is firmware open', 'github', 'closed source', 'is source open', 'source available', 'is it open source', 'firmware closed'],
