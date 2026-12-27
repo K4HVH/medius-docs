@@ -13,10 +13,10 @@
 //                                  when the dashboard opens, without Connect
 //   newer, older                   the box speaks a newer or an older protocol (older: v3.5.1, one below the dashboard's)
 //   oldest                         v3.2.0 on protocol 5, with no Render, Spread or Exact polling to answer
-//   refused, logitech125, razer125, lateclicks
+//   refused, logitech125, razer125, lateclicks, puck
 //                                  a device the box refused, a Logitech mouse declaring 125 Hz, a Razer mouse
-//                                  measured at 125 Hz, a mouse that sends clicks late: each draws its offer on
-//                                  Overview, and all but razer125 take the fix
+//                                  measured at 125 Hz, a mouse that sends clicks late, a Steam Controller puck:
+//                                  each draws its offer on Overview, and all but razer125 take the fix
 //   refusedaudio                   a controller the box refused for its audio alone
 //   nomouse, keyboard              nothing cloned, or a keyboard
 //   dualsense, xboxone, genericpad, steam
@@ -67,6 +67,7 @@ import {
   PadKind,
   PadOut,
   PatchSection,
+  type PatchSet,
   PROTO_VER,
   RenderMode,
   RewriteAction,
@@ -139,6 +140,10 @@ const PADS: Record<string, FakePad> = {
     vid: 0x28de, pid: 0x1142, product: 'Steam Controller', nHid: 3, rate: continuous(4000),
     pad: { kind: PadKind.Steam, buttons: 0x037fffn, axes: 0x33, motion: 0x3f, touch: 0x3, out: 0x30 },
   },
+  puck: {
+    vid: 0x28de, pid: 0x1304, product: 'Steam Controller Puck', nHid: 5, rate: continuous(4000),
+    pad: { kind: PadKind.Steam, buttons: 0xffffffn, axes: 0x3f, motion: 0x3f, touch: 0x3, out: 0x3 },
+  },
 };
 const fakePad = Object.entries(PADS).find(([name]) => on.has(name))?.[1];
 
@@ -158,6 +163,11 @@ const DEVICE_DESCRIPTOR = new Uint8Array([
   0x12, 0x01, DEVICE.bcdUsb & 0xff, DEVICE.bcdUsb >> 8, 0x00, 0x00, 0x00, 0x40,
   DEVICE.vid & 0xff, DEVICE.vid >> 8, DEVICE.pid & 0xff, DEVICE.pid >> 8,
   DEVICE.bcdDevice & 0xff, DEVICE.bcdDevice >> 8, 0x01, 0x02, DEVICE.hasSerial ? 0x03 : 0x00, 0x01,
+]);
+
+// One HID interface, sending on endpoint 7.
+const PUCK_CONFIGURATION = new Uint8Array([
+  9, 0x02, 25, 0, 1, 1, 0, 0x80, 50, 9, 0x04, 6, 0, 1, 0x03, 0, 0, 0, 7, 0x05, 0x87, 0x03, 64, 0, 32,
 ]);
 
 const TRANSFER_TURNS: [number, TransferStage, number][] = [
@@ -205,7 +215,10 @@ const ANSWERS: Record<string, unknown> = {
     configCount: 1, linkRxDrops: 0, hostRxDrops: 0, relayDrops: 0, session: 1, hostRestarts: 0,
     audioInDrops: 0, audioOutDrops: on.has('dualsense') ? 12 : 0,
   },
-  queryImperfect: { allowed: on.has('imperfect'), overCapacity: on.has('nomouse') || on.has('refused'), cloneImperfect: on.has('refused') || on.has('refusedaudio') },
+  queryImperfect: {
+    allowed: on.has('imperfect') || on.has('puck'), overCapacity: on.has('nomouse') || on.has('refused') || on.has('puck'),
+    cloneImperfect: on.has('refused') || on.has('refusedaudio') || on.has('puck'),
+  },
   queryMovementRiding: 0,
   queryBearing: { windowMs: 20, mode: BearingMode.PerAxis },
   queryEmitPace: { mode: EmitMode.Learned, fixedHz: 1000, resolvedHz: 1000, forceHz: 0, advertisedHz: on.has('logitech125') ? 125 : 1000, forceActive: false },
@@ -430,6 +443,9 @@ function devLink(port: SerialPort, events: SerialLinkEvents): SerialLink {
       if (type === 0x80 && req === 6 && value === 0x0100) {
         return reply(TransferStatus.Ok, TransferStage.Status, DEVICE_DESCRIPTOR.slice(0, length));
       }
+      if (on.has('puck') && type === 0x80 && req === 6 && value === 0x0200) {
+        return reply(TransferStatus.Ok, TransferStage.Status, PUCK_CONFIGURATION.slice(0, length));
+      }
       return reply(TransferStatus.Stall, type & 0x80 && length ? TransferStage.Data : TransferStage.Status);
     },
   };
@@ -487,6 +503,23 @@ function devLink(port: SerialPort, events: SerialLinkEvents): SerialLink {
         return async (value: boolean) => {
           if (on.has('fail')) return refused();
           ANSWERS.queryExactPolling = value;
+        };
+      }
+      if (key === 'setPatch') {
+        return async (section: PatchSection, cfg: number, index: number, offset: number, bytes: Uint8Array) => {
+          if (on.has('fail')) return refused();
+          const p = ANSWERS.queryPatches as PatchSet;
+          p.entries = p.entries.filter((e) => e.section !== section || e.cfg !== cfg || e.index !== index || e.offset !== offset);
+          if (bytes.length) p.entries.push({ section, cfg, index, offset, len: bytes.length });
+          p.pending = true;
+        };
+      }
+      if (key === 'applyPatch') {
+        return async () => {
+          if (on.has('fail')) return refused();
+          const p = ANSWERS.queryPatches as PatchSet;
+          p.applied = p.entries.length > 0;
+          p.pending = false;
         };
       }
       const command = wire[key];

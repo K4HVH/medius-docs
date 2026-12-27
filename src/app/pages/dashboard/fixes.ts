@@ -4,6 +4,8 @@ import {
   type DeviceInfo,
   type EmitPace,
   type ImperfectStatus,
+  PatchSection,
+  type PatchSet,
   type Rate,
   type Version,
 } from '../../../dashboard/protocol';
@@ -19,6 +21,8 @@ export interface Signals {
   rate: Rate | null;
   // Null on a box that predates the option.
   exactPolling: boolean | null;
+  // Read for a puck alone; null for any other device.
+  patches: PatchSet | null;
 }
 
 export type Offer =
@@ -26,22 +30,36 @@ export type Offer =
   | { kind: 'imperfect'; update: boolean }
   | { kind: 'logitech'; hz: number }
   | { kind: 'exactPolling' }
+  | { kind: 'puck' }
   | { kind: 'razer' };
 
 const LOGITECH = 0x046d;
 const RAZER = 0x1532;
 const RAZER_LATE_CLICKS = 0x00e6;
+const VALVE = 0x28de;
+const PUCK = 0x1304;
 const RATE_HZ = 1000;
+// The highest endpoint number the box answers on.
+const LAST_ENDPOINT = 6;
+const CLASS_HID = 0x03;
+const CLASS_VENDOR = 0xff;
 
 const before = (v: Version, major: number, minor: number, patch: number) =>
   v.fwMajor !== major ? v.fwMajor < major : v.fwMinor !== minor ? v.fwMinor < minor : v.fwPatch < patch;
 
+export const isPuck = (d: DeviceInfo | null): boolean => d?.vid === VALVE && d.pid === PUCK;
+
+// One interface's class overwritten, and the clone serving it.
+const classPatched = (p: PatchSet, at?: number): boolean =>
+  p.applied && !p.refused && p.entries.some((e) => e.section === PatchSection.Config && e.cfg === 0 && e.len === 1 && (at === undefined || e.offset === at));
+
 export function offerFor(s: Signals): Offer | null {
-  const { version, device, imperfect, emit, rate, exactPolling } = s;
+  const { version, device, imperfect, emit, rate, exactPolling, patches } = s;
   if (!version || !imperfect) return null;
   // The box reads no ids for a device it refused, so this offer rests on the box's flags.
   if (!imperfect.allowed && (imperfect.overCapacity || imperfect.cloneImperfect))
     return { kind: 'imperfect', update: imperfect.overCapacity && before(version, 3, 4, 4) };
+  if (isPuck(device)) return imperfect.allowed && patches && !classPatched(patches) ? { kind: 'puck' } : null;
   if (!device || device.kind !== DEVICE_KIND_MOUSE) return null;
   if (device.vid === LOGITECH && emit && emit.advertisedHz > 0 && emit.advertisedHz <= 125 && !emit.forceActive)
     return { kind: 'logitech', hz: emit.advertisedHz };
@@ -71,9 +89,14 @@ export interface FixIO {
   emit(): Promise<EmitPace | null>;
   imperfect(): Promise<ImperfectStatus | null>;
   exactPolling(): Promise<boolean | null>;
+  patches(): Promise<PatchSet | null>;
+  // The real device's first configuration descriptor, whole.
+  configuration(): Promise<Uint8Array | null>;
   setEmit(mode: EmitMode, rateHz: number, forceHz: number): Promise<void>;
   allowImperfect(): Promise<void>;
   setExactPolling(on: boolean): Promise<void>;
+  // Stores one byte over the first configuration and presents the clone again.
+  patchConfiguration(offset: number, value: number): Promise<void>;
 }
 
 export type Outcome =
@@ -84,6 +107,9 @@ export type Outcome =
   | { kind: 'gone' }
   | { kind: 'allowed' }
   | { kind: 'exactOff' }
+  | { kind: 'patched' }
+  | { kind: 'unneeded' }
+  | { kind: 'unread' }
   | { kind: 'checking' }
   | { kind: 'refused' }
   | { kind: 'silent' }
@@ -168,4 +194,26 @@ export async function exactPollingOff(io: FixIO): Promise<Outcome> {
   if (now === null) return { kind: 'silent' };
   if (!now) return { kind: 'exactOff' };
   return (await setUntil(io, () => io.setExactPolling(false), io.exactPolling, (on) => !on)) ? { kind: 'exactOff' } : { kind: 'refused' };
+}
+
+// The offset of the class byte of the first HID interface that sends on an endpoint past the box's, or null. The box
+// never answers there, so the PC's HID driver resets the whole device.
+export function silentHidClass(cfg: Uint8Array): number | null {
+  let cls = 0;
+  for (let i = 0; i + 2 <= cfg.length && cfg[i] >= 2; i += cfg[i]) {
+    if (cfg[i + 1] === 0x04 && cfg[i] >= 9) cls = i + 5;
+    else if (cfg[i + 1] === 0x05 && cfg[i] >= 7 && cls && cfg[cls] === CLASS_HID && cfg[i + 2] & 0x80 && (cfg[i + 2] & 0x0f) > LAST_ENDPOINT) return cls;
+  }
+  return null;
+}
+
+// Hides that interface from the PC's HID driver. Presents the clone again without restarting the box, so it needs no
+// firmware check first.
+export async function puckFix(io: FixIO): Promise<Outcome> {
+  const { hit: cfg } = await waitFor(io, io.configuration, (c) => c.length >= 4 && c.length >= (c[2] | (c[3] << 8)), 5_000);
+  if (!cfg) return { kind: 'unread' };
+  const at = silentHidClass(cfg);
+  if (at === null) return { kind: 'unneeded' };
+  const done = (p: PatchSet) => classPatched(p, at) && !p.pending;
+  return (await setUntil(io, () => io.patchConfiguration(at, CLASS_VENDOR), io.patches, done)) ? { kind: 'patched' } : { kind: 'refused' };
 }

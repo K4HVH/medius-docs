@@ -168,6 +168,15 @@ export const HELP: readonly HelpGroup[] = [
         a: "A DualSense's jack works through the box. A controller whose audio doesn't fit the box needs Allow imperfect, and its jack stays silent.",
         links: [{ label: 'Limits', href: '/guide/compatibility#limits' }],
       },
+      {
+        id: 'steam-puck',
+        q: 'My Steam Controller puck keeps disconnecting',
+        a: "Connect the box on the dashboard. On Overview, press Allow imperfect if it's offered, then Patch the puck. The box remembers the patch. To undo it, remove it under Descriptor patches and press Apply.",
+        links: [
+          { label: 'Overview', href: '/dashboard' },
+          { label: 'Descriptor patches', href: '/dashboard/control#descriptor-patches' },
+        ],
+      },
       { id: 'controller-console', q: 'Does the box work on a console?', a: 'No. It works with a PC only.' },
     ],
   },
