@@ -5,12 +5,6 @@ test = "300 characters typed by the box's typing command"
 needs = "A run typed from a clip on Medius. Stock types with km.string"
 
 [[pending]]
-id = "input-typing-burst"
-category = "input"
-test = "300 characters typed by the PC as key presses sent back to back"
-needs = "A stock run: key presses sent back to back leave stock's parser one command behind until a power cycle"
-
-[[pending]]
 id = "pass-pad-add"
 category = "passthrough"
 test = "A command added to a moving native stick"

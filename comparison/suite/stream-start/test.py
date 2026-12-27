@@ -3,8 +3,8 @@
 A mouse holding its left button, a boot keyboard holding 'a', and a generic HID pad holding its first button with its
 left stick half right: held for 1.5 s and let go for 0.5 s, with no report in between. Five times per control, 0.2 s
 after the PC got the press, the program opens the box's stream for that control, then listens until 0.1 s after the
-release. An event ahead of the release that says the control is held is the state at the start. A stream whose release
-never comes fails the test. Stock streams through km.buttons, km.keys, km.controller_buttons and km.controller_axes
+release. An event ahead of the release that says the control is held is the state at the start. If nothing has come by
+then, it listens until 0.1 s after the next press, and a stream that misses that press too fails the test. Stock streams through km.buttons, km.keys, km.controller_buttons and km.controller_axes
 (binary, 1 ms), Medius through CATCH."""
 import re
 import time
@@ -15,9 +15,10 @@ from medius_compare.devices import usb_nodes
 from medius_shapes import core, scripted
 
 TRIES, HELD_MS, FREE_MS = 5, 1500, 500
-OPEN_AFTER_S, AFTER_RELEASE_S, SETTLE_S = 0.2, 0.1, 2.5
+OPEN_AFTER_S, AFTER_S, SETTLE_S = 0.2, 0.1, 2.5
 KEY_A = 4
 AT_OPEN, AT_CHANGE = "Sent as the stream opens", "Sent at the next change"
+MISSED = "Press and release both missed"
 HID_PAD = pads.PADS["hid"]
 
 
@@ -76,16 +77,18 @@ def _medius_held(control, events):
 
 class _StockStream:
     def __init__(self, box, control):
-        self.box, self.control = box, control
+        self.box, self.control, self.data = box, control, b""
         box.drain()
         box.send(STOCK[control][0])
 
-    def end(self):
-        got = _stock_held(self.control, self.box.drain())
+    def events(self):
+        self.data += self.box.drain()
+        return _stock_held(self.control, self.data)
+
+    def close(self):
         self.box.send(STOCK[self.control][1])
         time.sleep(0.05)
         self.box.drain()
-        return got
 
 
 class _MediusStream:
@@ -93,11 +96,15 @@ class _MediusStream:
         self.control, c, f = control, box.medius.Class, box.medius.CatchFilter
         watch = f.watch_pad_axes() if control == "pad-stick" else f.watch_class(
             {"button": c.BUTTON, "key": c.KEY, "pad-button": c.PAD_BUTTON}[control])
-        self.stream = box.device.catch_events([watch])
+        self.stream, self.got = box.device.catch_events([watch]), []
 
-    def end(self):
+    def events(self):
+        self.got += iter(self.stream.try_recv, None)
+        return _medius_held(self.control, self.got)
+
+    def close(self):
         with self.stream:
-            return _medius_held(self.control, list(iter(self.stream.try_recv, None)))
+            pass
 
 
 def _wait(cap, held, want):
@@ -110,11 +117,22 @@ def _wait(cap, held, want):
     raise RuntimeError("the clone's reports stopped")
 
 
-def _started(events):
-    """Whether a stream's events, up to the release, began with the control held."""
-    if False not in events:
+def _wait_past(cap, held, want):
+    _wait(cap, held, want)
+    time.sleep(AFTER_S)
+
+
+def _outcome(stream, next_press):
+    """What a stream's events, up to the release, said of the control as the stream opened."""
+    events = stream.events()
+    if False in events:
+        return AT_OPEN if events[0] else AT_CHANGE
+    if events:
         raise RuntimeError("the stream has no event for the release")
-    return events[0]
+    next_press()
+    if stream.events() != [True]:
+        raise RuntimeError("the stream has no event for the next press")
+    return MISSED
 
 
 def _control(box, usb, control):
@@ -127,14 +145,14 @@ def _control(box, usb, control):
             time.sleep(OPEN_AFTER_S)
             stream = (_StockStream if box.kind == "stock" else _MediusStream)(box, control)
             try:
-                _wait(cap, held, False)
-                time.sleep(AFTER_RELEASE_S)
+                _wait_past(cap, held, False)
+                got.append(_outcome(stream, lambda: _wait_past(cap, held, True)))
             finally:
-                events = stream.end()
-            got.append(_started(events))
+                stream.close()
     finally:
         cap.close()
-    return {"at_open": sum(got), "tries": TRIES, "outcome": AT_OPEN if all(got) else AT_CHANGE}
+    worst = max(got, key=(AT_OPEN, AT_CHANGE, MISSED).index)
+    return {"at_open": got.count(AT_OPEN), "tries": TRIES, "outcome": worst}
 
 
 def run(ctx):

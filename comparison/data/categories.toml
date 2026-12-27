@@ -199,17 +199,17 @@ about = "Moves of 10, 100 and 1,000 counts each, paced in 1 ms batches for 1 s i
 [[categories.sections]]
 id = "link-one-write"
 title = "Moves in one write"
-about = "One write holding a clump of one-count moves, then 100 more paced 1 ms apart. Stock's binary moves are 9 bytes, its text moves 14, Medius's frames 12. A parser one command behind holds each reply until the next command arrives."
+about = "One write holding a clump of one-count moves, then 100 more paced 1 ms apart. Stock's binary moves are 9 bytes, its text moves 14, Medius's frames 12."
 
 [[categories.sections]]
 id = "link-paced-fast"
 title = "Fast paced moves"
-about = "One-count moves paced in 1 ms batches for 2 s into a still mouse: stock's binary form at each rate and its text form at 8,000/s, against Medius at the same rates. Stock was power-cycled before a step if its parser was one command behind."
+about = "One-count moves paced in 1 ms batches for 2 s into a still mouse: stock's binary form at each rate and its text form at 8,000/s, against Medius at the same rates."
 
 [[categories.sections]]
 id = "link-clumped"
 title = "Clumped and back-to-back writes"
-about = "One-count binary moves into a still mouse, written in clumps every 16 ms (as a program with a 16 ms timer writes them), or 12,871 back to back in 4,096-byte writes. Stock was power-cycled before a step if its parser was one command behind."
+about = "One-count binary moves into a still mouse, written in clumps every 16 ms (as a program with a 16 ms timer writes them), or 12,871 back to back in 4,096-byte writes."
 
 [[categories.sections]]
 id = "link-malformed"
@@ -248,7 +248,7 @@ about = "Ten 50 ms clicks and a 30-character string timed by the box (stock's km
 [[categories.sections]]
 id = "input-typing-long"
 title = "Typing 300 characters"
-about = "300 characters with capitals, digits and symbols, typed by the PC as key presses on a boot keyboard: shift down, key down, key up, shift up, one change every 10, 4 or 2 ms."
+about = "300 characters with capitals, digits and symbols, typed by the PC as key presses on a boot keyboard: shift down, key down, key up, shift up, one change every 10, 4 or 2 ms, then all of them back to back."
 
 [[categories.sections]]
 id = "input-stream-start"

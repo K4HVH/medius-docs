@@ -4,4 +4,4 @@ stock = "V4.185"
 medius = "3.6.0"
 
 [site]
-rig = "A Linux PC, a USB device emulator on each box's USB3, both boxes behind one USB hub and tested one at a time"
+rig = "A Linux PC with a USB device emulator on the box's USB3 and the box's USB1 behind a USB hub, each box tested in turn"

@@ -195,11 +195,13 @@ ptr = "/outcomes/devices-imperfect-clone-unused-five-in"
 [[tables.rows]]
 id = "devices-imperfect-clone-endpoint-7"
 label = "Vendor IN numbered 0x87"
+note = "Both boxes' chips stop at endpoint 6. Stock declares it as 0x82"
 ptr = "/outcomes/devices-imperfect-clone-endpoint-7"
 
 [[tables.rows]]
 id = "devices-imperfect-clone-wide-packets"
 label = "Two devices declaring 65- or 1,024-byte interrupt packets"
+note = "USB full speed allows 64 bytes. Stock declares them as 64"
 ptr = "/outcomes/devices-imperfect-clone-wide-packets"
 
 [[tables.rows]]

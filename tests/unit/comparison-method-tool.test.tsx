@@ -14,7 +14,6 @@ const show = () => render(() => <Router root={() => <Method />} />).container;
 
 interface Decl {
   id: string;
-  jams_stock?: boolean;
   legs?: { device: string }[];
   tables?: { section: string; rows: { test?: string }[] }[];
 }
@@ -70,16 +69,7 @@ describe('the Method page comparison tool', () => {
     const text = show().querySelector('section#tool-run')!.textContent!.replace(/\s+/g, ' ');
     expect(text).toContain('the clone is kept off the desktop, so nothing injected reaches the desktop. The tool puts the clone back at exit, Ctrl-C included.');
     expect(text).toContain('a test fails if the device moves in the second before the test uses it');
-    expect(text).toContain('unplugged for 3 s and plugged back in, and waits for Enter');
-  });
-
-  it('names the tests that can leave stock one command behind, and how to leave them out', () => {
-    const callout = show().querySelector('section#tool-run .callout')!;
-    const ids = [...callout.querySelectorAll('code')].map((c) => c.textContent).filter((t) => !t!.startsWith('--'));
-    expect(ids).toEqual(NO_SIM.filter((t) => t.jams_stock).map((t) => t.id));
-    expect(ids.length).toBeGreaterThan(0);
-    const text = callout.textContent!.replace(/\s+/g, ' ');
-    expect(text).toContain('--test');
+    expect(text).toContain("unplug the box's USB1 and USB2 cables for 3 s, plug them back in and press Enter");
   });
 
   it("lists exactly the suite's tests a still device can drive, in the order the tool runs them", () => {

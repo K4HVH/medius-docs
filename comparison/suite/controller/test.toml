@@ -168,6 +168,7 @@ unit = "us"
 [[tables.rows]]
 id = "pass-pad-press-hid"
 label = "HID controller"
+note = "Stock's clone declares 1 ms, the controller 4 ms"
 ptr = "/driven/1/press/p50"
 unit = "us"
 

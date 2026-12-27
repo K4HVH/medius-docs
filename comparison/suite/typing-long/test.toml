@@ -35,3 +35,19 @@ ptr = "/outcomes/input-typing-300-4ms"
 id = "input-typing-300-2ms"
 label = "One key change every 2 ms"
 ptr = "/outcomes/input-typing-300-2ms"
+
+[[tables]]
+section = "input-typing-long"
+order = 2
+kind = "measure"
+label = "Characters typed by the PC back to back"
+key = "Pace"
+unit = "characters"
+better = "higher"
+
+[[tables.rows]]
+id = "input-typing-300-burst"
+label = "800 key changes in one go"
+note = "Stock leaves two keys held. Medius holds up to 160 key changes waiting"
+ptr = "/results/5/delivered"
+of = 300

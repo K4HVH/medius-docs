@@ -23,7 +23,7 @@ order = 1
 kind = "outcome"
 label = "A held control's state in a stream opened after the press"
 key = "Control"
-outcomes = ["Sent as the stream opens", "Sent at the next change"]
+outcomes = ["Sent as the stream opens", "Sent at the next change", "Press and release both missed"]
 
 [[tables.rows]]
 id = "input-stream-start-button"

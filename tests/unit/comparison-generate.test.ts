@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { expect, it } from 'vitest';
 import { checkResults } from '../../src/app/data/comparison/check';
-import { generate, stockCycles, toolTests } from '../../src/app/data/comparison/generate';
+import { generate, toolTests } from '../../src/app/data/comparison/generate';
 import type { MeasureRow, OutcomeRow } from '../../src/app/data/comparison/types';
 import { DATA, LATENCY, input } from './helpers/comparison-runs';
 
@@ -67,16 +67,32 @@ it('a defect shows on a count short of its total, or an outcome short of the bes
   expect(generate(i).faults).toEqual(['defect medius-drops: row lat-delivered no longer shows medius short of the best']);
 });
 
+it('refuses a defect the other box has too', () => {
+  const faults = (stock: number, medius: number) => {
+    const i = input();
+    i.tests.push({ id: 'bulk', version: 1, category: 'devices', layout: 'main', boxes: ['stock', 'medius'],
+      tables: [{ section: 'reach', order: 2, kind: 'measure', label: 'Bulk', key: 'Endpoint', unit: '/s', better: 'higher', rows: [{ id: 'bulk-in', label: 'Bulk IN', ptr: '/box', native_ptr: '/native' }] }] });
+    const run = (box: number) => ({ version: 1, layout: 'main', legs: ['start'], devices: [], state: {}, integrity: {}, runs: [{ box, native: 15000 }] });
+    i.runs[0].doc.tests.bulk = run(stock);
+    i.runs[1].doc.tests.bulk = run(medius);
+    i.defects = [{ id: 'slow', box: 'stock', text: 'Bulk is slow.', rows: ['bulk-in'] }];
+    return generate(i).faults;
+  };
+  expect(faults(4000, 14900)).toEqual([]);
+  expect(faults(4000, 8500)).toEqual(['defect slow: row bulk-in shows medius short of the best too']);
+  expect(faults(14900, 15000)).toEqual(['defect slow: row bulk-in no longer shows stock short of the best']);
+});
+
 it('lists the tests a run without the emulator takes, in id order: those with a still leg, and those with no legs', () => {
   const i = input();
   i.tests = [
     { ...LATENCY, legs: [{ id: 'moving', device: 'sim:moving' }, { id: 'rest', device: 'still-mouse' }, { id: 'keys', device: 'still-keyboard' }] },
     { ...DATA, legs: [{ id: 'mouse', device: 'sim:mouse' }] },
-    { id: 'adoption', version: 1, category: 'devices', layout: 'main', boxes: ['stock', 'medius'], jams_stock: true, tables: [] },
+    { id: 'adoption', version: 1, category: 'devices', layout: 'main', boxes: ['stock', 'medius'], tables: [] },
   ];
   expect(toolTests(i.tests, generate(i).results)).toEqual([
-    { id: 'adoption', devices: [], sections: [], jamsStock: true },
-    { id: 'latency', devices: ['still-mouse', 'still-keyboard'], sections: ['timing'], jamsStock: false },
+    { id: 'adoption', devices: [], sections: [] },
+    { id: 'latency', devices: ['still-mouse', 'still-keyboard'], sections: ['timing'] },
   ]);
 });
 
@@ -89,7 +105,7 @@ it("places a test in every section its rows appear in, another test's tables inc
   ];
   const { results, faults } = generate(i);
   expect(faults).toEqual([]);
-  expect(toolTests(i.tests, results)).toEqual([{ id: 'latency', devices: ['still-composite'], sections: ['timing', 'reach'], jamsStock: false }]);
+  expect(toolTests(i.tests, results)).toEqual([{ id: 'latency', devices: ['still-composite'], sections: ['timing', 'reach'] }]);
 });
 
 it("reads native beside each box's own runs where the test has no native runs", () => {
@@ -112,18 +128,4 @@ it("reads native beside each box's own runs where the test has no native runs", 
   expect(row.native).toMatchObject({ lo: 13093, hi: 13110 });
   expect(row.native!.src).toHaveLength(2);
   expect(checkResults(results)).toEqual([]);
-});
-
-it("counts the power cycles stock's runs needed inside its tests, and the tests that needed them", () => {
-  const i = input();
-  const entry = (runs: unknown[]) => ({ version: 1, layout: 'main', legs: ['rest'], devices: [], state: {}, integrity: {}, runs });
-  i.runs = i.runs.map((r) =>
-    r.doc.box === 'stock'
-      ? { ...r, doc: { ...r.doc, tests: { ...r.doc.tests,
-          a: entry([{ results: [{ cycled_before: false }, { cycled_before: true }, { cycled_before: true }] }]),
-          b: entry([{ results: [{ cycled_before: true }] }]) } } }
-      : r.doc.box === 'medius' ? { ...r, doc: { ...r.doc, tests: { ...r.doc.tests, c: entry([{ results: [{ cycled_before: true }] }]) } } }
-      : r,
-  );
-  expect(stockCycles(i)).toEqual({ inside: 3, tests: 2 });
 });

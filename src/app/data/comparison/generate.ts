@@ -48,8 +48,6 @@ export interface TestDecl {
   category: string;
   layout: string;
   boxes: RunBox[];
-  // It can leave stock one command behind until a power cycle by hand.
-  jams_stock?: boolean;
   legs?: { id: string; device: string }[];
   tables: TableDecl[];
 }
@@ -106,34 +104,15 @@ export interface ToolTest {
   id: string;
   devices: string[];
   sections: string[];
-  jamsStock: boolean;
 }
 
-// What the Method page lists that the results don't carry: the tool's tests, run files and stock's power cycles.
+// What the Method page lists that the results don't carry: the tool's tests and run files.
 export interface ToolData {
   tests: ToolTest[];
   runs: { box: RunBox; file: string }[];
-  stockCycles: { inside: number; tests: number };
 }
 
 // The power cycles stock's runs needed inside its tests, and how many tests needed one.
-export function stockCycles(input: GenerateInput): { inside: number; tests: number } {
-  const latest = new Map<string, unknown>();
-  for (const { doc } of [...input.runs].sort((a, b) => a.path.localeCompare(b.path)))
-    if (doc.box === 'stock') for (const [id, entry] of Object.entries(doc.tests)) latest.set(id, entry);
-  const count = (x: unknown): number =>
-    Array.isArray(x) ? x.reduce((a: number, y) => a + count(y), 0)
-    : x && typeof x === 'object' ? Object.entries(x).reduce((a, [k, y]) => a + (k === 'cycled_before' && y === true ? 1 : count(y)), 0)
-    : 0;
-  let inside = 0, tests = 0;
-  for (const entry of latest.values()) {
-    const n = count(entry);
-    inside += n;
-    if (n) tests++;
-  }
-  return { inside, tests };
-}
-
 const TIME: Record<string, number> = { us: 1e-6, µs: 1e-6, ms: 1e-3, s: 1 };
 const BOXES: Box[] = ['stock', 'medius'];
 
@@ -371,9 +350,12 @@ export function generate(input: GenerateInput): Generated {
       }
       return 'is' in v ? v.is : showValue(v, at.table.kind === 'measure' ? at.table.unit : '');
     });
-    for (const id of d.rows) if (!rowsById.has(id)) faults.push(`defect ${d.id}: row ${id} is not in the comparison`);
-    const first = rowsById.get(d.rows[0]);
-    if (first && !shows(first.table, first.row, d.box)) faults.push(`defect ${d.id}: row ${d.rows[0]} no longer shows ${d.box} short of the best`);
+    for (const [n, id] of d.rows.entries()) {
+      const at = rowsById.get(id);
+      if (!at) faults.push(`defect ${d.id}: row ${id} is not in the comparison`);
+      else if (n === 0 && !short(at.table, at.row, d.box) && resultOf(at.table, at.row) !== OTHER[d.box]) faults.push(`defect ${d.id}: row ${id} no longer shows ${d.box} short of the best`);
+      else if (short(at.table, at.row, OTHER[d.box])) faults.push(`defect ${d.id}: row ${id} shows ${OTHER[d.box]} short of the best too`);
+    }
     return { ...d, text };
   });
 
@@ -403,7 +385,6 @@ export function toolTests(tests: TestDecl[], results: Results): ToolTest[] {
         id: t.id,
         devices: [...new Set((t.legs ?? []).map((l) => l.device).filter((d) => STILL.includes(d)))],
         sections: order.filter((s) => fed.has(s)),
-        jamsStock: !!t.jams_stock,
       };
     })
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
@@ -417,12 +398,14 @@ function span(vs: Value[]): Value {
   return lo === hi ? { value: lo, src } : { lo, hi, src };
 }
 
-function shows(table: Table, row: MeasureRow | OutcomeRow, box: Box): boolean {
-  const other: Box = box === 'stock' ? 'medius' : 'stock';
-  if (table.kind === 'outcome') return (row as OutcomeRow)[box].is !== table.outcomes[0];
-  if (table.kind !== 'measure') return true;
+const OTHER: Record<Box, Box> = { stock: 'medius', medius: 'stock' };
+
+// Whether a box misses the best its row can show: the first outcome, the whole count, or the real device's figure.
+function short(table: Table, row: MeasureRow | OutcomeRow, box: Box): boolean {
+  if (table.kind === 'outcome') return table.ranked !== false && (row as OutcomeRow)[box].is !== table.outcomes[0];
+  if (table.kind !== 'measure' || !table.better) return false;
   const r = row as MeasureRow;
   const v = r[box];
-  if (!('lo' in v) && v.of !== undefined) return v.value < v.of;
-  return !table.better || resultOf(table, r) === other;
+  if (!('lo' in v) && v.of !== undefined) return table.better === 'lower' ? v.value > 0 : v.value < v.of;
+  return !!r.native && resultOf(table, { ...r, stock: v, medius: r.native }) === 'medius';
 }

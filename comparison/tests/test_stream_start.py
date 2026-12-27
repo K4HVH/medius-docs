@@ -40,11 +40,33 @@ def test_a_medius_axis_stream_says_where_the_stick_is():
     assert S._medius_held("pad-stick", axes) == [True, False]
 
 
-def test_the_state_at_the_start_is_an_event_with_the_control_held():
-    assert S._started([True, False])
-    assert not S._started([False])
-    assert not S._started([False, True, False])
-    with pytest.raises(RuntimeError, match="release"):
-        S._started([True])
-    with pytest.raises(RuntimeError, match="release"):
-        S._started([])
+class Stream:
+    """A stream whose events so far grow at the next press."""
+
+    def __init__(self, events, after_next=()):
+        self.got, self.after_next = list(events), after_next
+
+    def events(self):
+        return self.got
+
+    def next_press(self):
+        self.got += self.after_next
+
+
+@pytest.mark.parametrize("events, outcome", [([True, False], S.AT_OPEN), ([False], S.AT_CHANGE),
+                                             ([False, True, False], S.AT_CHANGE)])
+def test_the_state_at_the_start_is_an_event_with_the_control_held(events, outcome):
+    assert S._outcome(Stream(events), pytest.fail) == outcome
+
+
+def test_a_hold_the_stream_never_reports_is_missed_once_the_next_press_comes():
+    stream = Stream([], [True])
+    assert S._outcome(stream, stream.next_press) == S.MISSED
+
+
+@pytest.mark.parametrize("before, after, error", [([True], [], "release"), ([], [], "next press"),
+                                                  ([], [False, True], "next press")])
+def test_a_stream_that_loses_an_event_fails(before, after, error):
+    stream = Stream(before, after)
+    with pytest.raises(RuntimeError, match=error):
+        S._outcome(stream, stream.next_press)
