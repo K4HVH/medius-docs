@@ -32,7 +32,7 @@ const NativeIntroduction: Component = () => {
             <tbody>
               <tr>
                 <td>Firmware version</td>
-                <td><code>3.6.1</code></td>
+                <td><code>3.6.2</code></td>
               </tr>
               <tr>
                 <td>Protocol version</td>
