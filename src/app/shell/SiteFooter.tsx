@@ -20,7 +20,7 @@ const COLUMNS: { title: string; links: { label: string; href: string }[] }[] = [
       { label: 'Rust', href: '/library' },
       { label: 'C and C++', href: '/bindings/c' },
       { label: 'Python', href: '/bindings/python' },
-      { label: 'AI & LLMs', href: '/ai' },
+      { label: 'AI access', href: '/ai' },
     ],
   },
   {

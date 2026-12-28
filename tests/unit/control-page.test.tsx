@@ -168,11 +168,11 @@ describe('Control page', () => {
   it('mounts every card when connected', async () => {
     const { findByText, findAllByText } = mount();
     await findByText('Injection');
-    await findByText('Input locks');
+    await findByText('Locks');
     await findByText('Transforms');
     // The tab, and the heading of the panel under it.
     expect(await findAllByText('Status light')).toHaveLength(2);
-    await findByText('Input catch');
+    await findByText('Catch');
     await findByText('Clip playback');
     await findByText('Clear everything');
     // The Advanced tab: what was the Advanced control page.
@@ -255,7 +255,7 @@ describe('Control page', () => {
   it('surfaces the cross-chip clock estimate rather than dropping it', async () => {
     const { findByRole, container } = mount();
     // The catch tab only reads the clock while streaming, so open it and start the stream first.
-    (await findByRole('tab', { name: 'Input catch' })).click();
+    (await findByRole('tab', { name: 'Catch' })).click();
     (await findByRole('button', { name: 'Watch' })).click();
     await new Promise((r) => setTimeout(r, 20));
     expect(container.textContent).toMatch(/The USB3 chip's clock leads the main chip's/);
