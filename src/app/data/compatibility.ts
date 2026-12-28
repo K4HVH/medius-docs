@@ -76,6 +76,7 @@ export const COMPAT: readonly CompatEntry[] = [
   { name: 'MCHOSE G3 V2', kind: 'mouse', verdict: 'works', reported: 'v3.4.1' },
   { name: 'MCHOSE Jet 75', kind: 'keyboard', verdict: 'doesnt', note: 'Keys jam, and the lighting changes on its own', reported: 'v3.5.0' },
   { name: 'MelGeek MADE68 Air', kind: 'keyboard', verdict: 'doesnt', note: 'Types as if keys were mashed', vidpid: '0416:0114', reported: 'v3.4.7' },
+  { name: 'Microsoft Xbox Elite Series 2', kind: 'pad', verdict: 'works', note: 'Needs Imperfect clone', vidpid: '045e:0b00', reported: 'v3.6.0' },
   { name: 'Nextech XC5146', kind: 'keyboard', verdict: 'works', reported: 'v2.2.0' },
   { name: 'Ninjutso Sora V2', kind: 'mouse', verdict: 'works', reported: 'v3.2.1' },
   { name: 'Nyfter Nyf25', kind: 'mouse', verdict: 'works', reported: 'v3.4.5' },
