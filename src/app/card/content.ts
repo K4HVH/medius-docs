@@ -26,7 +26,7 @@ const TONE: Record<string, string> = { ok: '#10b981', warn: '#f59e0b', bad: '#dc
 
 // Raise this whenever the card is drawn differently. Every card's address changes with it, so unfurlers that
 // cache an image by its address fetch the new one.
-export const STYLE = 2;
+export const STYLE = 3;
 
 const HOST = SITE.replace(/^https?:\/\//, '');
 const FIRMWARE = ['MAKCU', 'firmware'] as const;
