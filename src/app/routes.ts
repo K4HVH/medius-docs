@@ -141,7 +141,7 @@ const ENTRIES: Entry[] = [
     'Fixes for common Medius problems: no reply to QUERY(VERSION), injection that does nothing, buttons that release, a PC that shuts off.'),
 
   {
-    path: '/ai', section: 'ai', group: 'AI access', nav: 'AI & LLMs', title: 'AI and LLM access',
+    path: '/ai', section: 'ai', group: 'AI access', nav: 'AI access', title: 'AI access',
     fullTitle: 'Medius docs for AI agents and LLMs',
     description: 'Read the Medius docs from an AI agent: a Markdown twin of every page, llms.txt and llms-full.txt, and a read-only MCP server.',
   },

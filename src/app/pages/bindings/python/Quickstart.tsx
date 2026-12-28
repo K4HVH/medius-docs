@@ -115,7 +115,7 @@ except NotFoundError:
 
       <DocSection id="run" title="Run it" caption="One command, expected output">
         <pre><code class="language-bash">{`python first.py
-# firmware 3.6.0, proto 12
+# firmware 3.6.1, proto 12
 # motion  dx=8 dy=-3 wheel=0`}</code></pre>
         <p>
           The last line needs some input on the real device within 5 s. For a mouse's motion alone, use{' '}

@@ -3,6 +3,7 @@ import { Portal } from 'solid-js/web';
 import { useLocation, useNavigate } from '@solidjs/router';
 import { BsStars } from 'solid-icons/bs';
 import { Button } from '../components/inputs/Button';
+import { copyText } from './shell/CopyLink';
 import { pagePath } from './routes';
 
 const SITE = 'https://medius.k4tech.net';
@@ -18,20 +19,21 @@ export default function AiActions() {
   const mdUrl = () => SITE + mdPath();
 
   const [open, setOpen] = createSignal(false);
-  const [copied, setCopied] = createSignal(false);
-  const [pos, setPos] = createSignal({ top: 0, right: 0 });
+  const [copied, setCopied] = createSignal<'Copied' | 'Not copied' | null>(null);
+  const [pos, setPos] = createSignal({ top: 0, left: 0 });
   let triggerRef: HTMLSpanElement | undefined;
   let menuRef: HTMLDivElement | undefined;
   let copyTimer: ReturnType<typeof setTimeout> | undefined;
 
   const place = () => {
-    if (!triggerRef) return;
+    if (!triggerRef || !menuRef) return;
     const r = triggerRef.getBoundingClientRect();
-    setPos({ top: Math.round(r.bottom + 6), right: Math.round(Math.max(8, window.innerWidth - r.right)) });
+    // Under the button, their right edges in line, unless that runs off the screen's left (a phone).
+    setPos({ top: Math.round(r.bottom + 6), left: Math.round(Math.max(8, r.right - menuRef.offsetWidth)) });
   };
   const toggle = () => {
-    if (!open()) place();
     setOpen(!open());
+    if (open()) place();
   };
   const close = () => setOpen(false);
 
@@ -63,16 +65,10 @@ export default function AiActions() {
   });
 
   const copyMarkdown = async () => {
-    try {
-      const res = await fetch(mdPath());
-      if (!res.ok) return;
-      await navigator.clipboard.writeText(await res.text());
-      setCopied(true);
-      clearTimeout(copyTimer);
-      copyTimer = setTimeout(() => setCopied(false), 1500);
-    } catch {
-      /* clipboard or fetch unavailable */
-    }
+    const text = await fetch(mdPath()).then((res) => (res.ok ? res.text() : null)).catch(() => null);
+    setCopied(text !== null && (await copyText(text)) ? 'Copied' : 'Not copied');
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(() => setCopied(null), 1500);
   };
 
   const prompt = () =>
@@ -95,7 +91,7 @@ export default function AiActions() {
               class="ai-actions__menu"
               role="menu"
               ref={menuRef}
-              style={{ top: `${pos().top}px`, right: `${pos().right}px` }}
+              style={{ top: `${pos().top}px`, left: `${pos().left}px` }}
             >
               <button
                 type="button"
@@ -109,7 +105,7 @@ export default function AiActions() {
               </button>
               <div class="ai-actions__sep" role="separator" />
               <button type="button" class="ai-actions__item" onClick={copyMarkdown}>
-                {copied() ? 'Copied' : 'Copy as Markdown'}
+                {copied() ?? 'Copy as Markdown'}
               </button>
               <a class="ai-actions__item" href={mdPath()} target="_blank" rel="noreferrer" onClick={close}>
                 View as Markdown

@@ -51,7 +51,7 @@ function copyCommand(text: string): boolean {
   }
 }
 
-async function copy(text: string): Promise<boolean> {
+export async function copyText(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);
     return true;
@@ -79,7 +79,7 @@ export function CopyLink(props: { id: string; label: string; to?: string; glued?
   const click = async (e: MouseEvent) => {
     const at = (e.currentTarget as HTMLElement).getBoundingClientRect();
     const path = props.to ?? shareAddress(document.getElementById(props.id), props.id, window.location.pathname);
-    const ok = await copy(SITE + path);
+    const ok = await copyText(SITE + path);
     clearTimeout(timer);
     clearTimeout(fade);
     setSide(document.documentElement.clientWidth - at.right < 110 ? 'left' : undefined);

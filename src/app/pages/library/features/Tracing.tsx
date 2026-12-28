@@ -64,7 +64,7 @@ const Tracing: Component = () => {
         <pre><code class="language-rust">{`// With "medius=debug" and a box that replies on the second probe, the
 // fmt subscriber prints the span name on each nested event:
 //   DEBUG connect: medius::device: handshake: version probe timed out, retrying
-//   INFO  connect: medius::device: connected proto_ver=12 fw_major=3 fw_minor=6 fw_patch=0
+//   INFO  connect: medius::device: connected proto_ver=12 fw_major=3 fw_minor=6 fw_patch=1
 // "connect:" is the span; the rest is the event with its fields.`}</code></pre>
       </DocSection>
 
@@ -132,7 +132,7 @@ tracing_subscriber::fmt::init();
 let device = Device::find()?;
 device.move_rel(10, 0)?;
 // stderr carries the connect span and an INFO event, e.g.:
-//   INFO  connect: medius::device: connected proto_ver=12 fw_major=3 fw_minor=6 fw_patch=0`}</code></pre>
+//   INFO  connect: medius::device: connected proto_ver=12 fw_major=3 fw_minor=6 fw_patch=1`}</code></pre>
       </DocSection>
 
       <DocSection id="filtering" title="Filtering" caption="EnvFilter and RUST_LOG">

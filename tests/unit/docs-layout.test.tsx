@@ -213,6 +213,12 @@ describe('DocsLayout and the boxes', () => {
     }
   });
 
+  it('names a section once where its only page carries its name', async () => {
+    const r = mount('/ai');
+    await waitFor(() => expect(bar(r)).toBe('AI accessPages'));
+    expect([...r.container.querySelectorAll('.side .group')].at(-1)!.textContent).toBe('AI access');
+  });
+
   it('Changelog and Stats stay whatever is selected', async () => {
     const r = mount('/dashboard/changelog', world({ kind: 'other' }));
     await new Promise((res) => setTimeout(res, 30));

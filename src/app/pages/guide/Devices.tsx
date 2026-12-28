@@ -158,7 +158,7 @@ const Devices: Component = () => {
                 <td><FixLink href="/dashboard#imperfect-clone">Imperfect clone</FixLink></td>
               </tr>
               <tr>
-                <td>Steam Controller (2015) dongles, and devices over box capacity or whose audio doesn't fit</td>
+                <td>Microsoft Xbox One and Xbox Series controllers, Steam Controller (2015) dongles, and devices over box capacity or whose audio doesn't fit</td>
                 <td>Imperfect clone on</td>
                 <td><FixLink href="/dashboard#imperfect-clone">Imperfect clone</FixLink></td>
               </tr>

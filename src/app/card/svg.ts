@@ -59,7 +59,7 @@ const CLEAR = 28;
 
 const MARK = { size: 30, tracking: 0.08 };
 const CRUMB = { size: 19, tracking: 0.2 };
-const SMALL = { size: 18, min: 14, tracking: 0.16 };
+const SMALL = { size: 18, min: 13, tracking: 0.16 };
 const TITLE = { max: 140, min: 56, lines: 2, tracking: -0.045, leading: 0.94 };
 const DESC = { size: 31, under: 27, leading: 1.36, width: 980, lines: 2 };
 const LIST = { size: 28, leading: 1.3, gap: 10, indent: 26, width: 1000 - 26, lines: 2 };

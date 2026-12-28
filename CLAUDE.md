@@ -156,7 +156,7 @@ src/
         DeviceInfo.tsx                # Capabilities and Performance panels
         DeviceOptions.tsx             # Options panels (name, imperfect, riding, bearing, render, spread, emit rate)
         DeviceFactoryReset.tsx        # Factory reset panel
-        Control.tsx                   # /dashboard/control: tabs Injection, Input locks, Transforms, Input catch,
+        Control.tsx                   # /dashboard/control: tabs Injection, Locks, Transforms, Catch,
                                       # Clip playback, Status light, Advanced
         DeviceInject.tsx  DeviceLock.tsx  DeviceTransform.tsx  DeviceEventCatch.tsx  DeviceClip.tsx  DeviceLed.tsx
                                       # one tab's panels each
@@ -268,7 +268,7 @@ marked place that has a search entry but no icon.
 
 ### Sidebar
 
-The sidebar is built from `src/app/routes.ts`, in registry order. Each entry is placed by its `section`, `group` (the group label) and `nav` (its label, ≤18 characters). `shell/DocsSidebar.tsx` renders the entries as router links (so crawlers can follow them), plus the code-section switcher (Native, Rust, Bindings), the bindings language switcher and the search button. The AI & LLMs page sits at the foot of each code section. On a phone the sidebar opens full height from the bar under the nav.
+The sidebar is built from `src/app/routes.ts`, in registry order. Each entry is placed by its `section`, `group` (the group label) and `nav` (its label, ≤18 characters). `shell/DocsSidebar.tsx` renders the entries as router links (so crawlers can follow them), plus the code-section switcher (Native, Rust, Bindings), the bindings language switcher and the search button. The AI access page sits at the foot of each code section. On a phone the sidebar opens full height from the bar under the nav.
 
 ## Consistency rules (read before editing)
 

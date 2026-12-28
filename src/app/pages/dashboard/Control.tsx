@@ -22,9 +22,9 @@ import { CopyLink } from '../../shell/CopyLink';
 
 const TABS = [
   { key: 'injection', label: 'Injection' },
-  { key: 'locks', label: 'Input locks' },
+  { key: 'locks', label: 'Locks' },
   { key: 'transforms', label: 'Transforms' },
-  { key: 'catch', label: 'Input catch' },
+  { key: 'catch', label: 'Catch' },
   { key: 'clips', label: 'Clip playback' },
   { key: 'light', label: 'Status light' },
   { key: 'advanced', label: 'Advanced' },

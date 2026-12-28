@@ -164,7 +164,8 @@ export function DocsSidebar(props: {
   const barLabel = () => {
     const r = route();
     if (!r || r.section === 'home' || r.section === 'notfound') return SECTION_LABEL.native;
-    return `${sectionLabel(r)} / `;
+    // A section's only page can carry the section's name.
+    return sectionLabel(r) === r.nav ? '' : `${sectionLabel(r)} / `;
   };
 
   const Link = (p: { href: string; label: string; current?: 'page' | 'true' }) => (
@@ -233,7 +234,9 @@ export function DocsSidebar(props: {
         <For each={groups()}>
           {(g) => (
             <nav class="group" aria-label={g.label}>
-              <p class="label">{g.label}</p>
+              <Show when={g.routes[0].nav !== g.label}>
+                <p class="label">{g.label}</p>
+              </Show>
               <For each={g.routes.filter((r) => !props.hide?.(r.path))}>
                 {(r) => <Link href={r.path} label={r.nav} current={r.path === props.pathname ? 'page' : undefined} />}
               </For>
